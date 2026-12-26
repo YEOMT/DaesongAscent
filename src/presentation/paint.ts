@@ -7,11 +7,12 @@ const palette: Record<string, string> = {
   BA: ink,
   EN: '#58C7FF',
   TE: '#FFB340',
-  SC: '#65D79B',
+  SC: '#ff832b',
   PE: '#FF674D',
   speaker: '#74f9dc',
   scooter: '#ff9746',
   textbook: paper,
+  teacher: '#ff5449',
 }
 const ns = 'http://www.w3.org/2000/svg'
 type Attrs = Record<string, number | string>
@@ -65,11 +66,12 @@ export function painter(stage: HTMLElement) {
     offset: number,
     small = false,
     reduced = false,
+    tags: Attrs = {},
   ) {
     const life = clamp(age / 320)
     if (age < 0 || life === 1) return
     const { x, y } = point(screen)
-    const size = Math.max(small ? 13 : 17, (small ? 19 : 29) * scale)
+    const size = Math.max(small ? 15 : 21, (small ? 23 : 36) * scale)
     const targetY = Math.max(size, y + offset * scale - (reduced ? 0 : life * 29))
     const pad = (value.length / 2 + 0.3) * size
     const el = shape('text', {
@@ -84,6 +86,7 @@ export function painter(stage: HTMLElement) {
       'stroke-width': small ? 4 : 6,
       'paint-order': 'stroke',
       'text-anchor': 'middle',
+      ...tags,
     })
     if (el.textContent !== value) el.textContent = value
   }
@@ -119,12 +122,18 @@ export function painter(stage: HTMLElement) {
       shape('path', { ...base, d, stroke: shade, 'stroke-width': width, fill: 'none' })
     switch (material) {
       case 'EN':
-        shape('path', { ...base, d: `M0 ${-q} H${end} v${2 * q} H0Z`, fill: color, 'fill-opacity': 0.78 })
+      case 'teacher': {
+        const tint = material === 'EN' ? '#1b76db' : '#db3131'
+        const line = `M0 0 Q${end * 0.37} ${q} ${end} 0`
+        stroke(line, ink, q * 0.88)
+        stroke(line, tint, q * 0.56)
+        stroke(`M${q} ${q * 0.75} Q${end * 0.7} ${q * 1.35} ${end * 0.89} ${q * 0.56}`, color, 3)
         for (let x = q; x < end - q; x += q * 2.7) {
-          const flip = Math.cos((x / end - progress) * Math.PI)
-          stroke(`M${x} ${-q * 0.55} l${q * flip} ${q * 0.55} l${-q * flip} ${q * 0.55}`, paper, 4)
+          stroke(`M${x} ${-q * 0.5}l${q * 1.8} ${-q * 0.2}`, tint, 3)
         }
+        shape('circle', { ...base, cx: end, cy: 0, r: q * 0.76, fill: color })
         break
+      }
       case 'TE': {
         const n = spend + 2
         let d = 'M0 0'
@@ -164,9 +173,9 @@ export function painter(stage: HTMLElement) {
             cx: length * t,
             cy: q * 1.4 * Math.sin(t * Math.PI * 4),
             r: q * (i ? 0.25 + (i % 3) * 0.25 : 1.3),
-            fill: color,
+            fill: i % 2 ? '#ffcc41' : color,
             'fill-opacity': 0.84,
-            stroke: i ? '#207358' : ink,
+            stroke: i ? '#974323' : ink,
             'stroke-width': 2,
           })
         }
@@ -227,12 +236,11 @@ export function painter(stage: HTMLElement) {
     time: number,
     heavy: boolean,
     reduced: boolean,
-    shield = false,
   ) {
     if (time < 0 || time > 145) return
     const { x, y } = point(screen)
     const k = reduced ? 0.24 : clamp(time / 145)
-    const color = shield ? '#90efff' : (palette[material.slice(0, 2)] ?? palette[material] ?? paper)
+    const color = palette[material.slice(0, 2)] ?? palette[material] ?? paper
     const base = {
       'data-contact': target,
       'data-material': material,
@@ -242,10 +250,19 @@ export function painter(stage: HTMLElement) {
       'stroke-width': 2.5,
       fill: color,
     }
-    if (shield) {
-      shape('path', { ...base, d: 'M0 -37 31 -24 Q30 20 0 36 Q-30 20 -31 -24Z', stroke: '#164673' })
-      shape('path', { ...base, d: 'M0 -22 17 -14 Q17 9 0 22Z', stroke: 'white', fill: 'white' })
-      return
+    if (material === 'SC' && !reduced) {
+      shape('path', {
+        ...base,
+        fill: '#f75723',
+        stroke: '#822623',
+        d: 'M-12 18Q-42 3 -51 -37L-17 -21 -4 -70 14 -22 52 -45Q39 -9 18 17Z',
+      })
+      shape('path', {
+        ...base,
+        fill: '#ffdf48',
+        stroke: 'none',
+        d: 'M-8 8 -30 -23 -9 -10 -2 -44 7 -12 25 -25 8 10Z',
+      })
     }
     shape('path', {
       ...base,
@@ -262,23 +279,148 @@ export function painter(stage: HTMLElement) {
       }
       if (material === 'SC') shape('circle', { ...part, r: j % 2 ? 6 : 9, 'fill-opacity': 0.75 })
       else if (material === 'TE') shape('path', { ...part, d: 'M-7 -4 -3 -8 4 -8 8 0 4 8 -4 8 -7 4Z' })
-      else if (material === 'EN') shape('path', { ...part, d: 'M-6 -8 5 0 -6 8 3 8 13 0 3 -8Z' })
+      else if (material === 'EN' || material === 'teacher')
+        shape('path', { ...part, d: 'M-9 0Q10 -12 10 0T-9 0Z' })
       else if (material === 'PE') shape('ellipse', { ...part, rx: 15, ry: 2.4 })
       else shape('path', { ...part, d: 'M-6 4 -3 -8 6 -3 2 -2 5 7Z', fill: j % 2 ? paper : color })
     }
   }
 
-  function number(screen: DOMPoint, hit: Strike, age: number, reduced: boolean) {
-    const shift = (hit.hit - 1) * 38
-    if (hit.dodged) label(screen, '회피', paper, age, -23 + shift, true, reduced)
-    else {
-      if (hit.blocked > 0) label(screen, `막음 ${hit.blocked}`, '#8de7ff', age, 15 + shift, true, reduced)
-      if (hit.damage > 0) label(screen, `−${hit.damage}`, '#ff936e', age, -18 + shift, false, reduced)
-      if (hit.disrupted && !hit.damage && !hit.blocked)
-        label(screen, '방해', paper, age, -18 + shift, true, reduced)
+  function mark(
+    screen: DOMPoint,
+    icon: 'shield' | 'dodge' | 'cost' | 'heat' | 'hook' | 'split' | 'clock',
+    age: number,
+    reduced: boolean,
+    tags: Attrs = {},
+  ) {
+    if (age < 0 || age >= 230) return
+    const { x, y } = point(screen)
+    const size = scale * (reduced ? 1 : 0.78 + 0.22 * clamp(age / 28))
+    const base = {
+      transform: `translate(${x} ${y}) scale(${size})`,
+      stroke: ink,
+      'stroke-width': 3,
+      fill: '#429bed',
+      opacity: clamp((230 - age) / 80),
+      'data-icon': icon,
+      ...tags,
     }
-    const badges = [hit.condition > 1 ? '역전 ×2' : '', hit.multiplier > 1 ? '펌핑 ×2' : ''].filter(Boolean)
-    if (badges.length) label(screen, badges.join(' · '), paper, age, -54, true, reduced)
+    switch (icon) {
+      case 'shield':
+        shape('path', { ...base, d: 'M0 -44 38 -29Q38 21 0 46Q-38 21-38 -29Z' })
+        shape('path', { ...base, fill: '#78ddff', d: 'M0 -35 30 -23Q30 14 0 36Q-30 14-30 -23Z' })
+        if (tags['data-effect'] === 'block') {
+          shape('path', {
+            ...base,
+            fill: ink,
+            d: 'M-14 -37 -2 -22 -7 -14 14 2 -1 -18 6 -22ZM17 33 9 19 17 10 4 19Z',
+          })
+          shape('path', { ...base, fill: '#cef8ff', d: 'M28 -2 44 -19 47 -6ZM-28 9 -47 0 -44 12Z' })
+        }
+        break
+      case 'dodge':
+        for (const sign of [-1, 1]) {
+          shape('path', {
+            ...base,
+            fill: '#e1ffff',
+            d: 'M-8 -8 Q-8 -21 3 -18Q14 -14 8 3H-6ZM-6 9H7L5 16H-6Z',
+            transform: `${base.transform} translate(${sign * 10} ${-sign * 7}) rotate(22)`,
+          })
+        }
+        break
+      case 'cost':
+        shape('path', { ...base, fill: '#ff594c', d: 'M0 -13C-16 -31 -36 -4 0 20C36 -4 16 -31 0 -13Z' })
+        shape('path', { ...base, fill: paper, d: 'M-14 11 6 -9 13 -15 9 -6Z' })
+        break
+      case 'heat':
+        shape('path', { ...base, fill: '#ff6838', d: 'M-5 -15Q0 -23 5 -15V4A10 10 0 1 1-5 4Z' })
+        shape('path', {
+          ...base,
+          d: 'M0 7V-11',
+          stroke: '#ffe177',
+          'stroke-width': 4 * clamp(age / 110),
+          fill: 'none',
+        })
+        break
+      case 'hook':
+        shape('path', { ...base, d: 'M-10 21Q-28 0-7-7L-8-17 14-4-5 10-6 1Q-18 4-10 21Z', fill: paper })
+        break
+      case 'split':
+        shape('path', {
+          ...base,
+          d: 'M-16 -16 -4 -4M4 4 16 16M-16 16 -4 4M5 -4 15 -16',
+          stroke: '#fc9339',
+          'stroke-width': 6,
+        })
+        break
+      case 'clock':
+        shape('circle', { ...base, r: 16, fill: paper })
+        shape('path', { ...base, d: 'M0 -10V0L7 4', fill: 'none' })
+    }
   }
-  return { start, finish, trail, splash, label, number, remove: () => overlay.remove() }
+
+  function rebound(
+    from: DOMPoint,
+    to: DOMPoint,
+    age: number,
+    amount: number,
+    kind: 'counter' | 'reserve' | 'return',
+    reduced: boolean,
+  ) {
+    if (age > 65) return
+    const origin = point(from)
+    const target = point(to)
+    const t = clamp(1 + age / 105)
+    const returning = kind === 'return'
+    const lift = scale * (returning ? 96 : 68)
+    const cx = returning ? origin.x + lift : (origin.x + target.x) / 2
+    const cy = Math.min(origin.y, target.y) - lift
+    const x = (1 - t) ** 2 * origin.x + 2 * t * (1 - t) * cx + t * t * target.x
+    const y = (1 - t) ** 2 * origin.y + 2 * t * (1 - t) * cy + t * t * target.y
+    const tags = { 'data-origin': returning ? 'note' : 'shield', 'data-cause': kind }
+    if (!reduced) {
+      const path = `M${origin.x} ${origin.y} Q${origin.x + t * (cx - origin.x)} ${origin.y + t * (cy - origin.y)} ${x} ${y}`
+      const base = { ...tags, d: path, fill: 'none', opacity: clamp(1 - age / 65) }
+      shape('path', { ...base, stroke: ink, 'stroke-width': 10 * scale })
+      shape('path', { ...base, stroke: returning ? '#ff734c' : '#5ce5ff', 'stroke-width': 6 * scale })
+    }
+    const pos = reduced ? from : new DOMPoint(x, y).matrixTransform(matrix.inverse())
+    if (age < 0) {
+      if (returning)
+        label(pos, String(amount), '#ffef97', 0, 8, false, true, { ...tags, 'data-effect': 'note' })
+      else mark(pos, kind === 'counter' ? 'hook' : 'clock', 60, reduced, tags)
+    }
+  }
+
+  function number(screen: DOMPoint, hit: Strike, age: number, reduced: boolean) {
+    const pos = new DOMPoint(screen.x, screen.y + (hit.hit - 1) * 42 * scale)
+    const tags = {
+      'data-source': hit.source,
+      'data-target': hit.target,
+      'data-hit': hit.hit,
+      'data-cause': hit.cause ?? 'direct',
+    }
+    if (hit.dodged) mark(pos, 'dodge', age, reduced, { ...tags, 'data-effect': 'dodge' })
+    else {
+      if (hit.blocked > 0) {
+        mark(pos, 'shield', age, reduced, { ...tags, 'data-effect': 'block', 'data-contact': hit.target })
+        label(pos, String(hit.blocked), '#d5fbff', age, 10, true, true, { ...tags, 'data-effect': 'blocked' })
+      }
+      if (hit.damage > 0) {
+        label(
+          pos,
+          `−${hit.damage}`,
+          '#ff936e',
+          age - (hit.blocked ? 26 : 0),
+          hit.blocked ? -42 : -24,
+          false,
+          reduced,
+          { ...tags, 'data-effect': 'damage' },
+        )
+      }
+      if (hit.disrupted && !hit.damage && !hit.blocked)
+        mark(pos, 'split', age, reduced, { ...tags, 'data-effect': 'disrupted' })
+    }
+  }
+  return { start, finish, trail, splash, label, number, mark, rebound, remove: () => overlay.remove() }
 }
