@@ -3,6 +3,9 @@
 export const lengths = {
   'guard.gain': 90,
   'launch.counter': 100,
+  'launch.scrap': 112,
+  'launch.machine': 100,
+  'status.burn': 150,
   'guard.full': 130,
   'guard.partial': 65,
   'guard.break': 70,
@@ -69,6 +72,21 @@ export function render(key: Cue, rate: number) {
     switch (key) {
       case 'guard.gain':
         v = rush * (mid + 0.48 * high) * (0.34 + chatter(61))
+        break
+      case 'launch.scrap':
+        // Buckling sheet metal. Two creases, followed by a loose tab.
+        v =
+          high * fall(13) +
+          ring(501, -302) * fall(22) * 0.45 +
+          teeth * fall(23, 25) +
+          ring(2142) * fall(24, 61) * 0.19
+        break
+      case 'launch.machine':
+        v = (mid * 0.7 + ring(1370, 210) * 0.24) * chatter(130) + high * fall(7, 43) + low * fall(27)
+        break
+      case 'status.burn':
+        // Short rush of air with two isolated crackles.
+        v = (low * 1.6 + mid * 0.35) * rush + high * (fall(7) + fall(5, 46) + fall(6, 90))
         break
       case 'launch.counter':
         // A spring catch and the short return stroke of a binder clip.

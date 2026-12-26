@@ -102,13 +102,15 @@ export function painter(stage: HTMLElement) {
       fill: shade,
       'data-surface': 'dark',
       'data-tone':
-        shade === '#84BFFF'
-          ? 'guard'
-          : shade === '#FF8582'
-            ? 'hit'
-            : shade === '#FF99AC'
-              ? 'pay'
-              : 'resource',
+        shade === '#69E798'
+          ? 'dot'
+          : shade === '#84BFFF'
+            ? 'guard'
+            : shade === '#FF8582'
+              ? 'hit'
+              : shade === '#FF99AC'
+                ? 'pay'
+                : 'resource',
       'font-size': size,
       'font-family': 'system-ui, sans-serif',
       'font-weight': 1000,
@@ -831,6 +833,136 @@ export function painter(stage: HTMLElement) {
     }
   }
 
+  // One burst per actual status hit, anchored at the feet of its own
+  // target. No projectile or direct attack flash for a burn.
+  function scorch(at: DOMPoint, id: string, age: number, reduced: boolean) {
+    if (age < 0 || age > 175) return
+    const p = point(at)
+    const rise = reduced ? 1 : clamp(age / 34)
+    const fade = clamp((175 - age) / 73)
+    const base = {
+      transform: `translate(${p.x} ${p.y}) scale(${scale} ${scale * (0.5 + 0.5 * rise)})`,
+      opacity: fade,
+      'data-effect': 'burn',
+      'data-target': id,
+    }
+    shape('ellipse', {
+      ...base,
+      cy: -3,
+      cx: 0,
+      rx: 43,
+      ry: 9,
+      fill: '#44e38c',
+      stroke: '#144559',
+      'stroke-width': 3,
+    })
+    shape('path', {
+      ...base,
+      d: 'M-25-6Q-37-20-25-38L-20-25Q-5-39-9-61Q11-48 5-25Q19-31 19-44Q41-18 21-5Q1 7-25-6Z',
+      fill: '#69e798',
+      stroke: ink,
+      'stroke-width': 3.7,
+    })
+    shape('path', {
+      ...base,
+      d: 'M-10-6Q-19-15-8-28L-5-18Q5-26 3-34Q24-12 9-6Z',
+      fill: '#efffbc',
+      stroke: '#10753b',
+      'stroke-width': 2,
+    })
+    if (!reduced)
+      for (const sign of [-1, 1]) {
+        shape('path', {
+          ...base,
+          transform: base.transform + ` translate(${sign * (25 + age * 0.09)} ${-12 - age * 0.32})`,
+          d: 'M-2 0 1-7 4 0 1 4Z',
+          fill: '#87ffaf',
+          stroke: ink,
+          'stroke-width': 2,
+        })
+      }
+  }
+  function pulse(at: DOMPoint, id: string, age: number, reduced: boolean) {
+    if (age < 0 || age > 145) return
+    const { x, y } = point(at)
+    const radius = scale * (reduced ? 25 : 14 + age * 0.15)
+    shape('circle', {
+      cx: x,
+      cy: y,
+      r: radius,
+      fill: 'none',
+      stroke: '#fff387',
+      'stroke-width': 3,
+      opacity: clamp((145 - age) / 64),
+      'data-pulse': id,
+    })
+    for (const side of [-1, 1]) {
+      shape('path', {
+        d: 'M0-7 2-2 7 0 2 2 0 7-2 2-7 0-2-2Z',
+        transform: `translate(${x + radius * side} ${y - 0.4 * radius * side}) scale(${scale})`,
+        fill: '#fff3a6',
+        stroke: ink,
+        'stroke-width': 2,
+      })
+    }
+  }
+  function automatic(
+    kind: 'scrap' | 'machine' | 'relic',
+    from: DOMPoint,
+    to: DOMPoint,
+    t: number,
+    reduced: boolean,
+    source?: string,
+  ) {
+    if (t > 1.32) return
+    const a = point(from),
+      b = point(to)
+    const u = reduced ? 0 : clamp(t)
+    const x = a.x + (b.x - a.x) * u,
+      y = a.y + (b.y - a.y) * u - (kind === 'scrap' ? 92 : 38) * scale * Math.sin(Math.PI * u)
+    const theta = kind === 'scrap' ? u * 300 : (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+    const tags = {
+      'data-origin': kind,
+      'data-cause': kind,
+      'data-supply': source ?? kind,
+      opacity: clamp((1.32 - t) * 4),
+    }
+    const piece = (d: string, fill: string, width = 2.8) => {
+      shape('path', {
+        ...tags,
+        d,
+        transform: `translate(${x} ${y}) scale(${scale}) rotate(${theta})`,
+        fill,
+        stroke: ink,
+        'stroke-width': width,
+      })
+    }
+    if (!reduced) {
+      const bend = Math.PI * u
+      shape('path', {
+        ...tags,
+        d: `M${a.x} ${a.y}Q${(a.x + x) / 2} ${(a.y + y) / 2 - Math.sin(bend) * 44 * scale} ${x} ${y}`,
+        stroke: '#ffefa8',
+        'stroke-dasharray': '7 6',
+        'stroke-width': 4,
+        fill: 'none',
+      })
+    }
+    if (kind === 'scrap') {
+      piece('M-15-17H15L17-8 10-3 15 7 12 17H-13L-16 6-10 3-17-7Z', '#fb6656')
+      piece('M-15-16H15V-12H-15ZM-13 13H13V17H-13ZM-10 3 11-6 14 2-13 10Z', '#fbf7d5', 2)
+    } else if (kind === 'machine') {
+      piece('M-28-7H12L28 0 12 7H-28Z', '#ffca32')
+      piece('M12-7 28 0 12 7Z', '#fff3c0', 1.8)
+      piece('M-26-6H-18V6H-26Z', '#ef5956', 1.8)
+    } else if (source === 'R11') {
+      piece('M-19-3-7-17 18-8 12 13-8 17Z', '#8beaff')
+      piece('M-19-3-7-17 18-8 0 1Z', '#e7ffff', 2)
+    } else {
+      piece('M-17-16Q-2 0-17 16H-8Q9 0-8-16ZM1-22Q22 0 1 22H10Q32 0 10-22Z', '#ffad33')
+    }
+  }
+
   function number(pos: DOMPoint, loss: DOMPoint, hit: Strike, age: number, reduced: boolean) {
     const tags = {
       'data-source': hit.source,
@@ -850,10 +982,19 @@ export function painter(stage: HTMLElement) {
         label(pos, String(hit.blocked), '#84BFFF', age, 10, true, true, { ...tags, 'data-effect': 'blocked' })
       }
       if (hit.damage > 0) {
-        label(loss, `−${hit.damage}`, '#FF8582', age - (hit.blocked ? 26 : 0), 0, false, reduced, {
-          ...tags,
-          'data-effect': 'damage',
-        })
+        label(
+          loss,
+          `−${hit.damage}`,
+          hit.cause === 'burn' ? '#69E798' : '#FF8582',
+          age - (hit.blocked ? 26 : 0),
+          0,
+          false,
+          reduced,
+          {
+            ...tags,
+            'data-effect': 'damage',
+          },
+        )
       }
       if (hit.disrupted && !hit.damage && !hit.blocked)
         mark(pos, 'split', age, reduced, { ...tags, 'data-effect': 'disrupted' })
@@ -1118,6 +1259,9 @@ export function painter(stage: HTMLElement) {
     start,
     finish,
     fusion,
+    pulse,
+    automatic,
+    scorch,
     transfer,
     dust,
     split,
