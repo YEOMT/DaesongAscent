@@ -15,7 +15,7 @@ function compare(starter: string, seed: number, kind: Trial['kind'], route: Tria
       const names = b.hand.map((uid) => b.cards[uid].id)
       if (!hand[key]) hand[key] = names.join(' ')
       const c = action.command
-      if (c.kind === 'END_TURN') return
+      if (c.kind === 'END_TURN' || c.kind === 'EXCHANGE') return
       const id = b.cards[c.uid].id
       const arg = c.kind === 'HOLD' ? '보류' : (c.mode ?? c.spend)
       const target = c.kind === 'PLAY' && c.targetUid ? ' → ' + b.cards[c.targetUid].id : ''

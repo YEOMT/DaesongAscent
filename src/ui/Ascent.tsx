@@ -1,3 +1,4 @@
+import { Workshop, RelicOffer, Synergy } from './Projects'
 import { Timetable, Reservation } from './Timetable'
 import { is03, isCourseRun, isC, removalWarnings } from '../run'
 import { actionName, type Subject } from '../core'
@@ -276,6 +277,11 @@ export function Ascent({
           </div>
         )
       }
+      case 'MAINTENANCE':
+      case 'PROJECT':
+        return term && <Workshop s={term} send={onAction} />
+      case 'RELIC':
+        return term && <RelicOffer s={term} send={onAction} />
       case 'MAP':
         return term && <Timetable s={term} send={onAction} />
       case 'STARTER':
@@ -455,6 +461,7 @@ export function Ascent({
           </>
         )
       case 'RESELECT':
+        if (term) return <Workshop s={term} send={onAction} />
         return (
           <>
             <p>예약한 카드가 제거되었습니다. 첫 손을 다시 골라 주세요.</p>
@@ -624,6 +631,7 @@ export function Ascent({
             <Pair run={s} start={(a, b) => reviewWith([a, b])} />
           ) : (
             <>
+              {term && <Synergy s={term} send={onAction} />}
               {canReview && (
                 <button data-testid="review" className="primary" onClick={() => pair(true)}>
                   <Icon name="retry" />두 턴 복습

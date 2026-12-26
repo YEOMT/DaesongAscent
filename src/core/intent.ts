@@ -2,6 +2,7 @@ import { isVisitorMove, moveNames, shell, visitorRules } from '../content/visito
 import { regularMoves } from '../content/regular'
 import { visitorPlan, type IntentCounts } from './visitors'
 import { base, disruption, enemyData, isCourseRuleset } from '../content'
+import { standHP, standHit } from '../content/advanced'
 import type { CombatState, Enemy, Move } from './types'
 
 export const isRush = (move: Move | null) => move === 'rush' || move === 'weakRush'
@@ -72,6 +73,7 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
   if (move === 'writing') base = [b ? writing(e.note ?? 0, !!e.revision) : base[0] + (e.note ?? 0)]
   if (move === 'explosion') base = [explosion(e.beaker ?? 0)]
   if (move === 'drop') base = [drop(e.durability ?? 0)]
+  if (move === 'spike' && e.application) base = [9, 9]
   if (move === 'land') {
     if (!e.landing) reason = 'landed'
     base = e.landing ? [e.landing] : []
@@ -178,7 +180,9 @@ function candidates(s: CombatState, e: Enemy): IntentCandidate[] {
   if (move === 'switch')
     return exam(
       'explosion',
-      Array.from({ length: (e.beaker ?? 0) + 1 }, (_, i) => explosion(i)),
+      e.lockedBeaker
+        ? [explosion(e.beaker ?? 0)]
+        : Array.from({ length: (e.beaker ?? 0) + 1 }, (_, i) => explosion(i)),
     )
   if (move === 'weld') {
     const stand = s.enemies.find((x) => x.id === 'stand')
@@ -202,17 +206,19 @@ export function plan(s: CombatState, e: Enemy, counts?: IntentCounts) {
     move,
     next,
     target: action.hits.length ? 'student' : e.instanceId,
+    standDamage: standHit(s),
+    standHP: standHP(s),
     progress:
       move === 'powder'
         ? Math.min(3, counts?.playedCount ?? s.played.length)
         : move === 'charge'
           ? e.chargeLoss
           : move === 'return'
-            ? Math.min(2, s.student.plays ?? 0)
+            ? Math.min(e.application ? 1 : 2, s.student.plays ?? 0)
             : move === 'switch'
               ? 2 - (e.beaker ?? 0)
               : move === 'weld'
-                ? 11 - (s.enemies.find((x) => x.id === 'stand')?.hp ?? 0)
+                ? standHP(s) - (s.enemies.find((x) => x.id === 'stand')?.hp ?? 0)
                 : undefined,
     threshold:
       move === 'powder'
@@ -220,9 +226,11 @@ export function plan(s: CombatState, e: Enemy, counts?: IntentCounts) {
         : move === 'charge'
           ? e.threshold
           : move === 'return' || move === 'switch'
-            ? 2
+            ? move === 'return' && e.application
+              ? 1
+              : 2
             : move === 'weld'
-              ? 11
+              ? standHP(s)
               : undefined,
     linked: move === 'echo' ? (e.linked ?? linkedRush(s, e)?.instanceId) : undefined,
     get candidates() {
@@ -468,7 +476,7 @@ function describeIntent(s: CombatState, e: Enemy, p: ReturnType<typeof plan>, co
       }
       text =
         (e.revision === undefined
-          ? '두 번째 카드가 공격이면 기록 ' + note + ' 반환.'
+          ? (e.application ? '첫' : '두 번째') + ' 카드가 공격이면 기록 ' + note + ' 반환.'
           : e.revision
             ? '기록 ' + note + ' 반환 성공.'
             : '반환 실패.') +
@@ -483,17 +491,22 @@ function describeIntent(s: CombatState, e: Enemy, p: ReturnType<typeof plan>, co
       detail = '교사의 비커는 학생의 열과 별개다.'
       break
     case 'switch':
-      text = '다른 이름의 공격마다 한 칸씩 식는다. ' + nextLine()
+      text =
+        (e.application
+          ? e.lockedBeaker
+            ? '같은 공격을 두 번 내어 두 번째 칸이 잠겼다. '
+            : '첫 두 공격의 이름이 달라야 두 칸 모두 식는다. '
+          : '다른 이름의 공격마다 한 칸씩 식는다. ') + nextLine()
       detail = '강화와 복제는 같은 이름이다. 폭발 위력은 14 + 남은 칸 × 8.'
       break
     case 'assemble':
-      text = '내구 11 지지대를 세운다. ' + nextLine()
-      detail = '용접 때 지지대를 부수면 교사에게 8 피해.'
+      text = '내구 ' + p.standHP + ' 지지대를 세운다. ' + nextLine()
+      detail = '용접 때 지지대를 부수면 교사에게 ' + p.standDamage + ' 피해.'
       break
     case 'weld':
       next =
         candidates.length > 1 ? amounts(candidates[0].hits) + '~' + amounts(candidates.at(-1)!.hits) : next
-      text = '지지대를 부수면 교사에게 8 피해. ' + nextLine()
+      text = '지지대를 부수면 교사에게 ' + p.standDamage + ' 피해. ' + nextLine()
       detail = '이번 턴에만 지지대를 공격할 수 있다. 적 단계의 예약 공격 뒤 남은 내구를 14에 더한다.'
       break
     case 'jump':
@@ -513,7 +526,7 @@ function describeIntent(s: CombatState, e: Enemy, p: ReturnType<typeof plan>, co
       text = e.sleeping
         ? '이번 턴에는 공격하지 않는다.'
         : e.id === 'stand'
-          ? '이번 턴에만 공격 가능 · 파괴 시 교사에게 8. 빈틈은 생기지 않는다.'
+          ? '이번 턴에만 공격 가능 · 파괴 시 교사에게 ' + p.standDamage + ' 피해. 빈틈은 생기지 않는다.'
           : ''
       break
   }
@@ -594,7 +607,7 @@ export function intentHelp(s: CombatState, e: Enemy, counts?: IntentCounts) {
         warning = !isCourseRuleset(s.ruleset)
           ? '첫 직접 공격으로 기록 반환'
           : e.revision === undefined
-            ? '두 번째 카드가 공격이면 기록 ' + (e.note ?? 0) + ' 반환'
+            ? (e.application ? '첫' : '두 번째') + ' 카드가 공격이면 기록 ' + (e.note ?? 0) + ' 반환'
             : e.revision
               ? '기록 반환 성공'
               : '기록 반환 실패'
@@ -603,13 +616,19 @@ export function intentHelp(s: CombatState, e: Enemy, counts?: IntentCounts) {
         warning = '교사 비커 +2'
         break
       case 'switch':
-        warning = '다른 이름의 공격마다 비커 −1'
+        warning = e.application
+          ? e.lockedBeaker
+            ? '같은 공격 반복 · 두 번째 칸 잠김'
+            : e.stamps?.length === 1
+              ? '같은 공격을 또 내면 두 번째 칸 잠김'
+              : '첫 두 공격의 이름이 달라야 두 칸 냉각'
+          : '다른 이름의 공격마다 비커 −1'
         break
       case 'assemble':
-        warning = '내구 11 지지대 설치'
+        warning = '내구 ' + p.standHP + ' 지지대 설치'
         break
       case 'weld':
-        warning = '지지대 파괴 시 교사에게 8 피해'
+        warning = '지지대 파괴 시 교사에게 ' + p.standDamage + ' 피해'
         break
       case 'spike':
         warning = help.text

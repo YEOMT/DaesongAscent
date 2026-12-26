@@ -11,7 +11,7 @@ import {
 import { regularEncounters, routeChoices, lesson } from './encounters'
 import { appendDecision } from '../curriculum'
 import { initial03, transition03, victory03 } from './advance03'
-import { normal, validDeck } from './term'
+import { mayUpgrade, mayRemove, refreshLink } from './project'
 import { periodSeed, rewardFor, drafts, starterOptions } from './rewards'
 import {
   rulesA,
@@ -77,15 +77,12 @@ export function advanceRun(s: RunState, action: RunAction): RunStep {
 }
 
 export function canUpgrade(s: RunState, uid: string): boolean {
-  return s.deck.some((card) => card.uid === uid && card.upgrade === 0 && (!is03(s) || normal(card)))
+  if (is03(s)) return mayUpgrade(s, uid)
+  return s.deck.some((card) => card.uid === uid && card.upgrade === 0)
 }
 
 export function canRemove(s: RunState, uid: string): boolean {
-  if (is03(s))
-    return (
-      s.deck.some((c) => c.uid === uid && !c.temporary && c.type !== 'fusion') &&
-      validDeck(s.deck.filter((c) => c.uid !== uid))
-    )
+  if (is03(s)) return mayRemove(s, uid)
   if (isCourseRun(s)) {
     const remaining = s.deck.filter((card) => card.uid !== uid)
     if (remaining.length < 5 || remaining.length === s.deck.length) return false
@@ -214,7 +211,7 @@ function play(s: RunState, command: Command): RunStep {
 
 // The command whitelist is also the persistence boundary. Never retain opaque
 // metadata, positional card indices, or silently corrected choices on replay.
-function commandShape(c: RunCommand, b: boolean): boolean {
+function commandShape(c: RunCommand, b: boolean, advanced = false): boolean {
   const only = (...keys: string[]) =>
     Object.keys(c).every((k) => ['runId', 'rev', 'phase', 'kind', ...keys].includes(k))
   switch (c.kind) {
@@ -240,6 +237,13 @@ function commandShape(c: RunCommand, b: boolean): boolean {
       const v = c.command
       if (!only('command') || !v || typeof v !== 'object' || !Number.isInteger(v.rev)) return false
       if (v.kind === 'END_TURN') return Object.keys(v).length === 2
+      if (v.kind === 'EXCHANGE')
+        return (
+          advanced &&
+          ('uid' in v
+            ? typeof v.uid === 'string' && Object.keys(v).length === 3
+            : Object.keys(v).length === 2)
+        )
       if (v.kind === 'HOLD') return b && typeof v.uid === 'string' && Object.keys(v).length === 3
       return (
         v.kind === 'PLAY' &&
@@ -247,12 +251,14 @@ function commandShape(c: RunCommand, b: boolean): boolean {
         (!('mode' in v) ||
           v.mode === 'keep' ||
           v.mode === 'convert' ||
+          (advanced && typeof v.mode === 'string' && ['heal', 'boost', 'attack', 'evade'].includes(v.mode)) ||
           (b && typeof v.mode === 'string' && ['free', 'paid', 'store', 'process'].includes(v.mode))) &&
         (!('target' in v) || typeof v.target === 'string') &&
         (!('targetUid' in v) || (b && typeof v.targetUid === 'string' && !('target' in v))) &&
         (!('spend' in v) || Number.isInteger(v.spend)) &&
+        (!('waive' in v) || (advanced && typeof v.waive === 'boolean')) &&
         Object.keys(v).every((key) =>
-          ['kind', 'rev', 'uid', 'target', 'targetUid', 'spend', 'mode'].includes(key),
+          ['kind', 'rev', 'uid', 'target', 'targetUid', 'spend', 'mode', 'waive'].includes(key),
         )
       )
     }
@@ -300,7 +306,7 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
     return fail('이전 등반이나 이미 처리된 선택입니다.')
   if (is03(previous)) {
     if (c.kind === 'COMBAT') {
-      if (previous.phase !== 'BATTLE' || !previous.battle || !commandShape(c, true)) return fail()
+      if (previous.phase !== 'BATTLE' || !previous.battle || !commandShape(c, true, true)) return fail()
       const s: Run03 = {
         ...previous,
         rev: previous.rev + 1,
@@ -312,6 +318,7 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
     }
     const s = structuredClone(previous)
     if (!transition03(s, c)) return fail()
+    refreshLink(s)
     s.commands.push(structuredClone(c))
     s.rev++
     return { ok: true, state: s, events: [] }

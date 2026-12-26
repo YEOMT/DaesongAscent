@@ -1,7 +1,8 @@
 import { appendDecision } from '../curriculum'
 import { starterOptions } from './rewards'
 import { buildGraph, nextNodes, previewNode, roll } from './map'
-import { addCard, propose, validDeck } from './term'
+import { addCard, propose, validDeck, linkAvailable } from './term'
+import { edit, refreshLink } from './project'
 import { rules03, subjects, type RunCommand, type Run03, type RunState, type MapNode } from './types'
 
 const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
@@ -49,6 +50,7 @@ function enter(s: Run03, n: MapNode) {
   s.events = []
   delete s.resolvedUnknown
   if (n.encounter) {
+    refreshLink(s)
     s.battle = previewNode(s, n)
     s.phase = 'BATTLE'
     const encounter = s.battle.config.encounter
@@ -61,7 +63,7 @@ function enter(s: Run03, n: MapNode) {
   }
   s.streak = 0
   if (n.kind === 'study') {
-    s.phase = 'MAINTENANCE'
+    s.phase = s.projectUsed ? 'MAINTENANCE' : 'PROJECT'
     return
   }
   // Development-only path until school room actions are connected.
@@ -107,6 +109,17 @@ export function transition03(s: Run03, c: RunCommand): boolean {
     Object.keys(c).every((k) => ['kind', 'phase', 'runId', 'rev', ...extra].includes(k))
   const visit = (...extra: string[]) => 'visitId' in c && c.visitId === s.visitId && only('visitId', ...extra)
   switch (c.kind) {
+    case 'LINK':
+      if (
+        !['MAP', 'PROJECT', 'MAINTENANCE'].includes(s.phase) ||
+        !only('enabled') ||
+        typeof c.enabled !== 'boolean' ||
+        !linkAvailable(s) ||
+        c.enabled === !!s.activeLink
+      )
+        return false
+      s.linkDisabled = !c.enabled
+      return true
     case 'CHOOSE_SUBJECT':
       if (
         s.phase !== 'ENROLL' ||
@@ -184,14 +197,18 @@ export function transition03(s: Run03, c: RunCommand): boolean {
       }
       s.rewards.push({ ...s.offer, chosen: c.card })
       s.offer = null
-      s.phase = 'MAP'
+      s.phase = s.graph.flat().find((n) => n.id === s.currentNode)?.kind === 'elite' ? 'PROJECT' : 'MAP'
       return true
     }
+    case 'UPGRADE':
+    case 'REMOVE':
+    case 'RESERVE':
+      return visit('uid') && typeof c.uid === 'string' && edit(s, c)
+    case 'CRAFT':
+    case 'DEFER':
+    case 'FALLBACK':
     case 'PASS':
-      if (s.phase !== 'MAINTENANCE' || !visit() || s.studyUsed) return false
-      s.studyUsed = true
-      s.phase = 'MAP'
-      return true
+      return visit() && edit(s, c)
     default:
       return false
   }

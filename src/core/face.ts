@@ -14,6 +14,7 @@ import { canDisrupt, threatens } from './intent'
 import { powerOf, rawPower } from './power'
 import type { CombatState, Mode } from './types'
 import { courseFace } from './course-face'
+import { pairs, specialCards } from '../content/advanced'
 
 export type FaceEffect = {
   icon:
@@ -44,6 +45,8 @@ export type FaceEffect = {
     | 'finish'
   value: string
   muted?: boolean
+  cost?: number
+  damage?: number
 }
 
 function upgradeText(id: string) {
@@ -137,6 +140,7 @@ function formula(card: Card, s?: CombatState, spend?: number) {
 
 export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
+  if (specialCards[id]) return { card, formula: pairs[id]?.rule ?? card.text, upgradeText: '' }
   if (isCourseRuleset(ruleset)) {
     const guidance: Record<string, string> = {
       TE03: '부품을 1개 쓰면 방어를 6 더 얻는다. 부품 없이도 쓸 수 있다.',
@@ -164,8 +168,15 @@ export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
 
 // The hand is a projection of public values only. It never simulates draw,
 // shuffle, the end of turn or conditional enemy actions.
-export function cardFace(s: CombatState, uid: string, spend?: number, target?: string, mode?: Mode) {
-  if (isCourseRuleset(s.ruleset)) return courseFace(s, uid, spend, target, mode)
+export function cardFace(
+  s: CombatState,
+  uid: string,
+  spend?: number,
+  target?: string,
+  mode?: Mode,
+  waive?: boolean,
+) {
+  if (isCourseRuleset(s.ruleset)) return courseFace(s, uid, spend, target, mode, waive)
   const { id, upgrade } = s.cards[uid]
   const card = effectiveCard(id, upgrade)
   const p = s.student
@@ -237,7 +248,11 @@ export function cardFace(s: CombatState, uid: string, spend?: number, target?: s
         icon('guard', a, !enemy || !threatens(s, enemy))
         break
       case 'convert':
-        icon('convert', '−' + a + '→' + (p.primed ? power() : b), target === 'student')
+        {
+          const damage = p.primed ? power() : b
+          icon('convert', '−' + a + '→' + damage, target === 'student')
+          Object.assign(effects.at(-1)!, { cost: a, damage })
+        }
         break
       case 'counter':
         icon('counter', a, !!p.counter)

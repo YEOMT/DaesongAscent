@@ -1,3 +1,4 @@
+import { Progress } from './Projects'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { nextNodes, previewNode, type Run03, type MapNode, type RunAction } from '../run'
 import { cards, type Subject } from '../core'
@@ -69,6 +70,13 @@ function Preview({ s, n }: { s: Run03; n: MapNode }) {
   return (
     <>
       {fight && <Opponents battle={previewNode(s, n)} />}
+      {n.time === 24 &&
+        n.kind === 'battle' &&
+        !s.deck.some((c) => c.subject === s.enrolled[0] && !c.copiedFrom) && (
+          <b>
+            <Icon name="cards" /> 이전 과목 추가 기회
+          </b>
+        )}
       {n.kind === 'exam' ? (
         <p>
           {s.region === 2
@@ -113,6 +121,7 @@ export function Timetable({ s, send }: TermProps) {
         <strong>
           {s.region}구간 · {s.enrolled.map((v) => subjects[v]).join(' × ')}
         </strong>
+        {s.region === 2 && <Progress s={s} />}
         <Reservation s={s} />
       </div>
       <div

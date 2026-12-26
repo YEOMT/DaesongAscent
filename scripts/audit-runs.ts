@@ -106,9 +106,21 @@ function titleOf(s: CombatState, uid: string) {
 }
 function show(s: CombatState, c: Command) {
   if (c.kind === 'END_TURN') return '종료'
+  if (c.kind === 'EXCHANGE') return c.uid ? titleOf(s, c.uid) + ' 교환' : '교환 거절'
   const id = titleOf(s, c.uid)
   if (c.kind === 'HOLD') return id + ' 보류'
-  const modes = { keep: '유지', convert: '전환', store: '저장', process: '가공', free: '무료', paid: '지불' }
+  const modes = {
+    keep: '유지',
+    convert: '전환',
+    store: '저장',
+    process: '가공',
+    free: '무료',
+    paid: '지불',
+    attack: '공격',
+    evade: '감소',
+    heal: '회복',
+    boost: '피해 추가',
+  }
   return [
     id,
     c.target,

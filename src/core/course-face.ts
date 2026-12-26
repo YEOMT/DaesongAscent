@@ -1,4 +1,5 @@
 import { upgradeDescription, type Op } from '../content'
+import { attackBonus, unspent } from '../content/advanced'
 import { battleCard, canHold, choices, playOptions, validate } from './command'
 import type { FaceEffect } from './face'
 import { threatens } from './intent'
@@ -12,7 +13,14 @@ function amount(n: number) {
 
 // Read the same operations as Resolution. Do not advance draws or simulate an
 // enemy phase to populate a card. A single enemy is an implicit aim target.
-export function courseFace(s: CombatState, uid: string, spend?: number, target?: string, mode?: Mode) {
+export function courseFace(
+  s: CombatState,
+  uid: string,
+  spend?: number,
+  target?: string,
+  mode?: Mode,
+  waive?: boolean,
+) {
   const card = battleCard(s, uid)
   const { id, processed = 0 } = s.cards[uid]
   const p = s.student
@@ -34,7 +42,8 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
     effects.push({ icon, value: String(value), ...(muted ? { muted } : {}) })
   }
   function damage(op: Op, n = 0) {
-    const { base, bonus, condition, count } = powerOf(op, p, n)
+    const { base, bonus: cardBonus, condition, count } = powerOf(op, p, n)
+    const bonus = cardBonus + attackBonus(s)
     const result = rawPower(base, bonus, condition, multiplier, opening, processed)
     const parts = [base, ...(bonus ? [bonus] : []), ...(processed ? [processed] : [])]
     const factors = [condition, multiplier, opening].filter((x) => x !== 1)
@@ -57,7 +66,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
     if (!muted) formulas.push('뽑기 +' + a)
   }
   function parts(a: number) {
-    icon('parts', '+' + a, p.parts === 4)
+    icon('parts', '+' + Math.min(4 - p.parts, a), p.parts === 4)
   }
   const [first, second, third] = card.ops
   const [, a, b, c] = first
@@ -72,6 +81,44 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
   const values = choices(s, uid)
   const max = values.at(-1) ?? 0
   switch (id) {
+    case 'TE_EN': {
+      const used = Math.min(p.block + a, x)
+      block(a)
+      const hit = damage(['hit', used])
+      icon('blade', hit)
+      summary = '방어 ' + a + ' 획득 · 방어 ' + used + ' 소모 · ' + hit + ' 피해'
+      context = '남는 방어 ' + (p.block + a - used) + ' · 다음 턴 방어 +' + used
+      break
+    }
+    case 'SC_PE': {
+      const credit = Math.min(unspent(s), b)
+      const low = damage(['hit', a]),
+        high = credit ? damage(['hit', a, credit]) : low
+      icon('blade', mode === 'boost' ? high : mode === 'heal' || !credit ? low : low + '~' + high)
+      summary = credit ? low + ' 피해 후 체력 ' + credit + ' 회복 또는 ' + high + ' 피해' : low + ' 피해'
+      context = '이번 턴에 다시 쓸 수 있는 지불액 ' + unspent(s)
+      break
+    }
+    case 'TE_SC':
+      block(a)
+      icon('reserve_guard', '+' + x, !!s.advanced?.valve)
+      summary = '방어 ' + a + ' · 이번 턴 다음 체력 비용 면제 또는 지불'
+      context = s.advanced?.valve ? '이미 면제를 준비했다.' : '실제로 내면 다음 턴 방어 +' + x
+      break
+    case 'TE_PE':
+      block(a)
+      icon('counter', x, !!s.advanced?.spring)
+      summary = '방어 ' + a + ' · 이번 적 단계 첫 완전 방어 시 최대 ' + x + ' 반격'
+      context = '회피·부분 방어는 건너뛴다.'
+      break
+    case 'EN_PE': {
+      const hit = damage(first)
+      icon('blade', hit, mode === 'evade')
+      icon('guard', '−' + x, mode === 'attack')
+      summary = hit + ' 피해 또는 첫 타 최대 ' + x + ' 감소 · 다음 공격에 +' + y
+      context = '피한 타격은 건너뛴다. 공격 강화는 다음 턴까지.'
+      break
+    }
     case 'BA01':
     case 'BA03':
     case 'EN01':
@@ -139,7 +186,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
             : ' 역전 중에는 방어 ' + x + '도 얻는다.'
       }
       if (id === 'PE05') {
-        icon('momentum', p.attacks ? '+1' : '+' + (1 + x), p.momentum >= 3)
+        icon('momentum', '+' + Math.min(3 - p.momentum, p.attacks ? 1 : 1 + x), p.momentum >= 3)
         context = p.attacks
           ? '이미 직접 공격을 해서 추가 기세는 없다.'
           : '첫 직접 공격이면 기세를 ' + x + ' 더 얻는다.'
@@ -189,6 +236,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
       block(a)
       const d = damage(second)
       icon('convert', '−' + x + '→' + d, target === 'student' || mode === 'keep' || !!p.attackLocked)
+      Object.assign(effects.at(-1)!, { cost: x, damage: d })
       summary =
         '방어 ' + amount(a) + ' 얻는다. 적을 고르면 방어 ' + amount(x) + ' 써서 피해 ' + amount(d) + ' 준다.'
       context = p.attackLocked ? '이번 턴에는 유지로만 쓸 수 있다.' : '학생을 고르면 방어를 전부 남긴다.'
@@ -200,11 +248,12 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
       context = p.counter ? '이미 준비했다.' : '첫 타를 피하거나 일부만 막으면 기회를 잃는다.'
       break
     case 'SC01':
+    case 'EN_SC':
     case 'SC04':
     case 'SC05': {
       const optional = id === 'SC05'
       const free = optional ? damage(battleCard(s, uid, 'free').ops[0]) : 0
-      const paid = damage(second)
+      const paid = optional && waive ? free : damage(second)
       const canPay = p.hp > a
       const heat = paymentHeat(first, p.heat)
       const gain = heat ? '열 +' + heat : '열 상한 3'
@@ -212,9 +261,9 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
         'blade',
         optional && mode !== 'paid' ? (mode === 'free' || !canPay ? free : free + '~' + paid) : paid,
       )
-      icon('hp_cost', '−' + a, !canPay || mode === 'free')
-      if (b && id === 'SC04' && canPay && heat) icon('heat', '+' + heat)
-      if (canPay && mode !== 'free')
+      icon('hp_cost', '−' + a, !canPay || mode === 'free' || waive)
+      if (b && id === 'SC04' && canPay && heat && !waive) icon('heat', '+' + heat)
+      if (canPay && mode !== 'free' && !waive)
         formulas.push((optional ? '유료 선택 시 ' : '') + '체력 −' + a + ' · ' + gain)
       summary = optional
         ? '피해 ' + amount(free) + ' 준다. 체력 ' + amount(a) + ' 내면 ' + amount(paid) + ' 준다.'
@@ -230,6 +279,15 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
             : heat
               ? '체력 지불 시 ' + gain + '.'
               : '열이 가득 차서 더 오르지 않는다.'
+      if (id === 'EN_SC' && canPay) context = '한 타 이상을 전부 방어로 막으면 체력 ' + a + ' 환급 · ' + gain
+      if (s.advanced?.valve && mode !== 'free') {
+        context = waive
+          ? '체력 지불 없음 · 열 획득 없음'
+          : canPay
+            ? '면제 또는 지불 후 다음 턴 방어 +' + s.advanced.valve
+            : '체력 비용 면제 가능'
+        if (waive) summary = paid + ' 피해 · 체력 지불 면제'
+      }
       break
     }
     case 'SC02': {
@@ -362,6 +420,6 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
     summary,
     context,
     formula: formulas.join(' · ') || context,
-    upgradeText: upgradeDescription[id],
+    upgradeText: upgradeDescription[id] ?? '',
   }
 }

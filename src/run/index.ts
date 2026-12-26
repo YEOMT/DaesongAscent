@@ -13,6 +13,7 @@ export {
   propose,
 } from './term'
 export { firstExamRecovery } from './advance03'
+export { editPossible } from './project'
 export { offer, firstOffers, lines } from './offers'
 export { regularEncounters, routeChoices, previewLesson } from './encounters'
 export { periodSeed, rewardFor, drafts, starterOptions, draftPools, removalWarnings } from './rewards'

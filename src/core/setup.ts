@@ -1,6 +1,7 @@
 import { isVisitorId, visitors, shell, visitorGroups } from '../content/visitors'
 import { prepareVisitors } from './visitors'
 import { preparePaper } from './regular'
+import { activeLink, specialCards, standHP } from '../content/advanced'
 import {
   base,
   decks,
@@ -92,6 +93,12 @@ export function draw(s: CombatState, events: CombatEvent[], amount: number) {
       while (s.discard.length) move(s, events, 'discard', 'draw')
     }
     const uid = move(s, events, 'draw', 'hand')
+    const card = s.cards[uid]
+    if (s.advanced?.upgradeDraw && !card.upgrade && Object.hasOwn(upgradesB, card.id)) {
+      delete s.advanced.upgradeDraw
+      s.cards = { ...s.cards, [uid]: { ...card, upgrade: 1, temporaryUpgrade: true } }
+      events.push({ type: 'ADVANCED', effect: 'UPGRADE', uid, cardId: card.id, ...owner })
+    }
     events.push({ type: 'DRAW', ...owner, uid, cardId: s.cards[uid].id })
   }
 }
@@ -230,7 +237,11 @@ function validPeriod(encounter: RunBattleConfig['encounter'], period: RunBattleC
 export function newEnemy(s: CombatState, id: EnemyId, instanceId: string): Enemy {
   const { hp: baseHp, loop } = enemyData(id, s.ruleset, s.config.encounter)
   const hp =
-    s.ruleset === runRuleset03 && s.runConfig?.period === 40 && id !== 'stand' ? applicationExamHp : baseHp
+    id === 'stand'
+      ? standHP(s)
+      : s.ruleset === runRuleset03 && s.runConfig?.period === 40
+        ? applicationExamHp
+        : baseHp
   const first = loop[0]
   return {
     id,
@@ -290,6 +301,8 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       if (input.link !== undefined) s.runConfig.link = input.link
       if (input.effects) s.runConfig.effects = { ...input.effects }
       if (input.relics) s.runConfig.relics = [...input.relics]
+      const link = activeLink({ ...s.runConfig, deck })
+      s.advanced = { ...(link ? { link } : {}), payments: [], counters: [], usedRelics: [] }
     }
     if (input.balance) s.runConfig.balance = { ...input.balance }
     const roster = encounter === 'EXAM' ? [teachers[subject]] : encounters[encounter]
@@ -309,7 +322,10 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       throw new RangeError('잘못되거나 중복된 실물 ID')
     if (
       typeof id !== 'string' ||
-      !Object.hasOwn(course ? upgradesB : upgrades, id) ||
+      !(
+        Object.hasOwn(course ? upgradesB : upgrades, id) ||
+        (latest && !upgrade && Object.hasOwn(specialCards, id))
+      ) ||
       (upgrade !== 0 && upgrade !== 1)
     )
       throw new RangeError('등반 카드 또는 강화 오류')

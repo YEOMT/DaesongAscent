@@ -2,6 +2,7 @@ import { effectiveCard, isCourseRuleset, primeFactor, runRulesetC } from '../con
 import { battleCard, playOptions, validate } from './command'
 import { paymentHeat, powerOf, rawPower } from './power'
 import type { CombatState, Mode } from './types'
+import { attackBonus, unspent, pairs, specialCards } from '../content/advanced'
 
 /** A process target can be eligible even if not playable with the energy
  * left this turn. Use the current public attack bonuses without spending any. */
@@ -21,11 +22,22 @@ export function processPreview(s: CombatState, glueUid: string, targetUid: strin
 
 /** Read the cost and result of one mode or resource chip. An unresolved
  * enemy choice with several live targets shows unmarked power. */
-export function choiceInfo(s: CombatState, uid: string, spend?: number, mode?: Mode, target?: string) {
+export function choiceInfo(
+  s: CombatState,
+  uid: string,
+  spend?: number,
+  mode?: Mode,
+  target?: string,
+  waive?: boolean,
+) {
   const card = battleCard(s, uid, mode)
   const p = s.student
   const candidate = playOptions(s, uid).find(
-    (c) => c.spend === spend && c.mode === mode && (!c.target || !target || c.target === target),
+    (c) =>
+      c.spend === spend &&
+      c.mode === mode &&
+      c.waive === waive &&
+      (!c.target || !target || c.target === target),
   )
   const legal = !!candidate && !validate(s, candidate)
   const living = s.enemies.filter((e) => e.hp)
@@ -42,7 +54,8 @@ export function choiceInfo(s: CombatState, uid: string, spend?: number, mode?: M
     cost = ''
   for (const op of card.ops) {
     const [kind, a] = op
-    if (kind === 'pay') {
+    if (kind === 'pay' && waive) cost = '체력 지불 면제'
+    else if (kind === 'pay') {
       hpCost = a
       heatGain = legal ? paymentHeat(op, p.heat) : 0
       cost = '체력 −' + a
@@ -52,13 +65,22 @@ export function choiceInfo(s: CombatState, uid: string, spend?: number, mode?: M
       block = terms.base + terms.bonus
     } else if (kind === 'block') {
       block = a
-    } else if (kind === 'launch' || kind === 'hit' || kind === 'convert') {
+    } else if (
+      kind === 'launch' ||
+      kind === 'hit' ||
+      kind === 'convert' ||
+      kind === 'heated' ||
+      kind === 'lactate' ||
+      kind === 'house'
+    ) {
       if (kind === 'launch') cost = '부품 ' + (spend ?? 0)
       if (kind === 'convert') cost = '방어 −' + a
       const terms = powerOf(op, p, spend ?? 0)
       damage = rawPower(
-        terms.base,
-        terms.bonus,
+        kind === 'house' ? Math.min(a, p.block + block) : terms.base,
+        (waive && card.id === 'SC05' ? 0 : terms.bonus) +
+          attackBonus(s) +
+          (kind === 'lactate' && mode === 'boost' ? Math.min(op[2], unspent(s)) : 0),
         terms.condition,
         p.primed ? primeFactor : 1,
         opening,
@@ -71,10 +93,85 @@ export function choiceInfo(s: CombatState, uid: string, spend?: number, mode?: M
   return { legal, cost, effect, label, damage, block, heatGain, hpCost }
 }
 
+// One entry for each real decision. Enemy selection is a separate axis;
+// until a target is chosen show unmarked power rather than the first enemy.
+export function advancedChoices(s: CombatState, uid: string, target?: string) {
+  const card = battleCard(s, uid)
+  const id = card.id
+  const payment = !!s.advanced?.valve && card.ops.some(([op]) => op === 'pay')
+  const out: {
+    mode?: Mode
+    waive?: boolean
+    label: string
+    legal: boolean
+    damage: number
+    hpCost: number
+    heatGain: number
+  }[] = []
+  if (!payment && id !== 'SC05' && id !== 'EN_PE' && !(id === 'SC_PE' && unspent(s))) return out
+  for (const cmd of playOptions(s, uid)) {
+    if (out.some((x) => x.mode === cmd.mode && x.waive === cmd.waive)) continue
+    const { mode, waive } = cmd
+    const { damage, hpCost, heatGain, label, legal } = choiceInfo(s, uid, undefined, mode, target, waive)
+    let text = label
+    if (mode === 'evade') text = '한 타 최대 ' + card.ops[1][1] + ' 감소 · 다음 공격 +' + card.ops[1][2]
+    if (mode === 'heal') text += ' · 체력 ' + Math.min(unspent(s), card.ops[0][2]) + ' 회복'
+    if (mode === 'free') text = '무료 · ' + text
+    if (waive === false) text += ' · 다음 턴 방어 +' + s.advanced!.valve
+    out.push({
+      ...(mode ? { mode } : {}),
+      ...(waive === undefined ? {} : { waive }),
+      label: text,
+      legal,
+      damage,
+      hpCost,
+      heatGain,
+    })
+  }
+  return out
+}
+
+export function advancedStatus(s: CombatState) {
+  const a = s.advanced
+  const lines: string[] = []
+  const e = s.enemies[0]
+  if (!a) return lines
+  if (e.application || e.applicationNext) {
+    const goal = (
+      {
+        teacher: '첫 카드로 공격',
+        science: '첫 두 공격의 이름을 다르게',
+        technology: '내구 14 · 철거 시 12 피해',
+        pe: '스파이크 9×2 · 두 타의 손실을 합산',
+      } as Record<string, string>
+    )[e.id]
+    lines.push((e.application ? '응용 · ' : '다음 주기 응용 · ') + goal)
+  }
+  if (a.link)
+    lines.push(
+      pairs[a.link].subjects.join(' × ') +
+        ' 연계 ' +
+        (a.linkUsed ? '0/1' : '1/1') +
+        ' · ' +
+        pairs[a.link].link,
+    )
+  if (a.nextGuard) lines.push('다음 턴 방어 +' + a.nextGuard)
+  if (a.bonusDraw) lines.push('다음 턴 ' + a.bonusDraw + '장 추가 뽑기')
+  if (a.valve) lines.push('다음 체력 비용 면제 또는 지불 후 다음 턴 방어 +' + a.valve)
+  if (a.spring) lines.push('첫 완전 방어 시 최대 ' + a.spring.amount + ' 반격')
+  if (a.refund) lines.push('모든 타격 완전 방어 시 체력 ' + a.refund + ' 환급')
+  if (a.upgradeDraw) lines.push('다음 미강화 기본기·과목 카드 임시 강화')
+  if (a.reduce) lines.push('다음 한 타 최대 ' + a.reduce + ' 감소')
+  if (a.feintBonus) lines.push('다음 직접 공격 +' + a.feintBonus + ' · ' + a.feintUntil + '턴까지')
+  if (a.directBonus) lines.push('이번 턴 직접 공격 +' + a.directBonus)
+  return lines
+}
+
 // The proposal and the deck use the same numeric operations as the hand.
 // B and C deliberately differ on only the cold-start payment of SC04.
 export function offerSummary(id: string, upgrade: 0 | 1 = 0, ruleset: string = runRulesetC) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
+  if (specialCards[id]) return card.text
   // The lab and A have different operations for the same names. In particular,
   // their pencil case disrupts a hit, and their arch never consumes parts.
   if (!isCourseRuleset(ruleset)) return card.text
