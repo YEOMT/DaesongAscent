@@ -1,3 +1,4 @@
+import legacy from './fixtures/run-a/enroll.json' with { type: 'json' }
 import { test, expect, type Page } from '@playwright/test'
 import type { BattleRecord } from '../src/persistence'
 import type { RunState } from '../src/run'
@@ -76,6 +77,8 @@ test('U06 I05 · 상세와 중단은 결제하지 않고 포커스를 복원', a
   for (const method of ['hold', 'keys', 'right']) {
     if (method === 'hold') {
       await card.click({ delay: 500 })
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await page.keyboard.press('i')
     } else if (method === 'keys') {
       await page.keyboard.press('2')
       await page.keyboard.press('i')
@@ -111,7 +114,10 @@ test('U06 I05 · 상세와 중단은 결제하지 않고 포커스를 복원', a
   }
 })
 async function enroll(page: Page) {
-  for (const id of ['new-run', 'create-run', 'enroll']) await tap(page, id)
+  await page.evaluate(([k,v])=>localStorage.setItem(k,v),[run,JSON.stringify(legacy)])
+  await page.reload()
+  await tap(page,'resume-run')
+  await tap(page,'enroll')
 }
 test('T01 T02 실습 재개·완료, 전투실 격리와 설정 재실습', async ({ page }) => {
   await setup(page)
@@ -144,7 +150,7 @@ test('T01 T02 실습 재개·완료, 전투실 격리와 설정 재실습', asyn
   expect(await page.evaluate((k) => localStorage.getItem(k), flag)).toBe('done')
   await tap(page, 'settings')
   await tap(page, 'practice')
-  await expect(page.locator('[data-lesson=BA02]')).toBeVisible()
+  await expect(page.locator('.battle:visible .card').first()).toHaveAttribute('data-id','BA03')
   await tap(page, 'skip-practice')
   expect(await now(page)).toEqual(actual)
   await tap(page, 'home')

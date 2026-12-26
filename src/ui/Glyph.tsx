@@ -1,62 +1,189 @@
 // Drawn on a 32-unit grid. Each silhouette also works without colour.
 const shield = 'M16 3 29 7 27 19Q25 25 16 30 7 25 5 19L3 7Z'
 const sword = 'M3 29 6 19 19 6 26 13 13 26Z'
+const atlas:Record<string, [string,React.ReactNode]>={
+blade:['칼날',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M6 20L19 5 30 2 27 13 12 26Z" fill="#ff5c4c" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M29 3L12 22 8 19 20 6Z" fill="#ff9a62" stroke="none"/>
+      <path d="M12 17L21 7 25 6" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+      <path d="M4 24L10 18 14 22 8 29Q6 31 3 28T4 24Z" fill="#ff903e" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M3 18L7 15 17 25 14 29Z" fill="#ffcf4f" stroke="#162442" strokeWidth="2.4"/>
+    </g>
+  </>],
+guard:['방어',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M3 7L16 2 29 7Q29 24 16 30Q3 24 3 7Z" fill="#a5f0ff" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M7 10L16 6 25 10Q24 21 16 26Q8 21 7 10Z" fill="#53b7ff" stroke="#162442" strokeWidth="1.8"/>
+      <path d="M16 7L24 10Q23 20 16 25Z" fill="#2372dc" stroke="none"/>
+      <path d="M10 13L10.5 11 14 9" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+    </g>
+  </>],
+opening:['빈틈',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M15 2Q3 3 2 16Q2 27 12 29L14 21 9 18Z" fill="#ff5c4c" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M22 3Q30 7 30 16Q30 29 16 30L22 17 17 14Z" fill="#ff5c4c" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M12 9Q4 16 10 22M23 10Q28 18 21 23" fill="none" stroke="#fffdf1" strokeWidth="2.6"/>
+      <path d="M18 2L12 17 17 19 14 28 20 18 15 15 21 2Z" fill="#ffcf4f" stroke="none"/>
+    </g>
+  </>],
+echo:['조건부 복제',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M13 12L19 6Q23 2 27 6T27 14L21 20M19 20L13 26Q9 30 5 26T5 18L11 12" fill="none" stroke="#162442" strokeWidth="7.7"/>
+      <path d="M13 12L19 6Q23 2 27 6T27 14L21 20M19 20L13 26Q9 30 5 26T5 18L11 12" fill="none" stroke="#ffcf4f" strokeWidth="3.35"/>
+      <path d="M11 21L21 11" fill="none" stroke="#162442" strokeWidth="7"/>
+      <path d="M11 21L21 11" fill="none" stroke="#fffdf1" strokeWidth="2.55"/>
+    </g>
+  </>],
+broken:['연결 해제',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M16 9L20 5Q24 2 27 5T27 13L24 16M16 23L12 27Q8 30 5 27T5 19L8 16" fill="none" stroke="#162442" strokeWidth="7.4"/>
+      <path d="M16 9L20 5Q24 2 27 5T27 13L24 16M16 23L12 27Q8 30 5 27T5 19L8 16" fill="none" stroke="#9baac0" strokeWidth="3.1"/>
+      <path d="M7 7L25 25" fill="none" stroke="#162442" strokeWidth="7"/>
+      <path d="M7 7L25 25" fill="none" stroke="#ff5c4c" strokeWidth="3.2"/>
+    </g>
+  </>],
+charge:['가속',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M3 24A14 14 0 1 1 29 24L22 21A7 7 0 1 0 10 21Z" fill="#ffcf4f" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M6 16L9 16M11 7L13 11M21 7L19 11" fill="none" stroke="#162442" strokeWidth="2.2"/>
+      <path d="M13 22L29 9 19 26Z" fill="#ff5c4c" stroke="#162442" strokeWidth="2.4"/>
+      <circle cx="15" cy="24" r="4" fill="#ff5c4c" stroke="#162442" strokeWidth="2.2"/>
+    </g>
+  </>],
+dodge:['회피',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M8 17Q0 8 6 3Q15 -1 15 15L15 18Z" fill="#47d8b3" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M8 21L15 21Q16 31 10 28Z" fill="#a5f0ff" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M18 21Q17 8 24 7Q32 8 25 21Z" fill="#47d8b3" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M18 24L24 24Q23 32 18 29Z" fill="#a5f0ff" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M8 7L8 10M22 14L23 12" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+    </g>
+  </>],
+counter:['반격',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M3 11L14 7 26 11Q25 24 14 30Q4 24 3 11Z" fill="#53b7ff" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M14 2L3 12 14 21 14 15Q25 13 29 24Q31 7 14 7Z" fill="#ffcf4f" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M10 11L12 9" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+    </g>
+  </>],
+reserve:['남은 방어로 공격',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M2 6L12 2 23 6Q22 19 12 24Q3 19 2 6Z" fill="#53b7ff" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M6 9L12 6" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+      <circle cx="20" cy="20" r="10" fill="#ffcf4f" stroke="#162442" strokeWidth="2.4"/>
+      <circle cx="20" cy="20" r="7.2" fill="#fffdf1" stroke="#162442" strokeWidth="0"/>
+      <path d="M20 15L20 20 24 22" fill="none" stroke="#162442" strokeWidth="2.5"/>
+    </g>
+  </>],
+amplify:['증폭',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M2 6L12 2 22 6Q22 18 12 24Q2 18 2 6Z" fill="#2372dc" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M9 11L19 7 30 11Q30 24 19 30Q9 24 9 11Z" fill="#a5f0ff" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M19.5 13V22M15 17.5H24" fill="none" stroke="#162442" strokeWidth="3"/>
+    </g>
+  </>],
+release:['방어 전환',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M2 11L12 7 23 11Q22 24 12 30Q3 24 2 11Z" fill="#53b7ff" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M8 20L19 9 14 6 30 2 26 18 23 14 12 25Z" fill="#ffcf4f" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M19 13L13 19" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+    </g>
+  </>],
+heat:['열',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M8 29Q0 21 6 11L10 16Q17 8 14 2Q24 4 24 16L28 12Q32 25 22 29Q15 32 8 29Z" fill="#ff5c4c" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M16 29Q6 28 14 19L15 23Q19 18 19 13Q28 26 16 29Z" fill="#ffcf4f" stroke="none"/>
+      <path d="M19 8L20 11" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+    </g>
+  </>],
+beaker:['교사 비커',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M2 4H30L27 9 25 28Q16 31 7 28L5 9Z" fill="#a5f0ff" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M7 14H26L24 27Q16 29 8 27Z" fill="#b59aff" stroke="none"/>
+      <path d="M7 14H26M7 21H25M17 9H26" fill="none" stroke="#162442" strokeWidth="2.25"/>
+      <path d="M10 9L10 11M11 17L11 18M12 24L12 25" fill="none" stroke="#fffdf1" strokeWidth="2.5"/>
+    </g>
+  </>],
+parts:['부품',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M12 2H20L21 6 25 8 29 8 30 14 26 17 27 20 29 23 24 28 20 26 18 30H12L11 26 8 24 4 25 2 19 6 16 5 12 3 10 8 5 11 7Z" fill="#ffcf4f" stroke="#162442" strokeWidth="2.4"/>
+      <circle cx="16" cy="16" r="6" fill="#ff903e" stroke="#162442" strokeWidth="2"/>
+      <circle cx="16" cy="16" r="3" fill="#fffdf1" stroke="#162442" strokeWidth="0"/>
+      <path d="M14 6H17M6 20L7 21" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+    </g>
+  </>],
+momentum:['기세',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M3 13L16 2 29 13 29 19 16 12 3 19Z" fill="#ffcf4f" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M3 23L16 16 29 23 29 30 16 24 3 30Z" fill="#ff903e" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M11 10L16 6" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+    </g>
+  </>],
+prime:['펌핑',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M5 19L4 8Q6 3 11 6Q14 0 18 4Q23 2 25 7Q31 6 30 14L28 22 23 29 8 29Z" fill="#ff903e" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M11 6V11M18 4V11M25 7V12" fill="none" stroke="#162442" strokeWidth="2.2"/>
+      <path d="M8 28L3 22 3 15 16 13Q20 18 12 20L15 25" fill="#ffcf4f" stroke="#162442" strokeWidth="2.2"/>
+      <path d="M16 24H25" fill="none" stroke="#162442" strokeWidth="2.1"/>
+      <path d="M7 17H11" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+    </g>
+  </>],
+comeback:['역전',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M3 8L8 16 13 8 12 20H4Z" fill="#ff5c4c" stroke="#162442" strokeWidth="2"/>
+      <path d="M3 24Q16 28 17 12L12 12 22 2 30 13H25Q23 32 5 29Z" fill="#ffcf4f" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M20 15L19 19" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+    </g>
+  </>],
+hp_cost:['체력 지불',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M16 29L5 18Q-2 10 6 5Q11 2 16 8Q22 1 28 6Q34 13 24 22Z" fill="#ff5167" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M9 16L23 16" fill="none" stroke="#162442" strokeWidth="6"/>
+      <path d="M9 16L23 16" fill="none" stroke="#fffdf1" strokeWidth="3"/>
+      <path d="M7 10L9 8" fill="none" stroke="#fffdf1" strokeWidth="2.0"/>
+    </g>
+  </>],
+note:['기록',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M6 4H27L28 30 5 29Z" fill="#fffdf1" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M6 6H11V28H6Z" fill="#ffcf4f" stroke="none"/>
+      <path d="M10 2V7M16 2V7M22 2V7M12 13H22M12 18H22M12 23H19" fill="none" stroke="#162442" strokeWidth="2.4"/>
+    </g>
+  </>],
+slot2:['두 번째 카드',<>
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M2 9L11 5 18 23 8 27Z" fill="#9baac0" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M9 5L27 3 30 26 12 29Z" fill="#ffcf4f" stroke="#162442" strokeWidth="2.4"/>
+      <path d="M15 12C14 6 25 7 23 13L16 22 25 21" fill="none" stroke="#162442" strokeWidth="3"/>
+    </g>
+  </>],
+}
 const paths: Record<string, [string, string, string?, string?]> = {
-  blade: ['칼날', '#ff503d', sword, 'M7 24 19 12M17 5l10 10M23 8l5-5'],
-  guard: ['방어', '#45a8ff', shield, 'M10 10l6-2v15'],
   outline: ['다음 방어', 'none', shield, 'M11 11l5-2 5 2'],
   disrupt: ['교란', '#ffd444', 'M2 26l6-12 6 1-2-6 4-6 12 12-8 5-5-2 1 6z', 'M4 28l6-6M23 4l1-3m4 8 3-1'],
   draw: ['뽑기', '#fffdee', 'M6 2h14l7 7v21H6z', 'M19 3v7h7M11 16h11m-11 6h7'],
-  amplify: ['증폭', '#64c7ff', 'M11 7 9 3 2 6l2 10q1 4 6 7M20 7l10 3-2 12-8 7-8-7-2-12Z', 'M20 13v9m-4-4h8'],
-  release: [
-    '방어 전환',
-    '#67c9ff',
-    'M11 3 2 6l2 12 5 5 6-7 4-10Z M10 30l7-12L27 8l3 4-9 12Z',
-    'M6 10l4-2M22 10l7 7',
-  ],
-  dodge: [
-    '회피',
-    '#75def7',
-    'M9 16Q0 19 3 8q3-8 8-4 4 3-2 12zM4 21l5-1-1 6-5 1zM21 20Q14 9 24 8q9 2 3 14zM21 24l6 1v5l-5-1z',
-  ],
-  parts: [
-    '부품',
-    '#ffbc3f',
-    'M13 2h6l1 4 4 2 4-1 3 6-4 3v3l3 3-4 5-4-2-3 2-1 4h-6l-1-4-4-2-3 1-3-5 3-3v-4l-3-3 3-5 4 2 4-2z',
-    'M21 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
-  ],
-  hp_cost: ['체력 지불', '#ff4c64', 'M16 29 4 17C-4 5 9-1 16 8c7-9 20-3 12 9z', 'M21 2 10 28'],
   eruption: ['전체 폭발', '#ff7546', 'M2 22 4 11l6 6L9 4l6 9 5-11 1 13 6-7 3 14-14 8z', 'M10 22l6-6 5 6'],
   cool: ['냉각', '#7be7fb', 'M16 2C15 8 5 14 6 21a10 10 0 0 0 20 0C27 15 19 8 16 2z', 'M11 21h10'],
-  prime: [
-    '펌핑',
-    '#ff9966',
-    'M4 17 3 7q2-5 6-2l3-3 5 2 5-1 6 4 1 12-5 10H9z',
-    'M10 5v7m6-7v7m6-7v7M4 15h14v4l-6 3',
-  ],
-  counter: ['반격', '#73bbff', shield, 'M22 20q-1-8-11-7m4-5-5 5 5 5'],
-  reserve: ['남은 방어로 공격', '#fc8749', sword + 'M31 22a9 9 0 1 1-18 0 9 9 0 1 1 18 0', 'M22 17v6l5 1'],
   convert: ['방어 소모 후 공격', '#ff8c52', sword + 'M9 3 1 6l2 8 6 4 6-4 2-8Z', 'M6 10h6M18 4l10 10'],
-  charge: ['가속', '#ffcb42', 'M2 22 23 3l7 8L9 30Z', 'M5 16l11 10M10 11l11 10M15 6l11 10'],
   rush: ['돌진', '#ff6049', sword, 'M18 5l10 10M5 5h7M2 11h6M28 21l-5 6'],
   fall: ['넘어짐', '#ffd663', 'M2 24 8 7h10L9 11l-3 9h13l-3 4zM30 24a5 5 0 1 1-10 0 5 5 0 1 1 10 0'],
   noise: ['잡음', '#ff6358', sword, 'M8 4q-5 2-5 8m10-5q-5 2-5 6m9-8 10 10'],
-  echo: [
-    '조건부 복제',
-    '#ffe9d1',
-    'M10 21c-5 0-9-6-5-11l5-5c4-4 10-1 11 3M22 11c6 0 9 7 5 11l-5 5q-7 6-12-2',
-    'M10 16l5-5m3 10 5-5',
-  ],
-  broken: ['연결 해제', '#a3b8c4', 'M9 19Q-3 12 10 4q5-4 10 2M23 13q12 7-1 15-6 4-10-2', 'M24 2 8 30'],
-  heat: ['열', '#ff7039', 'M12 17V6a4 4 0 0 1 8 0v11a8 8 0 1 1-8 0Z', 'M16 12v11M24 6h4m-4 6h2'],
   cracked: ['다음 턴 정신력', '#9bceff', 'M16 2 29 14 16 30 3 14Z', 'M16 2l-4 11 8 3-4 14'],
-  momentum: ['기세', '#ffaf4a', 'M4 16 16 3l12 13-12-5zM4 28l12-13 12 13-12-6z'],
-  note: ['기록', '#fff1c4', 'M4 3h23v26H4z', 'M10 4v24m5-17h8m-8 6h8m-8 6h5'],
   return: ['고쳐쓰기', '#69c9ff', 'M16 2 2 14l14 11v-7q11 0 13 11 3-20-13-20Z'],
+  process:['가공','#ffd055','M3 28l2-9L21 3l8 8-16 16z','M17 8l7 7M5 20l7 7M21 21h9m-4-4v13'],
+  reserve_guard:['예약 방어','#94dcff','M17 4a9 9 0 1 1 0 18 9 9 0 1 1 0-18M12 10l10 4-2 10-8 6-8-6-2-10Z','M18 6v6l5 2'],
+  device:['자동 복귀','#ffbf50','M3 23h26v6H3zM6 4h20v5H6z','M9 9l14 3-14 4 14 3-14 4'],
+  discard:['버림','#fff1bb','M4 3h15v19H4zM23 10h5v11h3l-6 9-7-9h5Z','M8 9h7m-7 6h5'],
+  exhaust:['소멸','#f6d4c1','M4 3h14l-3 5 6 5-6 3 4 6-6 7H4Z','M22 4h1m5 6h1m-4 8h1m-3 8h1'],
+  hold:['보류','#ffd04a','M7 3h12l6 6v21l-9-6-9 6Z','M18 3v8h7m-14 4h8'],
+  finish:['공격 종료','#ff7660','M3 23l4-10L20 2l5 5-12 12Z M2 26h28v4H2Z','M6 15l5 5M16 6l5 5'],
+  pressure:['시간 압박','#ffb548','M6 3h20v5l-8 8 8 8v5H6v-5l8-8-8-8Z','M11 8h10M11 24h10'],
+  lock:['잠금','#ffe9b0','M4 13h24v16H4Z','M9 13V9a7 7 0 0 1 14 0v4M16 20v4'],
   bookmark: ['예약', '#ffcb46', 'M6 2h20v28L16 23 6 30z', 'M12 10h8'],
 }
 export function symbolText(icon: string) {
-  return paths[icon]?.[0] ?? icon
+  return atlas[icon]?.[0] ?? paths[icon]?.[0] ?? icon
 }
 export function Glyph({ icon, empty = false }: { icon: string; empty?: boolean }) {
   const [, color, path, detail] = paths[icon] ?? paths.blade
@@ -73,8 +200,8 @@ export function Glyph({ icon, empty = false }: { icon: string; empty?: boolean }
       strokeLinecap="round"
       fill={empty ? 'none' : color}
     >
-      <path d={path} />
-      {detail && <path d={detail} fill="none" stroke={icon === 'blade' ? '#ffe599' : dark} />}
+      {atlas[icon] ? <g data-empty={empty}>{atlas[icon][1]}</g> : <path d={path} />}
+      {!atlas[icon] && detail && <path d={detail} fill="none" stroke={icon === 'blade' ? '#ffe599' : dark} />}
     </svg>
   )
 }

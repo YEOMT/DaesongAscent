@@ -1,3 +1,4 @@
+import legacy from './fixtures/run-a/enroll.json' with { type: 'json' }
 import { expect, test, type Page } from '@playwright/test'
 import type { RunState } from '../src/run'
 
@@ -39,9 +40,10 @@ async function click(page: Page, id: string) {
 
 async function open(page: Page) {
   await page.goto('/')
-  await button(page, 'new-run').click()
-  await expect(page.locator('#run-seed')).toHaveValue('20261226')
-  await button(page, 'create-run').click()
+  // A fixture recorded before choosing a representative. New starts use B.
+  await page.evaluate(([k,v])=>localStorage.setItem(k,v),[key,JSON.stringify(legacy)])
+  await page.reload()
+  await button(page,'resume-run').click()
   await expect(button(page, 'enroll')).toBeVisible()
   const initial = await click(page, 'enroll')
   expect(initial.phase).toBe('BATTLE')
@@ -206,7 +208,9 @@ test('R05 패인과 결과 복구, 같은 시드·새 등반 ID로 재도전', a
   if ((await read(page)).phase === 'ENROLL') await click(page, 'enroll')
   const fresh = await read(page)
   expect(fresh.seed).toBe(initial.seed)
-  expect(fresh.battle).toEqual(initial.battle)
+  expect(fresh.ruleset).toBe('run-0.2-b.1')
+  expect(initial.ruleset).toBe('run-0.2-a.1')
+  expect(fresh.battle?.student.hp).toBe(80)
   expect(fresh.stats).toEqual(initial.stats)
 })
 

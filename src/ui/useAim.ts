@@ -7,19 +7,21 @@ import {
   type PointerEvent as PE,
   type RefObject,
 } from 'react'
-import { cardFace, choices, validate, type CombatState, type Command } from '../core'
-import { idle, paired, resolveGesture, type Aim, type Tap } from './gesture'
+import {canHold,cardFace, choices, validate, type CombatState, type Command } from '../core'
+import { handTargets,idle, paired, resolveGesture, type Aim, type Tap } from './gesture'
 
 type Down = Tap & {
   node: HTMLButtonElement
   pointer: number
   left: number
   timer: number
-  mode: 'tap' | 'play' | 'scroll'
+  mode: 'tap' | 'play' | 'scroll'|'read'
 }
 const zone = (x: number, y: number) => {
   const el = document.elementFromPoint(x, y)
-  if (el?.closest('button:not(.fighter),dialog,.intent,.resources,.chips')) return ''
+  const uid=el?.closest<HTMLElement>('.card[data-actionable=true]')?.dataset.uid
+  if(uid)return uid
+  if (el?.closest('button:not(.target),dialog,.intent,.resources,.chips,[role=tooltip]')) return ''
   return el?.closest<HTMLElement>('[data-drop]')?.dataset.drop ?? ''
 }
 const point = (e: PE, uid: string, rev: number): Tap => ({
@@ -38,6 +40,7 @@ export function useAim(
   inspect: (uid: string) => void,
   submit: (command: Command) => void,
   practice?: string,
+  help?:{close:()=>void;pin:(el:HTMLElement)=>void},
 ) {
   const [aim, setAim] = useState<Aim>(idle)
   const [ghost, moveGhost] = useState<{ uid: string; x: number; y: number; from: number; top: number }>()
@@ -45,6 +48,7 @@ export function useAim(
   const last = useRef<Tap | undefined>(undefined),
     active = useRef<Down | undefined>(undefined),
     current = useRef(idle)
+  const pointerType=useRef('mouse')
   const hintTimer = useRef(0)
   const moveFocus = useRef(false)
   const set = useCallback((a: Aim) => {
@@ -79,6 +83,7 @@ export function useAim(
   function allowed(uid: string) {
     if (blocked() || !s.hand.includes(uid)) return false
     const { card, locked } = cardFace(s, uid)
+    if(canHold(s,uid))return true
     const text =
       practice && practice !== card.id
         ? '빛나는 곳을 눌러요'
@@ -89,7 +94,7 @@ export function useAim(
             : locked
               ? ['EN02', 'EN03'].includes(card.id)
                 ? '방어 필요'
-                : '이미 준비됨'
+                : s.student.attackLocked?'공격 종료':card.id.startsWith('TE')?'부품 또는 대상 필요':card.id==='SC07'?'열 필요':'이미 준비됨'
               : ''
     if (!text) return true
     reset()
@@ -105,6 +110,7 @@ export function useAim(
       page.current?.querySelector<HTMLElement>('.chips button:not(:disabled)') ??
       page.current?.querySelector<HTMLElement>('[data-actionable=true]')
     target?.focus({ preventScroll: true })
+    if(target?.dataset.uid)target.scrollIntoView({inline:'nearest',block:'nearest'})
   }, [page, aim])
   function take(a: Aim, where: string, key = false) {
     last.current = undefined
@@ -127,7 +133,14 @@ export function useAim(
       if (key) moveFocus.current = true
     }
   }
+  function mode(mode:'paid'|'free', key:boolean){
+    const a={...current.current,mode}
+    if(a.confirmed)take(a,a.confirmed,key)
+    else{set(a);if(key)moveFocus.current=true}
+  }
   function select(uid: string, key = false) {
+    help?.close()
+    if(handTargets(s,current.current.uid).includes(uid)){take(current.current,uid,key);return}
     reset()
     if (!allowed(uid)) return
     set({ uid })
@@ -138,6 +151,7 @@ export function useAim(
     }
   }
   function down(e: PE<HTMLButtonElement>, uid: string) {
+    pointerType.current=e.pointerType
     if (e.button !== 0 || !e.isPrimary || blocked() || active.current) return
     const node = e.currentTarget
     node.setPointerCapture(e.pointerId)
@@ -147,9 +161,13 @@ export function useAim(
       pointer: e.pointerId,
       mode: 'tap',
       left: node.parentElement!.scrollLeft,
-      timer: window.setTimeout(() => {
-        if (active.current === d && d.mode === 'tap') detail(uid)
-      }, 420),
+      timer: e.pointerType==='mouse'?0:window.setTimeout(() => {
+        if (active.current === d && d.mode === 'tap'&&!blocked()){
+          d.mode='read'
+          last.current=undefined
+          help?.pin(node)
+        }
+      }, 1000),
     }
     active.current = d
   }
@@ -160,14 +178,15 @@ export function useAim(
       dy = e.clientY - d.y,
       hand = d.node.parentElement!
     if (d.mode === 'tap' && Math.hypot(dx, dy) >= 10) {
+      help?.close()
       clearTimeout(d.timer)
       last.current = undefined
       const scroll =
         d.type === 'touch' && hand.scrollWidth > hand.clientWidth + 1 && Math.abs(dx) > Math.abs(dy)
       d.mode = scroll ? 'scroll' : 'play'
-      if (scroll) set(idle)
+      if (scroll) {if(!['TE05','TE07'].includes(s.cards[current.current.uid]?.id))set(idle)}
       else if (allowed(d.uid))
-        set(current.current.uid === d.uid ? { uid: d.uid, spend: current.current.spend } : { uid: d.uid })
+        set(current.current.uid === d.uid ? { uid: d.uid, spend: current.current.spend,mode:current.current.mode } : { uid: d.uid })
       else return
     }
     if (d.mode === 'scroll') hand.scrollLeft = d.left - dx
@@ -187,17 +206,17 @@ export function useAim(
     move(e)
     if (!active.current) return
     release()
-    if (d.mode === 'scroll') return
+    if (d.mode === 'scroll'||d.mode==='read') return
     if (d.mode === 'play') {
-      if (e.clientY >= d.y) {
+      if (e.clientY >= d.y&&!handTargets(s,d.uid).length) {
         reset()
         return
       }
       take(current.current, zone(e.clientX, e.clientY))
       return
     }
-    if (e.timeStamp - d.at >= 420) {
-      detail(d.uid)
+    if (d.type!=='mouse'&&e.timeStamp - d.at >= 1000) {
+      help?.pin(d.node)
       return
     }
     const t = point(e, d.uid, s.rev)
@@ -227,12 +246,17 @@ export function useAim(
       },
       onContextMenu: (e: { preventDefault: () => void }) => {
         e.preventDefault()
-        detail(uid)
+        if(pointerType.current==='mouse')detail(uid)
       },
     }
   }
   useEffect(() => {
     reset()
+    const scrolled=()=>{
+      if(active.current?.mode==='tap')release()
+    }
+    const root=page.current
+    root?.addEventListener('scroll',scrolled,true)
     const abort = (e: PointerEvent) => {
       if (!e.isPrimary || (active.current && active.current.pointer !== e.pointerId)) reset()
     }
@@ -241,12 +265,13 @@ export function useAim(
     events.forEach((name) => window.addEventListener(name, reset))
     document.addEventListener('visibilitychange', reset)
     return () => {
+      root?.removeEventListener('scroll',scrolled,true)
       window.removeEventListener('pointerdown', abort, true)
       events.forEach((name) => window.removeEventListener(name, reset))
       document.removeEventListener('visibilitychange', reset)
       reset()
     }
-  }, [reset, s.rev, busy])
+  }, [reset, release,page,s.rev, busy])
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
@@ -301,6 +326,8 @@ export function useAim(
     bind,
     over,
     choose,
+    hold:aim.uid&&canHold(s,aim.uid)?()=>{reset();submit({kind:'HOLD',rev:s.rev,uid:aim.uid})}:undefined,
+    pay:aim.uid&&s.cards[aim.uid].id==='SC05'&&s.student.hp>2&&!aim.mode?mode:undefined,
     opts: opts.length > 1 && aim.spend === undefined ? opts : [],
     target: (where: string, key: boolean) => take(current.current, where, key),
   }

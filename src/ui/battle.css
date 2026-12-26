@@ -89,9 +89,10 @@
 .fighter[data-aim='strong'] .figure {
   filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #ffc632);
 }
-.fighter[data-actionable='true']:before {
+.fighter[data-selectable='true']:before {
   content: '';
   position: absolute;
+  pointer-events:none;
   inset: 7% 0 5%;
   border: 3px dashed #fffbd299;
   border-radius: 45%;

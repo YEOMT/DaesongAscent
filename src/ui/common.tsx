@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { CardInfo } from './CardInfo'
 import { version } from '../../package.json'
 import { cards, decks, encounters, enemies, type DeckId, type EncounterId } from '../core'
-export const label = '대송 등반 · ' + (version === '0.2.0-alpha.1' ? 'v0.2-A' : 'v' + version)
+export const label = '대송 등반 · ' + (version === '0.2.0-alpha.2' ? 'v0.2-B' : 'v' + version)
 export const deckNames = {
   EN: '영어',
   TE: '기술',

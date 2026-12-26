@@ -80,7 +80,7 @@ export function Lobby({
             <div className="tabs">
               <button aria-pressed={!lab} onClick={() => setLab(false)}>
                 <Icon name="blades" />
-                전투실
+                전투실 · 이전 규칙
               </button>
               <button data-testid="experiments" aria-pressed={lab} onClick={() => setLab(true)}>
                 <Icon name="flask" />

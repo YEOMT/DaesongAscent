@@ -291,3 +291,34 @@ summary {
     padding: 3px 8px;
   }
 }
+
+[data-course=EN]{--subject:#285c9c;--soft:#dcefff}
+[data-course=SC]{--subject:#09695d;--soft:#c9f5eb}
+[data-course=TE]{--subject:#944316;--soft:#ffe6b3}
+[data-course=PE]{--subject:#b42b4b;--soft:#ffe3e4}
+.courses,.starter-pair{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.courses button,.starter-pair button{background:#fff;color:var(--ink);padding:6px;position:relative;border-radius:14px}
+.courses button{font-size:21px}
+.courses button span{width:min(48%,86px)}
+.enrollment svg{display:block;max-width:100%}
+.enrollment button[aria-pressed=true]{background:var(--soft);color:var(--subject);border-color:var(--subject);box-shadow:0 4px var(--subject),inset 0 0 0 2px var(--subject)}
+.enrollment h2{font-size:clamp(19px,2.3vw,27px);margin:16px 0 10px;color:var(--subject)}
+.starter-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.starter-pair button{text-align:left;gap:14px;padding:12px}
+.starter-pair .sample-art{position:relative;flex:0 0 30%;max-width:158px}
+.starter-pair small,.starter-pair em{display:block;color:var(--ink);font-size:15px;margin-top:4px;font-weight:600}
+.starter-pair b{font-size:19px}
+.starter-pair em{font-style:normal;color:var(--subject);font-weight:850}
+.preview-exam{margin:12px auto;max-width:650px}
+.preview-exam>summary{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;cursor:pointer}
+.enrollment>.primary{min-height:54px;font-size:18px}
+@media(max-width:700px){
+  .courses button{flex-direction:column;font-size:16px;padding:5px;gap:2px}
+  .courses button span{width:95%}
+  .starter-pair button{flex-direction:column;justify-content:flex-start;padding:9px;gap:2px}
+  .starter-pair .sample-art{width:90%;flex:auto;max-width:130px}
+  .starter-pair b{font-size:16px}
+  .starter-pair small,.starter-pair em{font-size:14px}
+  .enrollment>.primary{font-size:16px}
+  .enrollment p{font-size:14px}
+}
