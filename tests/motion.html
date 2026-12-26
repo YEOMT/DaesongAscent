@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>대송 등반 · 동작 검수</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #132443;
+        background: #162844;
+        font:
+          bold 16px system-ui,
+          sans-serif;
+      }
+      main {
+        padding: 18px;
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(4, 1fr);
+      }
+      h1 {
+        display: flex;
+        justify-content: space-between;
+        grid-column: 1/-1;
+        margin: 0;
+        color: #fff;
+        font-size: 26px;
+      }
+      h1 span {
+        font-size: 18px;
+        color: #ffcc51;
+        align-self: center;
+      }
+      article {
+        background: #ffecbb;
+        border-radius: 13px;
+        overflow: hidden;
+      }
+      header {
+        padding: 7px 12px;
+        background: #fff7db;
+        display: flex;
+        justify-content: space-between;
+      }
+      header b {
+        color: #935426;
+        font-variant-numeric: tabular-nums;
+      }
+      section {
+        position: relative;
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        padding: 0 7%;
+        height: 177px;
+        background: linear-gradient(180deg, #ffedbf, #ffd394 79%, #dc8642 79%, #fdb75f 82%, #fcc475);
+      }
+      section div {
+        width: 45%;
+        aspect-ratio: 1;
+        margin-bottom: 9px;
+      }
+      section div:nth-child(3) {
+        width: 31%;
+      }
+      section:has(div:nth-child(3)) div {
+        width: 31%;
+      }
+      main.wide {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .wide section {
+        padding: 0 8%;
+        height: 220px;
+      }
+      .wide div {
+        width: 36%;
+      }
+      .gray {
+        filter: grayscale(1);
+      }
+      .film section {
+        height: 262px;
+      }
+      .film header {
+        font-size: 18px;
+      }
+      .film section div {
+        width: 42%;
+      }
+    </style>
+  </head>
+  <body>
+    <main></main>
+    <script type="module" src="./motion.tsx"></script>
+  </body>
+</html>

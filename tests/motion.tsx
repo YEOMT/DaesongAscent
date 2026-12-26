@@ -1,0 +1,219 @@
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { createBattle, applyCommand, type Command, type EncounterId } from '../src/core'
+import { animateBattle, Actor, type ActorKind } from '../src/presentation'
+import { scene } from '../src/presentation/scene'
+
+const actors: ActorKind[] = ['student', 'textbook', 'scooter', 'speaker']
+const names = {
+  student: '학생',
+  textbook: '뒤틀린 교과서',
+  scooter: '지옥의 킥보드',
+  speaker: '고장난 스피커',
+}
+const poses = { attack: '공격', hit: '피격', death: '퇴장' }
+type Pose = keyof typeof poses
+type TestAction =
+  | Pose
+  | 'EN03'
+  | 'TE02'
+  | 'SC01'
+  | 'PE03'
+  | 'BA03'
+  | 'BA01'
+  | 'block'
+  | 'evade'
+  | 'multi'
+  | 'all'
+const opts = { speed: 1 as const, reduced: false, shake: false }
+const sample = (subject: ActorKind, mode: TestAction) => {
+  const encounters: Record<ActorKind, EncounterId> = {
+    student: 'BOOK',
+    textbook: 'BOOK',
+    scooter: 'RUSH',
+    speaker: 'NOISE',
+  }
+  const encounter = mode === 'all' ? 'BROADCAST' : encounters[subject]
+  const s = createBattle({ deck: 'EN', encounter, seed: 0 })
+  const e = s.enemies[0]
+  const power = mode === 'attack' || mode === 'death' || mode === 'hit'
+  const outgoing = power
+    ? (subject === 'student') === (mode === 'attack')
+    : mode !== 'block' && mode !== 'evade'
+  const cardId = power ? 'BA01' : mode === 'multi' ? 'PE04' : mode === 'all' ? 'SC02' : mode
+  if (mode === 'death') {
+    if (subject === 'student') s.student.hp = 1
+    else e.hp = 1
+  }
+  if (subject === 'scooter') {
+    e.intent = 'rush'
+    e.index = 1
+  }
+  if (mode === 'evade') s.student.dodge = 1
+  if (mode === 'block') s.student.block = 8
+  if (mode === 'EN03') s.student.block = 17
+  if (mode === 'TE02') s.student.parts = 2
+  if (mode === 'PE03') {
+    s.student.hp = 40
+    s.student.primed = true
+  }
+  const uid = s.hand[0]
+  if (outgoing) s.cards[uid] = { id: cardId }
+  const cmd: Command = outgoing
+    ? {
+        kind: 'PLAY',
+        uid,
+        rev: 0,
+        ...(mode === 'all' ? {} : { target: 'e1' }),
+        ...(mode === 'TE02' ? { spend: 2 } : {}),
+      }
+    : { kind: 'END_TURN', rev: 0 }
+  const result = applyCommand(s, cmd)
+  if (!result.ok) throw new Error(result.error)
+  return { before: s, after: result.state, events: result.events }
+}
+
+const host = document.querySelector('main')!
+const root = createRoot(host)
+type Panel = { actor: ActorKind; action: TestAction; tag: string; time: number; gray?: boolean }
+function display(title: string, subtitle: string, panels: Panel[], live = false) {
+  const rows = panels.map((p) => ({ ...p, ...sample(p.actor, p.action) }))
+  flushSync(() =>
+    root.render(
+      <>
+        <h1>
+          {title}
+          <span>{subtitle}</span>
+        </h1>
+        {rows.map(({ before, tag, time, gray, action }, i) => (
+          <article key={i} className={gray ? 'gray' : ''} data-action={action}>
+            <header>
+              {tag}
+              <b>{live ? names[panels[i].actor] : time + ' ms'}</b>
+            </header>
+            <section>
+              <div>
+                <Actor id="student" kind="student" />
+              </div>
+              {before.enemies.map((e) => (
+                <div key={e.instanceId}>
+                  <Actor id={e.instanceId} kind={e.id} />
+                </div>
+              ))}
+            </section>
+          </article>
+        ))}
+      </>,
+    ),
+  )
+  const stages = host.querySelectorAll('section')
+  return rows.map((p, i) => ({ ...p, stage: stages[i] }))
+}
+
+const sheet = new URLSearchParams(location.search).get('sheet') ?? 'student'
+const panels: Panel[] = []
+const materials = {
+  EN03: '영어 · 본문 해석',
+  TE02: '기술 · 급조한 투석기',
+  SC01: '과학 · 핵분열',
+  PE03: '체육 · 강 스파이크',
+}
+const contacts = {
+  BA01: '펜 찌르기',
+  BA03: '필통 후려치기',
+  block: '완전 방어',
+  evade: '회피',
+  multi: '매트 착지 · 다단',
+  all: '화산 모형 발표 · 전체',
+}
+let title: string
+if (sheet === 'coordinates') {
+  host.className = 'wide'
+  const panels: Panel[] = [
+    { actor: 'textbook', action: 'all', tag: '광역', time: 105 },
+    { actor: 'textbook', action: 'multi', tag: '다단', time: 195 },
+    { actor: 'textbook', action: 'SC01', tag: '강타', time: 190 },
+  ]
+  const rows = display('대송 등반 · 접점 위치', '좌표 대조', panels)
+  const shots = rows.map(({ stage, before, events }) => {
+    const hp: number[] = []
+    const shot = scene(stage, before, events, (state) => hp.push(state.enemies[0].hp))
+    return { stage, shot, hp }
+  })
+  Object.assign(window, {
+    checkPose(index: number, time: number, mirror = false, reduced = false) {
+      const { stage, shot, hp } = shots[index]
+      for (const node of stage.querySelectorAll<HTMLElement>('div'))
+        node.style.transform = mirror ? 'scaleX(-1)' : ''
+      shot.render(time, { ...opts, reduced })
+      const svg = stage.querySelector('svg[data-effects]')!
+      const points = stage.querySelectorAll<SVGCircleElement>('[data-actor^="e"] [data-anchor="hurt"]')
+      const errors = Array.from(points, (marker) => {
+        const id = marker.closest('svg')!.dataset.actor
+        const flash = svg.querySelector<SVGGraphicsElement>(`[data-contact="${id}"]`)
+        if (!flash) return null
+        const origin = new DOMPoint(marker.cx.baseVal.value, marker.cy.baseVal.value).matrixTransform(
+          marker.getScreenCTM()!,
+        )
+        const contact = new DOMPoint().matrixTransform(flash.getScreenCTM()!)
+        return Math.hypot(origin.x - contact.x, origin.y - contact.y)
+      })
+      const parts = Array.from(stage.querySelectorAll('[data-actor="student"] [data-part]')).map((n) =>
+        n.getAttribute('transform'),
+      )
+      return { errors, hp, parts, count: svg.querySelectorAll('[data-material]').length }
+    },
+  })
+} else if (sheet === 'film') {
+  host.className = 'wide film'
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const show = (action: Pose) =>
+    display(
+      '대송 등반 · 전투 동작',
+      '전투실 0.1.0    /    1×',
+      actors.map((actor) => ({ actor, action, tag: poses[action], time: 0 })),
+      true,
+    )
+  show('attack')
+  Object.assign(window, {
+    async roll() {
+      for (const action of ['attack', 'hit', 'death'] as const) {
+        const rows = show(action)
+        await sleep(510)
+        for (const row of rows) {
+          await animateBattle(row.stage, row.before, row.after, row.events, opts, () => {}).done
+          await sleep(150)
+        }
+        await sleep(430)
+      }
+    },
+  })
+} else {
+  if (sheet === 'materials' || sheet === 'contacts') {
+    title = sheet === 'materials' ? '과목별 궤적과 재질' : '접점과 타격 판정'
+    host.className = 'wide'
+    const effects = sheet === 'materials' ? materials : contacts
+    for (const [mode, tag] of Object.entries(effects)) {
+      const action = mode as TestAction
+      const time = mode === 'multi' ? 238 : mode === 'PE03' || mode === 'SC01' ? 208 : 123
+      panels.push({ actor: 'textbook', action, tag, time })
+      if (sheet === 'materials') panels.push({ actor: 'textbook', action, tag, time, gray: true })
+    }
+  } else {
+    const actor = sheet as ActorKind
+    title = names[actor]
+    for (const action of ['attack', 'hit', 'death'] as const) {
+      const times =
+        action === 'attack' ? [0, 55, 105, 239] : action === 'hit' ? [0, 105, 150, 239] : [0, 150, 360, 544]
+      times.forEach((time) => panels.push({ actor, action, tag: poses[action], time }))
+    }
+  }
+  for (const { stage, before, events, time } of display(
+    '대송 등반 · ' + title,
+    '전투실 0.1.0    /    1×',
+    panels,
+  )) {
+    scene(stage, before, events, () => {}).render(time, opts)
+  }
+}
+host.dataset.ready = 'true'
