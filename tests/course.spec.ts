@@ -263,7 +263,7 @@ test('C · 시드 3의 과학 지불 두 분기와 열 상한', async ({ page })
     await idle(page)
     await expect(page.locator('.player .life')).toHaveText(hp)
     await expect(page.locator('.foe .life')).toHaveText(enemy)
-    await expect(page.locator('.now')).toHaveText('›10')
+    await expect(page.locator('.now')).toHaveText('다음10')
   }
   await fixture(page, 'growth&scene=hand&course=SC&ids=SC05+BA01+BA02&heat=3')
   await page.getByTestId('card-0').click()

@@ -122,7 +122,7 @@ for (const hp of [45, 46]) {
     const history = await log(page)
     await expect(history).toContainText('원피해 ' + power)
     await expect(history).toContainText('실제 17')
-    await expect(history).toContainText('과잉 ' + (power - 17))
+    await expect(history).toContainText('초과 ' + (power - 17))
     await page.keyboard.press('Escape')
     await end(page)
     await card(page, 'BA01').dblclick()
@@ -177,7 +177,7 @@ for (const spend of [0, 1, 2]) {
         await expect(by(page, 'result')).toContainText('승리')
         const history = await log(page)
         await expect(history).toContainText('실제 18')
-        await expect(history).toContainText('과잉 1')
+        await expect(history).toContainText('초과 1')
       }
     })
   }
