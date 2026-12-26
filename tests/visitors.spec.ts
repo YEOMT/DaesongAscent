@@ -98,3 +98,27 @@ test.describe('작은 화면', () => {
     await expect(page.locator('.hand .card')).toHaveCount(5)
   })
 })
+
+test('C 전투실 · 신규 4편성, 빨간 줄을 남기면 한 턴 압수되고 다음 정리에 반환된다', async ({ page }) => {
+  test.setTimeout(120000)
+  for (const key of ['M02', 'M05', 'M07', 'GRADING']) {
+    await page.goto('/?deck=EN&enemy=' + key + '&seed=5')
+    await expect(page.locator('#enemy')).toHaveValue(key)
+    await page.getByTestId('start').click()
+    if (key !== 'M02') await page.getByTestId('overwrite').click()
+    await expect(page.locator('.foe .intent')).toHaveCount(key === 'GRADING' ? 2 : 1)
+    if (key === 'GRADING') {
+      const id = await page.locator('[data-red-line=true]').getAttribute('data-uid')
+      await page.getByTestId('end').click()
+      const held = page.locator('[data-confiscated]')
+      await expect(held).toHaveAttribute('data-confiscated', id!)
+      await expect(page.locator('.card')).toHaveCount(5)
+      await expect(page.locator('.hand [data-uid="' + id + '"]')).toHaveCount(0)
+      await page.reload()
+      await page.getByTestId('resume').click()
+      await expect(held).toHaveAttribute('data-confiscated', id!)
+      await page.getByTestId('end').click()
+      await expect(held).toHaveCount(0)
+    }
+  }
+})

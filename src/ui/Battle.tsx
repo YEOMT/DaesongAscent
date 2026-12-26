@@ -1,8 +1,9 @@
 import { isVisitorId, visitorGroups } from '../content/visitors'
 import { SchoolGate } from './SchoolGate'
-import { isReviewDone, isCourseRuleset, actionName, plan, battleCard } from '../core'
+import { isRegularEncounter, isReviewDone, isCourseRuleset, actionName, plan, battleCard } from '../core'
 import { useHelp } from './Help'
 import './readability.css'
+import './growth.css'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   cards,
@@ -79,6 +80,7 @@ export function Battle(props: Props) {
   const gate = useRef({ rev: s.rev, end: -Infinity, busy: false, alive: true })
   const ended = !busy && (props.review ? isReviewDone(s) : s.phase !== 'PLAYER')
   const b = isCourseRuleset(s.ruleset)
+  const previewIntent = b || isRegularEncounter(s.config.encounter)
   const help = useHelp(page, s.rev, busy || ended || !!detail, (uid) => show(uid ? { uid } : 'enemy'))
   const lesson = practice
     ? b
@@ -403,9 +405,9 @@ export function Battle(props: Props) {
                       s={s}
                       e={e}
                       lit={lesson === 'BA02' || !!(practice && b && s.rev === 0)}
-                      counts={b ? projection : undefined}
+                      counts={previewIntent ? projection : undefined}
                       preview={
-                        projection?.enemies && projection.student && b
+                        projection?.enemies && projection.student && previewIntent
                           ? { ...s, student: projection.student, enemies: projection.enemies }
                           : undefined
                       }
@@ -443,7 +445,9 @@ export function Battle(props: Props) {
                         loss={hits.reduce((a, b) => a + b.damage, 0)}
                         spent={hits.reduce((a, b) => a + b.blocked, 0)}
                       />
-                      {intro && !e.openingTurns && <small className="intro">{name}</small>}
+                      {intro && !e.openingTurns && e.id !== 'candy' && (
+                        <small className="intro">{name}</small>
+                      )}
                     </button>
                   </div>
                 )

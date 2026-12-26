@@ -190,3 +190,28 @@ test('T01 · 중간 생략과 EN06 키보드 두 분기', async ({ page }) => {
   }
   expect(await page.evaluate((k) => localStorage.getItem(k), flag)).toBe('skipped')
 })
+
+test('C · 방과 후 네 과목의 상세 보기와 회전은 수강 카드를 지급하지 않는다', async ({ page }) => {
+  test.setTimeout(150000)
+  await page.addInitScript((k) => localStorage.setItem(k, 'done'), flag)
+  await page.goto('/')
+  for (const id of ['SC05', 'EN06', 'PE04', 'TE02']) {
+    await page.setViewportSize({ width: 360, height: 740 })
+    for (const key of ['new-run', 'create-run', 'course-' + id.slice(0, 2), 'enroll-after'])
+      await tap(page, key)
+    const selected = page.getByTestId('starter-' + id)
+    await expect(selected).toBeVisible()
+    const s = await now(page)
+    expect(s.deck).toHaveLength(7)
+    await page.locator('[data-offer=' + id + '] .inspect-starter').tap()
+    await page.setViewportSize({ width: 667, height: 375 })
+    await page.getByRole('dialog').getByRole('button', { name: '닫기', exact: true }).tap()
+    expect(await now(page)).toEqual(s)
+    await selected.tap()
+    await expect(page.locator('.hand [data-id=' + id + ']')).toHaveCount(1)
+    const state = await now(page)
+    expect(state.deck).toHaveLength(8)
+    expect(state.course).toBe('afterSchool')
+    await tap(page, 'home')
+  }
+})

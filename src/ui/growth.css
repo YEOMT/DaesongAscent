@@ -536,3 +536,123 @@
     font-size: 15px;
   }
 }
+
+/* Keep both prospective classes and the exam choices visible on short devices. */
+@media (max-width: 720px), (max-height: 540px) {
+  .ascent:is([data-phase='ROUTE'], [data-phase='STUDY']) .route {
+    width: 97%;
+    margin: 8px auto;
+    padding: 10px;
+  }
+  .ascent:is([data-phase='ROUTE'], [data-phase='STUDY']) .stops {
+    display: none;
+  }
+  .ascent:is([data-phase='ROUTE'], [data-phase='STUDY']) .route h1 {
+    font-size: 23px;
+    margin: 3px 0 8px;
+  }
+  .route .path-choices {
+    margin: 7px auto;
+    gap: 10px;
+  }
+  .route .path-choices article {
+    padding: 8px;
+  }
+  .route .path-choices h3 {
+    font-size: 16px;
+    margin-bottom: 2px;
+  }
+  .route .path-choices p {
+    font-size: 14px;
+    line-height: 1.35;
+    margin: 5px auto;
+  }
+  .route .path-choices .scout {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .route .path-choices .scout small {
+    font-size: 13px;
+  }
+  .route .path-choices .opponents {
+    gap: 3px;
+  }
+  .ascent[data-phase='STUDY'] .portrait {
+    width: 96px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .ascent:is([data-phase='ROUTE'], [data-phase='STUDY'], [data-phase='ENROLL']) .top {
+    min-height: 48px;
+  }
+  .ascent:is([data-phase='ROUTE'], [data-phase='STUDY']) .route {
+    margin: 5px auto;
+    padding: 6px 10px;
+  }
+  .ascent:is([data-phase='ROUTE'], [data-phase='STUDY']) .route > small {
+    display: none;
+  }
+  .ascent:is([data-phase='ROUTE'], [data-phase='STUDY']) .route h1 {
+    font-size: 20px;
+    margin: 2px auto;
+  }
+  .route .path-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 4px auto;
+  }
+  .route .path-choices p {
+    font-size: 12px;
+    margin: 3px auto;
+  }
+  .path-choices .opponent {
+    width: 45px;
+  }
+  .route .path-choices article {
+    padding: 4px 7px 8px;
+  }
+  .ascent[data-phase='STUDY'] .teacher {
+    display: grid;
+    grid-template-columns: 85px 1fr;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .ascent[data-phase='STUDY'] .portrait {
+    width: 84px;
+  }
+  .ascent[data-phase='STUDY'] .route p {
+    font-size: 13px;
+    line-height: 1.35;
+    margin: 4px 0;
+  }
+  .ascent[data-phase='STUDY'] .route h3 {
+    margin: 0 0 3px;
+    font-size: 16px;
+  }
+  .ascent[data-phase='STUDY'] .steps {
+    padding: 5px 0;
+  }
+  .ascent[data-phase='STUDY'] .steps span {
+    display: inline-flex;
+    vertical-align: middle;
+    gap: 3px;
+    margin: 0 6px 0 0;
+  }
+  .battle .quick-help {
+    width: clamp(160px, 28vw, 214px);
+    font-size: 13px;
+    line-height: 1.28;
+  }
+  .battle .quick-help .next-intent {
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+  .battle .quick-help .intent-effect {
+    font-size: 1em;
+  }
+  .battle .quick-help .intent-heading {
+    margin: 0;
+  }
+  .battle .quick-help .intent-type {
+    font-size: 11px;
+  }
+}

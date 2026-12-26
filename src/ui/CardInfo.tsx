@@ -1,4 +1,4 @@
-import { isCourseRuleset, type Subject } from '../core'
+import { actionName, runRulesetC, isCourseRuleset, type Subject } from '../core'
 import guides from '../../docs/brief/v0.2-b/data/cards.json'
 import { cardDetails, cardFace, type CombatState } from '../core'
 import { CardArt } from './CardArt'
@@ -94,27 +94,27 @@ export function CardInfo({
 }
 const exam = {
   EN: [
-    '예문 8',
-    '고쳐쓰기 5×2',
-    '영작 16~32',
+    actionName(runRulesetC, 'example') + ' 8',
+    actionName(runRulesetC, 'return') + ' 5×2',
+    actionName(runRulesetC, 'writing') + ' 16~32',
     '예문에서 막은 양을 기록합니다. 고쳐쓰기 때 두 번째 카드로 공격하면 기록을 돌려주고 영작 24에서 뺍니다. 놓치면 더합니다.',
   ],
   SC: [
-    '예열 9',
-    '종류 바꾸기 14',
-    '폭발 14~30',
+    actionName(runRulesetC, 'preheat') + ' 9',
+    actionName(runRulesetC, 'switch') + ' 14',
+    actionName(runRulesetC, 'explosion') + ' 14~30',
     '두 눈금이 찬 비커를 확인하세요. 종류 바꾸기에서 다른 이름으로 공격할 때마다 한 칸씩 식습니다. 남은 한 칸당 폭발이 8 강해집니다.',
   ],
   TE: [
-    '조립 6',
-    '용접 10',
-    '낙하 14~25',
+    actionName(runRulesetC, 'assemble') + ' 6',
+    actionName(runRulesetC, 'weld') + ' 10',
+    actionName(runRulesetC, 'drop') + ' 14~25',
     '용접 때만 내구 11 지지대를 공격할 수 있습니다. 부수면 교사가 피해 8을 받고 남기면 내구만큼 낙하가 강해집니다.',
   ],
   PE: [
-    '도움닫기 6',
-    '스파이크 18',
-    '착지 0·6·18',
+    actionName(runRulesetC, 'jump') + ' 6',
+    actionName(runRulesetC, 'spike') + ' 18',
+    actionName(runRulesetC, 'land') + ' 0·6·18',
     '스파이크를 모두 막거나 피하면 착지가 취소됩니다. 체력을 1~4 잃으면 착지 6, 5 이상 잃으면 18입니다.',
   ],
 }

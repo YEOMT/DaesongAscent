@@ -7,7 +7,14 @@ import '../src/ui/base.css'
 import '../src/ui/battle.css'
 import { Battle } from '../src/ui/Battle'
 import { createRecord } from '../src/persistence'
-import { runRulesetB, createRunBattle, createPracticeB, applyCommand, type Subject } from '../src/core'
+import {
+  runRulesetC,
+  runRulesetB,
+  createRunBattle,
+  createPracticeB,
+  applyCommand,
+  type Subject,
+} from '../src/core'
 import { usePrefs } from '../src/app/preferences'
 import { useSound } from '../src/audio/sound'
 import { Glyph } from '../src/ui/Glyph'
@@ -21,19 +28,17 @@ function prepare() {
   const encounter =
     mode === 'elite' ? 'BROADCAST' : mode === 'rush' ? 'RUSH' : mode === 'exam' ? 'EXAM' : 'BOOK'
   const period = encounter === 'BROADCAST' ? 7 : encounter === 'RUSH' ? 4 : encounter === 'EXAM' ? 20 : 1
-  const deck = ids
-    .concat(['BA01', 'BA02', 'BA03', 'BA02', 'BA01'])
-    .map((id, i) => ({
-      id: id.slice(0, 4),
-      uid: 'k' + i,
-      upgrade: id.endsWith('!') ? (1 as const) : (0 as const),
-    }))
+  const deck = ids.concat(['BA01', 'BA02', 'BA03', 'BA02', 'BA01']).map((id, i) => ({
+    id: id.slice(0, 4),
+    uid: 'k' + i,
+    upgrade: id.endsWith('!') ? (1 as const) : (0 as const),
+  }))
   let s = createRunBattle({
     deck,
     hp: 80,
-    seed: 12,
+    seed: Number(url.get('seed') ?? 12),
     subject: course,
-    ruleset: runRulesetB,
+    ruleset: url.has('growth') ? runRulesetC : runRulesetB,
     encounter,
     period,
     reservedUid: 'k0',

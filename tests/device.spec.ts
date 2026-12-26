@@ -188,3 +188,26 @@ test('도전 링크는 기존 저장을 유지하고 동의한 뒤에만 시작�
   await expect(page.locator('body')).toHaveAttribute('data-copied', url + '?lab=THRESHOLD&hp=46')
   await expect(page.getByRole('dialog').getByRole('status')).toContainText('복사했어요')
 })
+
+test('C · 조준 중 기기 회전과 소비량 취소', async ({ page }) => {
+  await page.goto('/tests/lesson.html?growth&scene=hand&course=TE&ids=TE02+BA01+BA02&parts=2')
+  for (const [width, height] of [
+    [360, 740],
+    [667, 375],
+    [768, 1024],
+    [1366, 768],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.getByTestId('card-0').click()
+    await expect(page.locator('.chips button')).toHaveCount(3)
+    for (let i = 0; i < 3; i++)
+      await expect(page.getByTestId('spend-' + i)).toHaveAccessibleName(
+        '부품 ' + i + ' · ' + (11 + i * 4) + ' 피해',
+      )
+    await checkLayout(page)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.chips')).toHaveCount(0)
+    await expect(page.locator('[data-resource=parts]')).toContainText('2')
+    await expect(page.locator('.foe .life')).toHaveText('32/32')
+  }
+})

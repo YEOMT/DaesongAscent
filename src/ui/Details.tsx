@@ -50,6 +50,18 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
             (state.config.encounter === 'M02' && id === 'e1' ? 'candy' : 'stand')
         ].name
   switch (e.type) {
+    case 'CARD_MOVED':
+      if (e.to === 'confiscated' || e.from === 'confiscated')
+        return (
+          cards[state.cards[e.uid].id].name + (e.to === 'confiscated' ? ' · 압수 1턴' : ' · 버림 더미로 반환')
+        )
+      break
+    case 'RED_LINE':
+      return cards[state.cards[e.uid].id].name + (e.active ? ' · 빨간 줄' : ' · 빨간 줄 해제')
+    case 'SPLIT':
+      return '두 조각으로 분열 · 초과 피해 ' + e.overkill
+    case 'DUST':
+      return e.status === 'cancelled' ? '먼지 취소' : e.status === 'applied' ? '이번 뽑기 −1' : '먼지 예약'
     case 'OPENING_CHANGED':
       return name(e.target) + ' 빈틈 ' + e.before + ' → ' + e.after + '턴'
     case 'REVISION':

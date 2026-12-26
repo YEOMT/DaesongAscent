@@ -37,7 +37,7 @@ function position(node: HTMLElement, anchor: HTMLElement) {
     anchor
       .closest('.battle')!
       .querySelectorAll<HTMLElement>(
-        '.intent,.chips,.branch,.end,.vital,.resources,.enemy-status,.top button,.hand,.energy,.coach',
+        '.intent,.chips,.branch,.end,.vital,.resources,.enemy-status,.top button,.top>div:first-child,.hand,.energy,.coach',
       ),
   )
     .filter(
@@ -49,6 +49,7 @@ function position(node: HTMLElement, anchor: HTMLElement) {
     el.getBoundingClientRect(),
   )
   const positions = innerHeight < 550 ? [...sides, ...vertical] : [...vertical, ...sides]
+  for (const a of actors) positions.push([a.right + 8, y], [a.left - w - 8, y])
   const center = (innerWidth - w) / 2
   positions.push([center, r.top - h - 8], [center, Math.max(68, r.bottom + 8)], [center, Math.max(68, y)])
   // Look for usable gaps if a narrow portrait forces the help away from its preferred side.

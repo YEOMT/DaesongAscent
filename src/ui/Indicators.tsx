@@ -247,9 +247,9 @@ export function Intent({
   const b = isCourseRuleset(s.ruleset)
   if (e.sleeping || (!m && e.id !== 'stand')) return null
   const next = preview?.enemies.find((x) => x.instanceId === e.instanceId)
-  const view = b && next?.hp && preview ? preview : s
+  const view = next?.hp && preview ? preview : s
   const shown = view === s ? e : next!
-  const projected = view === s ? undefined : counts
+  const projected = view === s && m !== 'powder' ? undefined : counts
   const h = intentHelp(view, shown, projected)
   const p = plan(view, shown, projected)
   const n = amounts(p.hits)
@@ -338,8 +338,8 @@ export function Intent({
                 <i
                   key={i}
                   data-dust-slot={i === 3 ? '' : undefined}
-                  data-used={(projected?.playedCount ?? view.student.plays ?? 0) >= i}
-                  data-alert={i === 3 && (projected?.playedCount ?? view.student.plays) === 2}
+                  data-used={(p.progress ?? 0) >= i}
+                  data-alert={i === 3 && (p.progress ?? 0) === 2}
                 >
                   {i === 3 &&
                   ((view.config.encounter === 'GRADING' &&
