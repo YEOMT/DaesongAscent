@@ -130,7 +130,7 @@ export function painter(stage: HTMLElement) {
     const stroke = (d: string, shade: string, width: number) =>
       shape('path', { ...base, d, stroke: shade, 'stroke-width': width, fill: 'none' })
     if (id === 'TE02') {
-      const height = q * (3 + spend)
+      const height = (dx < 0 ? -1 : 1) * q * (3 + spend)
       const y = -height * 4 * progress * (1 - progress)
       const d = `M0 0 Q${end / 2} ${-2 * height * progress} ${end} ${y}`
       shape('path', { ...base, d, fill: 'none', stroke: ink, 'stroke-width': 4, 'stroke-dasharray': '6 8' })
@@ -287,7 +287,7 @@ export function painter(stage: HTMLElement) {
       }
       case 'pe':
       case 'PE': {
-        const arc = q * 3 * Math.sin(progress * Math.PI)
+        const arc = (dx < 0 ? -1 : 1) * q * (id === 'landWeak' ? 1.1 : 3) * Math.sin(progress * Math.PI)
         stroke(`M0 0 Q${end / 2} ${-arc * 2} ${end} ${-arc}`, paper, q * 0.8)
         for (let i = 0; i < 3; i++)
           stroke(`M${end - q * (3 + i)} ${-arc - q * (i + 1)} L${end} ${-arc}`, color, 3)
@@ -296,12 +296,16 @@ export function painter(stage: HTMLElement) {
         shape('ellipse', {
           ...base,
           cx: end - rebound,
-          cy: -arc - rebound * 0.65,
+          cy: -arc - rebound * (dx < 0 ? -0.65 : 0.65),
           rx: q * (1.55 - squash * 0.9),
           ry: q * (1.55 + squash),
           fill: color,
         })
-        stroke(`M${end - rebound} ${-arc - q - rebound * 0.65} q${-q} ${q} 0 ${q * 2}`, ink, 2)
+        stroke(
+          `M${end - rebound} ${-arc - q - rebound * (dx < 0 ? -0.65 : 0.65)} q${-q} ${q} 0 ${q * 2}`,
+          ink,
+          2,
+        )
         break
       }
       case 'speaker':
@@ -346,6 +350,7 @@ export function painter(stage: HTMLElement) {
     time: number,
     heavy: boolean,
     reduced: boolean,
+    unit = 1,
   ) {
     if (time < 0 || time > 145) return
     const { x, y } = point(screen)
@@ -354,7 +359,7 @@ export function painter(stage: HTMLElement) {
     const base = {
       'data-contact': target,
       'data-material': material,
-      transform: `translate(${x} ${y}) scale(${scale * (heavy && !reduced ? 1.38 : 1)})`,
+      transform: `translate(${x} ${y}) scale(${Math.min(scale, unit) * (heavy && !reduced ? 1.04 : 0.86)})`,
       opacity: clamp(1 - k * k),
       stroke: ink,
       'stroke-width': 2.5,
@@ -383,9 +388,11 @@ export function painter(stage: HTMLElement) {
     const count = cheap ? 3 : heavy ? 12 : 6
     for (let j = 0; j < count; j++) {
       const r = 25 + ((j % 3) + 3) * 13 * k
+      const angle = (j * 360) / count + 27
+      if (angle > 230 && angle < 312) continue
       const part = {
         ...base,
-        transform: `${base.transform} rotate(${(j * 360) / count + 27}) translate(${r} 0)`,
+        transform: `${base.transform} rotate(${angle}) translate(${r} 0)`,
       }
       if (material === 'SC') shape('circle', { ...part, r: j % 2 ? 6 : 9, 'fill-opacity': 0.75 })
       else if (material === 'TE') shape('path', { ...part, d: 'M-7 -4 -3 -8 4 -8 8 0 4 8 -4 8 -7 4Z' })

@@ -118,7 +118,7 @@ export function scene(
       guard = source.guard(),
       foot = source.foot()
     const ratio = clamp(stage.clientWidth / 800 + 0.2)
-    const device = shift(foot, 68 * ratio, -25 * ratio)
+    const device = shift(foot, (id === 'chair' || id === 'nextBlock' ? 140 : 83) * ratio, -19 * ratio)
     if (cost > 0) {
       const heart = marker('[data-hp-heart]', shift(origin, -24, 45))
       paint.mark(heart, 'cost', t, reduced)
@@ -201,12 +201,16 @@ export function scene(
       } else if (!reduced && hit.raw > hit.disrupted) {
         const dest = hit.dodged ? shift(target, 0, -stage.clientHeight * 0.15) : target
         const launch = id === 'EN03' || id === 'EN06' ? guard : source.emit(hit.hit === 2 || id === 'follow')
-        paint.trail(launch, dest, material, elapsed + impact, impact, spend, id, hit.hit === 2)
+        const move =
+          id === 'land' && before.enemies.find((e) => e.instanceId === action.source)?.landing === 6
+            ? 'landWeak'
+            : id
+        paint.trail(launch, dest, material, elapsed + impact, impact, spend, move, hit.hit === 2)
       }
       if (elapsed < 0) continue
       if (hit.damage) {
         const hurt = actor.hurt()
-        paint.splash(hurt, material, hit.target, elapsed, heavy, reduced)
+        paint.splash(hurt, material, hit.target, elapsed, heavy, reduced, actor.unit())
         if (id === 'TE04') paint.prop(id, hurt, elapsed, reduced)
       }
       if (id === 'EN05' && block && !reduced) paint.thread(target, guard, clamp(elapsed / 100), '#298cd9')

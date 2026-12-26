@@ -202,7 +202,7 @@ test('M01 · 반격·예약·기록 반환을 모든 연출 속도로 재생해�
 
 test('M01 · 여덟 캐릭터 동작 1× 실시간 재생', async ({ browser, baseURL }, info) => {
   if (record) await mkdir(out, { recursive: true })
-  const viewport = { width: 1280, height: 720 }
+  const viewport = { width: 1280, height: 1024 }
   const context = await browser.newContext({
     baseURL,
     viewport,
@@ -216,6 +216,7 @@ test('M01 · 여덟 캐릭터 동작 1× 실시간 재생', async ({ browser, ba
   })
   await page.goto('/tests/motion.html?sheet=film')
   await expect(page.locator('main[data-ready]')).toBeVisible()
+  expect(await page.locator('main').evaluate((m) => m.scrollHeight)).toBeLessThanOrEqual(viewport.height)
   await page.evaluate(() => (window as unknown as { roll(): Promise<void> }).roll())
   await expect(page.locator('svg[data-effects]')).toHaveCount(0)
   await expect(page.locator('[data-part][transform]')).toHaveCount(0)
@@ -261,6 +262,15 @@ for (const sheet of ['basics', 'vitals', 'links', 'exams', 'answers', 'stand', '
       await expect(page.locator('main[data-ready]')).toBeVisible()
       await save('basics390')
     } else await save(sheet)
+    if (sheet === 'exams') {
+      await page.goto('/tests/motion.html?sheet=boards')
+      await expect(page.locator('[data-bell]')).toHaveCount(2)
+      await expect(page.locator('[data-landing]')).toHaveCount(3)
+      await expect(page.locator('[data-landing="6"]')).toHaveCount(1)
+      await save('boards')
+      await page.goBack()
+      await expect(page.locator('main[data-ready]')).toBeVisible()
+    }
     if (sheet === 'exams')
       expect(await page.locator('footer').allTextContents()).toEqual(
         ['16', '32', '14', '22', '14', '25', '6', '18'].map((n) =>

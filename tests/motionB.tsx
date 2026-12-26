@@ -1,3 +1,4 @@
+import { Classroom } from '../src/ui/Classroom'
 import { flushSync } from 'react-dom'
 import type { Root } from 'react-dom/client'
 import {
@@ -111,7 +112,7 @@ function stills(sheet: string) {
     case 'vitals':
       return [
         row(contact(8), 137, '방어 8 · 잔량 1'),
-        row(contact(7), 137, '방어 7 · 전부 소모'),
+        row(contact(7), 192, '방어 7 · 전부 소모'),
         row(contact(5), 137, '방어 5 · 부분 차단'),
         row(contact(0), 137, '방어 0 · 직격'),
         row(contact(8, 1), 137, '회피 1 · 방어 8 보존'),
@@ -234,7 +235,7 @@ function renderPanels(root: Root, host: HTMLElement, sheet: string) {
               {tag}
               <b>{time} ms</b>
             </header>
-            <Stage state={data.before} />
+            <Stage state={frames(data).frames.findLast(([at]) => at <= time)?.[1] ?? data.before} />
             {detail && <footer>{detail}</footer>}
           </article>
         ))}
@@ -433,8 +434,37 @@ function install(root: Root, host: HTMLElement, sheet: string) {
     },
   })
 }
+function drawBoard(root: Root, host: HTMLElement) {
+  const rows = [18, 6, 0, undefined].map((landing, i) => {
+    const s = make('EXAM', 'PE')
+    s.turn = [6, 9, 3, 5][i]
+    s.enemies[0].intent = landing === undefined ? 'spike' : 'land'
+    s.enemies[0].landing = landing
+    return s
+  })
+  host.className = 'boards'
+  flushSync(() =>
+    root.render(
+      <>
+        <h1>
+          체육 시험 · 착지와 시간 경고<span>v0.2-B</span>
+        </h1>
+        {rows.map((s, i) => (
+          <article key={i}>
+            <header>
+              {['강한 착지', '약한 착지', '착지 취소', '스파이크 전'][i]}
+              <b>{s.turn}턴</b>
+            </header>
+            <Classroom state={s} />
+          </article>
+        ))}
+      </>,
+    ),
+  )
+}
 export function motionB(root: Root, host: HTMLElement, sheet: string) {
-  if (sheet === 'cards' || sheet === 'glints') drawCards(root, host, sheet)
+  if (sheet === 'boards') drawBoard(root, host)
+  else if (sheet === 'cards' || sheet === 'glints') drawCards(root, host, sheet)
   else if (
     sheet === 'vitals' ||
     sheet === 'links' ||

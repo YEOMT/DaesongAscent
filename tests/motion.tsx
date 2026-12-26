@@ -218,6 +218,7 @@ let title: string
 if (
   [
     'cards',
+    'boards',
     'glints',
     'basics',
     'vitals',

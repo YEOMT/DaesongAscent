@@ -334,7 +334,7 @@ export function rig(svg: SVGSVGElement) {
     switch (kind) {
       case 'student': {
         const fall = ease(exitTime / 270)
-        hold(d > 0.01 ? 'fist' : 'pen')
+        hold(d > 0.01 ? 'fist' : tool)
         set('backFoot', 91, 174, -9 * h, 0, 14 * h - 10 * d)
         set('knees', 124, 224, 0, 0, 0, 1, 1 - 0.43 * d)
         squash('torso', 106, 166, -9 * h + 11 * d, 5 * h + 28 * d, -13 * h + 29 * d)
@@ -467,6 +467,7 @@ export function rig(svg: SVGSVGElement) {
     },
     emit: (second = false) =>
       at(kind === 'student' && tool !== 'pen' ? tool : second && anchors.second ? 'second' : 'emit'),
+    unit: () => Math.abs(svg.getScreenCTM()!.a),
     hurt: () => at('hurt'),
     guard: () => at('guard'),
     note: () => at('note'),

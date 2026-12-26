@@ -309,7 +309,7 @@ export function Battle(props: Props) {
             </div>
           </header>
           <div className="field" data-drop="floor" data-duo={s.enemies.length === 2}>
-            <Classroom />
+            <Classroom state={s} />
             <div className="stage" ref={stage}>
               <div
                 className="fighter player"

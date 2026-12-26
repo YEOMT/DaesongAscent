@@ -219,7 +219,7 @@ export function Student() {
             </g>
           </g>
         </g>
-        <circle data-anchor="hurt" cx="121" cy="149" r="0" />
+        <circle data-anchor="hurt" cx="107" cy="153" r="0" />
       </g>
       <g data-part="slump" opacity="0">
         <path fill="#e67a29" d="M82 185h161v7H82Z" />

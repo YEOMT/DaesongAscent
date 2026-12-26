@@ -120,9 +120,7 @@ export function Hand({
                 </span>
                 <span className="cost">{card.cost}</span>
                 {up && <b className="plus">+</b>}
-                <strong
-                  style={card.name.length >= 10 ? { fontSize: 'min(1.2em, .095 * 100cqw)' } : undefined}
-                >
+                <strong style={card.name.length >= 10 ? { fontSize: 'min(17px, 9.1cqw)' } : undefined}>
                   {card.name}
                 </strong>
                 <span className="marks">

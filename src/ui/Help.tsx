@@ -45,6 +45,11 @@ function position(node: HTMLElement, anchor: HTMLElement) {
   // Look for usable gaps if a narrow portrait forces the help away from its preferred side.
   for (const a of areas)
     positions.push([x, a.top - h - 8], [x, a.bottom + 8], [a.left - w - 8, y], [a.right + 8, y])
+  for (const box of areas) {
+    for (const edge of [box.left - w - 8, box.right + 8]) {
+      positions.push([edge, r.top - h - 8], [edge, r.bottom + 8], [edge, (innerHeight - h) / 2], [edge, 62])
+    }
+  }
   let best = Infinity
   for (const [ax, ay] of positions) {
     const left = Math.max(10, Math.min(innerWidth - w - 10, ax))
@@ -137,6 +142,8 @@ export function useHelp(
         clearTimeout(exit.current)
         return
       }
+      // Cancel the old anchor's grace timer before scheduling a different UID.
+      close()
       timer.current = window.setTimeout(() => open(el, 'mouse'), el.dataset.uid ? 1000 : 150)
     }
     const leave = (e: PointerEvent) => {

@@ -84,6 +84,8 @@ async function screens() {
     const b = await type.launch()
     try {
       const p = await b.newPage({ locale: 'ko-KR' })
+      // tsx retains names on callbacks serialized into the page by Playwright.
+      await p.addInitScript('globalThis.__name = fn => fn')
       p.on('pageerror', (e) => inventory.push({ error: e.message }))
       await p.addInitScript(() =>
         localStorage.setItem(

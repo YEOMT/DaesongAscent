@@ -1,6 +1,15 @@
+import { runRulesetB, type CombatState } from '../core'
+
 // The window mullions and floor seams converge on the same back wall.
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
-export function Classroom() {
+export function Classroom({ state }: { state?: CombatState }) {
+  const exam =
+    state?.ruleset === runRulesetB && state.config.encounter === 'EXAM' && state.student.hp > 0
+      ? state.enemies[0]
+      : undefined
+  const warning = !!exam?.hp && (state?.turn === 6 || state?.turn === 9)
+  const jump = exam?.id === 'pe' && exam.hp > 0 && (exam.intent === 'spike' || exam.intent === 'land')
+  const height = jump ? (exam.landing ?? 18) : 0
   return (
     <svg className="room" aria-hidden="true" viewBox="0 0 1600 720" preserveAspectRatio="none">
       <defs>
@@ -110,12 +119,55 @@ export function Classroom() {
       <path stroke="#fff0c8" strokeWidth="7" d="M619 346h26m403 0h33" />
       <path stroke="#e8b156" strokeWidth="14" d="M1107 341h64" />
       <g stroke="#fbfff0" opacity=".5" strokeWidth="3" fill="none" strokeLinecap="round">
-        <path d="M584 259l73-79 25 79zm-1 0 86-40m-32-17 19 12 7-23M590 282q49-6 91-3m-74 15h58M565 148l5 11 13 1-10 9 2 12-11-7-13 6 4-13-8-8 12-1z" />
+        {!warning && (
+          <path d="M584 259l73-79 25 79zm-1 0 86-40m-32-17 19 12 7-23M590 282q49-6 91-3m-74 15h58M565 148l5 11 13 1-10 9 2 12-11-7-13 6 4-13-8-8 12-1z" />
+        )}
         <path d="M1133 139v182m12-164h100m-98 44h66m-66 12h84m-84 23h44m34 53 8 7 10-15" />
         <circle cx="1192" cy="287" r="19" />
-        <path d="M1184 281v4m14-4v4m-14 7q7 8 14 0M958 189q108 20 92 74t-89 17" strokeDasharray="6 9" />
-        <path d="M827 243l70-44-22 49-14-17 36-32-49 33z" />
+        <path d="M1184 281v4m14-4v4m-14 7q7 8 14 0" strokeDasharray="6 9" />
+        {!jump && (
+          <>
+            <path d="M958 189q108 20 92 74t-89 17" strokeDasharray="6 9" />
+            <path d="M827 243l70-44-22 49-14-17 36-32-49 33z" />
+          </>
+        )}
       </g>
+      {warning && (
+        <g
+          data-bell={state?.turn}
+          fill="#ffe589"
+          stroke="#163f46"
+          strokeWidth="6"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        >
+          <path d="M602 165q0-24 17-24t18 24Z" />
+          <circle cx="617" cy="257" r="17" />
+          <path d="M563 247q16-19 16-49 1-39 41-39 39 0 40 39 1 32 16 49Z" />
+          <path fill="#f69e42" stroke="none" d="M582 228q55 16 62-52 15 16 10 39l7 25h-84Z" />
+          <path fill="#ffdd48" d="M562 236h116v18H562Z" />
+          <path
+            stroke="#fffce4"
+            fill="none"
+            strokeWidth="9"
+            d="M596 200q0-19 16-22m-51 0-18-14m14 39-12 3m133-30 18-16m-13 43 13 4"
+          />
+          {state?.turn === 9 && <path stroke="#ffb66f" strokeWidth="9" d="m560 155-9-9m123 4 7-9" />}
+        </g>
+      )}
+      {!!height && (
+        <g data-landing={height} strokeWidth="6" strokeLinecap="round" fill="none" stroke="#ffffea">
+          <path
+            strokeDasharray="11 13"
+            d={height <= 6 ? 'M1057 288Q956 165 884 290' : 'M1057 288Q922 52 740 290'}
+          />
+          <g transform={height <= 6 ? 'translate(884 289)' : 'translate(740 289)'}>
+            <path d="m-1-28 -4 31 31-8M-20 14h55" />
+          </g>
+          <circle cx="1056" cy="278" r="24" fill="#ffad45" stroke="#163e4b" />
+          <path d="M1036 272q28 0 32-12m-17 13q13 2 14 24m-29-6 15-15" strokeWidth="4" />
+        </g>
+      )}
       <rect x="1336" y="123" width="284" height="201" fill="#ae7054" strokeWidth="12" stroke="#845451" />
       <path fill="#f7d679" d="M1356 142h199v21h-199z" />
       {range(7).map((i) => (

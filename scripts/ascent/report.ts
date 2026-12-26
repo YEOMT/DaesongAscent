@@ -34,6 +34,9 @@ export function report(all: Summary[], seeds: number) {
   ]
   const sections = [
     '# 네 과목 자동 플레이 결과 · v0.2-B',
+    ...(seeds === 1000
+      ? ['[난도 해석과 추가 실험](analysis.md) · [18개 승리 재현과 손패 비교](proof-check.md)']
+      : []),
     '각 조건에서 시드 0~' +
       (seeds - 1) +
       '를 공유했다. 총 ' +

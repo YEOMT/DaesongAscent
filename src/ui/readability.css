@@ -204,6 +204,12 @@
 }
 .card strong {
   white-space: nowrap;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  line-height: 1.35;
   font-size: min(18px, 10.5cqw);
   letter-spacing: -0.065em;
 }
@@ -315,12 +321,28 @@
   }
   .enemy-status {
     width: 155%;
-    top: 97%;
+    top: 100%;
   }
   .field .intro {
     display: none;
   }
   .quick-help {
-    width: 236px;
+    width: 220px;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .card .marks:not(:empty) {
+    top: 6px;
+    right: 8px;
+    flex-direction: row;
+    z-index: 2;
+  }
+  .fighter .enemy-status {
+    top: 100%;
+  }
+  .quick-help {
+    line-height: 1.35;
+    padding: 6px 8px;
   }
 }

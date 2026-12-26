@@ -2,6 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>대송 등반 · 동작 검수</title>
     <style>
       * {
@@ -99,6 +100,86 @@
         height: 180px;
         padding: 6px;
         background: repeating-linear-gradient(120deg, #ccf1ff, #ccf1ff 6px, #b2e2fa 7px, #b2e2fa 11px);
+      }
+      .boards {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .boards svg {
+        display: block;
+        width: 100%;
+      }
+      .catalog {
+        grid-template-columns: repeat(5, 1fr);
+      }
+      [data-subject='SC'] .artwork {
+        background: linear-gradient(25deg, #c4f8dc, #8adfc1);
+      }
+      [data-subject='TE'] .artwork {
+        background: linear-gradient(25deg, #ffe6a2, #ffb65d);
+      }
+      [data-subject='PE'] .artwork {
+        background: linear-gradient(25deg, #ffdec3, #ff9c84);
+      }
+      .catalog .artwork {
+        height: 109px;
+      }
+      .catalog header {
+        font-size: 14px;
+      }
+      footer {
+        padding: 8px 12px;
+        background: #fff2dc;
+      }
+      .basics section {
+        height: 220px;
+        padding: 0 1%;
+      }
+      .basics section div {
+        width: 53%;
+        margin-inline: -1%;
+      }
+      .basics section div:nth-child(2) {
+        width: 39%;
+      }
+      main.proof-film {
+        display: flex;
+        min-height: 100vh;
+        align-items: center;
+        padding: 8px;
+      }
+      .proof-film article {
+        width: 100%;
+      }
+      .proof-film section {
+        height: clamp(180px, 42vmin, 400px);
+        padding: 0 5%;
+      }
+      .proof-film section div {
+        width: 40%;
+        max-width: 40vmin;
+      }
+      .proof-film header,
+      .proof-film footer {
+        display: flex;
+        justify-content: space-between;
+        font-size: clamp(14px, 2.9vmin, 24px);
+      }
+      .proof-film footer b {
+        color: #be391e;
+      }
+      @media (max-width: 500px) {
+        .basics {
+          grid-template-columns: 1fr;
+        }
+        .basics section {
+          height: 211px;
+        }
+        .wide {
+          grid-template-columns: 1fr !important;
+        }
+        .wide section {
+          height: 170px;
+        }
       }
     </style>
   </head>
