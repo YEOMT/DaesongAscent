@@ -1,0 +1,106 @@
+{
+  "runRuleset": "run-0.2-a.1",
+  "n": 1000,
+  "scope": "A English. No rewards. Heal. Upgrade BA01 once (NOISE) or twice (BROADCAST).",
+  "rows": [
+    {
+      "route": "NOISE",
+      "policy": "penOnly",
+      "n": 1000,
+      "won": 1000,
+      "reach": 1000,
+      "meanExamEntry": 62.346,
+      "meanExitDeathsZero": 29.424,
+      "worst": 5,
+      "peak20": 0,
+      "firstLoss": null
+    },
+    {
+      "route": "NOISE",
+      "policy": "attack",
+      "n": 1000,
+      "won": 1000,
+      "reach": 1000,
+      "meanExamEntry": 76.085,
+      "meanExitDeathsZero": 53.449,
+      "worst": 29,
+      "peak20": 0,
+      "firstLoss": null
+    },
+    {
+      "route": "NOISE",
+      "policy": "dump",
+      "n": 1000,
+      "won": 1000,
+      "reach": 1000,
+      "meanExamEntry": 78.193,
+      "meanExitDeathsZero": 60.547,
+      "worst": 39,
+      "peak20": 0,
+      "firstLoss": null
+    },
+    {
+      "route": "NOISE",
+      "policy": "starter",
+      "n": 1000,
+      "won": 1000,
+      "reach": 1000,
+      "meanExamEntry": 79.422,
+      "meanExitDeathsZero": 62.132,
+      "worst": 46,
+      "peak20": 0,
+      "firstLoss": null
+    },
+    {
+      "route": "BROADCAST",
+      "policy": "penOnly",
+      "n": 1000,
+      "won": 553,
+      "reach": 999,
+      "meanExamEntry": 30.002002002002,
+      "meanExitDeathsZero": 2.147,
+      "worst": 0,
+      "peak20": 1000,
+      "firstLoss": {
+        "seed": 2,
+        "period": 20
+      }
+    },
+    {
+      "route": "BROADCAST",
+      "policy": "attack",
+      "n": 1000,
+      "won": 1000,
+      "reach": 1000,
+      "meanExamEntry": 59.24,
+      "meanExitDeathsZero": 37.378,
+      "worst": 16,
+      "peak20": 0,
+      "firstLoss": null
+    },
+    {
+      "route": "BROADCAST",
+      "policy": "dump",
+      "n": 1000,
+      "won": 1000,
+      "reach": 1000,
+      "meanExamEntry": 67.064,
+      "meanExitDeathsZero": 50.08,
+      "worst": 25,
+      "peak20": 0,
+      "firstLoss": null
+    },
+    {
+      "route": "BROADCAST",
+      "policy": "starter",
+      "n": 1000,
+      "won": 1000,
+      "reach": 1000,
+      "meanExamEntry": 62.383,
+      "meanExitDeathsZero": 46.199,
+      "worst": 23,
+      "peak20": 518,
+      "firstLoss": null
+    }
+  ]
+}

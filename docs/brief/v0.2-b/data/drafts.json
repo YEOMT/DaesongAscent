@@ -1,0 +1,34 @@
+{
+  "EN": {
+    "starters": ["EN05", "EN06"],
+    "first": ["EN03", "EN07", "EN01"],
+    "paths": [
+      ["EN06", "EN03", "EN02", "EN08"],
+      ["EN05", "EN07", "EN08", "EN01"]
+    ]
+  },
+  "SC": {
+    "starters": ["SC03", "SC05"],
+    "first": ["SC02", "SC04", "SC01"],
+    "paths": [
+      ["SC05", "SC02", "SC04", "SC08"],
+      ["SC03", "SC04", "SC07", "SC06"]
+    ]
+  },
+  "TE": {
+    "starters": ["TE01", "TE02"],
+    "first": ["TE05", "TE07", "TE04"],
+    "paths": [
+      ["TE02", "TE05", "TE04", "TE03"],
+      ["TE01", "TE07", "TE06", "TE04"]
+    ]
+  },
+  "PE": {
+    "starters": ["PE05", "PE06"],
+    "first": ["PE07", "PE03", "PE01"],
+    "paths": [
+      ["PE05", "PE07", "PE04", "PE01"],
+      ["PE06", "PE03", "PE02", "PE01"]
+    ]
+  }
+}

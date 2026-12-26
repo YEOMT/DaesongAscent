@@ -1,0 +1,172 @@
+{
+  "version": "run-0.2-b.1",
+  "student": {
+    "hp": 80,
+    "energy": 5,
+    "draw": 5,
+    "heal": 12
+  },
+  "A": {
+    "book": {
+      "hp": 32,
+      "open": 7,
+      "guard": 10,
+      "flip": 4
+    },
+    "rush": {
+      "hp": 42,
+      "rush": 16,
+      "weak": 8,
+      "follow": 5
+    },
+    "safe": {
+      "hp": 24,
+      "hits": [
+        [
+          4
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ]
+      ]
+    },
+    "elite": {
+      "hp": 42,
+      "partner": 24,
+      "rush": 16,
+      "weak": 8,
+      "follow": 5,
+      "noise": 4,
+      "echoCap": 8
+    },
+    "EN": {
+      "hp": 96,
+      "first": 8,
+      "second": [],
+      "third": 14,
+      "return": "firstAttack",
+      "discount": false
+    },
+    "pen": [
+      9,
+      12
+    ],
+    "block": 8
+  },
+  "B": {
+    "book": {
+      "hp": 32,
+      "open": 7,
+      "guard": 10,
+      "flip": 4
+    },
+    "rush": {
+      "hp": 50,
+      "rush": 20,
+      "weak": 10,
+      "follow": 8,
+      "chargeHpLoss": 14
+    },
+    "safe": {
+      "hp": 44,
+      "hits": [
+        [
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          16
+        ]
+      ]
+    },
+    "elite": {
+      "hp": 52,
+      "partner": 30,
+      "rush": 20,
+      "weak": 10,
+      "follow": 8,
+      "noise": 5,
+      "echoCap": 10,
+      "chargeHpLoss": 18
+    },
+    "EN": {
+      "hp": 116,
+      "first": 8,
+      "second": [
+        5,
+        5
+      ],
+      "third": 24,
+      "return": "attackAtSlot2",
+      "discount": true
+    },
+    "SC": {
+      "hp": 116,
+      "first": 9,
+      "second": [
+        14
+      ],
+      "third": 14,
+      "heat": 2,
+      "perHeat": 8
+    },
+    "TE": {
+      "hp": 116,
+      "first": 6,
+      "second": [
+        10
+      ],
+      "third": 25,
+      "stand": 11,
+      "broken": 14,
+      "recoil": 8
+    },
+    "PE": {
+      "hp": 116,
+      "first": 6,
+      "second": [
+        18
+      ],
+      "third": 18,
+      "soft": 6,
+      "maxGraze": 4
+    },
+    "pen": [
+      7,
+      10
+    ],
+    "late": {
+      "turn7": 6,
+      "turn10": 10,
+      "cap": 32
+    },
+    "block": 8,
+    "opening": {
+      "card": "BA03",
+      "hit": [
+        4,
+        4
+      ],
+      "turns": 1,
+      "numerator": 3,
+      "denominator": 2,
+      "stack": "refreshMax",
+      "beforeGuard": true,
+      "affects": "studentDirectAttack",
+      "exclude": [
+        "stand",
+        "recoil",
+        "return",
+        "counter",
+        "delayed"
+      ],
+      "upgradedTurns": 2
+    }
+  }
+}

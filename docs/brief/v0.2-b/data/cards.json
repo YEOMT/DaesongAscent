@@ -1,0 +1,352 @@
+[
+  {
+    "id": "BA01",
+    "name": "펜 찌르기",
+    "cost": 2,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "피해 7",
+    "upgradeKo": "피해 10",
+    "decisionKo": "처치선 확보. 무조건 펜부터 쓰면 대응 비용이 사라진다"
+  },
+  {
+    "id": "BA02",
+    "name": "교과서 방어",
+    "cost": 2,
+    "kindKo": "방어",
+    "targetKo": "자신",
+    "baseKo": "방어 8",
+    "upgradeKo": "방어 11",
+    "decisionKo": "단일기는 막기 좋고 다단에는 순서를 살핀다"
+  },
+  {
+    "id": "BA03",
+    "name": "필통 후려치기",
+    "cost": 1,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "피해 4 후 빈틈 1. 이번 턴 이 적에게 직접 공격 피해 +50%",
+    "upgradeKo": "피해 4 유지, 빈틈 2로 다음 턴까지 연장",
+    "decisionKo": "어떤 적에게 후속타를 몰지 고른다. 이번 턴의 마지막 카드면 기본형의 증폭을 놓친다"
+  },
+  {
+    "id": "EN01",
+    "name": "지각동사",
+    "cost": 1,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "피해 6, 1장 뽑기",
+    "upgradeKo": "피해 8",
+    "decisionKo": "두 번째 자리에서 반환하거나 먼저 써서 손패를 바꾼다"
+  },
+  {
+    "id": "EN02",
+    "name": "수동태",
+    "cost": 1,
+    "kindKo": "보조",
+    "targetKo": "자신",
+    "baseKo": "아직 증폭하지 않은 직접 방어 잔량만큼 추가 방어. 해당 잔량 1 이상 필요",
+    "upgradeKo": "증폭 시 추가 방어 3",
+    "decisionKo": "큰 방어 뒤 사용. 빈 방어에는 쓸 수 없다"
+  },
+  {
+    "id": "EN03",
+    "name": "본문 해석",
+    "cost": 1,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "방어 전량 소모, 그만큼 피해. 방어 1 이상 필요",
+    "upgradeKo": "피해 추가 4",
+    "decisionKo": "이번에 끝낼 수 있으면 방출. 실패하면 맨몸이 된다"
+  },
+  {
+    "id": "EN04",
+    "name": "간접 의문문",
+    "cost": 2,
+    "kindKo": "방어",
+    "targetKo": "자신",
+    "baseKo": "방어 5, 이번 적 단계 양수 타격 한 번 회피",
+    "upgradeKo": "방어 8",
+    "decisionKo": "돌진을 끊는다. 반격을 준비한 첫 타도 피한다"
+  },
+  {
+    "id": "EN05",
+    "name": "주어 찾기",
+    "cost": 1,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "피해 5. 지목 시점에 공격 예고라면 방어 4",
+    "upgradeKo": "피해 7",
+    "decisionKo": "지목할 적과 마무리할 적이 다를 수 있다"
+  },
+  {
+    "id": "EN06",
+    "name": "목적어 자리 바꾸기",
+    "cost": 1,
+    "kindKo": "분기",
+    "targetKo": "학생·단일",
+    "baseKo": "직접 방어 6. 자신은 유지, 적을 지목하면 방어 5 소모 후 피해 8",
+    "upgradeKo": "전환 피해 11",
+    "decisionKo": "보전하면 증폭, 전환하면 공격 카드로 계산"
+  },
+  {
+    "id": "EN07",
+    "name": "빈칸 추론",
+    "cost": 1,
+    "kindKo": "보조",
+    "targetKo": "자신",
+    "baseKo": "이번 적 단계 첫 유효 타격을 방어로 완전히 막으면 공격자에게 피해 10",
+    "upgradeKo": "반격 14",
+    "decisionKo": "회피나 부분 방어면 기회 소진. 중첩 불가"
+  },
+  {
+    "id": "EN08",
+    "name": "시험 범위 밖 숙어",
+    "cost": 2,
+    "kindKo": "방어",
+    "targetKo": "단일",
+    "baseKo": "방어 8. 적 단계 끝에 남은 방어 중 최대 8을 소모해 지정한 적에게 같은 피해",
+    "upgradeKo": "상한 12",
+    "decisionKo": "방어가 남을 때 강하다. 대상 사망 시 소모 없음"
+  },
+  {
+    "id": "SC01",
+    "name": "핵분열",
+    "cost": 2,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "체력 5 지불, 피해 14. 지불 직전 열 1 이상이면 피해 6 추가",
+    "upgradeKo": "기본 피해 17",
+    "decisionKo": "먼저 예열하면 강하다. 남을 적 공격을 본다"
+  },
+  {
+    "id": "SC02",
+    "name": "화산 모형 발표",
+    "cost": 2,
+    "kindKo": "공격",
+    "targetKo": "전체",
+    "baseKo": "열 전부 소모. 적마다 피해 5 + 열당 4",
+    "upgradeKo": "기본 피해 7",
+    "decisionKo": "열 3과 두 적이면 총 34. 혼자일 때는 유지도 고려"
+  },
+  {
+    "id": "SC03",
+    "name": "수도꼭지 잠갔니",
+    "cost": 1,
+    "kindKo": "방어",
+    "targetKo": "자신",
+    "baseKo": "방어 6. 열 1을 선택해 쓰면 추가 방어 5",
+    "upgradeKo": "기본 방어 8",
+    "decisionKo": "강공을 막지만 분출의 위력이 줄어든다"
+  },
+  {
+    "id": "SC04",
+    "name": "작용 반작용",
+    "cost": 1,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "체력 3 지불, 피해 10",
+    "upgradeKo": "피해 13",
+    "decisionKo": "적은 비용으로 열 생성. 장기전에서 지불 누적 주의"
+  },
+  {
+    "id": "SC05",
+    "name": "실험복 단추 하나",
+    "cost": 1,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "피해 6. 원하면 체력 2를 먼저 내고 피해 5 추가",
+    "upgradeKo": "추가 피해 7",
+    "decisionKo": "남은 체력과 다음 폭발을 맞바꾼다"
+  },
+  {
+    "id": "SC06",
+    "name": "재실험 사유서",
+    "cost": 1,
+    "kindKo": "보조",
+    "targetKo": "자신",
+    "baseKo": "1장 뽑기. 이번 턴 다음 체력 지불에 성공하면 다음 턴 시작 방어로 지불량 +3 예약",
+    "upgradeKo": "예약 가산 6",
+    "decisionKo": "강공 전 턴에 쓰면 보험. 이번 턴에는 방어 없음"
+  },
+  {
+    "id": "SC07",
+    "name": "얼음물 중탕",
+    "cost": 1,
+    "kindKo": "보조",
+    "targetKo": "자신",
+    "baseKo": "열 1 필요. 열 1 소모 후 2장 뽑기",
+    "upgradeKo": "방어 3 추가",
+    "decisionKo": "과열과 나쁜 손을 동시에 풀지만 마무리 열도 줄어든다"
+  },
+  {
+    "id": "SC08",
+    "name": "단열 용기",
+    "cost": 2,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "피해 9. 열 2 이상이면 소모 없이 피해 8 추가",
+    "upgradeKo": "추가 피해 12",
+    "decisionKo": "열 2에서 반복 사용. 열 3이면 과열 대가를 계산한다"
+  },
+  {
+    "id": "TE01",
+    "name": "책상 다리 수평 맞추기",
+    "cost": 1,
+    "kindKo": "방어",
+    "targetKo": "자신",
+    "baseKo": "방어 6, 부품 1",
+    "upgradeKo": "방어 8",
+    "decisionKo": "장치 준비. 상한이면 부품 손실"
+  },
+  {
+    "id": "TE02",
+    "name": "급조한 투석기",
+    "cost": 2,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "부품 0~2개 선택. 피해 11 + 부품당 4",
+    "upgradeKo": "부품당 5",
+    "decisionKo": "즉시 처치와 장치 설치 중 결정"
+  },
+  {
+    "id": "TE03",
+    "name": "아치 구조",
+    "cost": 2,
+    "kindKo": "방어",
+    "targetKo": "자신",
+    "baseKo": "방어 11. 부품 1개를 쓰면 6 추가",
+    "upgradeKo": "기본 방어 14",
+    "decisionKo": "강공에 부품을 쓸지 다음 장치로 넘길지 결정"
+  },
+  {
+    "id": "TE04",
+    "name": "나노 로봇",
+    "cost": 1,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "피해 6, 부품 1",
+    "upgradeKo": "피해 9",
+    "decisionKo": "적을 치며 준비. 상한이면 소비부터"
+  },
+  {
+    "id": "TE05",
+    "name": "글루건 예열",
+    "cost": 1,
+    "kindKo": "보조",
+    "targetKo": "자신·손패",
+    "baseKo": "부품 1 획득. 원하면 1 소모 후 손의 기본기 한 장을 1회 가공해 주효과 +6",
+    "upgradeKo": "가공 +9",
+    "decisionKo": "지금 공격·방어를 바꾸거나 부품을 비축"
+  },
+  {
+    "id": "TE06",
+    "name": "과학실 의자 자동 복귀",
+    "cost": 2,
+    "kindKo": "보조",
+    "targetKo": "자신",
+    "baseKo": "부품 3 소모. 이번과 다음 적 단계의 첫 양수 공격 직전마다 방어 12. 소멸",
+    "upgradeKo": "방어 16",
+    "decisionKo": "두 턴을 읽어 설치. 빈 적 단계도 수명이 지나간다"
+  },
+  {
+    "id": "TE07",
+    "name": "고장 난 선풍기 분해",
+    "cost": 1,
+    "kindKo": "보조",
+    "targetKo": "손패",
+    "baseKo": "손의 다른 실물 한 장을 버리고 부품 2 획득",
+    "upgradeKo": "방어 4 추가",
+    "decisionKo": "손패 한 장을 잃고 설치 시점을 앞당긴다"
+  },
+  {
+    "id": "TE08",
+    "name": "고무줄 발사대",
+    "cost": 1,
+    "kindKo": "보조",
+    "targetKo": "자신",
+    "baseKo": "부품 3 소모. 이번 적 단계에 처음으로 방어로 완전히 막은 양수 타격의 공격자에게 18. 소멸",
+    "upgradeKo": "반격 24",
+    "decisionKo": "연타 중 하나를 잡는다. 방어 부족이나 회피만 하면 낭비"
+  },
+  {
+    "id": "PE01",
+    "name": "셔틀런",
+    "cost": 0,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "피해 3. 매 턴 첫 셔틀런만 1장 뽑기",
+    "upgradeKo": "피해 5",
+    "decisionKo": "도움닫기보다 먼저 쓰면 기세 1을 놓칠 수 있다"
+  },
+  {
+    "id": "PE02",
+    "name": "근육 펌핑",
+    "cost": 1,
+    "kindKo": "보조",
+    "targetKo": "자신",
+    "baseKo": "이번 턴 다음 직접 공격 카드 한 장의 모든 타격 2배",
+    "upgradeKo": "발동 때 1장 뽑기",
+    "decisionKo": "셔틀런과 펌핑 순서가 결정타를 바꾼다"
+  },
+  {
+    "id": "PE03",
+    "name": "강 스파이크",
+    "cost": 2,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "피해 13. 역전 상태면 2배",
+    "upgradeKo": "기본 피해 16",
+    "decisionKo": "회복을 선택할지 역전선을 유지할지 고민"
+  },
+  {
+    "id": "PE04",
+    "name": "매트 착지",
+    "cost": 2,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "기세 전량 소모. 피해 (4 + 기세당 2)를 두 번",
+    "upgradeKo": "타당 기본 5",
+    "decisionKo": "기세가 적어도 유효하며 사용 뒤 공격 가능"
+  },
+  {
+    "id": "PE05",
+    "name": "세 걸음 도움닫기",
+    "cost": 1,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "피해 5. 이번 턴 첫 직접 공격이면 기세 추가 1",
+    "upgradeKo": "피해 8",
+    "decisionKo": "보조나 방어 뒤에도 첫 공격 보너스 가능"
+  },
+  {
+    "id": "PE06",
+    "name": "넘어져도 득점",
+    "cost": 2,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "피해 11. 역전 상태면 방어 8",
+    "upgradeKo": "피해 14",
+    "decisionKo": "위험한 구간에서 공수 동시 해결"
+  },
+  {
+    "id": "PE07",
+    "name": "구르기로 마무리",
+    "cost": 1,
+    "kindKo": "방어",
+    "targetKo": "자신",
+    "baseKo": "기세 전량 소모. 방어 4 + 기세당 3",
+    "upgradeKo": "기본 방어 6",
+    "decisionKo": "다음 공격용 기세를 포기하고 살아남는다"
+  },
+  {
+    "id": "PE08",
+    "name": "버저비터",
+    "cost": 2,
+    "kindKo": "공격",
+    "targetKo": "단일",
+    "baseKo": "기세 전량 소모. 피해 4 + 기세당 7. 이후 이번 턴 추가 공격 카드 사용 불가",
+    "upgradeKo": "기세당 8",
+    "decisionKo": "큰 한 방으로 끝내기. 지목 실수나 적이 둘이면 위험"
+  }
+]
