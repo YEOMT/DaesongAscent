@@ -92,6 +92,7 @@ export function Modal({ title, children, close }: { title: string; children: Rea
       ref={ref}
       aria-label={title}
       onCancel={(e) => {
+        e.stopPropagation()
         e.preventDefault()
         close()
       }}

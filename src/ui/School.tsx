@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cards, type RunCard } from '../core'
+import { cards, relics04, effectiveCard, type RunCard } from '../core'
 import {
   canRemove,
   canUpgrade,
@@ -38,7 +38,7 @@ export function schoolName(r: SchoolRoom) {
   return data.events.find((e) => e.id === r.eventId)?.name ?? names[r.kind]
 }
 
-function StockCard({ id, plus }: { id: string; plus: boolean }) {
+function StockCard({ id, plus, ruleset }: { ruleset: string; id: string; plus: boolean }) {
   return (
     <span className="shop-card">
       <span>
@@ -46,13 +46,13 @@ function StockCard({ id, plus }: { id: string; plus: boolean }) {
       </span>
       <span>
         <small>
-          {subjects[id.slice(0, 2)]} · 정신력 {cards[id].cost}
+          {subjects[id.slice(0, 2)]} · 정신력 {effectiveCard(id, plus ? 1 : 0, undefined, ruleset).cost}
         </small>
         <b>
           {cards[id].name}
           {plus ? ' +' : ''}
         </b>
-        <CardCopy id={id} ruleset="run-0.3.0" upgrade={plus ? 1 : 0} />
+        <CardCopy id={id} ruleset={ruleset} upgrade={plus ? 1 : 0} />
       </span>
     </span>
   )
@@ -68,7 +68,7 @@ function Consequence({ s, r }: { s: Run03; r: SchoolRoom }) {
   if (id === 'E14')
     return (
       <>
-        <Relic id={r.relic!} />
+        <Relic s={s} id={r.relic!} />
         <p>쥐 난 다리는 다음 전투 첫 턴에만 손을 막아요.</p>
       </>
     )
@@ -139,7 +139,7 @@ export function School({ s, send }: TermProps) {
           <div className="term-options">
             {r.stock.map((id) => (
               <button data-testid={'award-' + id} key={id} onClick={() => act({ action: 'AWARD', id })}>
-                <StockCard id={id} plus />
+                <StockCard ruleset={s.ruleset} id={id} plus />
               </button>
             ))}
           </div>
@@ -182,14 +182,14 @@ export function School({ s, send }: TermProps) {
                   </span>
                 ))}
                 {needsTarget(key, i ? 'B' : 'A') && <small>카드 지정 후 확정</small>}
-                {i === 0 && key === 'E14' && <small>{data.relics.find((v) => v.id === r.relic)?.name}</small>}
+                {i === 0 && key === 'E14' && <small>{r.relic && relics04[r.relic]?.name}</small>}
               </button>
             ))}
           </div>
           {r.stock.length > 0 && (
             <div className="stock-preview">
               {r.stock.map((id) => (
-                <StockCard key={id} id={id} plus />
+                <StockCard ruleset={s.ruleset} key={id} id={id} plus />
               ))}
             </div>
           )}
@@ -227,7 +227,7 @@ export function School({ s, send }: TermProps) {
                   }}
                 >
                   {i < 2 ? (
-                    <StockCard id={id} plus={i === 1} />
+                    <StockCard ruleset={s.ruleset} id={id} plus={i === 1} />
                   ) : (
                     <span className="shop-service">
                       <RoomArt id={bread ? 'lunch' : 'help'} />
@@ -261,7 +261,7 @@ export function School({ s, send }: TermProps) {
             <div className="term-options">
               {r.offers[convert.uid].map((id) => (
                 <button key={id} onClick={() => act({ action: 'TRANSFORM', uid: convert.uid, id })}>
-                  <StockCard id={id} plus={!!convert.upgrade} />
+                  <StockCard ruleset={s.ruleset} id={id} plus={!!convert.upgrade} />
                 </button>
               ))}
             </div>

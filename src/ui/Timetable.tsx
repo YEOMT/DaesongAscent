@@ -1,6 +1,14 @@
 import { Progress } from './Projects'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { nextNodes, unknownChances, previewNode, type Run03, type MapNode, type RunAction } from '../run'
+import {
+  is04,
+  nextNodes,
+  unknownChances,
+  previewNode,
+  type Run03,
+  type MapNode,
+  type RunAction,
+} from '../run'
 import { cards, type Subject } from '../core'
 import { Opponents } from './Offers'
 import { encounterNames, Icon, subjects } from './common'
@@ -64,11 +72,13 @@ export function Faculty({ course, second }: { course: Subject; second: boolean }
 }
 export function Reservation({ s }: { s: Run03 }) {
   const card = s.deck.find((v) => v.uid === s.reservedUid)
+  const companion = is04(s) && s.deck.find((v) => v.uid === s.companionUid)
   return card ? (
     <span className="term-note">
       {s.reservation === 'lunch' ? '시험' : s.reservation === 'reward' ? '다음 수업' : '다음 전투'} 첫 손 ·{' '}
       {cards[card.id].name}
       {card.upgrade ? ' +' : ''}
+      {companion && ' + ' + cards[companion.id].name}
     </span>
   ) : null
 }
@@ -97,7 +107,9 @@ function Preview({ s, n }: { s: Run03; n: MapNode }) {
         <p>
           {s.region === 2
             ? '응용 시험을 넘으면 실습 수료'
-            : '합격하면 잃은 체력의 절반 회복 · 500원 · 두 번째 수강'}
+            : is04(s)
+              ? '합격하면 잃은 체력의 절반 회복 · 500원 · 첫 시험 기념품 · 두 번째 수강'
+              : '합격하면 잃은 체력의 절반 회복 · 500원 · 두 번째 수강'}
         </p>
       ) : n.kind === 'lunch' ? (
         <p>

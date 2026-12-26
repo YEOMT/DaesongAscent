@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CardCopy } from './CardCopy'
 import { cards, createReview, type RunCard } from '../core'
-import { is03, type RunState } from '../run'
+import { isTermRun, type RunState } from '../run'
 import type { SettingsProps } from '../app/preferences'
 import { createRecord } from '../persistence'
 import { Battle } from './Battle'
@@ -92,8 +92,9 @@ export function Review({
       run.deck.filter((c) => !c.temporary),
       selection[0],
       selection[1],
-      is03(run)
+      isTermRun(run)
         ? {
+            ruleset: run.ruleset,
             enrolled: [...run.enrolled],
             link: run.activeLink,
             relics: [...run.relics],

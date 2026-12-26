@@ -1,0 +1,278 @@
+dialog:has(> section > .gallery) {
+  max-width: min(94vw, 990px);
+}
+.gallery,
+.build-book,
+.term-report,
+.research {
+  text-align: left;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+.gallery nav {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.gallery nav button {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  padding: 7px;
+  font-size: 16px;
+}
+.gallery nav i {
+  position: absolute;
+  width: 11px;
+  aspect-ratio: 1;
+  background: #ff633f;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  right: 5px;
+  top: 3px;
+}
+.gallery [data-course='EN'],
+.research[data-course='EN'],
+.sticker[data-course='EN'] {
+  --edge: #2665b2;
+  --wash: #d0eeff;
+}
+.gallery [data-course='SC'],
+.research[data-course='SC'],
+.sticker[data-course='SC'] {
+  --edge: #007448;
+  --wash: #cef7db;
+}
+.gallery [data-course='TE'],
+.research[data-course='TE'],
+.sticker[data-course='TE'] {
+  --edge: #994405;
+  --wash: #ffe6a6;
+}
+.gallery [data-course='PE'],
+.research[data-course='PE'],
+.sticker[data-course='PE'] {
+  --edge: #b1352c;
+  --wash: #ffddcd;
+}
+.gallery nav button[data-course][aria-pressed='true'] {
+  background: var(--edge);
+  color: white;
+}
+.research {
+  padding: 10px 14px;
+  background: var(--wash);
+  border-radius: 10px;
+  border: 2px solid var(--edge);
+  color: var(--ink);
+  line-height: 1.35;
+}
+.research > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.research strong {
+  color: var(--edge);
+}
+.research small,
+.gallery > small {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+}
+.research progress {
+  display: block;
+  height: 9px;
+  margin: 6px 0;
+  width: 100%;
+  accent-color: var(--edge);
+}
+.enrollment .research {
+  max-width: 500px;
+  margin: 8px auto 0;
+}
+.enrollment .research progress {
+  height: 6px;
+}
+.term-report {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 9px;
+  margin: 12px auto 18px;
+}
+.unlocks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  grid-column: 1/-1;
+}
+.unlocks > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+}
+.unlocks .sticker {
+  width: 55px;
+}
+.sticker {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  background: linear-gradient(150deg, var(--wash, #fbd677), #fff9ec);
+  border-radius: 16px 6px 16px 6px;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+.sticker svg,
+.sticker > span {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.shelf-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 10px;
+}
+.shelf-label button {
+  font-size: 14px;
+  padding: 4px 12px;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 12px;
+}
+.shelf button {
+  border-width: 2px;
+  background: #fff9ec;
+  padding: 10px;
+  font-size: 14px;
+  display: grid;
+  grid-template-columns: 28% 1fr;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+}
+.shelf button[data-locked='true'] {
+  background: #ece8dd;
+  border-style: dashed;
+}
+.shelf button[data-locked='true'] .sticker {
+  filter: grayscale(0.85);
+}
+.shelf b {
+  display: block;
+  font-size: 17px;
+  margin: 2px 0;
+}
+.shelf small {
+  font-size: 13px;
+  color: #4b5665;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.shelf small strong {
+  background: #ffd254;
+  padding: 3px 6px;
+  color: #18263f;
+  border-radius: 7px;
+}
+.shelf [data-tone] {
+  white-space: normal;
+}
+.legend {
+  text-align: center;
+}
+.legend .sticker {
+  width: min(200px, 70%);
+  margin: 15px auto;
+}
+.legend blockquote,
+.study-tip {
+  padding: 12px 14px;
+  background: #f3e4c1;
+  border-left: 4px solid #99661c;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.build-book {
+  padding: 12px 0;
+}
+.build-book summary {
+  cursor: pointer;
+  font-weight: 900;
+  padding: 9px;
+  border-bottom: 1px solid #afa281;
+}
+.build-book summary small {
+  display: block;
+  font-weight: 600;
+}
+.build-pair {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.build-pair > span {
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.28;
+}
+.build-pair b {
+  display: block;
+  color: #006c53;
+}
+.teacher-offer [data-companion] .draft-pick {
+  box-shadow:
+    0 4px var(--ink),
+    0 0 0 4px #ffbc24;
+}
+.teacher-offer .draft-description .partner,
+.teacher-offer .draft-description .entry {
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 14px;
+  color: #fff8df;
+  background: #203455;
+}
+.teacher-offer .draft-description .partner {
+  background: #ffdc66;
+  color: #63310b;
+}
+.draft-pick .school-kind {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+}
+@media (max-width: 600px) {
+  dialog:has(> section > .gallery) > section {
+    padding: 0 11px 20px;
+  }
+  .gallery nav {
+    gap: 4px;
+  }
+  .gallery nav button {
+    font-size: 15px;
+    padding-inline: 3px;
+  }
+  .teacher-offer .draft-description .entry,
+  .teacher-offer .draft-description .partner {
+    font-size: 13px;
+  }
+  .draft-pick .school-kind {
+    bottom: -3px;
+    right: 0;
+    font-size: 12px;
+  }
+}

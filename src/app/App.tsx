@@ -1,5 +1,22 @@
 import { createPracticeB, createPracticeC } from '../core'
-import { isCourseRun, isC, is03, rulesC, rules03 } from '../run'
+import {
+  isCourseRun,
+  isC,
+  isTermRun,
+  is04,
+  rulesC,
+  runOpened,
+  unlocks04,
+  relics04,
+  cardTable,
+  blankProfile,
+  start04,
+  samePractice,
+  applyRun,
+  type Device,
+  type RunSlot,
+} from '../run'
+import { Gallery } from '../ui/Gallery'
 import { scene } from '../audio/music'
 import { useSound } from '../audio/sound'
 import { useEffect, useRef, useState } from 'react'
@@ -7,8 +24,10 @@ import { createRecord, loadRecord, saveRecord, type BattleRecord } from '../pers
 import {
   RUN_KEY,
   advanceRun,
-  loadRun,
-  commitRun,
+  loadDevice,
+  commitDevice,
+  observeDevice,
+  markSeen,
   newRunId,
   createRun,
   type RunState,
@@ -24,6 +43,10 @@ import { Export, Icon, Modal } from '../ui/common'
 import '../ui/ascent.css'
 
 const key = 'daesongAscent.tutorial.v1'
+function freshSeed(previous: number) {
+  const next = crypto.getRandomValues(new Uint32Array(1))[0]
+  return next === previous ? (next + 1) >>> 0 : next
+}
 function practiced() {
   try {
     return ['done', 'skipped'].includes(localStorage.getItem(key) ?? '')
@@ -60,7 +83,17 @@ function Practice({
 }
 export function App() {
   const [stored, setStored] = useState(loadRecord)
-  const [slot, refresh] = useState(loadRun)
+  const [slot, refresh] = useState<RunSlot>({ raw: null, state: null, error: null, unavailable: false })
+  const [device, show] = useState<Device>()
+  const disk = useRef<Device | undefined>(undefined)
+  const [sessionOnly, temporary] = useState(false)
+  const [gallery, browse] = useState(false)
+  const [notice, notify] = useState('')
+  const [failedSave, setFailedSave] = useState<RunState>()
+  const [afterSchool, confirmCourse] = useState<{ action: RunAction; raw: string }>()
+  const permittedLegacy = useRef<string | null>(null)
+  const profile = device?.profile
+  const existing = device?.slot.state || device?.slot.error
   const [view, go] = useState<'lobby' | 'lab' | 'run'>('lobby')
   const [session, setSession] = useState(0)
   const [settings, configure] = useState(false)
@@ -68,7 +101,6 @@ export function App() {
   const [stale, halt] = useState(false)
   const [confirm, ask] = useState<BattleConfig>()
   const [seed, propose] = useState<string>()
-  const [failedSave, setFailedSave] = useState(false)
   const [issue, warn] = useState('')
   const prefs = usePrefs()
   const record = stored.record,
@@ -92,67 +124,209 @@ export function App() {
     go('lobby')
     warn('')
   }
+  function install(next: Device) {
+    disk.current = next
+    show(next)
+    refresh(next.slot)
+    latest.current = next.slot
+    temporary(false)
+  }
   useEffect(() => {
+    let alive = true
+    void loadDevice().then((d) => {
+      if (alive) install(d)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+  useEffect(() => {
+    let alive = true
+    function changed() {
+      if (!disk.current) return
+      if (!sessionOnly && (inRun || seed !== undefined || gallery || pending.current)) halt(true)
+      else
+        void loadDevice().then((d) => {
+          if (!alive) return
+          if (sessionOnly) {
+            disk.current = d
+            show(d)
+          } else install(d)
+        })
+    }
     function external(e: StorageEvent) {
       if (
         (e.key === RUN_KEY || e.key === null) &&
-        !latest.current.unavailable &&
-        e.newValue !== latest.current.raw
-      ) {
-        if (inRun || seed !== undefined) halt(true)
-        else {
-          latest.current = loadRun()
-          refresh(latest.current)
-        }
-      }
+        disk.current?.active?.raw == null &&
+        e.newValue !== disk.current?.slot.raw
+      )
+        changed()
     }
     window.addEventListener('storage', external)
-    return () => window.removeEventListener('storage', external)
-  }, [inRun, seed])
-  function reload() {
-    const now = loadRun()
-    refresh(now)
-    latest.current = now
+    const stop = observeDevice(changed)
+    return () => {
+      alive = false
+      stop()
+      window.removeEventListener('storage', external)
+    }
+  }, [inRun, seed, gallery, sessionOnly])
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => notify(''), 4200)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+  async function reload() {
+    const now = await loadDevice()
+    install(now)
     halt(false)
     propose(undefined)
+    setFailedSave(undefined)
+    confirmCourse(undefined)
+    permittedLegacy.current = null
     warn('')
     configure(false)
+    browse(false)
     setSession((n) => n + 1)
-    go(now.state ? 'run' : 'lobby')
+    go(now.slot.state ? 'run' : 'lobby')
   }
-  async function persist(next: RunState) {
-    if (pending.current || stale || latest.current !== slot) return
+  async function seen(id: string) {
+    const d = disk.current
+    if (!d || d.unavailable || pending.current || stale) return
     pending.current = true
     try {
-      const saved = await commitRun(slot, next)
-      if (!saved) {
+      const updated = await markSeen(d, id)
+      if (!updated) {
         halt(true)
         return
       }
-      if (saved.unavailable && !slot.unavailable && slot.raw !== null) {
-        setFailedSave(true)
-        return
-      }
-      latest.current = saved
-      return () => refresh(latest.current)
+      disk.current = updated
+      show(updated)
+    } catch {
+      warn('도감 읽음 표시를 저장하지 못했어요.')
     } finally {
       pending.current = false
     }
   }
-  async function start(n: number) {
-    const done = await persist(createRun(n, newRunId(), rules03))
-    if (done) {
-      done()
-      propose(undefined)
-      go('run')
-      setSession((x) => x + 1)
+  function memory(next: RunState, unavailable = false) {
+    let state = next
+    if (is04(next) && next.mode === 'regular') {
+      state = samePractice(next, next.runId)
+      for (const cmd of next.commands) {
+        const step = applyRun(state, cmd)
+        if (!step.ok) throw Error('연습 기록을 재현할 수 없습니다.')
+        state = step.state
+      }
+    }
+    latest.current = { raw: null, state, error: null, unavailable }
+    temporary(true)
+    return () => refresh(latest.current)
+  }
+  async function persist(next: RunState) {
+    if (pending.current || stale || latest.current !== slot || !disk.current) return
+    pending.current = true
+    try {
+      if ((sessionOnly && next.rev > 0) || (is04(next) && next.mode !== 'regular'))
+        return memory(next, slot.unavailable || disk.current.unavailable)
+      const saved = await commitDevice(disk.current, next, permittedLegacy.current)
+      if (!saved) {
+        halt(true)
+        return
+      }
+      if (saved.slot.unavailable && !slot.unavailable && slot.raw !== null) {
+        setFailedSave(next)
+        return
+      }
+      disk.current = saved
+      latest.current = saved.slot
+      return () => {
+        temporary(false)
+        show(saved)
+        refresh(latest.current)
+        if (
+          run &&
+          is04(run) &&
+          is04(next) &&
+          next.mode === 'regular' &&
+          run.runId === next.runId &&
+          next.milestones.length > run.milestones.length
+        ) {
+          const milestone = next.milestones.at(-1)!
+          const subject = cardTable[milestone.subject + '01'].subject
+          const ids = runOpened(next).slice(runOpened(run).length, runOpened(run).length + 2)
+          const names = ids.map((id) => cardTable[id]?.name ?? relics04.find((r) => r.id === id)?.name)
+          const total = saved.profile.xp[milestone.subject]
+          const threshold = Object.keys(unlocks04[milestone.subject])
+            .map(Number)
+            .find((level) => level > total)
+          const first = Object.values(saved.profile.xp).reduce((n, a) => n + a, 0) === 1
+          const detail = names.length
+            ? '다음 등반부터 ' + names.join(' · ')
+            : first
+              ? '1점 더 모으면 다음 판에 새 카드가 나와요'
+              : threshold
+                ? '다음 해금까지 ' + (threshold - total) + '점'
+                : '연구 완료'
+          if (milestone.points) notify(subject + ' +' + milestone.points + ' · ' + detail)
+        }
+      }
+    } catch {
+      setFailedSave(next)
+    } finally {
+      pending.current = false
     }
   }
-  async function step(action: RunAction) {
+  function enterRun(done: () => void) {
+    done()
+    propose(undefined)
+    setFailedSave(undefined)
+    go('run')
+    setSession((x) => x + 1)
+  }
+  async function start(n: number, guest = false) {
+    if (!profile) return
+    const done = await persist(
+      start04(n, newRunId(), guest ? blankProfile(newRunId()) : profile, guest ? 'guest' : 'regular'),
+    )
+    if (done) enterRun(done)
+  }
+  async function retrySave(next: RunState) {
+    if (disk.current?.unavailable) {
+      const fresh = await loadDevice()
+      if (fresh.unavailable) return
+      install(fresh)
+      setFailedSave(undefined)
+      propose(String(next.seed))
+      go('lobby')
+      return
+    }
+    const done = await persist(next)
+    if (done) enterRun(done)
+  }
+  async function step(action: RunAction, confirmed?: string) {
     if (!run || stale || pending.current || latest.current !== slot) return
+    if (
+      is04(run) &&
+      !sessionOnly &&
+      run.rev === 0 &&
+      action.kind === 'REGISTER' &&
+      action.course === 'afterSchool'
+    ) {
+      permittedLegacy.current = confirmed ?? null
+      if (confirmed === undefined) {
+        try {
+          const raw = localStorage.getItem(RUN_KEY)
+          if (raw !== null) {
+            confirmCourse({ action, raw })
+            return
+          }
+        } catch {
+          /* The locked transfer will offer memory play if storage is unavailable. */
+        }
+      }
+    }
     // The separate 20-period after-school course keeps the original v0.2-C rules.
     const initial =
-      is03(run) && run.rev === 0 && action.kind === 'REGISTER' && action.course === 'afterSchool'
+      isTermRun(run) && run.rev === 0 && action.kind === 'REGISTER' && action.course === 'afterSchool'
         ? createRun(run.seed, run.runId, rulesC)
         : run
     const result = advanceRun(initial, action)
@@ -220,6 +394,7 @@ export function App() {
     await step({ kind: 'READY' })
     if (latest.current.state?.phase !== 'BATTLE') return
     trained.current = true
+    if (sessionOnly) return
     try {
       localStorage.setItem(key, skip ? 'skipped' : 'done')
     } catch {
@@ -243,10 +418,29 @@ export function App() {
               : '이어하기'} · {run.period}교시
         </button>
       )}
-      <button data-testid="new-run" className={run ? '' : 'primary'} onClick={() => propose('20261226')}>
+      {sessionOnly && device?.slot.state && (
+        <button
+          data-testid="return-regular"
+          onClick={() => {
+            install(device)
+            go('run')
+          }}
+        >
+          저장된 등반으로
+        </button>
+      )}
+      <button
+        disabled={!device}
+        data-testid="new-run"
+        className={run ? '' : 'primary'}
+        onClick={() => propose('20261226')}
+      >
         <Icon name="star" fill="#fff1b9" />
         {run ? '새 등반' : '첫 등반'}
         {!run && <small>40교시 · 두 과목 융합</small>} <Icon name="right" />
+      </button>
+      <button data-testid="gallery" disabled={!profile} onClick={() => browse(true)}>
+        연구 도감
       </button>
       {slot.error && (
         <div className="alert" data-testid="run-error">
@@ -274,7 +468,7 @@ export function App() {
           run.phase === 'TUTORIAL' ? (
             <Practice
               modern={isCourseRun(run)}
-              current={isC(run) || is03(run)}
+              current={isC(run) || isTermRun(run)}
               preferences={prefs}
               finish={complete}
             />
@@ -291,11 +485,13 @@ export function App() {
             <Ascent
               key={run.runId + '-' + run.rev}
               {...{ run, gear, home }}
+              profile={profile!}
+              practice={is04(run) ? () => enterRun(memory(samePractice(run, newRunId()))) : undefined}
               preferences={prefs}
               onAction={(action) => void step(action)}
               enroll={(starterId?: string, course?: 'afterSchool', replaceUid?: string) => {
                 const tutorial = !trained.current && !practiced()
-                if (is03(run) && starterId) {
+                if (isTermRun(run) && starterId) {
                   void step({
                     kind: 'COMMIT_COURSE',
                     id: starterId,
@@ -310,7 +506,13 @@ export function App() {
                     : { kind: 'ENROLL', tutorial, ...(course ? { course } : {}) },
                 )
               }}
-              retry={() => void start(run.seed)}
+              retry={() => {
+                const seed = is04(run) ? freshSeed(run.seed) : run.seed
+                if (sessionOnly && existing) {
+                  go('lobby')
+                  propose(String(seed))
+                } else void start(seed)
+              }}
             />
           )
         ) : (
@@ -349,8 +551,10 @@ export function App() {
               </Modal>
             )}
             {seed !== undefined && (
-              <Modal title="등반 준비 · 두 번째 수강" close={() => propose(undefined)}>
-                <p>첫 시험을 통과하면 과목을 하나 더 배워요. 두 과목을 융합하고 40교시 시험에 도전하세요.</p>
+              <Modal title="등반 준비 · 과목 연구" close={() => propose(undefined)}>
+                <p>
+                  과목마다 첫 수업 승리 +1점, 시험 승리 +2점. 연구로 열린 카드와 유물은 다음 등반부터 나와요.
+                </p>
                 <label htmlFor="run-seed">등반 시드</label>{' '}
                 <input
                   id="run-seed"
@@ -359,20 +563,28 @@ export function App() {
                   onChange={(e) => propose(e.target.value)}
                 />
                 {!valid && <p>0~4294967295 사이의 정수를 입력하세요.</p>}
-                {(run || slot.error) && (
+                {(existing || run) && (
                   <p className="bad">
-                    {slot.error ? '손상된 원본' : '기존 등반 기록'}을 덮어씁니다. 전투실 기록은 유지됩니다.
+                    새 정규 등반을 시작하면 {device?.slot.error ? '손상된 원본' : '이전 등반 진행'}을
+                    덮어씁니다. 연구점과 전투실 기록은 유지됩니다.
                   </p>
                 )}
                 <div className="row">
                   <button onClick={() => propose(undefined)}>취소</button>
+                  <button
+                    data-testid="guest-run"
+                    disabled={!valid}
+                    onClick={() => void start(Number(seed), true)}
+                  >
+                    손님 연습 · 저장 안 함
+                  </button>
                   <button
                     disabled={!valid}
                     data-testid="create-run"
                     className="primary"
                     onClick={() => void start(Number(seed))}
                   >
-                    {run || slot.error ? '덮어쓰고 수강 신청' : '수강 신청으로'}
+                    {run || existing ? '덮어쓰고 수강 신청' : '수강 신청으로'}
                   </button>
                 </div>
               </Modal>
@@ -381,12 +593,48 @@ export function App() {
         )}
       </div>
       {rehearse && <Practice modern current preferences={prefs} finish={() => practice(false)} />}
+      {gallery && profile && (
+        <Gallery profile={profile} markSeen={(id: string) => void seen(id)} close={() => browse(false)} />
+      )}
+      {afterSchool && (
+        <Modal title="방과 후 코스로 바꿀까요?" close={() => confirmCourse(undefined)}>
+          <p>
+            현재 수강 신청과 이전 등반 저장을 새 방과 후 기록으로 바꿉니다. 연구점은 그대로 유지되고 방과 후
+            코스에서는 연구점을 쌓지 않아요.
+          </p>
+          <div className="row">
+            <button onClick={() => confirmCourse(undefined)}>취소</button>
+            <button
+              className="primary"
+              data-testid="confirm-after"
+              onClick={() => {
+                confirmCourse(undefined)
+                void step(afterSchool.action, afterSchool.raw)
+              }}
+            >
+              바꾸고 시작
+            </button>
+          </div>
+        </Modal>
+      )}
+      {notice && inRun && (
+        <div
+          role="status"
+          data-testid="research-notice"
+          className="warning"
+          style={{ color: '#234035', background: '#e4fbd0', maxWidth: '92vw' }}
+        >
+          {notice}
+        </div>
+      )}
       {issue && (
         <div role="alert" className="warning">
           {issue}
         </div>
       )}
-      {(inRun ? slot.unavailable : stored.unavailable || (view === 'lobby' && slot.unavailable)) && (
+      {(inRun
+        ? slot.unavailable
+        : stored.unavailable || (view === 'lobby' && (slot.unavailable || device?.unavailable))) && (
         <div role="status" data-testid="storage-off" className="warning">
           저장 불가 · 창을 닫으면 진행이 사라져요
         </div>
@@ -402,12 +650,21 @@ export function App() {
         />
       )}
       {failedSave && (
-        <Modal title="등반을 저장하지 못했어요" close={() => setFailedSave(false)}>
-          <p>마지막으로 저장한 장면을 유지합니다. 저장 공간을 확보하고 같은 동작을 다시 해 주세요.</p>
+        <Modal title="저장 안 됨" close={() => setFailedSave(undefined)}>
+          <p>
+            저장 권한이나 공간을 확인한 뒤 다시 시도하세요. 마지막 저장 기록은 유지됩니다. 연습은 진행과
+            연구점을 저장하지 않습니다.
+          </p>
           {slot.raw && <Export run data={slot.raw} />}
-          <button className="primary" onClick={() => setFailedSave(false)}>
-            돌아가기
-          </button>
+          <div className="row">
+            <button onClick={() => setFailedSave(undefined)}>돌아가기</button>
+            <button data-testid="memory-run" onClick={() => enterRun(memory(failedSave, true))}>
+              메모리 연습
+            </button>
+            <button className="primary" data-testid="retry-save" onClick={() => void retrySave(failedSave)}>
+              저장 재시도
+            </button>
+          </div>
         </Modal>
       )}
       {stale && (
