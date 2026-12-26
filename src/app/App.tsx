@@ -1,4 +1,4 @@
-import { createPracticeB, type Subject } from '../core'
+import { createPracticeB } from '../core'
 import { isB } from '../run'
 import { scene } from '../audio/music'
 import { useSound } from '../audio/sound'
@@ -175,13 +175,17 @@ export function App() {
       {run && (
         <button data-testid="resume-run" className="primary" onClick={() => go('run')}>
           <Icon name="play" fill="currentColor" />
-          {run.phase === 'RESULT' ? '결과 보기' : '이어하기'} · {run.period}교시
+          {run.phase === 'RESULT'
+            ? '결과 보기'
+            : run.phase === 'STARTER'
+              ? '첫 카드 선택'
+              : '이어하기'} · {run.period}교시
         </button>
       )}
       <button data-testid="new-run" className={run ? '' : 'primary'} onClick={() => propose('20261226')}>
         <Icon name="star" fill="#fff1b9" />
         {run ? '새 등반' : '첫 등반'}
-        {!run && <small>네 과목 · 1~20교시</small>} <Icon name="right" />
+        {!run && <small>네 과목 · 정규 / 방과 후</small>} <Icon name="right" />
       </button>
       {slot.error && (
         <div className="alert" data-testid="run-error">
@@ -222,12 +226,12 @@ export function App() {
               key={run.runId + '-' + run.rev}
               {...{ run, gear, home }}
               onAction={(action) => void step(action)}
-              enroll={(subject?: Subject, starterId?: string) => {
+              enroll={(starterId?: string, course?: 'afterSchool') => {
                 const tutorial = !trained.current && !practiced()
                 void step(
-                  subject && starterId
-                    ? { kind: 'ENROLL', tutorial, subject, starterId }
-                    : { kind: 'ENROLL', tutorial },
+                  starterId
+                    ? { kind: 'PICK_STARTER', id: starterId, tutorial }
+                    : { kind: 'ENROLL', tutorial, ...(course ? { course } : {}) },
                 )
               }}
               retry={() => void start(run.seed)}

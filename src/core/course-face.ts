@@ -151,7 +151,6 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
     case 'EN08':
     case 'TE01': {
       summary = '방어 ' + amount(block(a + processed)) + ' 얻는다.'
-      if (id === 'BA02') context = '방어 1은 피해 1을 막는다.'
       if (id === 'EN04') {
         icon('dodge', x)
         summary += ' 다음 한 타를 피한다.'
@@ -332,7 +331,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
         '기세 ' +
         amount(p.momentum) +
         ' 모두 써서 ' +
-        (roll ? '방어 ' + amount(d) + ' 얻는다.' : '피해 ' + amount(d) + (mat ? ' 두 번' : '') + ' 준다.')
+        (roll ? '방어 ' + amount(d) + ' 얻는다.' : d + (mat ? '×' + c : '') + ' 피해를 준다.')
       context = mat
         ? '착지 뒤에도 공격할 수 있다.'
         : roll

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import type { RunState } from '../src/run'
 const run = 'daesongAscent.run.v1'
 const prefs = 'daesongAscent.prefs.v1'
 const idle = (p: Page) => expect(p.locator('[data-busy=true]')).toHaveCount(0)
@@ -29,7 +30,10 @@ test('H01 H02 H05 H06 H07 · hover 경계, 같은 대상, 클릭 분리, 키보�
   await expect(tip).toHaveCount(0)
   await point('.intent .now')
   await page.clock.runFor(1)
+  await expect(tip.locator('.intent-action')).toHaveText('강제 독해')
+  await expect(tip.locator('.intent-effect')).toHaveText('7 피해')
   await expect(tip).toContainText('표지 덮기')
+  await expect(tip).not.toContainText(/한\s*번|방어가 남아도|다음 턴에는? 사라/)
   await page.keyboard.press('Escape')
   await point('[data-testid=card-1]')
   await page.clock.runFor(999)
@@ -57,7 +61,7 @@ test('H01 H02 H05 H06 H07 · hover 경계, 같은 대상, 클릭 분리, 키보�
   await expect(intent).toBeFocused()
   await expect(tip).toHaveAttribute('data-origin', 'key')
   await page.keyboard.press('i')
-  await expect(page.getByRole('dialog')).toContainText('읽기')
+  await expect(page.getByRole('dialog')).toContainText('강제 독해')
   await page.keyboard.press('Escape')
   await expect(intent).toBeFocused()
   await point('[data-testid=card-1]')
@@ -152,25 +156,58 @@ test('L02 L03 A03 · 이전 A 저장 재개, 연습 격리, 설정 보존', asyn
   })
   expect(stored[1].ruleset).toBe('run-0.2-a.1')
 })
-test('D01 · 각 대표 선택과 새로고침', async ({ page }) => {
-  test.setTimeout(120000)
-  await page.addInitScript(() => localStorage.setItem('daesongAscent.tutorial.v1', 'done'))
-  for (const id of ['EN05', 'EN06', 'SC03', 'SC05', 'TE01', 'TE02', 'PE05', 'PE06']) {
-    await page.goto('/')
-    for (const key of ['new-run', 'create-run', 'course-' + id.slice(0, 2), 'starter-' + id, 'enroll'])
-      await page.getByTestId(key).click()
-    await expect(page.locator('[data-id=' + id + ']')).toHaveCount(1)
-    const before = await page.evaluate((k) => localStorage.getItem(k), run)
-    await page.reload()
-    await page.getByTestId('resume-run').click()
-    await expect(page.locator('[data-id=' + id + ']')).toHaveCount(1)
-    expect(await page.evaluate((k) => localStorage.getItem(k), run)).toBe(before)
-    if (id === 'SC03' || id === 'TE02')
-      await expect(page.locator('[data-resource=' + (id === 'SC03' ? 'heat' : 'parts') + ']')).toContainText(
-        '1',
-      )
-  }
-})
+const openingChoices = {
+  EN: ['EN05', 'EN06', 'EN08'],
+  SC: ['SC03', 'SC05', 'SC08'],
+  TE: ['TE01', 'TE02', 'TE03'],
+  PE: ['PE05', 'PE06', 'PE04'],
+}
+for (const [subject, choices] of Object.entries(openingChoices)) {
+  test('D01 · ' + subject + ' 수강 후 세 가지 제안과 첫 손을 새로고침해도 유지한다', async ({ page }) => {
+    test.setTimeout(120000)
+    await page.addInitScript(() => localStorage.setItem('daesongAscent.tutorial.v1', 'done'))
+    const read = (): Promise<Omit<RunState, 'events'>> =>
+      page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), run)
+    const resume = async () => {
+      const before = await read()
+      await page.reload()
+      await page.getByTestId('resume-run').click()
+      await expect(page.getByTestId('resume-run')).toBeHidden()
+      expect(await read()).toEqual(before)
+    }
+    const buttons = page.locator('[data-testid^="starter-"]')
+    for (const id of choices) {
+      await page.goto('/')
+      for (const key of ['new-run', 'create-run', 'course-' + subject]) await page.getByTestId(key).click()
+      await expect(buttons).toHaveCount(0)
+      await page.getByTestId('enroll').click()
+      await expect(buttons).toHaveCount(3)
+      const pending = await read()
+      expect(pending).toMatchObject({ phase: 'STARTER', subject, starterChoices: choices, battle: null })
+      expect(pending.deck).toHaveLength(7)
+      expect(pending.deck.every((card) => card.id.startsWith('BA'))).toBe(true)
+      await resume()
+      await expect(buttons).toHaveCount(3)
+      for (const key of choices) await expect(page.getByTestId('starter-' + key)).toBeVisible()
+      await page.getByTestId('starter-' + id).click()
+      const picked = page.locator('.hand .card[data-id=' + id + ']')
+      await expect(picked).toHaveCount(1)
+      const started = await read()
+      expect(started).toMatchObject({ phase: 'BATTLE', subject, starterId: id })
+      expect(started.deck).toHaveLength(8)
+      expect(started.deck.filter((card) => !card.id.startsWith('BA'))).toEqual([
+        { id, uid: 'r008', upgrade: 0, source: 'starter' },
+      ])
+      expect(started.battle?.hand[0]).toBe('r008')
+      await resume()
+      await expect(picked).toHaveCount(1)
+      if (id === 'SC03' || id === 'TE02')
+        await expect(
+          page.locator('[data-resource=' + (id === 'SC03' ? 'heat' : 'parts') + ']'),
+        ).toContainText('1')
+    }
+  })
+}
 test.describe('H03 H04', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
   test('터치 420, 999, 1000ms와 9/10px 경계, 합성 클릭', async ({ page, browserName, context }) => {

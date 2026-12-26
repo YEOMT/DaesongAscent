@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { encounters, labConfig, type BattleConfig, type DeckId, type EncounterId } from '../core'
+import { visitorGroups } from '../content/visitors'
 import { readChallenge } from '../app/challenge'
 import { Actor } from '../presentation'
 import { deckNames, encounterNames, DeckList, Patterns, label, Icon, Modal } from './common'
@@ -163,10 +164,21 @@ export function Lobby({
                     value={encounter}
                     onChange={(e) => setEnemy(e.target.value as EncounterId)}
                   >
-                    {Object.entries(encounterNames).map(([id, name]) => (
-                      <option value={id} key={id}>
-                        {name}
-                      </option>
+                    {(
+                      [
+                        ['기본 수업', ['BOOK', 'RUSH', 'NOISE', 'BROADCAST']],
+                        ['방과 후 · 교실', visitorGroups.classroom],
+                        ['방과 후 · 교내', visitorGroups.campus],
+                        ['방과 후 · 교외 정예', visitorGroups.street],
+                      ] as const
+                    ).map(([label, group]) => (
+                      <optgroup key={label} label={label}>
+                        {group.map((id) => (
+                          <option value={id} key={id}>
+                            {encounterNames[id]}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                   <div className="seed">

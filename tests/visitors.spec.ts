@@ -1,0 +1,100 @@
+import { expect, test } from '@playwright/test'
+import {
+  visitorSlots,
+  visitors,
+  visitorRules,
+  moveNames,
+  type VisitorEncounter,
+} from '../src/content/visitors'
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('daesongAscent.tutorial.v1', 'skipped')
+    localStorage.setItem('daesongAscent.prefs.v1', JSON.stringify({ speed: 0, reduced: false, shake: false }))
+  })
+})
+
+test('열 가지 전투실 편성과 행동 예고를 직접 선택할 수 있다', async ({ page }) => {
+  test.setTimeout(150_000)
+  const errors: string[] = []
+  let overwrite = false
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/')
+  for (const key of Object.keys(visitorSlots) as VisitorEncounter[]) {
+    const [id] = visitorSlots[key]
+    const { name, loop } = visitors[id]
+    await page.locator('#enemy').selectOption(key)
+    await expect(page.locator('[data-actor="preview-' + id + '"]')).toBeAttached()
+    await page.getByTestId('start').click()
+    if (overwrite) await page.getByTestId('overwrite').click()
+    overwrite = true
+    await expect(page.locator('#gate-sky')).toHaveCount(['SENIOR', 'TAXI', 'HUSTLER'].includes(key) ? 1 : 0)
+    await expect(page.getByTestId('e1')).toHaveAccessibleName(new RegExp(name))
+    const icon = page.getByTestId('intent-e1')
+    const tip = page.getByRole('tooltip')
+    await expect(tip).toHaveCount(0)
+    await icon.hover()
+    await expect(tip.locator('.intent-action')).toHaveText(moveNames[loop[0]])
+    if (id === 'tornBook') await expect(tip.locator('.intent-effect')).toHaveText('5×3 피해')
+    await expect(tip).toContainText(visitorRules[loop[0]])
+    await expect(tip).toContainText(moveNames[loop[1]])
+    await page.keyboard.press('Escape')
+    await expect(tip).toHaveCount(0)
+    await page.getByTestId('end').click()
+    await expect(icon).toHaveAccessibleName(new RegExp(moveNames[loop[1]]))
+    await page.getByTestId('home').click()
+  }
+  expect(errors).toEqual([])
+})
+
+test('도둑맞은 만화책의 책갈피가 가리키는 실물 카드를 사용한다', async ({ page }) => {
+  await page.goto('/?deck=EN&enemy=COMIC&seed=1')
+  await page.getByTestId('start').click()
+  const marked = page.locator('[data-bookmark=true]')
+  await expect(marked).toHaveCount(1)
+  await expect(marked).toHaveAttribute('data-id', 'BA01')
+  await expect(page.getByTestId('intent-e1')).toHaveText('16')
+  await page.getByTestId('e1').focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.getByRole('tooltip')).toContainText('책갈피')
+  await page.keyboard.press('Escape')
+  await marked.dblclick()
+  await expect(marked).toHaveCount(0)
+  await expect(page.locator('.hand .card')).toHaveCount(5)
+  await expect(page.getByTestId('intent-e1')).toHaveText('6')
+})
+
+test.describe('작은 화면', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 740 } })
+  test('방과 후 코스를 이어하고, 적에게 카드를 쓰지 않고 예고만 여닫는다', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('new-run').tap()
+    await page.locator('#run-seed').fill('0')
+    await page.getByTestId('create-run').tap()
+    await page.getByTestId('course-EN').tap()
+    await page.getByTestId('enroll-after').tap()
+    await expect(page.locator('[data-testid^="starter-"]')).toHaveCount(3)
+    await page.getByTestId('starter-EN05').tap()
+    await expect(page.locator('.hand .card[data-id=EN05]')).toHaveCount(1)
+    const icon = page.getByTestId('intent-e1')
+    await expect(icon).toHaveAccessibleName(/벌청소용 빗자루/)
+    await page.reload()
+    await page.getByTestId('resume-run').tap()
+    await expect(icon).toHaveAccessibleName(/벌청소용 빗자루/)
+    for (const size of [
+      { width: 360, height: 740 },
+      { width: 667, height: 375 },
+      { width: 720, height: 560 },
+    ]) {
+      await page.setViewportSize(size)
+      await icon.tap()
+      const tip = page.getByRole('tooltip')
+      await expect(tip).toBeVisible()
+      await expect(tip).toBeInViewport({ ratio: 1 })
+      await expect(icon).toBeInViewport({ ratio: 1 })
+      await icon.tap()
+      await expect(tip).toHaveCount(0)
+    }
+    await expect(page.locator('.hand .card')).toHaveCount(5)
+  })
+})

@@ -40,7 +40,13 @@ export function schedule(s: RunState, game: Game): RunAction {
   const cards = drafts[subject].paths[path]
   switch (s.phase) {
     case 'ENROLL':
-      return { kind: 'ENROLL', tutorial: false, subject, starterId: cards[0] }
+      return {
+        kind: 'REGISTER',
+        subject,
+        ...(route === 'CAMPUS' || route === 'STREET' ? { course: 'afterSchool' as const } : {}),
+      }
+    case 'STARTER':
+      return { kind: 'PICK_STARTER', id: cards[0], tutorial: false }
     case 'REWARD':
       return {
         kind: 'REWARD',
@@ -56,7 +62,7 @@ export function schedule(s: RunState, game: Game): RunAction {
     case 'COUNSEL':
       return group !== 'G5'
         ? { kind: 'LEAVE' }
-        : route === 'BROADCAST'
+        : route === 'BROADCAST' || route === 'STREET'
           ? { kind: 'COPY', uid: 'r001' }
           : { kind: 'REMOVE', uid: 'r004' }
     case 'LUNCH':

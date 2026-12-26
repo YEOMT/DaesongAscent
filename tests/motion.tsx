@@ -12,6 +12,7 @@ import {
 } from '../src/core'
 import { CardArt } from '../src/ui/CardArt'
 import { animateBattle, Actor, type ActorKind } from '../src/presentation'
+import { isVisitorId } from '../src/content/visitors'
 import { scene } from '../src/presentation/scene'
 
 const actors: ActorKind[] = [
@@ -34,6 +35,16 @@ const names = {
   technology: '기술 선생님',
   pe: '체육 선생님',
   stand: '지지대',
+  pollock: '딱딱한 코다리조림',
+  cleat: '축축한 축구화',
+  tornBook: '찢어진 교과서',
+  broom: '벌청소용 빗자루',
+  comic: '도둑맞은 만화책',
+  sign: '캠페인 팻말',
+  hornet: '교실로 날아든 말벌',
+  senior: '자퇴한 선배',
+  taxi: '폭주 택시',
+  hustler: '당구장 불량배',
 }
 const poses = { attack: '공격', hit: '피격', death: '퇴장' }
 type Pose = keyof typeof poses
@@ -69,6 +80,16 @@ const sample = (subject: ActorKind, mode: TestAction) => {
     technology: 'EXAM',
     pe: 'EXAM',
     stand: 'EXAM',
+    pollock: 'POLLOCK',
+    cleat: 'CLEAT',
+    tornBook: 'TORN_BOOK',
+    broom: 'BROOM',
+    comic: 'COMIC',
+    sign: 'SIGN',
+    hornet: 'HORNET',
+    senior: 'SENIOR',
+    taxi: 'TAXI',
+    hustler: 'HUSTLER',
   }
   const encounter = mode === 'all' ? 'BROADCAST' : encounters[subject]
   const bSubject = ({ science: 'SC', technology: 'TE', pe: 'PE', stand: 'TE' } as Record<string, Subject>)[
@@ -94,7 +115,20 @@ const sample = (subject: ActorKind, mode: TestAction) => {
     : encounter === 'EXAM' || mode === 'counterFlip'
       ? createRunBattle({ deck, encounter, seed: 0, hp: 80, reservedUid: 'c01' })
       : createBattle({ deck: 'EN', encounter, seed: 0 })
+  // Play through wind-up turns so the sheet always captures a real strike.
+  if (isVisitorId(subject) && mode === 'attack') {
+    let before = s
+    for (let i = 0; i < 4; i++) {
+      const result = applyCommand(before, { kind: 'END_TURN', rev: before.rev })
+      if (!result.ok) throw new Error(result.error)
+      if (result.events.some((event) => event.type === 'DAMAGE' && event.target === 'student'))
+        return { before, after: result.state, events: result.events }
+      before = result.state
+    }
+    throw new Error(subject + ' 공격 주기 확인')
+  }
   const e = s.enemies[0]
+  if (isVisitorId(subject) && mode === 'hit') e.block = 0
   const power = mode === 'attack' || mode === 'death' || mode === 'hit'
   const outgoing = power
     ? (subject === 'student') === (mode === 'attack')
@@ -111,7 +145,10 @@ const sample = (subject: ActorKind, mode: TestAction) => {
             : mode
   if (mode === 'death') {
     if (subject === 'student') s.student.hp = 1
-    else e.hp = 1
+    else {
+      e.hp = 1
+      e.block = 0
+    }
   }
   if (subject === 'scooter') {
     e.intent = 'rush'
@@ -379,7 +416,7 @@ if (
     for (const action of ['attack', 'hit', 'death'] as const) {
       const times =
         action === 'attack'
-          ? actor === 'scooter'
+          ? actor === 'scooter' || actor === 'taxi'
             ? [0, 90, 190, 519]
             : [0, 55, 105, 239]
           : action === 'hit'

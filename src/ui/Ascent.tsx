@@ -1,5 +1,5 @@
-import { isB, removalWarnings, drafts } from '../run'
-import { type Subject } from '../core'
+import { isB, removalWarnings } from '../run'
+import { type Card, type Subject } from '../core'
 import { SubjectArt } from './CardArt'
 import { Glyph } from './Glyph'
 const title = { EN: '영어', SC: '과학', TE: '기술', PE: '체육' }
@@ -14,15 +14,51 @@ import { useState, type ReactNode } from 'react'
 import { canRemove, canUpgrade, periods, exportRun, type RunState, type RunAction } from '../run'
 import { cardDetails, cards, effectiveCard, enemies, type RunCard } from '../core'
 import { Actor } from '../presentation'
+import { afterSchool } from '../run/afterSchool'
+import { visitorSlots, visitors } from '../content/visitors'
 import { Classroom } from './Classroom'
 import { CardArt } from './CardArt'
 import { CardInfo, Exam } from './CardInfo'
 import { moves } from './Details'
 import { Export, Modal, Icon } from './common'
 
+// Show the trade-off here. The full rules and upgrades stay in CardInfo.
+function starterSummary({ id, ops, text }: Card) {
+  const [[, a, b, c], second] = ops
+  const [, x, y] = second ?? []
+  switch (id) {
+    case 'EN05':
+      return `${a} 피해. 공격을 예고한 적이면 방어 +${x}.`
+    case 'EN06':
+      return `방어 ${a}. 적을 고르면 방어 ${x}를 써서 ${y} 피해.`
+    case 'EN08':
+      return `방어 ${a}. 적 행동 뒤 남은 방어로 최대 ${x} 피해.`
+    case 'SC03':
+      return `방어 ${a}. 열 1을 쓰면 방어 +${b}.`
+    case 'SC05':
+      return `${x} 피해. 체력 ${a}를 내면 ${x + y} 피해와 열 +1.`
+    case 'SC08':
+      return `${a} 피해. 열 ${c} 이상이면 소모 없이 ${a + b} 피해.`
+    case 'TE01':
+      return `방어 ${a} · 부품 +${x}`
+    case 'TE02':
+      return `${a} 피해. 부품 한 개당 +${b}, 최대 ${c}개.`
+    case 'TE03':
+      return `방어 ${a}. 부품 1개를 쓰면 방어 +${b}.`
+    case 'PE05':
+      return `${a} 피해. 이번 턴 첫 직접 공격이면 기세 +${x} 추가.`
+    case 'PE06':
+      return `${a} 피해. 역전 중이면 방어 +${x}.`
+    case 'PE04':
+      return `${a}×${c} 피해. 기세를 모두 써서 기세 1당 타격마다 +${b}.`
+    default:
+      return text
+  }
+}
 const names = { 1: '첫 수업', 4: '복도 질주', 7: '실습', 10: '상담', 13: '급식', 17: '자습', 20: '영어 시험' }
 const subjects = {
   ENROLL: '영어 수강 신청',
+  STARTER: '선생님의 제안',
   REWARD: '수업 보상',
   ROUTE: '실습 선택',
   BONUS: '정예 추가 강화',
@@ -83,7 +119,7 @@ export function Ascent({
   onAction: (action: RunAction) => void
   gear: ReactNode
   home: () => void
-  enroll: (subject?: Subject, id?: string) => void
+  enroll: (starterId?: string, course?: 'afterSchool') => void
   retry: () => void
 }) {
   const [deck, show] = useState(false)
@@ -91,8 +127,9 @@ export function Ascent({
   const [selected, pick] = useState<RunCard>()
   const phase = s.phase
   const b = isB(s)
-  const [focus, select] = useState<{ course: Subject; id: string }>({ course: 'EN', id: 'EN05' })
-  const { course, id: starter } = focus
+  const [course, select] = useState<Subject>('EN')
+  const track = afterSchool(s.seed)
+  const [inspect, setInspect] = useState<string>()
   const subjectName = title[s.subject ?? 'EN']
   const warnings = selected && edit === 'REMOVE' && b ? removalWarnings(s, selected.uid) : []
   const send = (kind: 'DEFER' | 'LEAVE' | 'HEAL' | 'EXAM' | 'SKIP_BONUS' | 'FALLBACK', label: string) => (
@@ -127,80 +164,113 @@ export function Ascent({
       : ''
   function panel() {
     switch (phase) {
-      case 'ENROLL':
-        if (b)
-          return (
-            <div className="enrollment" data-course={course}>
-              <div className="courses">
-                {(Object.keys(title) as Subject[]).map((k) => (
-                  <button
-                    key={k}
-                    aria-pressed={course === k}
-                    data-testid={'course-' + k}
-                    data-course={k}
-                    onClick={() => select({ course: k, id: drafts[k].starters[0] })}
-                  >
-                    <span>
-                      <SubjectArt subject={k} />
-                    </span>
-                    {title[k]}
-                  </button>
-                ))}
-              </div>
-              <h2>{question[course]}</h2>
-              <div className="starter-pair">
-                {drafts[course].starters.map((id) => {
-                  const card = effectiveCard(id, 0, undefined, s.ruleset)
-                  return (
+      case 'ENROLL': {
+        const register = (after: boolean) => {
+          if (b) onAction({ kind: 'REGISTER', subject: course, ...(after ? { course: 'afterSchool' } : {}) })
+          else enroll(undefined, after ? 'afterSchool' : undefined)
+        }
+        return (
+          <div className="enrollment" data-course={course}>
+            {b ? (
+              <>
+                <div className="courses">
+                  {(Object.keys(title) as Subject[]).map((k) => (
                     <button
-                      key={id}
-                      aria-pressed={starter === id}
-                      data-testid={'starter-' + id}
-                      onClick={() => select({ course, id })}
+                      key={k}
+                      aria-pressed={course === k}
+                      data-testid={'course-' + k}
+                      data-course={k}
+                      onClick={() => select(k)}
                     >
+                      <span>
+                        <SubjectArt subject={k} />
+                      </span>
+                      {title[k]}
+                    </button>
+                  ))}
+                </div>
+                <div className="advisor">
+                  <span className="faculty">
+                    <Actor id="advisor" kind={staff[course]} />
+                  </span>
+                  <div>
+                    <b>{enemies[staff[course]].name}</b>
+                    <h2>{question[course]}</h2>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="pairing">
+                <div className="sample">
+                  <CardInfo id="EN06" />
+                </div>
+                <Teacher />
+              </div>
+            )}
+            <div className="register-options">
+              <button data-testid="enroll" className="primary" onClick={() => register(false)}>
+                {title[course]} · 정규 수업 <Icon name="next" />
+              </button>
+              <button data-testid="enroll-after" className="extraClass" onClick={() => register(true)}>
+                <span>
+                  <Actor id="after-preview" kind={visitorSlots[track.one][0]} />
+                </span>
+                방과 후 코스 <Icon name="next" />
+              </button>
+            </div>
+            {b && (
+              <details className="preview-exam">
+                <summary>20교시 시험 미리 보기</summary>
+                <Teacher course={course} />
+              </details>
+            )}
+          </div>
+        )
+      }
+      case 'STARTER': {
+        const subject = s.subject!
+        return (
+          <div className="teacher-offer" data-course={subject}>
+            <div className="first-draft">
+              {s.starterChoices!.map((id) => {
+                const card = effectiveCard(id, 0, undefined, s.ruleset)
+                return (
+                  <article key={id}>
+                    <button className="draft-pick" data-testid={'starter-' + id} onClick={() => enroll(id)}>
                       <span className="sample-art">
                         <CardArt id={id} />
                         <span className="cost">{card.cost}</span>
                       </span>
-                      <span>
+                      <span className="draft-description">
                         <b>{card.name}</b>
-                        <small>{card.text}</small>
+                        <span>{starterSummary(card)}</span>
                         {(id === 'TE02' || id === 'SC03') && (
-                          <em>첫 수업에 {id === 'TE02' ? '부품' : '열'} 1 지급</em>
+                          <em>첫 전투 · {id === 'TE02' ? '부품' : '열'} +1</em>
                         )}
                       </span>
                     </button>
-                  )
-                })}
-              </div>
-              <p>기본기 7장과 함께 시작합니다. 선택한 대표는 첫 수업의 첫 손에 들어옵니다.</p>
-              <button data-testid="enroll" className="primary" onClick={() => enroll(course, starter)}>
-                {title[course]} · {cards[starter].name} 수강 확정 <Icon name="next" />
-              </button>
-              <details className="preview-exam">
-                <summary>대표 카드 상세와 시험 미리 보기</summary>
-                <CardInfo id={starter} ruleset={s.ruleset} />
-                <Teacher course={course} />
-              </details>
+                    <button
+                      className="inspect-starter"
+                      aria-label={card.name + ' 상세 보기'}
+                      onClick={() => setInspect(id)}
+                    >
+                      상세 보기 <Icon name="right" size={14} />
+                    </button>
+                  </article>
+                )
+              })}
             </div>
-          )
-        return (
-          <>
-            <div className="pairing">
-              <div className="sample">
-                <CardInfo id="EN06" />
-              </div>
-              <Teacher />
-            </div>
-            <button data-testid="enroll" className="primary" onClick={() => enroll()}>
-              영어 수강 확정 <Icon name="next" />
-            </button>
-          </>
+            {inspect && (
+              <Modal title={cards[inspect].name} close={() => setInspect(undefined)}>
+                <CardInfo id={inspect} ruleset={s.ruleset} />
+              </Modal>
+            )}
+          </div>
         )
+      }
       case 'REWARD':
         return (
           <>
-            <p>덱에 한 장을 더하거나 지금 구성을 유지하세요.</p>
             <div className="offers">
               {s.offer!.cards.map((id) => (
                 <article key={id}>
@@ -225,6 +295,37 @@ export function Ascent({
           </>
         )
       case 'ROUTE':
+        if (s.course)
+          return (
+            <div className="pairing">
+              {(['CAMPUS', 'STREET'] as const).map((route) => {
+                const id = visitorSlots[track[route]][0]
+                const item = visitors[id]
+                return (
+                  <article key={route}>
+                    <div className="portrait">
+                      <Actor id={route} kind={id} />
+                    </div>
+                    <h3>
+                      {item.name} · {item.hp}
+                    </h3>
+                    <p>
+                      {route === 'CAMPUS'
+                        ? '교내 · 카드 제안'
+                        : '교외 · 카드 제안과 추가 강화 1회. 정비를 미리 쓸 수 있어요.'}
+                    </p>
+                    <button
+                      data-testid={route}
+                      className="primary"
+                      onClick={() => onAction({ kind: 'ROUTE', route })}
+                    >
+                      {route === 'CAMPUS' ? '일반' : '정예'} 수업 시작
+                    </button>
+                  </article>
+                )
+              })}
+            </div>
+          )
         return (
           <div className="pairing">
             {(['NOISE', 'BROADCAST'] as const).map((route) => (
@@ -341,7 +442,7 @@ export function Ascent({
               시드 {s.seed} · {s.period}교시{' '}
               {s.result?.won
                 ? subjectName + ' 시험 합격'
-                : s.result && enemies[s.result.source].name + '의 ' + moves[s.result.move] + '에 패배'}
+                : s.result && enemies[s.result.source].name + ' · 「' + moves[s.result.move] + '」에 패배'}
             </p>
             <div className="row wrap">
               <button data-testid="retry-run" className="primary" onClick={retry}>
@@ -398,27 +499,47 @@ export function Ascent({
           {periods.map((n) => (
             <li key={n} data-past={n < s.period} aria-current={n === s.period ? 'step' : undefined}>
               <b>{n}</b>
-              {n === 20 && b ? (s.subject ? subjectName + ' 시험' : '시험') : names[n]}
+              {n === 20 && b
+                ? s.subject
+                  ? subjectName + ' 시험'
+                  : '시험'
+                : s.course && n === 4
+                  ? '교내 탐색'
+                  : names[n]}
             </li>
           ))}
         </ol>
         <small>
+          {s.course ? '방과 후 · ' : ''}
           {b && phase === 'ENROLL'
             ? '1구간 · 수강 신청'
             : (s.subject ? subjectName + ' · ' : '') + s.period + '교시 · ' + subjects[phase]}
         </small>
         <h1>
-          {phase === 'ENROLL'
-            ? b
-              ? '어떤 수업부터 들을까?'
-              : '막은 힘을 언제 돌려줄까?'
-            : phase === 'RESULT'
-              ? s.result?.won
-                ? '1구간 통과'
-                : '등반 실패'
-              : phase === 'REWARD'
-                ? '어떤 카드를 가져갈까?'
-                : subjects[phase]}
+          {phase === 'STARTER' ? (
+            <span className="draft-title">
+              <span className="faculty">
+                <Actor id="advisor" kind={staff[s.subject!]} />
+              </span>
+              {subjectName} 카드 한 장을 골라 봐!
+            </span>
+          ) : phase === 'ENROLL' ? (
+            b ? (
+              '어떤 수업부터 들을까?'
+            ) : (
+              '막은 힘을 언제 돌려줄까?'
+            )
+          ) : phase === 'RESULT' ? (
+            s.result?.won ? (
+              '1구간 통과'
+            ) : (
+              '등반 실패'
+            )
+          ) : phase === 'REWARD' ? (
+            '어떤 카드를 가져갈까?'
+          ) : (
+            subjects[phase]
+          )}
         </h1>
         {!b && phase === 'ENROLL' && <h3>대표 카드 · {cards.EN06.name}</h3>}
         {panel()}

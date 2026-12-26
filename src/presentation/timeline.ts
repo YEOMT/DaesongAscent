@@ -33,6 +33,16 @@ function launch(action: Action, before: CombatState): SoundKey | undefined {
         technology: 'launch.teacherTE',
         pe: 'launch.teacherPE',
         stand: 'launch.device',
+        pollock: 'launch.SC',
+        cleat: 'launch.cool',
+        tornBook: 'launch.book',
+        broom: 'launch.case',
+        comic: 'launch.EN',
+        sign: 'launch.speaker',
+        hornet: 'launch.pen',
+        senior: 'launch.PE',
+        taxi: 'launch.scooter',
+        hustler: 'launch.device',
       } as const
     )[enemy.id]
   }
@@ -110,6 +120,7 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
       (e.raw >= 25 ||
         e.condition > 1 ||
         id === 'rush' ||
+        id === 'speed' ||
         id === 'spike' ||
         id === 'weakRush' ||
         (e.raw >= 20 && ['writing', 'explosion', 'drop', 'land'].includes(id))),
@@ -118,7 +129,7 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
   const pause = heavy ? 65 : id === 'BA03' ? 28 : 20
   const delay = gap * Math.max(0, ...hits.map((h) => h.hit - firstHit))
   const duration =
-    action.type === 'ENEMY_ACTED' && action.cancelled
+    action.type === 'ENEMY_ACTED' && action.cancelled && id !== 'slide'
       ? 0
       : Math.max(
           (heavy ? 520 : 240) + delay,

@@ -1,3 +1,4 @@
+import { isVisitorId } from '../content/visitors'
 import type { CombatEvent, CombatState } from '../core'
 import { playSfx, stopSfx } from '../audio/sound'
 import { painter } from './paint'
@@ -102,14 +103,31 @@ export function scene(
       action.type === 'CARD_PLAYED' ||
       (action.type === 'ENEMY_ACTED' && !action.cancelled && id !== 'fall')
     ) {
-      const reach = active ? targetOf(active) : undefined
+      const reach = active
+        ? source.kind === 'taxi'
+          ? actors[active.target].guard()
+          : targetOf(active)
+        : undefined
       if (reach && id !== 'follow' && source.kind === 'scooter' && !active.blocked && !active.dodged) {
         const palm = actors[active.target].guard()
         reach.x += (palm.x - reach.x) * 0.64
       }
       if (reach && active.dodged) reach.y -= stage.clientHeight * 0.15
       const next = active ? (active.hit - cut.firstHit) * gap : 0
-      source.attack(t - next, heavy, reduced, id, reach, active?.hit === 2, !!first && !first.damage)
+      // Keep a sustained multi-hit pose while each strike and sound is still
+      // scheduled on its own contact. Wind-up alone must not move the taxi.
+      let poseTime = t - next
+      if (isVisitorId(source.kind)) {
+        const burst = hits.length ? (hits.at(-1)!.hit - cut.firstHit) * gap : 0
+        poseTime = !first
+          ? Math.max(0, 55 - Math.abs(age) * 0.45)
+          : age < 0
+            ? t
+            : age < burst
+              ? impact - 29 * Math.sin((Math.PI * age) / gap) ** 2
+              : t - burst
+      }
+      source.attack(poseTime, heavy, reduced, id, reach, active?.hit === 2, !!first && !first.damage)
     }
 
     paint.start(cheap)
@@ -180,6 +198,8 @@ export function scene(
         if (cut.stand.after && !reduced) paint.thread(source.emit(), stand.emit(), clamp(age / 90), '#f9b831')
       }
     }
+    if (action.type === 'ENEMY_ACTED' && action.cancelled && id === 'slide')
+      paint.mark(origin, 'split', age, reduced)
     if (!first && id === 'return') paint.mark(source.note(), 'hook', age, reduced)
     if (id === 'chair' || id === 'launcher' || id === 'nextBlock') paint.prop(id, device, age, reduced)
     for (const hit of hits) {

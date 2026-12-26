@@ -310,6 +310,17 @@ const paths: Record<string, [string, string, string?, string?]> = {
   finish: ['공격 종료', '#ff7660', 'M3 23l4-10L20 2l5 5-12 12Z M2 26h28v4H2Z', 'M6 15l5 5M16 6l5 5'],
   pressure: ['시간 압박', '#ffb548', 'M6 3h20v5l-8 8 8 8v5H6v-5l8-8-8-8Z', 'M11 8h10M11 24h10'],
   lock: ['잠금', '#ffe9b0', 'M4 13h24v16H4Z', 'M9 13V9a7 7 0 0 1 14 0v4M16 20v4'],
+  crust: ['굳은 양념', '#ff8747', 'M3 10 16 3 29 10 25 23 16 29 6 23Z', 'M3 10l11 6 15-6M17 4l-4 8 6 5-4 8'],
+  studs: ['태클', '#69d6ed', 'M7 3l12 2v9l8 4 3 7H3l1-9 5-3z', 'M6 26v3m9-3v3m10-3v3M14 13l5 4M8 19h8'],
+  shred: ['낱장', '#fff0c0', 'M9 3h19v23l-5-3-3 6-5-4-7 3z', 'M3 8v17m11-16h9m-9 6h8'],
+  sweep: ['쓸기', '#ffbc50', 'M3 23 10 9l13 11-13 10zM15 12l9-10 5 4-10 10z', 'M6 17l10 8M8 22l-3 2m8 1-3 3'],
+  lost: ['책갈피', '#ff5e71', 'M6 2h20v28L16 23 6 30z', 'M12 12h8m-4-4v8'],
+  saveEnergy: ['정신력 남기기', '#82d6ff', 'M4 4h24v19H4zM16 23v7', 'M16 8v11m-5-5h10'],
+  useEnergy: ['정신력 소진', '#ffcc47', 'M4 4h24v19H4zM16 23v7', 'M11 13h10'],
+  sting: ['독침', '#ffd348', 'M3 29l6-17Q20-2 27 5q7 7-7 18Z', 'M9 13l11 10M14 8l11 10'],
+  mirror: ['되돌리기', '#bba2ff', 'M3 4h20l5 5v17H3Z', 'M11 11l-4 4 4 5m-3-5h8q7 0 6 6M20 9l4 4'],
+  meter: ['미터기', '#ffc340', 'M2 23a14 14 0 1 1 28 0Z', 'M16 21l7-10M6 17h2m8-10v3m-7 0 1 2M5 28h22'],
+  cue: ['쓰리 쿠션', '#61dfbc', 'M2 4h28v24H2Z', 'M6 19l6-10 8 14 5-9m2-3a3 3 0 1 1-6 0 3 3 0 1 1 6 0'],
   bookmark: ['예약', '#ffcb46', 'M6 2h20v28L16 23 6 30z', 'M12 10h8'],
 }
 export function symbolText(icon: string) {

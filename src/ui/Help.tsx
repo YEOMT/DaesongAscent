@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Glyph } from './Glyph'
 
-type Copy = { title: string; text: string; detail?: string; icon?: string }
+type Copy = {
+  action?: string
+  effect?: string
+  typeLabel?: string
+  title: string
+  text: string
+  detail?: string
+  icon?: string
+}
 type Tip = { anchor: HTMLElement; key: string; path: 'mouse' | 'key' | 'pin'; rev: number }
 const selector = '[data-help]'
 function from(node: EventTarget | null) {
@@ -251,10 +259,23 @@ export function useHelp(
     pin: (el: HTMLElement) => open(el, 'pin'),
     layer: tip && copy && (
       <div ref={pop} id={id} role="tooltip" data-origin={tip.path} className="quick-help">
-        <strong>
-          {copy.icon && <Glyph icon={copy.icon} />} {copy.title}
-        </strong>
-        <div>{copy.text}</div>
+        {copy.action ? (
+          <>
+            <strong className="intent-heading">
+              <span className="intent-type">
+                {copy.icon && <Glyph icon={copy.icon} />}
+                {copy.typeLabel}
+              </span>
+              <span className="intent-action">{copy.action}</span>
+            </strong>
+            {copy.effect && copy.effect !== copy.typeLabel && <b className="intent-effect">{copy.effect}</b>}
+          </>
+        ) : (
+          <strong>
+            {copy.icon && <Glyph icon={copy.icon} />} {copy.title}
+          </strong>
+        )}
+        {copy.text && <div>{copy.text}</div>}
         {copy.detail && <div className="condition">{copy.detail}</div>}
       </div>
     ),

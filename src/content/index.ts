@@ -1,3 +1,4 @@
+import { visitors, visitorSlots, type VisitorEncounter } from './visitors'
 import source from '../../docs/brief/fixtures/combat.json'
 import { cardsB, upgradesB, runRulesetB, variants } from './course'
 export { cardsB, upgradesB, runRulesetB, upgradeDescription } from './course'
@@ -224,16 +225,18 @@ export function validateContent(data: typeof source) {
     cards,
     enemies,
     decks: data.decks as Record<DeckId, string[]>,
-    encounters: data.encounters as Record<EncounterId, EnemyId[]>,
+    encounters: data.encounters as Record<Exclude<EncounterId, VisitorEncounter>, EnemyId[]>,
   }
 }
 
 // The lab fixture remains independently validated and does not acquire any
 // run-only cards, enemies, upgrades, or encounters.
 const lab = validateContent(source)
-export const { decks, encounters } = lab
+export const { decks } = lab
+export const encounters: Record<EncounterId, readonly EnemyId[]> = { ...lab.encounters, ...visitorSlots }
 export const enemies: Record<EnemyId, EnemyData> = {
   ...lab.enemies,
+  ...visitors,
   teacher: {
     id: 'teacher',
     name: '영어 선생님',

@@ -139,6 +139,8 @@ export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
   if (ruleset === runRulesetB) {
     const guidance: Record<string, string> = {
+      TE03: '부품을 1개 쓰면 방어를 6 더 얻는다. 부품 없이도 쓸 수 있다.',
+      PE07: '기세를 전부 써서 기세 1당 방어를 3 더 얻는다.',
       EN02: '증폭으로 얻은 방어와 장치·예약 방어는 증폭할 수 없다.',
       EN07: '위력이 0인 타격과 취소된 공격은 건너뛴다. 빈틈이나 펌핑으로 반격이 강해지지 않는다.',
       EN08: '사용 직후 얻은 방어는 증폭할 수 있다. 적 단계의 예약 공격에는 빈틈이 적용되지 않는다.',
@@ -150,12 +152,12 @@ export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
       TE08: '빈칸 추론과 달리 한 번 피한 뒤에도 반격 기회가 남는다.',
       PE02: '공격으로 전환한 카드도 펌핑을 소모한다. 반격에는 적용되지 않는다.',
     }
-    const formula =
+    const explanation =
       guidance[id] ??
       (card.kind === 'ATTACK' || card.kind === 'BY_MODE'
         ? '직접 타격마다 (기본 + 가공 + 조건 가산) × 카드 배율 × 펌핑 × 빈틈. 소수점 이하는 버린다.'
-        : '직접 얻은 방어는 이번 적 단계가 끝날 때까지 유지된다.')
-    return { card, formula, upgradeText: upgradeDescription[id] }
+        : formula(card))
+    return { card, formula: explanation, upgradeText: upgradeDescription[id] }
   }
   return { card, formula: formula(card), upgradeText: upgradeText(id) }
 }

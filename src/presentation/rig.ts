@@ -1,3 +1,5 @@
+import { isVisitorId } from '../content/visitors'
+import { visitorMotion } from './visitorMotion'
 import type { ActorKind } from './Actor'
 
 export const clamp = (n: number) => Math.min(1, Math.max(0, n))
@@ -33,6 +35,7 @@ export function rig(svg: SVGSVGElement) {
       `translate(${x + dx} ${y + dy}) rotate(${angle}) scale(${sx} ${sy}) translate(${-x} ${-y})`,
     )
   }
+  const visitor = isVisitorId(kind) ? visitorMotion(kind, set) : undefined
   function alpha(name: string, opacity: number) {
     touched.add(parts[name])
     parts[name].style.opacity = String(opacity)
@@ -159,6 +162,22 @@ export function rig(svg: SVGSVGElement) {
       a = p - 0.62 * wind
     const recoil = ease((ms - release) / 45) * (1 - ease((ms - release - 45) / 60))
     const foot = ease(ms / pull) * (1 - ease((ms - release) / (total - release)))
+    if (visitor) {
+      const sweep = Math.sin(ms * 0.09) * Math.min(1, p + wind)
+      const skid = id === 'skid'
+      visitor.attack(p, wind, push(15), sweep, skid)
+      if (kind === 'taxi' && reach && p > 0) {
+        // Solve from the bumper after the suspension and skid have been posed.
+        const inverse = svg.getScreenCTM()!.inverse()
+        const dest = reach.matrixTransform(inverse)
+        const bumper = at('emit').matrixTransform(inverse)
+        const dx = (dest.x - bumper.x) * p
+        const dy = (dest.y - bumper.y) * p - (skid ? 23 * Math.sin(Math.PI * p) : 0)
+        transform(body, `translate(${dx} ${dy})`)
+        shadows.forEach((el) => transform(el, `translate(${dx} 0)`))
+      }
+      return
+    }
     switch (kind) {
       case 'student': {
         if (guard) {
@@ -315,21 +334,28 @@ export function rig(svg: SVGSVGElement) {
     const squeeze = depth * (1 - ease((ms - (fatal ? 45 : release)) / 45))
     const squash = (name: string, x: number, y: number, dx: number, dy: number, angle: number) =>
       set(name, x, y, dx, dy, angle, 1 - squeeze, 1 + squeeze * 0.75)
-    const zone = {
-      student: 'arm',
-      textbook: 'back',
-      speaker: 'cone',
-      scooter: 'deck',
-      teacher: 'penArm',
-      science: 'penArm',
-      pe: 'penArm',
-      technology: 'penArm',
-      stand: 'leftBeam',
-    }[kind]
+    const zone = isVisitorId(kind)
+      ? 'core'
+      : {
+          student: 'arm',
+          textbook: 'back',
+          speaker: 'cone',
+          scooter: 'deck',
+          teacher: 'penArm',
+          science: 'penArm',
+          pe: 'penArm',
+          technology: 'penArm',
+          stand: 'leftBeam',
+        }[kind]
     if (first && ms < 44) {
       const part = parts[zone]
       touched.add(part)
       part.style.filter = `brightness(${1 + 0.45 * (1 - ms / 44)}) sepia(.25)`
+    }
+    if (visitor) {
+      visitor.hit(h, lag, d, rebound)
+      if (fatal) svg.style.opacity = String(1 - ease((exitTime - 251) / 144))
+      return
     }
     switch (kind) {
       case 'student': {

@@ -8,9 +8,10 @@ export const rulesA = 'run-0.2-a.1'
 export const rulesB = 'run-0.2-b.1'
 export const isB = (state: { ruleset: string }) => state.ruleset === rulesB
 export type Period = (typeof periods)[number]
-export type Route = 'NOISE' | 'BROADCAST'
+export type Route = 'NOISE' | 'BROADCAST' | 'CAMPUS' | 'STREET'
 export type RunPhase =
   | 'ENROLL'
+  | 'STARTER'
   | 'TUTORIAL'
   | 'BATTLE'
   | 'REWARD'
@@ -24,8 +25,11 @@ export type RunPhase =
   | 'RESULT'
 
 export type RunAction =
-  | { kind: 'ENROLL'; tutorial: boolean; subject?: never; starterId?: never }
-  | { kind: 'ENROLL'; tutorial: boolean; subject: Subject; starterId: string }
+  | { kind: 'REGISTER'; subject: Subject; course?: 'afterSchool' }
+  | { kind: 'PICK_STARTER'; id: string; tutorial: boolean }
+  // Accepted on the original A/A.1 and single-step B saves.
+  | { kind: 'ENROLL'; tutorial: boolean; subject?: never; starterId?: never; course?: 'afterSchool' }
+  | { kind: 'ENROLL'; tutorial: boolean; subject: Subject; starterId: string; course?: never }
   | { kind: 'COMBAT'; command: Command }
   | { kind: 'REWARD'; offerId: string; card: string | null }
   | { kind: 'ROUTE'; route: Route }
@@ -36,6 +40,7 @@ export type RunCommand = RunAction & { runId: string; rev: number; phase: RunPha
 export type Offer = { id: string; period: Period; cards: string[] }
 export type RunState = {
   schemaVersion: 1
+  course?: 'afterSchool'
   ruleset: string
   runId: string
   seed: number
@@ -45,6 +50,7 @@ export type RunState = {
   decisions: Decision[]
   subject?: Subject
   starterId?: string
+  starterChoices?: string[]
   hp: number
   deck: RunCard[]
   nextUid: number

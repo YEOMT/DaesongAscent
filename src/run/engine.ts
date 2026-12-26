@@ -8,8 +8,9 @@ import {
   type RunBattleConfig,
   type RunCard,
 } from '../core'
+import { afterSchool } from './afterSchool'
 import { appendDecision } from '../curriculum'
-import { periodSeed, rewardFor, drafts } from './rewards'
+import { periodSeed, rewardFor, drafts, starterOptions } from './rewards'
 import {
   rulesA,
   rulesB,
@@ -94,7 +95,15 @@ export function canRemove(s: RunState, uid: string): boolean {
 function add(s: RunState, id: string, upgrade: RunCard['upgrade'] = 0) {
   const uid = 'r' + String(s.nextUid++).padStart(3, '0')
   const source =
-    s.phase === 'ENROLL' ? 'starter' : s.period === 1 ? 1 : s.period === 4 ? 4 : s.period === 7 ? 7 : 10
+    s.phase === 'ENROLL' || s.phase === 'STARTER'
+      ? 'starter'
+      : s.period === 1
+        ? 1
+        : s.period === 4
+          ? 4
+          : s.period === 7
+            ? 7
+            : 10
   s.deck = [...s.deck, { uid, id, upgrade, ...(isB(s) ? { source } : {}) }]
   return uid
 }
@@ -116,17 +125,29 @@ function enterBattle(s: RunState, period: 1 | 4 | 7 | 20, encounter: RunBattleCo
   s.stats.turns++
 }
 
+function firstLesson(s: RunState) {
+  enterBattle(s, 1, s.course ? afterSchool(s.seed).one : 'BOOK')
+}
+
+function acceptStarter(s: RunState, id: string, tutorial: boolean) {
+  if (isB(s)) s.starterId = id
+  delete s.starterChoices
+  s.reservedUid = add(s, id)
+  if (tutorial) s.phase = 'TUTORIAL'
+  else firstLesson(s)
+}
+
 function startCounsel(s: RunState) {
   s.period = 10
   s.phase = 'COUNSEL'
 }
 
 function afterOffer(s: RunState) {
-  if (s.period === 1) enterBattle(s, 4, 'RUSH')
+  if (s.period === 1) enterBattle(s, 4, s.course ? afterSchool(s.seed).four : 'RUSH')
   else if (s.period === 4) {
     s.period = 7
     s.phase = 'ROUTE'
-  } else if (s.route === 'BROADCAST') {
+  } else if (s.route === 'BROADCAST' || s.route === 'STREET') {
     s.bonus = s.deck.some((c) => canUpgrade(s, c.uid)) ? 'pending' : 'impossible'
     s.phase = 'BONUS'
   } else startCounsel(s)
@@ -178,9 +199,18 @@ function commandShape(c: RunCommand, b: boolean): boolean {
   const only = (...keys: string[]) =>
     Object.keys(c).every((k) => ['runId', 'rev', 'phase', 'kind', ...keys].includes(k))
   switch (c.kind) {
+    case 'REGISTER':
+      return (
+        b &&
+        only('subject', 'course') &&
+        subjects.includes(c.subject) &&
+        (!('course' in c) || c.course === 'afterSchool')
+      )
+    case 'PICK_STARTER':
+      return b && only('id', 'tutorial') && typeof c.id === 'string' && typeof c.tutorial === 'boolean'
     case 'ENROLL':
       if (typeof c.tutorial !== 'boolean') return false
-      if (!b) return only('tutorial')
+      if (!b) return only('tutorial', 'course') && (!('course' in c) || c.course === 'afterSchool')
       return (
         only('tutorial', 'subject', 'starterId') &&
         c.subject !== undefined &&
@@ -208,7 +238,10 @@ function commandShape(c: RunCommand, b: boolean): boolean {
       )
     }
     case 'ROUTE':
-      return only('route') && (c.route === 'NOISE' || c.route === 'BROADCAST')
+      return (
+        only('route') &&
+        (c.route === 'NOISE' || c.route === 'BROADCAST' || c.route === 'CAMPUS' || c.route === 'STREET')
+      )
     case 'REWARD':
       return (
         only('offerId', 'card') &&
@@ -252,24 +285,36 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
   }
   const card = 'uid' in c ? s.deck.find((x) => x.uid === c.uid) : undefined
   switch (c.kind) {
+    case 'REGISTER':
     case 'ENROLL': {
       if (s.phase !== 'ENROLL') return fail()
-      if (isB(s)) {
-        s.subject = c.subject
-        s.starterId = c.starterId
-      }
+      if (c.course) s.course = c.course
+      if (c.subject) s.subject = c.subject
       const enrollment = { newSubjects: [s.subject ?? ('EN' as const)] }
       appendDecision(s.decisions, enrollment)
       s.decisions = [...s.decisions, enrollment]
       for (const id of firstDeck) add(s, id)
-      s.reservedUid = add(s, s.starterId ?? 'EN06')
-      if (c.tutorial) s.phase = 'TUTORIAL'
-      else enterBattle(s, 1, 'BOOK')
+      if (c.kind === 'REGISTER') {
+        s.starterChoices = starterOptions(c.subject)
+        s.phase = 'STARTER'
+      } else {
+        acceptStarter(s, c.starterId ?? 'EN06', c.tutorial)
+      }
       break
     }
+    case 'PICK_STARTER':
+      if (
+        s.phase !== 'STARTER' ||
+        !s.subject ||
+        !s.starterChoices?.includes(c.id) ||
+        !starterOptions(s.subject).includes(c.id)
+      )
+        return fail('선생님이 제시한 카드 중 한 장을 선택하세요.')
+      acceptStarter(s, c.id, c.tutorial)
+      break
     case 'READY':
       if (s.phase !== 'TUTORIAL') return fail()
-      enterBattle(s, 1, 'BOOK')
+      firstLesson(s)
       break
     case 'COMBAT': {
       if (s.phase !== 'BATTLE') return fail()
@@ -292,8 +337,14 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
       break
     case 'ROUTE':
       if (s.phase !== 'ROUTE') return fail()
+      if (c.route === 'CAMPUS' || c.route === 'STREET') {
+        if (!s.course) return fail()
+        enterBattle(s, 7, afterSchool(s.seed)[c.route])
+      } else {
+        if (s.course) return fail()
+        enterBattle(s, 7, c.route)
+      }
       s.route = c.route
-      enterBattle(s, 7, c.route)
       break
     case 'SKIP_BONUS':
       if (s.phase !== 'BONUS' || s.bonus !== 'impossible') return fail()

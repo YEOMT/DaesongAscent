@@ -27,11 +27,10 @@ import {
   type CombatState,
   type Command,
   type PlayCommand,
-  type RunBattleConfig,
   type Subject,
 } from '../src/core'
 
-type Encounter = RunBattleConfig['encounter']
+type Encounter = keyof typeof periods
 type Damage = Extract<CombatEvent, { type: 'DAMAGE' }>
 type Input = Partial<PlayCommand>
 const periods = { BOOK: 1, RUSH: 4, BROADCAST: 7, NOISE: 7, EXAM: 20 } as const
@@ -525,7 +524,11 @@ describe('B • 교사 네 주기와 공개 예고', () => {
       keys.add(key)
       expect(h.title.length).toBeGreaterThan(2)
       expect(h.text.length).toBeGreaterThan(2)
-      expect(h.detail.length).toBeGreaterThan(2)
+      expect(h.action.length).toBeGreaterThan(1)
+      expect(h.title).toContain(h.action)
+      expect(h.title).not.toMatch(/피해 한 번|피해 두 번/)
+      if (s.config.encounter === 'BOOK' || s.config.encounter === 'NOISE') expect(h.detail).toBe('')
+      else expect(h.detail.length).toBeGreaterThan(2)
       expect(h.detail).not.toBe(h.text)
       expect(h.next.length).toBeGreaterThan(0)
       expect(JSON.stringify(h)).not.toMatch(/undefined|NaN/)
@@ -690,6 +693,7 @@ describe('B • 실제 명령과 카드 35종', () => {
             const face = f.effects.find((e) => ['blade', 'convert', 'release', 'eruption'].includes(e.icon))!
             const amount = direct[0].raw + (direct.length > 1 ? '×' + direct.length : '')
             expect(face.value.split('→').at(-1)).toBe(amount)
+            if (id === 'PE04') expect(f.summary).toContain(amount + ' 피해')
           }
           if (!cost) expect(outcome.s.student.runDrawUsed).toBe(true)
         }

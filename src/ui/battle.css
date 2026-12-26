@@ -92,7 +92,7 @@
 .fighter[data-selectable='true']:before {
   content: '';
   position: absolute;
-  pointer-events:none;
+  pointer-events: none;
   inset: 7% 0 5%;
   border: 3px dashed #fffbd299;
   border-radius: 45%;
@@ -225,7 +225,8 @@
   -webkit-text-stroke-color: #183966;
   text-shadow: 0 4px #132746;
 }
-.intent[data-move='charge'] {
+.intent[data-move='charge'],
+.intent[data-move='meter'] {
   color: #ffe287;
 }
 .resources {
@@ -819,5 +820,58 @@
   .chips {
     bottom: var(--tray);
     padding: 1px;
+  }
+}
+.intent .next-block {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: #e7faff;
+  -webkit-text-stroke-color: #164f91;
+  text-shadow: 0 3px #10284a;
+  font-size: 0.82em;
+}
+.lost-page {
+  position: absolute;
+  right: 8%;
+  bottom: 0;
+  display: flex;
+  z-index: 1;
+  font-size: clamp(24px, 2.8vw, 40px);
+  filter: drop-shadow(0 1px 1px white);
+}
+.card[data-bookmark] .face {
+  box-shadow:
+    0 0 0 3px #ff5e71,
+    0 0 12px #ff9a8e;
+}
+
+.field[data-visitor='true'] {
+  container-type: size;
+}
+.field[data-visitor='true'] .stage {
+  --room-for-actor: calc(83cqh - max(44px, 1.25 * var(--intent) + 6px) - 32px);
+}
+.field[data-visitor='true'] .fighter {
+  width: min(var(--fig), var(--room-for-actor));
+}
+.field[data-visitor='true'] .intent {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: min(var(--intent), 6.8vw);
+}
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+  .field[data-visitor='true'] .stage {
+    --room-for-actor: calc(77cqh - max(44px, 1.25 * var(--intent) + 6px) - 32px);
+  }
+  .field[data-visitor='true'] .vital {
+    left: 50%;
+    transform: translateX(-50%);
+    margin-left: 0;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .field[data-visitor='true'] .stage {
+    --room-for-actor: calc(74cqh - 67px);
   }
 }

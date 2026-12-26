@@ -331,3 +331,30 @@
     padding: 6px 8px;
   }
 }
+
+.quick-help .intent-heading {
+  gap: 0.5em;
+  flex-wrap: wrap;
+}
+.quick-help .intent-type {
+  font-size: 0.77em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  background: #213454;
+  color: #fff8e5;
+  padding: 0.2em 0.55em;
+  border-radius: 0.5em;
+  white-space: nowrap;
+}
+.quick-help .intent-action {
+  word-break: keep-all;
+}
+.quick-help .intent-effect {
+  display: block;
+  font-size: 1.14em;
+  margin: 0.1em 0 0.2em;
+  color: #983814;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}

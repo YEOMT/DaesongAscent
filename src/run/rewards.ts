@@ -2,6 +2,12 @@ import drafts from '../../docs/brief/v0.2-b/data/drafts.json'
 import { isB, type Period, type RunState, type Subject } from './types'
 export { drafts }
 
+// These work with the seven common cards alone and never repeat the first win offer.
+const thirdStarter: Record<Subject, string> = { EN: 'EN08', SC: 'SC08', TE: 'TE03', PE: 'PE04' }
+export function starterOptions(subject: Subject): string[] {
+  return [...drafts[subject].starters, thirdStarter[subject]]
+}
+
 // Distinct streams for each period and purpose. The uint32 avalanche
 // finalizer prevents consecutive run seeds producing correlated offers.
 export function periodSeed(seed: number, period: Period, stream: 'combat' | 'reward') {
@@ -32,7 +38,9 @@ function eligible(id: string, owned: Set<string>) {
 export function draftPools(subject: Subject, starter: string, first: string | null, ids: string[]) {
   const { paths } = drafts[subject]
   const owned = new Set(ids)
-  const primary = paths.find((path) => path[1] === first) ?? paths.find((path) => path[0] === starter)!
+  // If the first reward did not steer the deck, favor a line that already uses the starter.
+  const primary =
+    paths.find((path) => path[1] === first) ?? paths.find((path) => path.includes(starter)) ?? paths[0]
   const other = paths.find((path) => path !== primary)!
   const pool = Array.from({ length: 8 }, (_, i) => subject + '0' + (i + 1)).filter((id) =>
     eligible(id, owned),

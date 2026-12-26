@@ -1,3 +1,5 @@
+import { isVisitorMove, type VisitorMove } from '../content/visitors'
+import { amounts } from '../core/intent'
 import { runRulesetB, intentHelp, comeback, pressure, enemies } from '../core'
 import { help } from './Help'
 import statuses from '../../docs/brief/v0.2-b/data/status-guide.json'
@@ -68,7 +70,7 @@ function status(
 export function BlockHelp({ s, e }: { s: CombatState; e?: Enemy }) {
   const value = (e ?? s.student).block
   if (!value) return null
-  const text = e ? '받는 피해를 막습니다. 다음 적 행동 전에 사라집니다.' : statuses[1].explainKo
+  const text = '받는 피해를 막아요.'
   return (
     <button
       className="guard-zone"
@@ -157,16 +159,41 @@ export function EnemyStatus({ s, e }: { s: CombatState; e: Enemy }) {
     </div>
   )
 }
+const visitorGlyph: Partial<Record<VisitorMove, string>> = {
+  crust: 'crust',
+  simmer: 'crust',
+  splash: 'studs',
+  slide: 'studs',
+  shred: 'shred',
+  rebind: 'shred',
+  sweep: 'sweep',
+  dust: 'sweep',
+  bookmark: 'lost',
+  spoiler: 'lost',
+  pledge: 'saveEnergy',
+  rally: 'useEnergy',
+  buzz: 'sting',
+  sting: 'sting',
+  mirror: 'mirror',
+  freestyle: 'prime',
+  meter: 'meter',
+  speed: 'rush',
+  skid: 'rush',
+  cushion: 'cue',
+  chalk: 'cue',
+}
 export function Intent({
   s,
   e,
   lit,
   preview,
+  counts,
 }: {
   s: CombatState
   e: Enemy
   lit: boolean
   preview?: CombatState
+  counts?: { handCount?: number; playedCount?: number }
 }) {
   const m = e.intent
   const b = s.ruleset === runRulesetB
@@ -174,30 +201,30 @@ export function Intent({
   const next = preview?.enemies.find((x) => x.instanceId === e.instanceId)
   const view = b && next?.hp && preview ? preview : s
   const shown = view === s ? e : next!
-  const h = intentHelp(view, shown)
-  const p = plan(view, shown)
-  const n =
-    p.hits.length > 1 && p.hits.every((v) => v === p.hits[0])
-      ? p.hits[0] + '×' + p.hits.length
-      : p.hits.join('+')
+  const projected = view === s ? undefined : counts
+  const h = intentHelp(view, shown, projected)
+  const p = plan(view, shown, projected)
+  const n = amounts(p.hits)
   const name = enemies[e.id].name
   const icon = p.cancelled
     ? 'broken'
-    : m === 'charge'
-      ? 'charge'
-      : m === 'fall'
-        ? 'fall'
-        : p.block
-          ? 'outline'
-          : m === 'echo'
-            ? 'echo'
-            : m === 'noise'
-              ? 'noise'
-              : m === 'rush' || m === 'weakRush'
-                ? 'rush'
-                : e.id === 'stand'
-                  ? 'device'
-                  : 'blade'
+    : isVisitorMove(m)
+      ? (visitorGlyph[m] ?? 'blade')
+      : m === 'charge'
+        ? 'charge'
+        : m === 'fall'
+          ? 'fall'
+          : p.block
+            ? 'outline'
+            : m === 'echo'
+              ? 'echo'
+              : m === 'noise'
+                ? 'noise'
+                : m === 'rush' || m === 'weakRush'
+                  ? 'rush'
+                  : e.id === 'stand'
+                    ? 'device'
+                    : 'blade'
   return (
     <button
       type="button"
@@ -210,6 +237,20 @@ export function Intent({
       aria-label={[name, h.title, h.text, h.detail].filter(Boolean).join(' · ')}
       {...help(e.instanceId + '-intent', {
         title: h.title,
+        action: h.action,
+        effect: h.effect,
+        typeLabel:
+          p.cancelled || m === 'fall'
+            ? '취소'
+            : p.hits.length
+              ? p.block
+                ? '공격·방어'
+                : '공격'
+              : p.block
+                ? '방어'
+                : m
+                  ? '준비'
+                  : '장치',
         text: h.text,
         detail: h.detail,
         icon,
@@ -224,13 +265,21 @@ export function Intent({
         <>
           <span className="now">
             <Glyph icon={icon} />
-            {m === 'charge' ? (
+            {m === 'charge' || m === 'meter' ? (
               <>
                 <sup>›</sup>
                 {p.next}
               </>
-            ) : p.cancelled || m === 'fall' ? null : (
-              p.block || n
+            ) : p.cancelled || m === 'fall' ? null : p.hits.length ? (
+              n
+            ) : (
+              p.block || null
+            )}
+            {!!p.hits.length && !!p.block && (
+              <span className="next-block">
+                <Glyph icon="outline" />
+                {p.block}
+              </span>
             )}
             {m === 'example' && <Glyph icon="note" />}
           </span>
@@ -239,7 +288,7 @@ export function Intent({
               {shown.chargeLoss ?? 0}/{shown.threshold ?? 14}
             </span>
           )}
-          {b && m !== 'charge' && h.next && (
+          {b && !isVisitorMove(m) && m !== 'charge' && h.next && (
             <span className="then" data-conditional={h.conditional}>
               › {h.next}
             </span>

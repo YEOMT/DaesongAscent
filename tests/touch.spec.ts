@@ -113,17 +113,18 @@ test('U06 I05 · 상세와 중단은 결제하지 않고 포커스를 복원', a
     expect(await saved(page)).toEqual(original)
   }
 })
-async function enroll(page: Page) {
+async function enrollLegacy(page: Page) {
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [run, JSON.stringify(legacy)])
   await page.reload()
   await tap(page, 'resume-run')
   await tap(page, 'enroll')
+  await expect(page.locator('[data-testid^="starter-"]')).toHaveCount(0)
 }
 test('T01 T02 실습 재개·완료, 전투실 격리와 설정 재실습', async ({ page }) => {
   await setup(page)
   const before = await saved(page)
   await tap(page, 'home')
-  await enroll(page)
+  await enrollLegacy(page)
   await expect(page.locator('[data-lesson=BA02]')).toBeVisible()
   await page.keyboard.press('4')
   await expect(page.getByTestId('student')).toBeFocused()
@@ -154,7 +155,7 @@ test('T01 T02 실습 재개·완료, 전투실 격리와 설정 재실습', asyn
   await tap(page, 'skip-practice')
   expect(await now(page)).toEqual(actual)
   await tap(page, 'home')
-  await enroll(page)
+  await enrollLegacy(page)
   await expect(page.locator('.card[data-id=EN06]')).toHaveCount(1)
   expect((await now(page)).battle).toEqual(actual.battle)
   expect(await saved(page)).toEqual(before)
@@ -162,7 +163,7 @@ test('T01 T02 실습 재개·완료, 전투실 격리와 설정 재실습', asyn
 test('T01 · 중간 생략과 EN06 키보드 두 분기', async ({ page }) => {
   await setup(page)
   await tap(page, 'home')
-  await enroll(page)
+  await enrollLegacy(page)
   await expect(page.locator('[data-lesson=BA02]')).toBeVisible()
   await page.keyboard.press('4')
   await expect(page.getByTestId('student')).toBeFocused()
@@ -173,7 +174,7 @@ test('T01 · 중간 생략과 EN06 키보드 두 분기', async ({ page }) => {
   for (const mode of ['keep', 'convert']) {
     if (mode === 'convert') {
       await tap(page, 'home')
-      await enroll(page)
+      await enrollLegacy(page)
       await expect(page.locator('.card[data-id=EN06]')).toHaveCount(1)
       expect((await now(page)).battle).toEqual(actual.battle)
     }

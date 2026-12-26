@@ -1,37 +1,14 @@
 import { runRulesetB, intentHelp, type Subject } from '../core'
 import { useState } from 'react'
-import { cards, enemies, intentInfo, type CombatEvent, type CombatState, type Move } from '../core'
+import { cards, enemies, type CombatEvent, type CombatState } from '../core'
 import { exportJSON, type BattleRecord } from '../persistence'
 import { ChallengeLink } from './ChallengeLink'
 import { exportRun, type RunState } from '../run'
 import { CardInfo, Exam } from './CardInfo'
 import { label, deckNames, Export, Icon, Modal, Patterns } from './common'
-export const moves: Record<Move, string> = {
-  read: '읽기',
-  flip: '페이지 넘기기',
-  close: '표지 덮기',
-  charge: '가속',
-  rush: '돌진',
-  weakRush: '약한 돌진',
-  fall: '넘어짐',
-  follow: '뒤꿈치',
-  echo: '복제',
-  example: '예문',
-  return: '고쳐쓰기',
-  writing: '영작',
-  noise: '잡음',
-  burst: '울림',
-  loud: '과출력',
-  preheat: '예열',
-  switch: '종류 바꾸기',
-  explosion: '폭발',
-  assemble: '조립',
-  weld: '용접',
-  drop: '낙하',
-  jump: '도움닫기',
-  spike: '스파이크',
-  land: '착지',
-}
+import { labels as moves } from '../core/intent'
+import { isVisitorId } from '../content/visitors'
+export { moves }
 const resources = {
   plays: '직접 사용',
   attacks: '공격 횟수',
@@ -130,13 +107,15 @@ function logLine(e: CombatEvent, state: CombatState) {
     case 'ENEMY_ACTED':
       return (
         <b>
-          {name(e.source)} · {moves[e.move]}
-          {e.cancelled ? ' 취소' : ''}
+          {name(e.source)} · 「{moves[e.move]}」{e.cancelled ? ' 취소' : ''}
         </b>
       )
     case 'INTENT_CHANGED':
       return (
-        name(e.target) + ' · ' + (e.after ? moves[e.after] : '행동 종료') + (e.disrupted ? ' 방해됨' : '')
+        name(e.target) +
+        ' · ' +
+        (e.after ? '「' + moves[e.after] + '」' : '행동 종료') +
+        (e.disrupted ? ' 방해됨' : '')
       )
     case 'BLOCK_GAINED':
       return name(e.target) + ' 방어 +' + e.amount
@@ -235,43 +214,38 @@ export function Details({
         <>
           {s.enemies
             .filter((e) => e.hp)
-            .map((e) => (
-              <p key={e.instanceId}>
-                <b>{enemies[e.id].name}</b> · 이번 행동 {intentInfo(s, e).label}
-              </p>
-            ))}
-          {s.ruleset === runRulesetB ? (
-            <>
-              {s.enemies
-                .filter((e) => e.hp)
-                .map((e) => {
-                  const h = intentHelp(s, e)
-                  return (
-                    <p key={e.instanceId}>
+            .map((e) => {
+              const h = intentHelp(s, e)
+              return (
+                <section key={e.instanceId}>
+                  <h3>{enemies[e.id].name}</h3>
+                  <p>
+                    이번 행동 <b>「{h.action}」</b> {h.effect}
+                  </p>
+                  {(h.text || h.detail) && (
+                    <p>
                       {h.text} {h.detail}
                     </p>
-                  )
-                })}
-              {s.config.encounter === 'EXAM' ? (
-                <Exam course={s.config.deck as Subject} />
-              ) : (
-                <p>
-                  {s.config.encounter === 'BOOK'
-                    ? '읽기 7 → 방어 10 → 페이지 넘기기 4×2. 방어를 챙기거나 표지 덮기 전에 공격하세요.'
-                    : s.config.encounter === 'NOISE'
-                      ? '잡음 6 → 울림 6×2 → 과출력 16. 회피는 한 타만 막아요. 방어나 선제공격도 준비하세요.'
-                      : '가속 → 돌진 20 또는 10 → 뒤꿈치 8. 가속 중 체력을 ' +
-                        (s.config.encounter === 'BROADCAST'
-                          ? '18 깎으면 돌진이 약해집니다. 잡음 5 대신 돌진 피해가 통할 때만 절반 위력으로 복제합니다.'
-                          : '14 깎으면 돌진이 약해집니다.') +
-                        ' 돌진을 막거나 피하면 뒤꿈치가 취소됩니다.'}
-                </p>
-              )}
-            </>
-          ) : s.config.encounter === 'EXAM' ? (
-            <Exam />
+                  )}
+                </section>
+              )
+            })}
+          {s.config.encounter === 'EXAM' ? (
+            <Exam course={s.ruleset === runRulesetB ? (s.config.deck as Subject) : undefined} />
+          ) : s.ruleset !== runRulesetB || s.config.encounter === 'BOOK' || isVisitorId(s.enemies[0].id) ? (
+            <Patterns encounter={s.config.encounter} compact />
+          ) : s.config.encounter === 'NOISE' ? (
+            <p>
+              {moves.noise} 6 피해 → {moves.burst} 6×2 피해 → {moves.loud} 16 피해
+            </p>
           ) : (
-            <Patterns encounter={s.config.encounter} />
+            <p>
+              가속 → 돌진 20 또는 10 피해 → {moves.follow} 8 피해. 가속 중 체력을{' '}
+              {s.config.encounter === 'BROADCAST'
+                ? '18 깎으면 돌진이 약해집니다. 잡음 대신 돌진 피해가 통할 때만 절반 위력으로 복제합니다.'
+                : '14 깎으면 돌진이 약해집니다.'}{' '}
+              돌진을 막거나 피하면 뒤꿈치 찍기가 취소됩니다.
+            </p>
           )}
         </>
       ) : kind === 'piles' ? (

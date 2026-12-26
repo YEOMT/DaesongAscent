@@ -1,3 +1,5 @@
+import { isVisitorId, visitors, shell, visitorGroups } from '../content/visitors'
+import { prepareVisitors } from './visitors'
 import {
   base,
   decks,
@@ -98,13 +100,14 @@ function blank(config: CombatState['config'], entryHp: number): CombatState {
       instanceId: 'e' + (i + 1),
       hp: lab === 'PARTS' ? 18 : hp,
       maxHp: hp,
-      block: 0,
+      block: id === 'pollock' ? shell : 0,
       index: lab === 'WALL' && id === 'scooter' ? 1 : 0,
       disrupted: false,
       fallen: false,
       ...(id === 'teacher' ? { note: 0 } : {}),
-      intent:
-        id === 'teacher'
+      intent: isVisitorId(id)
+        ? visitors[id].loop[0]
+        : id === 'teacher'
           ? 'example'
           : id === 'textbook'
             ? 'read'
@@ -170,11 +173,19 @@ export function createBattle(input: CombatState['config']): CombatState & { conf
   }
   shuffle(state, state.draw)
   if (!lab) draw(state, [], base.draw)
+  prepareVisitors(state)
   return { ...state, config }
 }
 
 const teachers: Record<Subject, EnemyId> = { EN: 'teacher', SC: 'science', TE: 'technology', PE: 'pe' }
 const periods = { BOOK: 1, RUSH: 4, BROADCAST: 7, NOISE: 7, EXAM: 20 } as const
+
+function validPeriod(encounter: RunBattleConfig['encounter'], period: RunBattleConfig['period']) {
+  if (visitorGroups.classroom.some((id) => id === encounter)) return period === 1
+  if (visitorGroups.campus.some((id) => id === encounter)) return period === 4 || period === 7
+  if (visitorGroups.street.some((id) => id === encounter)) return period === 7
+  return Object.hasOwn(periods, encounter) && periods[encounter as keyof typeof periods] === period
+}
 
 export function newEnemy(s: CombatState, id: EnemyId, instanceId: string): Enemy {
   const { hp, loop } = enemyData(id, s.ruleset, s.config.encounter)
@@ -184,7 +195,7 @@ export function newEnemy(s: CombatState, id: EnemyId, instanceId: string): Enemy
     instanceId,
     hp,
     maxHp: hp,
-    block: 0,
+    block: id === 'pollock' ? shell : 0,
     index: 0,
     intent: first === 'listen' ? 'noise' : (first ?? null),
     disrupted: false,
@@ -212,9 +223,11 @@ export function createRunBattle(input: RunBattleConfig): CombatState {
   if (input.ruleset !== undefined && !b && input.ruleset !== runRuleset)
     throw new RangeError('등반 규칙판 오류')
   const subject = b ? input.subject : 'EN'
-  if (!subject || !Object.hasOwn(teachers, subject) || (b && periods[encounter] !== input.period))
+  if (!subject || !Object.hasOwn(teachers, subject) || (b && !validPeriod(encounter, input.period)))
     throw new RangeError('수강 또는 교시 오류')
-  const s = blank({ deck: subject, encounter, seed }, hp)
+  const config: CombatState['config'] =
+    encounter === 'EXAM' ? { deck: subject, encounter: 'EXAM', seed } : { deck: subject, encounter, seed }
+  const s = blank(config, hp)
   s.ruleset = b ? runRulesetB : runRuleset
   s.runConfig = { deck: [], encounter, hp, seed }
   if (b) {
@@ -256,6 +269,7 @@ export function createRunBattle(input: RunBattleConfig): CombatState {
   }
   shuffle(s, s.draw)
   draw(s, [], base.draw - s.hand.length)
+  prepareVisitors(s)
   return s
 }
 

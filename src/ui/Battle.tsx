@@ -1,3 +1,5 @@
+import { isVisitorId, visitorGroups } from '../content/visitors'
+import { SchoolGate } from './SchoolGate'
 import { runRulesetB, plan, battleCard } from '../core'
 import { useHelp } from './Help'
 import './readability.css'
@@ -214,22 +216,25 @@ export function Battle(props: Props) {
     }
   }
   const p = s.student
+  const outdoors = visitorGroups.street.some((id) => id === s.config.encounter)
   const tutorial =
     practice && b && !lesson && s.rev === 0
-      ? '칼날에 손을 올려 봐. 필통, 펜, 방패를 자유롭게 써 봐.'
-      : lesson === 'BA02'
-        ? input === 'key'
-          ? '칼날 7. 4번 방패를 고르고 Enter.'
-          : input === 'mouse'
-            ? '칼날 7. 방패를 더블클릭해 봐.'
-            : '칼날 7. 방패를 두 번 눌러 봐.'
-        : lesson === 'BA01'
+      ? '칼날을 눌러 보고 방패로 막아 봐.'
+      : practice && b && !lesson && p.block > 0
+        ? '남은 방어는 다음 턴에 사라져.'
+        : lesson === 'BA02'
           ? input === 'key'
-            ? '1번 펜을 고르고 Enter.'
-            : '펜을 교과서로 끌어 봐.'
-          : lesson === 'end'
-            ? '턴을 끝내 봐.'
-            : ''
+            ? '칼날 7. 4번 방패를 고르고 Enter.'
+            : input === 'mouse'
+              ? '칼날 7. 방패를 더블클릭해 봐.'
+              : '칼날 7. 방패를 두 번 눌러 봐.'
+          : lesson === 'BA01'
+            ? input === 'key'
+              ? '1번 펜을 고르고 Enter.'
+              : '펜을 교과서로 끌어 봐.'
+            : lesson === 'end'
+              ? '턴을 끝내 봐.'
+              : ''
   return (
     <main
       className="battle"
@@ -249,7 +254,7 @@ export function Battle(props: Props) {
       {help.layer}
       {ended && record && !props.run && !practice ? (
         <>
-          <Classroom />
+          {outdoors ? <SchoolGate /> : <Classroom />}
           <Result record={record} retry={props.retry} home={home} log={() => show('log')} />
         </>
       ) : (
@@ -308,8 +313,13 @@ export function Battle(props: Props) {
               )}
             </div>
           </header>
-          <div className="field" data-drop="floor" data-duo={s.enemies.length === 2}>
-            <Classroom state={s} />
+          <div
+            className="field"
+            data-visitor={isVisitorId(s.enemies[0].id)}
+            data-drop="floor"
+            data-duo={s.enemies.length === 2}
+          >
+            {outdoors ? <SchoolGate /> : <Classroom state={s} />}
             <div className="stage" ref={stage}>
               <div
                 className="fighter player"
@@ -362,6 +372,7 @@ export function Battle(props: Props) {
                       s={s}
                       e={e}
                       lit={lesson === 'BA02' || !!(practice && b && s.rev === 0)}
+                      counts={b ? projection : undefined}
                       preview={
                         projection?.enemies && projection.student && b
                           ? { ...s, student: projection.student, enemies: projection.enemies }

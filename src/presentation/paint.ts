@@ -18,6 +18,16 @@ const palette: Record<string, string> = {
   technology: '#f9bd55',
   pe: '#ff734c',
   stand: '#fed34f',
+  pollock: '#ff612f',
+  cleat: '#26d9e8',
+  tornBook: '#ffdf99',
+  broom: '#eeb453',
+  comic: '#fe6bda',
+  sign: '#ffdb37',
+  hornet: '#ffb01b',
+  senior: '#32eed0',
+  taxi: '#ffd14e',
+  hustler: '#6bf6ac',
 }
 const ns = 'http://www.w3.org/2000/svg'
 type Attrs = Record<string, number | string>
@@ -308,6 +318,143 @@ export function painter(stage: HTMLElement) {
         )
         break
       }
+      case 'pollock':
+      case 'cleat': {
+        // Wet studs throw an arc of spray. Sauce falls in heavy, slow beads.
+        const wet = material === 'cleat'
+        for (let i = 5; i >= 0; i--) {
+          const t = progress * (1 - i * 0.14)
+          const x = length * t,
+            y = q * (wet ? 4 : 2) * Math.sin(t * Math.PI) + (i % 2 ? q * 0.55 : 0)
+          const r = q * (i ? 0.56 - i * 0.055 : 1)
+          shape('path', {
+            ...base,
+            d: `M${x - 2.3 * r} ${y} Q${x + r} ${y - 2 * r} ${x + r} ${y} T${x - 2.3 * r} ${y}Z`,
+            fill: color,
+            'stroke-width': 2,
+          })
+          shape('circle', {
+            ...base,
+            cx: x + 0.2 * r,
+            cy: y + 0.3 * r,
+            r: r * 0.25,
+            stroke: 'none',
+            fill: paper,
+          })
+        }
+        break
+      }
+      case 'tornBook': {
+        const z = end - q * 3
+        stroke(`M0 0 L${z * 0.6} ${q} ${z} 0`, paper, 5)
+        shape('path', {
+          ...base,
+          d: `M${z} 0l${-q} ${q} ${2 * q} ${-0.4 * q} 0 ${q * 0.65} L${end} 0l${-3 * q} ${-q} ${q * 0.5} ${0.7 * q}Z`,
+          fill: color,
+        })
+        break
+      }
+      case 'broom': {
+        for (let i = 0; i < 3; i++) {
+          const r = q * (2 - i * 0.45)
+          const x = end - i * q * 2
+          shape('ellipse', {
+            ...base,
+            cx: x,
+            cy: 0,
+            rx: q * 0.6,
+            ry: r,
+            fill: 'none',
+            stroke: color,
+            'stroke-width': 4,
+          })
+          shape('circle', {
+            ...base,
+            cx: x - q,
+            cy: (i % 2 ? 1 : -1) * r,
+            r: q * 0.4,
+            fill: paper,
+            'stroke-width': 1.5,
+          })
+        }
+        break
+      }
+      case 'comic':
+        // Three offset ink wedges and a burst of halftone dots.
+        for (const j of [-1, 0, 1]) {
+          const y = q * j
+          shape('path', {
+            ...base,
+            d: `M0 ${y * 2} Q${end * 0.4} ${y + q * 3} ${end} ${y} Q${end * 0.36} ${y} 0 ${y * 2}`,
+            fill: j === 0 ? color : paper,
+            'stroke-width': 2,
+          })
+          shape('circle', {
+            ...base,
+            cx: end * 0.65 + j * q,
+            cy: y * 2 - q * 2,
+            r: q * 0.24,
+            fill: color,
+            'stroke-width': 1.5,
+          })
+        }
+        break
+      case 'sign':
+        for (let i = 0; i < 3; i++) {
+          const x = end - i * q * 1.45,
+            r = q * (2.2 - i * 0.56)
+          const arc = `M${x - r * 0.38} ${-r}Q${x + r * 0.38} 0 ${x - r * 0.38} ${r}`
+          stroke(arc, ink, q * 0.55)
+          stroke(arc, color, q * 0.28)
+        }
+        break
+      case 'hornet':
+        stroke(`M0 0 L${end * 0.3} ${-q} ${end * 0.54} ${q} ${end} 0`, color, 3)
+        shape('path', {
+          ...base,
+          d: `M${end} 0l${-q * 3} ${-q} ${q * 0.67} ${q} ${-q * 0.67} ${q}Z`,
+          fill: color,
+        })
+        break
+      case 'senior':
+        for (const sign of [-1, 1]) {
+          const arc = `M0 0 Q${end * 0.4} ${q * 4 * sign} ${end} 0`
+          stroke(arc, ink, q * 0.65)
+          stroke(arc, color, q * 0.34)
+        }
+        stroke(`M${end - q * 1.7} ${-q * 1.4} L${end} 0 ${end - q * 1.7} ${q * 1.4}`, paper, q * 0.42)
+        break
+      case 'taxi':
+        // The bumper itself moves to contact. Speed bands peel off behind it.
+        for (const j of [-1, 0, 1]) {
+          const x = from.x + (3 + Math.abs(j)) * q
+          const y = from.y + j * q
+          shape('path', {
+            ...base,
+            transform: '',
+            d: `M${x} ${y}l${q * (6 - j)} ${-q * 0.4} ${-q * 3} ${q * 0.8}Z`,
+            fill: j ? color : paper,
+            'stroke-width': 1.5,
+          })
+        }
+        break
+      case 'hustler': {
+        const r = q * 1.1
+        stroke(`M0 0 H${end}`, paper, q * 0.37)
+        shape('circle', { ...base, cx: end, cy: 0, r, fill: ink })
+        shape('circle', { ...base, cx: end, cy: 0, r: r * 0.64, stroke: 'none', fill: paper })
+        for (const dy of [-0.2, 0.2])
+          shape('circle', {
+            ...base,
+            cx: end,
+            cy: r * dy,
+            r: r * 0.2,
+            stroke: ink,
+            'stroke-width': 1.6,
+            fill: 'none',
+          })
+        break
+      }
       case 'speaker':
         for (let i = 0; i < 3; i++) {
           shape('ellipse', {
@@ -394,7 +541,12 @@ export function painter(stage: HTMLElement) {
         ...base,
         transform: `${base.transform} rotate(${angle}) translate(${r} 0)`,
       }
-      if (material === 'SC') shape('circle', { ...part, r: j % 2 ? 6 : 9, 'fill-opacity': 0.75 })
+      if (material === 'cleat' || material === 'pollock')
+        shape('path', { ...part, d: 'M-9 0 Q8 -11 8 0 Q8 11 -9 0Z', fill: j % 2 ? paper : color })
+      else if (material === 'hornet' || material === 'tornBook')
+        shape('path', { ...part, d: 'M-12 -5 15 0 -12 5 -7 0Z' })
+      else if (material === 'hustler' || material === 'broom') shape('circle', { ...part, r: j % 2 ? 5 : 8 })
+      else if (material === 'SC') shape('circle', { ...part, r: j % 2 ? 6 : 9, 'fill-opacity': 0.75 })
       else if (material === 'TE') shape('path', { ...part, d: 'M-7 -4 -3 -8 4 -8 8 0 4 8 -4 8 -7 4Z' })
       else if (material === 'EN' || material === 'teacher')
         shape('path', { ...part, d: 'M-9 0Q10 -12 10 0T-9 0Z' })

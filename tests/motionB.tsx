@@ -116,8 +116,8 @@ function stills(sheet: string) {
         row(contact(5), 137, '방어 5 · 부분 차단'),
         row(contact(0), 137, '방어 0 · 직격'),
         row(contact(8, 1), 137, '회피 1 · 방어 8 보존'),
-        row(contact(8, 0, true), 134, '울림 · 첫째 타격'),
-        row(contact(8, 0, true), 227, '울림 · 둘째 타격'),
+        row(contact(8, 0, true), 134, '이중 울림 · 첫째 타격'),
+        row(contact(8, 0, true), 227, '이중 울림 · 둘째 타격'),
         row(eligible('chair'), 140, '복귀 의자 · 발사 전'),
       ]
     case 'links':
@@ -277,7 +277,7 @@ function drawCards(root: Root, host: HTMLElement, sheet: string) {
         {subjects.map((subject) => (
           <article key={subject} data-subject={subject}>
             <header>
-              {names[subject]} <b>대표 두 장</b>
+              {names[subject]} <b>세 장 중 한 장</b>
             </header>
             <div className="artwork">
               <SubjectArt subject={subject} />
@@ -326,7 +326,7 @@ function install(root: Root, host: HTMLElement, sheet: string) {
           '필통 후려치기',
           '펜 찌르기',
           '교과서 방어',
-          '읽기 · 완전 차단',
+          '강제 독해 · 완전 차단',
           '방송 사고 · 연결 취소',
         ][i]
         const stage = stageOf(r.before, caption, speed)

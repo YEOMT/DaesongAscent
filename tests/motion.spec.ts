@@ -1,3 +1,4 @@
+import { visitors as visitorCatalog } from '../src/content/visitors'
 import { test, expect } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 const out = 'docs/verification/v0.2-b/motion'
@@ -30,7 +31,18 @@ test('B06 · 체력의 경계에서 핵분열로 오른쪽 적을 공격한다',
   await expect(page.getByTestId('e1')).toBeVisible()
 })
 
-for (const actor of ['student', 'textbook', 'scooter', 'speaker', 'teacher', 'science', 'technology', 'pe']) {
+const visitors = Object.keys(visitorCatalog)
+for (const actor of [
+  'student',
+  'textbook',
+  'scooter',
+  'speaker',
+  'teacher',
+  'science',
+  'technology',
+  'pe',
+  ...visitors,
+]) {
   test('B06 · ' + actor + ' 공격, 피격, 퇴장', async ({ page }, info) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -50,6 +62,26 @@ for (const actor of ['student', 'textbook', 'scooter', 'speaker', 'teacher', 'sc
     }
     const target = node === 'student' ? 'e1' : 'student'
     await expect(stages.nth(2).locator(`[data-contact="${target}"]`).first()).toBeVisible()
+    if (visitors.includes(actor)) {
+      const impact = stages.nth(2)
+      await expect(impact.locator(`[data-material="${actor}"][data-contact="student"]`).first()).toBeVisible()
+      for (const marker of ['emit', 'hurt', 'guard'])
+        await expect(impact.locator(`[data-actor="e1"] [data-anchor="${marker}"]`)).toHaveCount(1)
+      if (actor === 'taxi') {
+        const distance = await impact.evaluate((stage) => {
+          const at = (key: string) => {
+            const node = stage.querySelector<SVGCircleElement>(key)!
+            return new DOMPoint(node.cx.baseVal.value, node.cy.baseVal.value).matrixTransform(
+              node.getScreenCTM()!,
+            )
+          }
+          const a = at('[data-actor="e1"] [data-anchor="emit"]'),
+            b = at('[data-actor="student"] [data-anchor="guard"]')
+          return Math.hypot(b.x - a.x, b.y - a.y)
+        })
+        expect(distance).toBeLessThan(0.1)
+      }
+    }
     const parts = (index: number) =>
       stages
         .nth(index)
@@ -59,8 +91,9 @@ for (const actor of ['student', 'textbook', 'scooter', 'speaker', 'teacher', 'sc
     expect(await parts(2)).not.toEqual(await parts(3))
     expect(await parts(5)).not.toEqual(await parts(6))
     expect(await parts(9)).not.toEqual(await parts(11))
-    if (record) await mkdir(out, { recursive: true })
-    const path = record ? out + '/' + actor + '.png' : info.outputPath(actor + '.png')
+    const folder = visitors.includes(actor) ? 'docs/verification/visitors/motion' : out
+    if (record) await mkdir(folder, { recursive: true })
+    const path = record ? folder + '/' + actor + '.png' : info.outputPath(actor + '.png')
     await page.locator('main').screenshot({ path })
     expect(errors).toEqual([])
   })

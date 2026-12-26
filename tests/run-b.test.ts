@@ -1,5 +1,6 @@
 import { expect, it, describe } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { playOptions, validate } from '../src/core'
 import {
   advanceRun,
   applyRun,
@@ -9,6 +10,8 @@ import {
   canRemove,
   draftPools,
   drafts,
+  starterOptions,
+  rewardFor,
   removalWarnings,
   replayRun,
   rulesA,
@@ -18,6 +21,7 @@ import {
   type RunState,
   type Subject,
 } from '../src/run'
+import { afterSchool } from '../src/run/afterSchool'
 import { policyAction } from '../scripts/simulate-run'
 import { run, type Game } from '../scripts/ascent/run'
 
@@ -57,6 +61,83 @@ it('수강 누락·대표 불일치·구판 명령 혼합은 무변경', () => {
   expect(() => replayRun(fixture('exam').replace(rulesA, rulesB))).toThrow()
 })
 
+describe('수강 신청 뒤 선생님의 첫 세 장', () => {
+  it('구판·다른 과목·제안 외 카드·순서 변조·중복 선택은 승인하지 않는다', () => {
+    const start = createRun(0, 'register')
+    const legacy = createRun(0, 'old', rulesA)
+    const registration = { kind: 'REGISTER', subject: 'EN' } as const
+    const selection = { kind: 'PICK_STARTER', id: 'EN08', tutorial: false } as const
+    expect(advanceRun(legacy, registration).state).toBe(legacy)
+    expect(advanceRun(start, selection).state).toBe(start)
+    expect(advanceRun(start, { ...registration, subject: 'BA' as Subject }).state).toBe(start)
+    const wrongCourse = JSON.parse(JSON.stringify(commandFor(start, registration)))
+    wrongCourse.course = 'unknown'
+    expect(applyRun(start, wrongCourse).state).toBe(start)
+    const waiting = apply(start, registration)
+    const before = exportRun(waiting)
+    expect(advanceRun(waiting, registration).state).toBe(waiting)
+    expect(advanceRun(waiting, { kind: 'READY' }).state).toBe(waiting)
+    for (const id of ['EN01', 'SC03', 'BA02', '']) {
+      expect(advanceRun(waiting, { ...selection, id }).state).toBe(waiting)
+    }
+    const stale = commandFor(waiting, selection)
+    const selected = apply(waiting, selection)
+    expect(applyRun(selected, stale).state).toBe(selected)
+    expect(advanceRun(selected, selection).state).toBe(selected)
+    expect(exportRun(waiting)).toBe(before)
+    expect(() =>
+      replayRun(exportRun({ ...waiting, starterChoices: [...waiting.starterChoices!].reverse() })),
+    ).toThrow()
+    const tampered = JSON.parse(exportRun(selected))
+    tampered.commands[1].id = 'TE02'
+    expect(() => replayRun(JSON.stringify(tampered))).toThrow(/명령/)
+  })
+  for (const subject of subjects) {
+    it.each([false, true])(
+      '%s 방과 후 · ' + subject + ' 수강과 선택 사이에 저장하고 모든 선택을 재현한다',
+      (after) => {
+        const start = createRun(0, 'teacher')
+        const offer = apply(start, {
+          kind: 'REGISTER',
+          subject,
+          ...(after ? { course: 'afterSchool' as const } : {}),
+        })
+        expect(offer.phase).toBe('STARTER')
+        expect(offer.decisions).toEqual([{ newSubjects: [subject] }])
+        expect(offer.deck.map((c) => c.id)).toEqual(['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03'])
+        expect(offer.battle).toBeNull()
+        expect(offer.starterId).toBeUndefined()
+        expect(offer.starterChoices).toEqual(starterOptions(subject))
+        expect(offer.starterChoices).toHaveLength(3)
+        expect(new Set(offer.starterChoices).size).toBe(3)
+        expect(offer.rewardRng).toEqual(start.rewardRng)
+        const restored = replayRun(exportRun(offer))
+        expect(restored).toStrictEqual(offer)
+        for (const id of restored.starterChoices!) {
+          expect(id.startsWith(subject)).toBe(true)
+          const direct = apply(restored, { kind: 'PICK_STARTER', id, tutorial: false })
+          const practice = apply(restored, { kind: 'PICK_STARTER', id, tutorial: true })
+          const ready = apply(replayRun(exportRun(practice)), { kind: 'READY' })
+          expect(practice.phase).toBe('TUTORIAL')
+          expect(ready.battle).toEqual(direct.battle)
+          expect(direct.starterChoices).toBeUndefined()
+          expect(direct.starterId).toBe(id)
+          expect(direct.decisions).toEqual(offer.decisions)
+          expect(direct.deck).toEqual([...offer.deck, { uid: 'r008', id, upgrade: 0, source: 'starter' }])
+          expect(direct.rewards).toHaveLength(0)
+          const first = rewardFor(direct.seed, 1, direct)
+          expect(first.cards).not.toContain(id)
+          const battle = direct.battle!
+          expect(battle.config.encounter).toBe(after ? 'BROOM' : 'BOOK')
+          expect(battle.hand[0]).toBe('r008')
+          expect(playOptions(battle, 'r008').some((c) => !validate(battle, c))).toBe(true)
+          expect(replayRun(exportRun(direct))).toStrictEqual(direct)
+        }
+      },
+    )
+  }
+})
+
 for (const subject of subjects) {
   it.each(drafts[subject].starters)('D01 %s 예약 및 실습 저장 복구', (starterId) => {
     const start = createRun(13, 'lesson')
@@ -93,6 +174,7 @@ for (const subject of subjects) {
           expect(choices.every((c) => c.includes(path[taken.length + 1]))).toBe(true)
       for (const cards of choices) {
         expect(new Set(cards).size).toBe(3)
+        expect(cards.some((id) => owned.includes(id))).toBe(false)
         for (const id of cards) {
           expect(id.startsWith(subject)).toBe(true)
           if (['SC06', 'SC07'].includes(id))
@@ -108,6 +190,8 @@ for (const subject of subjects) {
     }
     for (const id of d.starters) walk(id, [])
     expect(count).toBe({ EN: 1928, SC: 1608, TE: 1288, PE: 1928 }[subject])
+    walk(starterOptions(subject)[2], [])
+    expect(count).toBe({ EN: 2892, SC: 2268, TE: 1788, PE: 2892 }[subject])
     expect(seen.size).toBe(8)
   })
 }
@@ -147,6 +231,36 @@ function trace(game: Game, n = 0) {
   expect(current).toStrictEqual(state)
   return steps
 }
+it.each(['CAMPUS', 'STREET'] as const)('B 방과 후 %s 경로·전용 보상·과목 시험을 재현한다', (route) => {
+  const game = { subject: 'TE', path: 0, route, group: 'G4', strategy: 'greedy' } as const
+  const steps = trace(game)
+  const visitors = afterSchool(0)
+  const firstTurns = steps.filter((s) => s.battle?.rev === 0)
+  expect(firstTurns.map((s) => s.battle!.config.encounter)).toEqual([
+    visitors.one,
+    visitors.four,
+    visitors[route],
+    'EXAM',
+  ])
+  expect(firstTurns.at(-1)!.battle!.enemies[0].id).toBe('technology')
+  const fork = steps.find((s) => s.phase === 'ROUTE')!
+  for (const invalid of ['NOISE', 'BROADCAST'] as const) {
+    expect(advanceRun(fork, { kind: 'ROUTE', route: invalid }).state).toBe(fork)
+    const forged = JSON.parse(exportRun(firstTurns[2]))
+    forged.commands.at(-1).route = invalid
+    expect(() => replayRun(JSON.stringify(forged))).toThrow(/명령/)
+  }
+  const end = steps.at(-1)!
+  expect(end.rewards.map((offer) => offer.chosen)).toEqual(drafts.TE.paths[0].slice(1))
+  expect(end).toMatchObject({
+    phase: 'RESULT',
+    course: 'afterSchool',
+    route,
+    subject: 'TE',
+    bonus: route === 'STREET' ? 'used' : 'none',
+    maintenance: 'used',
+  })
+})
 it('D04 제안 표시 순서, 구버전 거절, 카드 수령과 다음 전투 원자성', () => {
   const steps = trace({ subject: 'SC', path: 0, route: 'NOISE', group: 'G4', strategy: 'sequence' })
   const proposals = steps.filter((s) => s.offer)

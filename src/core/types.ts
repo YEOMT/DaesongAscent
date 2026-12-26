@@ -1,8 +1,10 @@
+import type { VisitorId, VisitorEncounter, VisitorMove } from '../content/visitors'
 export type Subject = 'EN' | 'TE' | 'SC' | 'PE'
 export type DeckId = Subject | 'BRIDGE' | 'LIMIT'
-export type EncounterId = 'BOOK' | 'RUSH' | 'NOISE' | 'BROADCAST'
+export type EncounterId = VisitorEncounter | 'BOOK' | 'RUSH' | 'NOISE' | 'BROADCAST'
 export type LabId = 'WALL' | 'THRESHOLD' | 'PARTS'
 export type EnemyId =
+  | VisitorId
   | 'textbook'
   | 'scooter'
   | 'speaker'
@@ -12,6 +14,7 @@ export type EnemyId =
   | 'pe'
   | 'stand'
 export type Move =
+  | VisitorMove
   | 'read'
   | 'close'
   | 'flip'
@@ -121,6 +124,9 @@ export interface Enemy {
   intent: Move | null
   disrupted: boolean
   fallen: boolean
+  tally?: number
+  fare?: number
+  marked?: string
   note?: number
   openingTurns?: number
   chargeLoss?: number
