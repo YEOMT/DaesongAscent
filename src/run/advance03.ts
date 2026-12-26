@@ -2,7 +2,10 @@ import { appendDecision } from '../curriculum'
 import { starterOptions } from './rewards'
 import { buildGraph, nextNodes, previewNode, roll, reachable } from './map'
 import { addCard, propose, validDeck, linkAvailable } from './term'
-import { checkReservation, edit, refreshLink } from './project'
+import { checkReservation, edit, refreshLink, mayUpgrade } from './project'
+import { markMilestone, starterOptions04, expose } from './profile'
+import { partner04 } from './pool04'
+import { is04 } from './types'
 import { drawRelics, resolveUnknown, relicPool, canReserve } from './economy'
 import { openSchool, schoolStep } from './school'
 import { rules03, subjects, type RunCommand, type Run03, type RunState, type MapNode } from './types'
@@ -40,6 +43,7 @@ export function initial03(base: RunState): Run03 {
   return s
 }
 function release(s: Run03) {
+  if (is04(s)) delete s.companionUid
   delete s.reservation
   s.reservedUid = null
 }
@@ -81,6 +85,7 @@ function enter(s: Run03, n: MapNode) {
 export function victory03(s: Run03) {
   const node = s.graph.flat().find((n) => n.id === s.currentNode)!
   s.deck = s.deck.filter((c) => !c.temporary)
+  if (is04(s)) markMilestone(s)
   if (s.period === 40) {
     s.phase = 'RESULT'
     s.result = { won: true }
@@ -90,22 +95,43 @@ export function victory03(s: Run03) {
   if (s.period === 20) {
     s.hp += firstExamRecovery(s.hp)
     s.won += 500
-    s.region = 2
-    s.previousGraph = s.graph
-    s.graph = []
-    s.projectUsed = false
-    s.studyUsed = false
-    s.streak = 0
-    s.pendingEffects = {}
-    release(s)
-    s.phase = 'ENROLL'
+    if (is04(s)) openRelics(s, true)
+    else secondTerm(s)
     return
   }
   s.won += node.kind === 'elite' ? 800 : 500
   const seed = roll(s, 'reward', 0, 2 ** 32)
   s.rewardRng = { state: seed, calls: 0 }
   s.offer = { id: s.visitId + '-reward', period: s.period, cards: propose(s, seed) }
+  if (is04(s)) expose(s, s.offer.cards)
   s.phase = 'REWARD'
+}
+
+function secondTerm(s: Run03) {
+  s.region = 2
+  s.previousGraph = s.graph
+  s.graph = []
+  s.projectUsed = false
+  s.studyUsed = false
+  s.streak = 0
+  s.pendingEffects = {}
+  release(s)
+  s.phase = 'ENROLL'
+}
+function openRelics(s: Run03, exam: boolean) {
+  s.relicOffer = drawRelics(s)
+  if (s.relicOffer.length) {
+    if (is04(s)) expose(s, s.relicOffer)
+    s.phase = exam ? 'EXAM_GIFT' : 'RELIC'
+  } else {
+    s.won += 300
+    if (exam) secondTerm(s)
+    else s.phase = 'PROJECT'
+  }
+}
+function afterReward(s: Run03) {
+  if (s.graph.flat().find((n) => n.id === s.currentNode)?.kind === 'elite') openRelics(s, false)
+  else s.phase = 'MAP'
 }
 
 export function transition03(s: Run03, c: RunCommand): boolean {
@@ -118,7 +144,7 @@ export function transition03(s: Run03, c: RunCommand): boolean {
       const before = s.reservedUid,
         prior = s.reservation
       const result = schoolStep(s, c)
-      if (!result || !validDeck(s.deck) || s.hp < 1 || s.hp > 80 || s.won < 0) return false
+      if (!result || !validDeck(s.deck, s.ruleset) || s.hp < 1 || s.hp > 80 || s.won < 0) return false
       if (
         before &&
         s.reservedUid &&
@@ -138,13 +164,15 @@ export function transition03(s: Run03, c: RunCommand): boolean {
       return true
     }
     case 'RELIC': {
-      if (s.phase !== 'RELIC' || !visit('id')) return false
+      const gift = is04(s) && s.phase === 'EXAM_GIFT'
+      if ((!gift && s.phase !== 'RELIC') || !visit('id')) return false
       if (c.id !== null) {
         if (!s.relicOffer.includes(c.id) || !relicPool(s).includes(c.id)) return false
         s.relics.push(c.id)
       }
       s.relicOffer = []
-      s.phase = 'PROJECT'
+      if (gift) secondTerm(s)
+      else s.phase = 'PROJECT'
       return true
     }
     case 'LINK':
@@ -167,7 +195,7 @@ export function transition03(s: Run03, c: RunCommand): boolean {
       )
         return false
       s.subject = s.pendingCourse = c.subject
-      s.starterChoices = starterOptions(c.subject)
+      s.starterChoices = is04(s) ? starterOptions04(c.subject) : starterOptions(c.subject)
       s.phase = 'STARTER'
       return true
     case 'COMMIT_COURSE': {
@@ -179,7 +207,7 @@ export function transition03(s: Run03, c: RunCommand): boolean {
         typeof c.tutorial !== 'boolean' ||
         s.enrolled.includes(subject) ||
         !s.starterChoices?.includes(c.id) ||
-        !starterOptions(subject).includes(c.id)
+        !(is04(s) ? starterOptions04(subject) : starterOptions(subject)).includes(c.id)
       )
         return false
       if (c.tutorial && s.region !== 1) return false
@@ -197,8 +225,9 @@ export function transition03(s: Run03, c: RunCommand): boolean {
       delete s.pendingCourse
       delete s.starterChoices
       s.reservedUid = addCard(s, c.id, 'starter')
+      if (is04(s)) s.starterUid = s.reservedUid
       s.reservation = 'starter'
-      if (!validDeck(s.deck)) return false
+      if (!validDeck(s.deck, s.ruleset)) return false
       if (s.region === 1) s.tutorial = c.tutorial
       s.graph = buildGraph(s)
       if (c.tutorial) s.phase = 'TUTORIAL'
@@ -225,27 +254,31 @@ export function transition03(s: Run03, c: RunCommand): boolean {
         s.offer.period !== s.period
       )
         return false
-      if (c.card !== null) {
-        if (!s.offer.cards.includes(c.card)) return false
+      if (c.card !== null && (!s.offer.cards.includes(c.card) || typeof c.card !== 'string')) return false
+      const voucher = is04(s) && c.card?.startsWith('VOUCHER-')
+      if (c.card !== null && !voucher) {
         const uid = addCard(s, c.card, s.period)
         if (s.period === 1 || s.period === 21) {
           s.reservation = 'reward'
           s.reservedUid = uid
+          if (is04(s) && c.card === partner04(s) && s.deck.some((x) => x.uid === s.starterUid))
+            s.companionUid = s.starterUid
         }
       }
       s.rewards.push({ ...s.offer, chosen: c.card })
       s.offer = null
-      if (s.graph.flat().find((n) => n.id === s.currentNode)?.kind === 'elite') {
-        s.relicOffer = drawRelics(s)
-        if (s.relicOffer.length) s.phase = 'RELIC'
-        else {
-          s.won += 300
-          s.phase = 'PROJECT'
-        }
-      } else s.phase = 'MAP'
+      if (voucher) s.phase = 'VOUCHER'
+      else afterReward(s)
       return true
     }
     case 'UPGRADE':
+      if (is04(s) && s.phase === 'VOUCHER') {
+        if (!visit('uid') || !mayUpgrade(s, c.uid)) return false
+        s.deck = s.deck.map((x) => (x.uid === c.uid ? { ...x, upgrade: 1 } : x))
+        afterReward(s)
+        return true
+      }
+      return visit('uid') && typeof c.uid === 'string' && edit(s, c)
     case 'REMOVE':
     case 'RESERVE':
       return visit('uid') && typeof c.uid === 'string' && edit(s, c)
@@ -253,6 +286,10 @@ export function transition03(s: Run03, c: RunCommand): boolean {
     case 'DEFER':
     case 'FALLBACK':
     case 'PASS':
+      if (is04(s) && s.phase === 'VOUCHER' && c.kind === 'PASS' && visit()) {
+        afterReward(s)
+        return true
+      }
       return visit() && edit(s, c)
     default:
       return false

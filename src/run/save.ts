@@ -1,5 +1,6 @@
-import { rulesA, rulesB, rulesC, rules03 } from './types'
-import { applyRun, createRun } from './engine'
+import { rulesA, rulesB, rulesC, rules03, rules04, type Run04 } from './types'
+import { applyRun, createRun, start04 } from './engine'
+import { blankProfile } from './profile'
 import type { RunState } from './types'
 
 export const RUN_KEY = 'daesongAscent.run.v1'
@@ -52,7 +53,8 @@ export function replayRun(raw: string): RunState {
     (data.ruleset !== rulesA &&
       data.ruleset !== rulesB &&
       data.ruleset !== rulesC &&
-      data.ruleset !== rules03)
+      data.ruleset !== rules03 &&
+      data.ruleset !== rules04)
   )
     throw new Error('지원하지 않는 등반 저장 버전 또는 규칙판입니다.')
   if (
@@ -62,7 +64,16 @@ export function replayRun(raw: string): RunState {
     data.rev !== data.commands.length
   )
     throw new Error('등반 시작 정보나 명령 수가 잘못됐습니다.')
-  let s = createRun(data.seed, data.runId, data.ruleset)
+  const source = data as unknown as Run04
+  let s: RunState =
+    data.ruleset === rules04
+      ? start04(
+          data.seed,
+          data.runId,
+          { ...blankProfile(source.profileId), xp: source.previousXp, newlyAvailable: source.priorityIds },
+          source.mode,
+        )
+      : createRun(data.seed, data.runId, data.ruleset)
   for (const command of data.commands) {
     const step = applyRun(s, command)
     if (!step.ok) throw new Error(`등반 명령 ${s.rev + 1}번을 재현할 수 없습니다. ${step.error}`)
@@ -80,7 +91,9 @@ export function loadRun(): RunSlot {
     return { state: null, raw: null, unavailable: true, error: null }
   }
   try {
-    return { state: raw === null ? null : replayRun(raw), raw, unavailable: false, error: null }
+    const state = raw === null ? null : replayRun(raw)
+    if (state?.ruleset === rules04) throw Error('기기 프로필에서 새 규칙판을 열어 주세요.')
+    return { state, raw, unavailable: false, error: null }
   } catch (error) {
     return {
       state: null,
@@ -95,6 +108,7 @@ export function loadRun(): RunSlot {
  * Compare the entire original value (including runId, rev and corrupt bytes)
  * inside the lock. null means another tab won and the UI must stop. */
 export async function commitRun(slot: RunSlot, next: RunState): Promise<RunSlot | null> {
+  if (next.ruleset === rules04) return null
   if (slot.state?.runId === next.runId && next.rev !== slot.state.rev + 1) return null
   const memory: RunSlot = { state: next, raw: slot.raw, error: null, unavailable: true }
   const raw = exportRun(next)

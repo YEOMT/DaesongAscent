@@ -9,16 +9,22 @@ export const rulesA = 'run-0.2-a.1'
 export const rulesB = 'run-0.2-b.1'
 export const rulesC = 'run-0.2-c.1'
 export const rules03 = 'run-0.3.0'
-export const is03 = (state: RunState): state is Run03 => state.ruleset === rules03
+export const rules04 = 'run-0.4.0'
+export const is03 = (state: RunState): state is Run03 & { ruleset: typeof rules03 } =>
+  state.ruleset === rules03
+export const is04 = (state: RunState): state is Run04 => state.ruleset === rules04
+export const isTermRun = (state: RunState): state is Run03 => is03(state) || is04(state)
 export const isB = (state: { ruleset: string }) => state.ruleset === rulesB
 export const isC = (state: { ruleset: string }) => state.ruleset === rulesC
 export const isCourseRun = (state: { ruleset: string }) =>
-  isB(state) || isC(state) || state.ruleset === rules03
-export type RunRuleset = typeof rulesA | typeof rulesB | typeof rulesC | typeof rules03
+  isB(state) || isC(state) || state.ruleset === rules03 || state.ruleset === rules04
+export type RunRuleset = typeof rulesA | typeof rulesB | typeof rulesC | typeof rules03 | typeof rules04
 export type Period = (typeof periods)[number] | 21 | 24 | 27 | 30 | 33 | 37 | 40
 export type Route = 'NOISE' | 'BROADCAST' | 'GRADING' | 'CAMPUS' | 'STREET'
 export type RegularEncounters = { four: 'RUSH' | 'M02' | 'M05' | 'M07'; elite: 'BROADCAST' | 'GRADING' }
 export type RunPhase =
+  | 'EXAM_GIFT'
+  | 'VOUCHER'
   | 'MAP'
   | 'PROJECT'
   | 'MAINTENANCE'
@@ -117,7 +123,7 @@ export type MapNode = {
 export type UnknownKind = 'event' | 'help' | 'shop' | 'empty' | 'battle'
 export type Run03 = RunState & {
   room?: SchoolRoom
-  ruleset: typeof rules03
+  ruleset: typeof rules03 | typeof rules04
   region: 1 | 2
   enrolled: Subject[]
   currentTeacher?: Subject
@@ -149,4 +155,30 @@ export type Run03 = RunState & {
   resolvedUnknown?: UnknownKind
   emptyRooms: number
   streak: number
+}
+
+export type XP = Record<Subject, number>
+export type Profile = {
+  schema: 1
+  profileId: string
+  rev: number
+  xp: XP
+  newlyAvailable: string[]
+  gallerySeen: string[]
+}
+export type RunMode = 'regular' | 'practice' | 'guest'
+export type Milestone = { period: 1 | 20 | 21 | 40; subject: Subject; points: number }
+export type Run04 = Run03 & {
+  ruleset: typeof rules04
+  mode: RunMode
+  profileId: string
+  catalogVersion: '04.1'
+  previousXp: XP
+  unlockedCardIds: string[]
+  unlockedRelicIds: string[]
+  priorityIds: string[]
+  remainingPriority: string[]
+  starterUid?: string
+  companionUid?: string
+  milestones: Milestone[]
 }

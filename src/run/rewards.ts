@@ -1,5 +1,7 @@
 import drafts from '../../docs/brief/v0.2-b/data/drafts.json'
-import { isB, isC, isCourseRun, type Period, type RunState, type Subject } from './types'
+import { isB, isC, is04, isCourseRun, type Period, type RunState, type Subject } from './types'
+import { supports04 } from './pool04'
+import { cardTable } from './profile'
 import { offer } from './offers'
 export { drafts }
 
@@ -63,6 +65,14 @@ export function draftPools(subject: Subject, starter: string, first: string | nu
 // producers for drafting, and copies when removing the last physical one.
 export function removalWarnings(s: RunState, uid: string): string[] {
   if (!isCourseRun(s)) return []
+  if (is04(s)) {
+    const next = { ...s, deck: s.deck.filter((c) => c.uid !== uid) }
+    const ids = new Set(next.deck.map((c) => c.id))
+    return [...ids].filter((id) => {
+      const condition = id === 'TE05' ? 'basic' : cardTable[id]?.recommendWith
+      return condition && supports04(s, condition) && !supports04(next, condition)
+    })
+  }
   const before = new Set(s.deck.map((c) => c.id))
   const after = new Set(s.deck.filter((c) => c.uid !== uid).map((c) => c.id))
   return [...after].filter((id) => {

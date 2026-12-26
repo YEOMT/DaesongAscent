@@ -1,5 +1,8 @@
 import { cards, type RunCard } from '../core'
 import type { Run03, MapNode, Subject } from './types'
+import { is04 } from './types'
+import { pool04, relicsFor04 } from './pool04'
+import { expose, relics04 } from './profile'
 import { roll, reachable } from './map'
 import { addCard, validDeck } from './term'
 import { canUpgrade, canRemove, canCopy, canReserve, relicPool } from './index'
@@ -34,7 +37,8 @@ export type SchoolAction = {
   id?: string
 }
 export const removalCost = (s: Run03) => 1200 + s.shopRemovals * 400
-const pool = (subject: Subject) => Array.from({ length: 8 }, (_, i) => subject + '0' + (i + 1))
+const pool = (s: Run03, subject: Subject) =>
+  is04(s) ? pool04(s, subject) : Array.from({ length: 8 }, (_, i) => subject + '0' + (i + 1))
 function sample(s: Run03, stream: string, values: string[], count: number) {
   const ids = values.slice(),
     result: string[] = []
@@ -47,8 +51,20 @@ const isAttack = (s: Run03, c: RunCard) =>
 const removableBasic = (s: Run03, c: RunCard) => c.type === 'basic' && canRemove(s, c.uid)
 function conversions(s: Run03, c: RunCard) {
   if (!c.subject || c.type !== 'subject' || c.temporary) return []
-  return pool(c.subject).filter(
-    (id) => id !== c.id && validDeck(s.deck.map((x) => (x.uid === c.uid ? { ...x, id, baseId: id } : x))),
+  const candidates = is04(s)
+    ? pool04(
+        s,
+        c.subject,
+        s.deck.filter((x) => x.uid !== c.uid),
+      )
+    : pool(s, c.subject)
+  return candidates.filter(
+    (id) =>
+      id !== c.id &&
+      validDeck(
+        s.deck.map((x) => (x.uid === c.uid ? { ...x, id, baseId: id } : x)),
+        s.ruleset,
+      ),
   )
 }
 function services(s: Run03) {
@@ -117,9 +133,18 @@ export function openSchool(s: Run03, kind: Location): SchoolRoom {
       const id = valid[roll(s, 'event', 0, valid.length)]
       r.eventId = id
       s.seenEvents.push(id)
-      if (id === 'E07') r.stock = sample(s, 'book', s.enrolled.flatMap(pool), 1)
-      if (id === 'E11') r.stock = s.enrolled.map((k) => sample(s, 'lab' + k, pool(k), 1)[0])
-      if (id === 'E14') r.relic = sample(s, 'rope', relicPool(s), 1)[0]
+      if (id === 'E07')
+        r.stock = sample(
+          s,
+          'book',
+          s.enrolled.flatMap((k) => pool(s, k)),
+          1,
+        )
+      if (id === 'E11') r.stock = s.enrolled.map((k) => sample(s, 'lab' + k, pool(s, k), 1)[0])
+      if (id === 'E14') {
+        r.relic = is04(s) ? relicsFor04(s, 1)[0] : sample(s, 'rope', relicPool(s), 1)[0]
+        if (is04(s)) expose(s, [r.relic])
+      }
       r.targets = s.deck
         .filter((c) =>
           id === 'E08'
@@ -134,11 +159,11 @@ export function openSchool(s: Run03, kind: Location): SchoolRoom {
       break
     }
     case 'shop': {
-      const first = sample(s, 'shop', pool(s.currentTeacher!), 1)[0]
+      const first = sample(s, 'shop', pool(s, s.currentTeacher!), 1)[0]
       const second = sample(
         s,
         'shop-plus',
-        pool(s.enrolled[0]).filter((id) => id !== first),
+        pool(s, s.enrolled[0]).filter((id) => id !== first),
         1,
       )[0]
       r.stock = [first, second, 'bread', 'removal']
@@ -268,7 +293,7 @@ function outcome(s: Run03, r: SchoolRoom, choice: 'A' | 'B', card?: RunCard) {
       if (!a) grantEnergy(s, 1)
       else if (branch === 0) {
         s.relics.push(r.relic!)
-        r.result = data.relics.find((v) => v.id === r.relic)!.name + ' 획득'
+        r.result = (is04(s) ? relics04 : data.relics).find((v) => v.id === r.relic)!.name + ' 획득'
       } else if (branch === 1) s.won += 450
       else addCard(s, 'CRAMP', id, 0, { temporary: true })
   }

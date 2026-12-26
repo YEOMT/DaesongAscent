@@ -1,4 +1,19 @@
 export * from './types'
+export { loadDevice, commitDevice, observeDevice, markSeen, type Device } from './device'
+export { start04, samePractice } from './engine'
+export {
+  cardTable,
+  builds04,
+  cardsData04,
+  relics04,
+  unlocks04,
+  starterOptions04,
+  blankProfile,
+  snapshot,
+  openedAt,
+  runOpened,
+} from './profile'
+export { partner04, supports04, relicReady, pool04 } from './pool04'
 export { canCopy, canReserve, relicPool, unknownChances, unknownWeights } from './economy'
 export type { SchoolRoom, SchoolAction } from './school'
 export { buildGraph, nextNodes, roll, reachable, previewNode } from './map'

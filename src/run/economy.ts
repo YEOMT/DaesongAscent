@@ -1,6 +1,8 @@
 import { roll } from './map'
 import { schoolEligibility } from './school'
 import { normal } from './term'
+import { is04 } from './types'
+import { relicReady, relicsFor04 } from './pool04'
 import type { MapNode, Run03, UnknownKind } from './types'
 
 export function canCopy(s: Run03, uid: string) {
@@ -13,6 +15,7 @@ export function canReserve(s: Run03, uid: string) {
 // Check both the producer and the consumer before advertising a relic.
 // A permanent copy still functions in combat even without its source.
 export function relicPool(s: Run03): string[] {
+  if (is04(s)) return s.unlockedRelicIds.filter((id) => !s.relics.includes(id) && relicReady(s, id))
   const have = new Set(s.deck.filter((c) => !c.temporary).map((c) => c.id))
   const any = (...ids: string[]) => ids.some((id) => have.has(id))
   const pay = any('SC01', 'SC04', 'SC05', 'EN_SC')
@@ -49,6 +52,7 @@ export function relicPool(s: Run03): string[] {
   return Object.keys(possible).filter((id) => possible[id] && !s.relics.includes(id))
 }
 export function drawRelics(s: Run03) {
+  if (is04(s)) return relicsFor04(s)
   const pool = relicPool(s)
   const choices: string[] = []
   while (pool.length && choices.length < 2) {
