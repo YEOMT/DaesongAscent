@@ -1,3 +1,5 @@
+import { isVisitorId, visitors, shell } from '../content/visitors'
+import { prepareVisitors } from './visitors'
 import { base, decks, encounters, enemies, ruleset, runRuleset, upgrades } from '../content'
 import type { BattleConfig, CombatEvent, CombatState, Enemy, LabId, Pile, RunBattleConfig } from './types'
 
@@ -77,13 +79,14 @@ function blank(config: CombatState['config'], entryHp: number): CombatState {
       instanceId: 'e' + (i + 1),
       hp: lab === 'PARTS' ? 18 : hp,
       maxHp: hp,
-      block: 0,
+      block: id === 'pollock' ? shell : 0,
       index: lab === 'WALL' && id === 'scooter' ? 1 : 0,
       disrupted: false,
       fallen: false,
       ...(id === 'teacher' ? { note: 0 } : {}),
-      intent:
-        id === 'teacher'
+      intent: isVisitorId(id)
+        ? visitors[id].loop[0]
+        : id === 'teacher'
           ? 'example'
           : id === 'textbook'
             ? 'read'
@@ -149,6 +152,7 @@ export function createBattle(input: CombatState['config']): CombatState & { conf
   }
   shuffle(state, state.draw)
   if (!lab) draw(state, [], base.draw)
+  prepareVisitors(state)
   return { ...state, config }
 }
 
@@ -179,5 +183,6 @@ export function createRunBattle(input: RunBattleConfig): CombatState {
   }
   shuffle(s, s.draw)
   draw(s, [], base.draw - s.hand.length)
+  prepareVisitors(s)
   return s
 }

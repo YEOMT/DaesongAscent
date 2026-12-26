@@ -291,3 +291,24 @@ summary {
     padding: 3px 8px;
   }
 }
+.extraClass {
+  background: linear-gradient(#446b9a, #213e65);
+  color: #fff3bf;
+  display: flex;
+  gap: 6px;
+}
+.extraClass span {
+  width: 45px;
+  height: 45px;
+  margin: -6px 0;
+}
+.visitor-order {
+  padding-left: 1.45em;
+}
+.visitor-order li {
+  margin-bottom: 0.72em;
+}
+.visitor-order b {
+  color: #194e80;
+  margin-right: 0.4em;
+}

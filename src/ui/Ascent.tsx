@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { canRemove, canUpgrade, periods, exportRun, type RunState, type RunAction } from '../run'
 import { cardDetails, cards, effectiveCard, enemies, type RunCard } from '../core'
+import { afterSchool } from '../run/afterSchool'
+import { visitorSlots, visitors } from '../content/visitors'
 import { Actor } from '../presentation'
 import { Classroom } from './Classroom'
 import { CardArt } from './CardArt'
@@ -70,13 +72,14 @@ export function Ascent({
   onAction: (action: RunAction) => void
   gear: ReactNode
   home: () => void
-  enroll: () => void
+  enroll: (course?: 'afterSchool') => void
   retry: () => void
 }) {
   const [deck, show] = useState(false)
   const [edit, choose] = useState<Edit>()
   const [selected, pick] = useState<RunCard>()
   const phase = s.phase
+  const track = afterSchool(s.seed)
   const send = (kind: 'DEFER' | 'LEAVE' | 'HEAL' | 'EXAM' | 'SKIP_BONUS' | 'FALLBACK', label: string) => (
     <button key={kind} data-testid={kind} onClick={() => onAction({ kind })}>
       {label}
@@ -118,9 +121,17 @@ export function Ascent({
               </div>
               <Teacher />
             </div>
-            <button data-testid="enroll" className="primary" onClick={enroll}>
-              영어 수강 확정 <Icon name="next" />
-            </button>
+            <div className="row wrap">
+              <button data-testid="enroll" className="primary" onClick={() => enroll()}>
+                영어 수강 확정 <Icon name="next" />
+              </button>
+              <button className="extraClass" data-testid="enroll-after" onClick={() => enroll('afterSchool')}>
+                <span>
+                  <Actor id="after-preview" kind={visitorSlots[track.one][0]} />
+                </span>
+                방과 후 코스 <Icon name="next" />
+              </button>
+            </div>
           </>
         )
       case 'REWARD':
@@ -151,6 +162,35 @@ export function Ascent({
           </>
         )
       case 'ROUTE':
+        if (s.course)
+          return (
+            <div className="pairing">
+              {(['CAMPUS', 'STREET'] as const).map((route) => {
+                const id = visitorSlots[track[route]][0]
+                const item = visitors[id]
+                return (
+                  <article key={route}>
+                    <div className="portrait">
+                      <Actor id={route} kind={id} />
+                    </div>
+                    <h3>
+                      {item.name} · {item.hp}
+                    </h3>
+                    <p>
+                      {route === 'CAMPUS' ? '교내 · 카드 제안' : '교외 · 카드 제안과 추가 강화 1회. 정비를 미리 쓸 수 있어요.'}
+                    </p>
+                    <button
+                      data-testid={route}
+                      className="primary"
+                      onClick={() => onAction({ kind: 'ROUTE', route })}
+                    >
+                      {route === 'CAMPUS' ? '일반' : '정예'} 수업 시작
+                    </button>
+                  </article>
+                )
+              })}
+            </div>
+          )
         return (
           <div className="pairing">
             {(['NOISE', 'BROADCAST'] as const).map((route) => (
@@ -313,11 +353,12 @@ export function Ascent({
           {periods.map((n) => (
             <li key={n} data-past={n < s.period} aria-current={n === s.period ? 'step' : undefined}>
               <b>{n}</b>
-              {names[n]}
+              {s.course && n === 4 ? '교내 탐색' : names[n]}
             </li>
           ))}
         </ol>
         <small>
+          {s.course ? '방과 후 · ' : ''}
           {s.period}교시 · {subjects[phase]}
         </small>
         <h1>

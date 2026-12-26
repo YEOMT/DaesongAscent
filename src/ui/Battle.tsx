@@ -17,7 +17,9 @@ import { Icon } from './common'
 import { Classroom } from './Classroom'
 import { Details, Result, type Detail } from './Details'
 import { Hand } from './Hand'
-import { Intent, Resources, Vital } from './Indicators'
+import { isVisitorId, visitorGroups } from '../content/visitors'
+import { SchoolGate } from './SchoolGate'
+import { Intent, Resources, Vital, VisitorIntent } from './Indicators'
 import { Glyph } from './Glyph'
 import { useAim } from './useAim'
 import { candidates, resolveGesture } from './gesture'
@@ -200,6 +202,7 @@ export function Battle(props: Props) {
       onBlur: () => controls.over(''),
     }
   }
+  const Backdrop = visitorGroups.street.some((key) => key === s.config.encounter) ? SchoolGate : Classroom
   const p = s.student
   const tutorial =
     lesson === 'BA02'
@@ -233,7 +236,7 @@ export function Battle(props: Props) {
       </span>
       {ended && record && !props.run ? (
         <>
-          <Classroom />
+          <Backdrop />
           <Result record={record} retry={props.retry} home={home} log={() => show('log')} />
         </>
       ) : (
@@ -293,7 +296,7 @@ export function Battle(props: Props) {
             </div>
           </header>
           <div className="field" data-drop="floor" data-duo={s.enemies.length === 2}>
-            <Classroom />
+            <Backdrop />
             <div className="stage" ref={stage}>
               <button
                 className="fighter player"
@@ -324,43 +327,46 @@ export function Battle(props: Props) {
                 const hidden = !e.hp && (!busy || oldDead.current.includes(id))
                 const name = enemies[e.id].name
                 const next = intentInfo(s, e)
+                const visitor = isVisitorId(e.id)
                 return (
-                  <button
-                    key={id}
-                    className={'fighter foe slot' + i}
-                    {...fighter(id)}
-                    style={{ visibility: hidden ? 'hidden' : undefined }}
-                    disabled={busy || !e.hp}
-                    aria-label={
-                      name +
-                      ', 체력 ' +
-                      e.maxHp +
-                      ' 중 ' +
-                      e.hp +
-                      ', 방어 ' +
-                      e.block +
-                      ', 다음 ' +
-                      (next.hits.length ? '공격 ' : '') +
-                      next.label +
-                      (target === 'student-or-one' ? ', 공격 전환' : '')
-                    }
-                  >
-                    <Intent s={s} e={e} lit={lesson === 'BA02'} />
-                    {p.reserve?.target === id && (
-                      <span className="marker">
-                        <Glyph icon="bookmark" />
+                  <div key={id} className={visitor ? 'visitor-slot' : undefined}>
+                    <button
+                      className={'fighter foe slot' + i}
+                      {...fighter(id)}
+                      style={{ visibility: hidden ? 'hidden' : undefined }}
+                      disabled={busy || !e.hp}
+                      aria-label={
+                        name +
+                        ', 체력 ' +
+                        e.maxHp +
+                        ' 중 ' +
+                        e.hp +
+                        ', 방어 ' +
+                        e.block +
+                        ', 다음 ' +
+                        (next.hits.length ? '공격 ' : '') +
+                        next.label +
+                        (target === 'student-or-one' ? ', 공격 전환' : '')
+                      }
+                    >
+                      {!visitor && <Intent s={s} e={e} lit={lesson === 'BA02'} />}
+                      {p.reserve?.target === id && (
+                        <span className="marker">
+                          <Glyph icon="bookmark" />
+                        </span>
+                      )}
+                      <span className="figure">
+                        <Actor id={id} kind={e.id} />
                       </span>
-                    )}
-                    <span className="figure">
-                      <Actor id={id} kind={e.id} />
-                    </span>
-                    <Vital
-                      actor={e}
-                      loss={hits.reduce((a, b) => a + b.damage, 0)}
-                      spent={hits.reduce((a, b) => a + b.blocked, 0)}
-                    />
-                    {intro && <small className="intro">{name}</small>}
-                  </button>
+                      <Vital
+                        actor={e}
+                        loss={hits.reduce((a, b) => a + b.damage, 0)}
+                        spent={hits.reduce((a, b) => a + b.blocked, 0)}
+                      />
+                      {intro && <small className="intro">{name}</small>}
+                    </button>
+                    {visitor && !!e.hp && <VisitorIntent key={s.rev} s={s} e={e} busy={busy} />}
+                  </div>
                 )
               })}
             </div>

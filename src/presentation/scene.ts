@@ -1,4 +1,5 @@
 import type { CombatEvent, CombatState } from '../core'
+import { isVisitorId } from '../content/visitors'
 import { painter } from './paint'
 import { EXIT, rig, type Rig } from './rig'
 
@@ -75,7 +76,7 @@ function storyboard(before: CombatState, input: readonly CombatEvent[]) {
       if (event.type === 'RESOURCE_CHANGED' && event.resource === 'hp')
         cost = Number(event.before) - Number(event.after)
     }
-    const heavy = hits.some((e) => e.raw >= 25 || e.condition > 1)
+    const heavy = hits.some((e) => e.raw >= 25 || e.condition > 1 || e.move === 'speed')
     const impact = heavy ? 190 : 105
     const firstHit = hits[0]?.hit ?? 1
     const delay = gap * Math.max(0, ...hits.map((h) => h.hit - firstHit))
@@ -238,14 +239,18 @@ export function scene(
     paint.start()
     const origin = source.hurt()
     const contact = (hit: Hit) =>
-      source.kind === 'scooter' || hit.blocked || hit.dodged
+      source.kind === 'scooter' || source.kind === 'taxi' || hit.blocked || hit.dodged
         ? actors[hit.target].guard()
         : actors[hit.target].hurt()
     const first = hits[0]
     if (first && action.type !== 'TRIGGERED') {
       const reach = contact(first)
       if (first.dodged) reach.y -= stage.clientHeight * 0.23
-      source.attack(t, heavy, reduced, reach)
+      // Give rapid stings and billiard shots a fresh beat at each impact.
+      const burst = isVisitorId(source.kind) ? (hits.length - 1) * gap : 0
+      const poseTime =
+        age < 0 ? t : age < burst ? impact - 29 * Math.sin((Math.PI * age) / gap) ** 2 : t - burst
+      source.attack(poseTime, heavy, reduced, reach, first.move === 'skid')
     }
     if (cost > 0) {
       const heart = marker('[data-hp-heart]', new DOMPoint(origin.x - 24, origin.y + 45))
@@ -283,7 +288,8 @@ export function scene(
     }
     if (!first && action.type === 'ENEMY_ACTED') {
       if (action.cancelled || action.move === 'fall') paint.mark(origin, 'split', age, reduced)
-      if (action.move === 'charge') source.attack(Math.max(0, 55 - Math.abs(age) * 0.45), false, reduced)
+      if (action.move === 'charge' || (!action.cancelled && isVisitorId(source.kind)))
+        source.attack(Math.max(0, 55 - Math.abs(age) * 0.45), false, reduced)
       if (action.move === 'return') paint.mark(source.note(), 'hook', age, reduced)
     }
     for (const hit of hits) {

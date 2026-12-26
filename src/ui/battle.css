@@ -53,7 +53,8 @@
   position: absolute;
   inset: 0;
 }
-.fighter {
+.fighter,
+.visitor-slot {
   position: absolute;
   bottom: 17%;
   width: var(--fig);
@@ -224,7 +225,8 @@
   -webkit-text-stroke-color: #183966;
   text-shadow: 0 4px #132746;
 }
-.intent[data-move='charge'] {
+.intent[data-move='charge'],
+.intent[data-move='meter'] {
   color: #ffe287;
 }
 .resources {
@@ -660,7 +662,8 @@
   .foe.slot1 {
     left: 84%;
   }
-  .fighter {
+  .fighter,
+  .visitor-slot {
     bottom: 23%;
   }
   .tray {
@@ -728,7 +731,8 @@
     --intent: 21px;
     --vitals: clamp(85px, 13vw, 120px);
   }
-  .fighter {
+  .fighter,
+  .visitor-slot {
     bottom: 26%;
   }
   .life strong {
@@ -818,5 +822,129 @@
   .chips {
     bottom: var(--tray);
     padding: 1px;
+  }
+}
+.visitor-slot {
+  left: var(--ep);
+}
+.visitor-slot .foe {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  width: 100%;
+}
+.visitor-intent {
+  position: absolute;
+  left: 50%;
+  bottom: 99%;
+  transform: translateX(-50%);
+  padding: 3px 6px;
+  min-height: 44px;
+  min-width: 44px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  cursor: help;
+  z-index: 3;
+}
+.visitor-intent .intent {
+  position: static;
+  transform: none;
+  font-size: min(var(--intent), 6.8vw);
+}
+.visitor-intent .next-block {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: #e7faff;
+  -webkit-text-stroke-color: #164f91;
+  text-shadow: 0 3px #10284a;
+  font-size: 0.82em;
+}
+.visitor-tip {
+  position: absolute;
+  right: 86%;
+  top: 0;
+  z-index: 4;
+  pointer-events: none;
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  word-break: keep-all;
+  width: min(280px, 48vw);
+  border: 2px solid #ffe6ac;
+  border-radius: 14px;
+  box-shadow: 0 5px 10px #1a1c3344;
+  padding: 12px 15px;
+  background: #162643f7;
+  color: #fff9e8;
+  font-size: clamp(13px, 1.2vw, 17px);
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+}
+.visitor-tip strong {
+  color: #ffda6a;
+  font-weight: 900;
+}
+.visitor-tip small {
+  color: #a9dafa;
+  font-size: 0.88em;
+}
+.lost-page {
+  position: absolute;
+  right: 8%;
+  bottom: 0;
+  display: flex;
+  z-index: 1;
+  font-size: clamp(24px, 2.8vw, 40px);
+  filter: drop-shadow(0 1px 1px white);
+}
+.card[data-bookmark] .face {
+  box-shadow:
+    0 0 0 3px #ff5e71,
+    0 0 12px #ff9a8e;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .visitor-tip {
+    right: 105%;
+    width: 42vw;
+    padding: 6px 9px;
+    gap: 3px;
+  }
+}
+/* The intent needs its own touch target above the actor, even on short screens. */
+.field:has(.visitor-slot) {
+  container-type: size;
+}
+.stage:has(.visitor-slot) {
+  --room-for-actor: calc(83cqh - max(44px, 1.25 * var(--intent) + 6px) - 32px);
+}
+.stage:has(.visitor-slot) > .player,
+.visitor-slot {
+  width: min(var(--fig), var(--room-for-actor));
+}
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+  .stage:has(.visitor-slot) {
+    --room-for-actor: calc(77cqh - max(44px, 1.25 * var(--intent) + 6px) - 32px);
+  }
+  .stage:has(.visitor-slot) .vital {
+    left: 50%;
+    transform: translateX(-50%);
+    margin-left: 0;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .visitor-tip {
+    top: calc(100% - 77cqh + 7px);
+    left: calc(50% - 73vw);
+    width: 56vw;
+    gap: 3px;
+    padding: 9px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .stage:has(.visitor-slot) {
+    --room-for-actor: calc(74cqh - 67px);
   }
 }

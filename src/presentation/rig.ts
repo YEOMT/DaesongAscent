@@ -1,3 +1,5 @@
+import { isVisitorId } from '../content/visitors'
+import { visitorMotion } from './visitorMotion'
 import type { ActorKind } from './Actor'
 
 export const clamp = (n: number) => Math.min(1, Math.max(0, n))
@@ -31,6 +33,7 @@ export function rig(svg: SVGSVGElement) {
       `translate(${x + dx} ${y + dy}) rotate(${angle}) scale(${sx} ${sy}) translate(${-x} ${-y})`,
     )
   }
+  const visitor = isVisitorId(kind) ? visitorMotion(kind, set) : undefined
   const drawShadow = svg.querySelectorAll('ellipse[cy="227"]')
   function reset() {
     for (const p of Object.values(parts)) {
@@ -56,7 +59,7 @@ export function rig(svg: SVGSVGElement) {
   }
 
   /** 55/105/125/240 ms for a basic attack. 65 ms of contact for a heavy one. */
-  function attack(ms: number, heavy: boolean, reduced: boolean, reach?: DOMPoint) {
+  function attack(ms: number, heavy: boolean, reduced: boolean, reach?: DOMPoint, skid = false) {
     svg.dataset.pose = 'attack'
     const [pull, impact, release, total] = heavy ? [90, 190, 255, 520] : [55, 105, 125, 240]
     const depth = reduced ? 0.18 : 1
@@ -70,6 +73,22 @@ export function rig(svg: SVGSVGElement) {
     const p = push(),
       a = p - wind * 0.62,
       travel = heavy ? 1.15 : 1
+    if (visitor) {
+      if (reduced) return
+      const sweep = Math.sin(ms * 0.09) * Math.min(1, p + wind)
+      visitor.attack(p, wind, push(15), sweep, skid)
+      if (kind === 'taxi' && reach && p > 0) {
+        // Work in SVG space, even if the stage was resized mid-lunge.
+        const inverse = svg.getScreenCTM()!.inverse()
+        const dest = reach.matrixTransform(inverse)
+        const bumper = at(emit).matrixTransform(inverse)
+        const dx = (dest.x - bumper.x) * p
+        const dy = (dest.y - bumper.y) * p - (skid ? 23 * Math.sin(Math.PI * p) : 0)
+        body.setAttribute('transform', `translate(${dx} ${dy})`)
+        drawShadow.forEach((el) => el.setAttribute('transform', `translate(${dx} 0)`))
+      }
+      return
+    }
     switch (kind) {
       case 'teacher':
         set('teacherBody', 139, 163, -12 * a, 4 * wind, -8 * a)
@@ -129,6 +148,15 @@ export function rig(svg: SVGSVGElement) {
     const lag = ease((ms - 24) / 35) * (1 - ease((ms - 59) / 83)) * depth
     const bounce = Math.sin(d * Math.PI)
     svg.dataset.pose = exitTime > 0 ? 'death' : 'hit'
+    if (visitor) {
+      if (!reduced) {
+        const flash = 1 - clamp(ms / 63)
+        if (flash) body.style.filter = `brightness(${1 + flash * 1.5})`
+        visitor.hit(h, lag, d, bounce)
+      }
+      if (fatal) svg.style.opacity = String(1 - ease((exitTime - 251) / 144))
+      return
+    }
     // Crossing 50% inversion erases the entire outline. Use a short negative
     // frame and fade the highlight while retaining the original line work.
     if (!reduced && ms < 53)

@@ -1,8 +1,10 @@
+import { visitorNames, isVisitorId } from '../content/visitors'
+import { visitorSequence } from '../core/visitors'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { CardInfo } from './CardInfo'
 import { version } from '../../package.json'
 import { cards, decks, encounters, enemies, type DeckId, type EncounterId } from '../core'
-export const label = '대송 등반 · ' + (version === '0.2.0-alpha.1' ? 'v0.2-A' : 'v' + version)
+export const label = '대송 등반 · ' + (version === '0.2.0-alpha.1.1' ? 'v0.2-A.1' : 'v' + version)
 export const deckNames = {
   EN: '영어',
   TE: '기술',
@@ -17,6 +19,7 @@ export const encounterNames = {
   RUSH: '지옥의 킥보드',
   NOISE: '고장난 스피커',
   BROADCAST: '방송 사고 · 2인전',
+  ...visitorNames,
 }
 const icons = {
   settings:
@@ -150,7 +153,15 @@ export function Patterns({ encounter }: { encounter: EncounterId }) {
             <h3>
               {name} · 체력 {hp}
             </h3>
-            {id === 'textbook' ? (
+            {isVisitorId(id) ? (
+              <ol className="visitor-order">
+                {visitorSequence(id).map(({ key, title, rule }) => (
+                  <li key={key}>
+                    <b>{title}</b> {rule}
+                  </li>
+                ))}
+              </ol>
+            ) : id === 'textbook' ? (
               <p>
                 읽기 {n('read')} → 표지 덮기 방어 {n('close')} → 페이지 넘기기 {n('flip')}×2. 표지가 닫히면
                 다음 학생 턴까지 방어가 남아요.
