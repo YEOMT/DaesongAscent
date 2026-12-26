@@ -6,9 +6,14 @@ export const subjects = ['EN', 'SC', 'TE', 'PE'] as const
 export type Subject = (typeof subjects)[number]
 export const rulesA = 'run-0.2-a.1'
 export const rulesB = 'run-0.2-b.1'
+export const rulesC = 'run-0.2-c.1'
 export const isB = (state: { ruleset: string }) => state.ruleset === rulesB
+export const isC = (state: { ruleset: string }) => state.ruleset === rulesC
+export const isCourseRun = (state: { ruleset: string }) => isB(state) || isC(state)
+export type RunRuleset = typeof rulesA | typeof rulesB | typeof rulesC
 export type Period = (typeof periods)[number]
-export type Route = 'NOISE' | 'BROADCAST' | 'CAMPUS' | 'STREET'
+export type Route = 'NOISE' | 'BROADCAST' | 'GRADING' | 'CAMPUS' | 'STREET'
+export type RegularEncounters = { four: 'RUSH' | 'M02' | 'M05' | 'M07'; elite: 'BROADCAST' | 'GRADING' }
 export type RunPhase =
   | 'ENROLL'
   | 'STARTER'
@@ -51,6 +56,8 @@ export type RunState = {
   subject?: Subject
   starterId?: string
   starterChoices?: string[]
+  tutorial?: boolean
+  encounters?: RegularEncounters
   hp: number
   deck: RunCard[]
   nextUid: number
