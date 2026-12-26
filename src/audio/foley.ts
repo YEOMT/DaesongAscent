@@ -2,6 +2,7 @@
 // friction and releases independently, in milliseconds. No samples or network.
 export const lengths = {
   'guard.gain': 90,
+  'launch.counter': 100,
   'guard.full': 130,
   'guard.partial': 65,
   'guard.break': 70,
@@ -69,8 +70,12 @@ export function render(key: Cue, rate: number) {
       case 'guard.gain':
         v = rush * (mid + 0.48 * high) * (0.34 + chatter(61))
         break
+      case 'launch.counter':
+        // A spring catch and the short return stroke of a binder clip.
+        v = high * fall(6) + rush * (0.34 * ring(530, 310) + mid * 0.8) + teeth * fall(15, 49)
+        break
       case 'guard.full':
-        v = book + 0.19 * ring(1820) * fall(39) + 0.11 * ring(2891) * fall(31)
+        v = book * 0.8 + 0.27 * ring(1820) * fall(41) + 0.16 * ring(2891) * fall(31) + high * fall(5)
         break
       case 'guard.partial':
         v = book + low * fall(28)
@@ -82,7 +87,7 @@ export function render(key: Cue, rate: number) {
         v = fall(32) * (0.83 * ring(129, -66) + 1.4 * low) + mid * fall(10)
         break
       case 'evade':
-        v = rush * low * 1.5 + fall(15, 68) * (0.48 * high + 0.2 * ring(810, 100))
+        v = rush * (low * 1.5 + mid * 0.35) + fall(13, 66) * (0.36 * high + 0.18 * ring(810, 100))
         break
       case 'status.opening':
         v = rush * chatter(135) * (n + 0.32 * ring(740, 560))

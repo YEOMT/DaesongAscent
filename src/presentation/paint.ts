@@ -736,18 +736,32 @@ export function painter(stage: HTMLElement) {
             fill: ink,
             d: 'M-14 -37 -2 -22 -7 -14 14 2 -1 -18 6 -22ZM17 33 9 19 17 10 4 19Z',
           })
-          shape('path', { ...base, fill: '#cef8ff', d: 'M28 -2 44 -19 47 -6ZM-28 9 -47 0 -44 12Z' })
+          for (const dir of [-1, 1]) {
+            const jump = reduced ? 0 : clamp((age - 12) / 80)
+            shape('path', {
+              ...base,
+              fill: '#cef8ff',
+              d: 'M0 2 11-14 21-4 8 6Z',
+              transform:
+                base.transform +
+                ` scale(${dir} 1) translate(${28 + jump * 24} ${dir * (8 + jump * 17)}) rotate(${dir * jump * 68})`,
+            })
+          }
         }
         break
       case 'dodge':
-        for (const sign of [-1, 1]) {
-          shape('path', {
-            ...base,
-            fill: '#e1ffff',
-            d: 'M-8 -8 Q-8 -21 3 -18Q14 -14 8 3H-6ZM-6 9H7L5 16H-6Z',
-            transform: `${base.transform} translate(${sign * 10} ${-sign * 7}) rotate(22)`,
-          })
-        }
+        shape('path', {
+          ...base,
+          d: 'M-15 16Q-22-3-1-13L-5-6Q5-19 23-23Q28-7 17 5L6 7 13 10Q3 20-15 16Z',
+          fill: '#90ddff',
+        })
+        shape('path', {
+          ...base,
+          d: 'M-23 25 15-15M-27-6-37-6M-21-16-27-16',
+          stroke: '#eaffff',
+          fill: 'none',
+          'stroke-width': 4,
+        })
         break
       case 'cost':
         shape('path', { ...base, fill: '#ff594c', d: 'M0 -13C-16 -31 -36 -4 0 20C36 -4 16 -31 0 -13Z' })
@@ -764,7 +778,7 @@ export function painter(stage: HTMLElement) {
         })
         break
       case 'hook':
-        shape('path', { ...base, d: 'M-10 21Q-28 0-7-7L-8-17 14-4-5 10-6 1Q-18 4-10 21Z', fill: paper })
+        shape('path', { ...base, d: 'M-10 21Q-28 0-7-7L-8-17 14-4-5 10-6 1Q-18 4-10 21Z', fill: '#ff8178' })
         break
       case 'split':
         shape('path', {
@@ -803,7 +817,11 @@ export function painter(stage: HTMLElement) {
       const path = `M${origin.x} ${origin.y} Q${origin.x + t * (cx - origin.x)} ${origin.y + t * (cy - origin.y)} ${x} ${y}`
       const base = { ...tags, d: path, fill: 'none', opacity: clamp(1 - age / 65) }
       shape('path', { ...base, stroke: ink, 'stroke-width': 10 * scale })
-      shape('path', { ...base, stroke: returning ? '#ff734c' : '#5ce5ff', 'stroke-width': 6 * scale })
+      shape('path', {
+        ...base,
+        stroke: kind === 'counter' ? '#ff8582' : returning ? '#ff734c' : '#5ce5ff',
+        'stroke-width': 6 * scale,
+      })
     }
     const pos = reduced ? from : new DOMPoint(x, y).matrixTransform(matrix.inverse())
     if (age < 0) {

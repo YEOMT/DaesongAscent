@@ -18,6 +18,7 @@ export function verdict(hit: Strike): SoundKey | undefined {
 
 function launch(action: Action, before: CombatState): SoundKey | undefined {
   if (action.type === 'BLOCK_GAINED') return
+  if (action.type === 'TRIGGERED' && action.cause === 'counter') return 'launch.counter'
   if (action.type === 'TRIGGERED')
     return ['stand', 'chair', 'launcher'].includes(action.cause) ? 'launch.device' : 'launch.EN'
   if (action.type === 'ENEMY_ACTED') {
@@ -146,7 +147,17 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
           (heavy ? 520 : 240) + delay,
           ...hits.filter((h) => h.hpAfter === 0).map((h) => impact + (h.hit - firstHit) * gap + 45 + EXIT),
         )
-  const strongest = hits.reduce<Hit | undefined>((a, b) => (!a || a.damage < b.damage ? b : a), undefined)
+  // A counter can split one enemy action into several cuts. Only the last
+  // real contact may move the camera. A cancelled follow-up has no contact.
+  const later =
+    action.type === 'ENEMY_ACTED' &&
+    events
+      .slice(last)
+      .some((e) => e.type === 'DAMAGE' && e.source === action.source && e.move === action.move)
+  const shake =
+    !later &&
+    hits.some((h) => h.damage >= 15) &&
+    hits.some((h) => h.damage > 0 && (h.hit - firstHit) * gap === delay)
   return {
     action,
     refund: entries.some((e) => e.type === 'ADVANCED' && e.effect === 'REFUND'),
@@ -161,7 +172,7 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
     heavy,
     hits,
     firstHit,
-    shakeAt: strongest && strongest.damage >= 15 ? (strongest.hit - firstHit) * gap : -Infinity,
+    shakeAt: shake ? delay : -Infinity,
     heat: heat?.type === 'RESOURCE_CHANGED' ? Number(heat.after) - Number(heat.before) : 0,
     cost: cost?.type === 'RESOURCE_CHANGED' ? Number(cost.before) - Number(cost.after) : 0,
     opening: opening?.target,
