@@ -52,6 +52,7 @@ function condition(
     case 'example':
       return [part('guard', '방어로 막은 양'), course ? '을 최대 8까지 기록' : '을 기록']
     case 'switch':
+      if (e.application) return [h.warning]
       return ['다른 이름의 공격마다 ', part('resource', '교사 비커 −1칸')]
     case 'preheat':
       return [part('resource', '교사 비커 +2칸')]

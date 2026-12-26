@@ -1,4 +1,6 @@
 export * from './types'
+export { canCopy, canReserve, relicPool, unknownChances, unknownWeights } from './economy'
+export type { SchoolRoom, SchoolAction } from './school'
 export { buildGraph, nextNodes, roll, reachable, previewNode } from './map'
 export {
   addCard,

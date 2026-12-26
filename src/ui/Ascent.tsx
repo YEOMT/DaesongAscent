@@ -1,3 +1,4 @@
+import { School, schoolName } from './School'
 import { Workshop, RelicOffer, Synergy } from './Projects'
 import { Timetable, Reservation } from './Timetable'
 import { is03, isCourseRun, isC, removalWarnings } from '../run'
@@ -126,6 +127,10 @@ export function Ascent({
   const phase = s.phase
   const b = isCourseRun(s)
   const term = is03(s) ? s : null
+  const fatal =
+    term?.result?.won === false
+      ? term.events.findLast((e) => e.type === 'DAMAGE' && e.target === 'student' && e.hpAfter === 0)
+      : null
   const second = term?.region === 2
   const [replacement, replace] = useState('')
   const [course, select] = useState<Subject>(second && term.enrolled.includes('EN') ? 'SC' : 'EN')
@@ -277,6 +282,8 @@ export function Ascent({
           </div>
         )
       }
+      case 'SCHOOL':
+        return term && <School s={term} send={onAction} />
       case 'MAINTENANCE':
       case 'PROJECT':
         return term && <Workshop s={term} send={onAction} />
@@ -482,6 +489,14 @@ export function Ascent({
                     </>
                   )}
             </p>
+            {fatal?.type === 'DAMAGE' && (
+              <p>
+                마지막 타격 직전 · 체력 {fatal.hpBefore} ·{' '}
+                <Effect kind="guard">방어 {fatal.blockBefore}</Effect> /{' '}
+                <Effect kind="hit">{fatal.raw} 피해</Effect> 중{' '}
+                <Effect kind="guard">{fatal.blocked} 막음</Effect>
+              </p>
+            )}
             <div className="row wrap">
               <button data-testid="retry-run" className="primary" onClick={retry}>
                 <Icon name="retry" />
@@ -489,6 +504,15 @@ export function Ascent({
               </button>
               <button onClick={home}>로비로</button>
             </div>
+            {term && (
+              <>
+                <p>
+                  {term.enrolled.map((k) => title[k]).join(' → ')} · 방문 {term.path.length}곳 · 남은 소지금{' '}
+                  {term.won}원
+                </p>
+                {term.relics.length > 0 && <Synergy s={term} send={onAction} />}
+              </>
+            )}
             <h3>수업 보상</h3>
             {s.rewards.length
               ? s.rewards.map((o) => (
@@ -565,7 +589,10 @@ export function Ascent({
               {s.course ? '방과 후 · ' : ''}
               {b && phase === 'ENROLL'
                 ? (second ? '2' : '1') + '구간 · 수강 신청'
-                : (s.subject ? subjectName + ' · ' : '') + s.period + '교시 · ' + subjects[phase]}
+                : (s.subject ? subjectName + ' · ' : '') +
+                  (second && phase === 'STARTER' ? 21 : s.period) +
+                  '교시 · ' +
+                  subjects[phase]}
             </small>
             <h1>
               {phase === 'STARTER' ? (
@@ -599,6 +626,8 @@ export function Ascent({
                 )
               ) : phase === 'REWARD' ? (
                 '한 장 가져갈까?'
+              ) : phase === 'SCHOOL' && term?.room ? (
+                schoolName(term.room)
               ) : (
                 subjects[phase]
               )}

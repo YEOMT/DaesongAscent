@@ -1,3 +1,7 @@
+import { RelicArt } from './SchoolArt'
+import { authored, separate } from './Effects'
+import { advancedLabel, hasSubject } from '../core'
+import advanced from '../../docs/brief/v0.3/data/advanced.json'
 import { isVisitorMove, type VisitorMove } from '../content/visitors'
 import { amounts } from '../core/intent'
 import { isCourseRuleset, cards, comeback, pressure, enemies } from '../core'
@@ -5,7 +9,7 @@ import { intentCopy } from './IntentCopy'
 import { Effect, part, tone, type Line, speech } from './Effects'
 import { help } from './Help'
 import statuses from '../../docs/brief/v0.2-b/data/status-guide.json'
-import { type Enemy, type CombatState, plan } from '../core'
+import { type Enemy, type CombatState } from '../core'
 import { Glyph } from './Glyph'
 import { Icon } from './common'
 
@@ -110,6 +114,86 @@ export function BlockHelp({ s, e }: { s: CombatState; e?: Enemy }) {
     />
   )
 }
+function CurrentEffects({ s }: { s: CombatState }) {
+  const a = s.advanced
+  if (!a) return null
+  const relics = s.runConfig?.relics ?? []
+  const link = a.link
+  const relicHelp: Line = relics.flatMap((id) => [
+    advancedLabel(id) + ' ' + (a.usedRelics.includes(id) ? '0/1' : '1/1') + ' · ',
+    ...authored(advanced.relics[id as keyof typeof advanced.relics]),
+    ' ',
+  ])
+  const linkHelp = link ? authored(advanced.pairs[link as keyof typeof advanced.pairs].link) : []
+  const timing: Line = []
+  if (a.nextGuard) timing.push(part('guard', '다음 턴 방어 +' + a.nextGuard))
+  if (a.bonusDraw) timing.push(part('flow', '다음 턴 ' + a.bonusDraw + '장 추가 뽑기'))
+  if (a.valve) timing.push(part('guard', '면제 대신 지불 시 다음 턴 방어 +' + a.valve))
+  if (a.spring) timing.push(part('hit', '완전 방어 시 최대 ' + a.spring.amount + ' 반격'))
+  if (a.refund) timing.push(part('heal', '모두 막으면 체력 ' + a.refund + ' 환급'))
+  if (a.reduce) timing.push(part('guard', '한 타 최대 ' + a.reduce + ' 감소'))
+  if (a.upgradeDraw) timing.push(part('flow', '다음 기본기·과목 카드 임시 강화'))
+  if (a.feintBonus) timing.push(part('hit', a.feintUntil + '턴까지 다음 직접 공격 +' + a.feintBonus))
+  if (a.directBonus) timing.push(part('hit', '이번 턴 직접 공격 +' + a.directBonus))
+  if (s.turn === 1 && s.runConfig?.effects?.energy2)
+    timing.push(part('flow', '다음 턴 정신력 −' + Math.abs(s.runConfig.effects.energy2)))
+  if (!link && !relics.length && !timing.length) return null
+  return (
+    <div className="current-effects">
+      {link && (
+        <button
+          className="status"
+          type="button"
+          data-link={link}
+          aria-label={advancedLabel(link) + ' ' + (a.linkUsed ? '0/1' : '1/1') + ', ' + speech(linkHelp)}
+          {...help('active-link', {
+            title: advancedLabel(link) + ' ' + (a.linkUsed ? '0/1' : '1/1'),
+            text: linkHelp,
+          })}
+        >
+          <span data-surface="dark">
+            <svg viewBox="0 0 26 24" fill="none" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+              <path d="M13 15Q9 11 14 6L17 3Q25 1 23 10l-4 4" stroke="#ffcf4f" />
+              <path d="M13 9q4 4-1 9l-3 3Q1 23 3 14l4-4" stroke="#8edfff" />
+            </svg>
+            {a.linkUsed ? '0/1' : '1/1'}
+          </span>
+        </button>
+      )}
+      {!!relics.length && (
+        <button
+          type="button"
+          className="status"
+          data-relics=""
+          aria-label={'유물 ' + speech(relicHelp)}
+          {...help('relics', { title: '유물 · 전투마다 한 번', text: relicHelp })}
+        >
+          <span data-surface="dark">
+            {relics.map((id) => (
+              <RelicArt key={id} id={id} used={a.usedRelics.includes(id)} />
+            ))}
+            {relics.filter((id) => !a.usedRelics.includes(id)).length}/{relics.length}
+          </span>
+        </button>
+      )}
+      {!!timing.length && (
+        <button
+          type="button"
+          className="status"
+          data-delayed=""
+          aria-label={'대기 중 ' + speech(separate(timing))}
+          {...help('pending', { title: '대기 중', text: separate(timing) })}
+        >
+          <span data-surface="dark">
+            <Glyph icon="reserve_guard" />
+            {timing.length}
+          </span>
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function Resources({ s }: { s: CombatState }) {
   const p = s.student,
     b = isCourseRuleset(s.ruleset)
@@ -117,6 +201,7 @@ export function Resources({ s }: { s: CombatState }) {
   const reserved = s.enemies.find((e) => e.instanceId === p.reserve?.target)
   return (
     <div className="resources">
+      <CurrentEffects s={s} />
       {!!p.dodge && status('dodge', p.dodge)}
       {!!p.parts && status('parts', p.parts + ' / 4')}
       {!!p.heat &&
@@ -171,7 +256,7 @@ export function Resources({ s }: { s: CombatState }) {
         ])}
       {p.launcher && status('launcher', p.launcher.amount, 'counter')}
       {b &&
-        s.config.deck === 'PE' &&
+        hasSubject(s, 'PE') &&
         comeback(p) &&
         status(
           'comeback',
@@ -188,6 +273,26 @@ export function EnemyStatus({ s, e }: { s: CombatState; e: Enemy }) {
   const modern = isCourseRuleset(s.ruleset)
   return (
     <div className="enemy-status">
+      {(e.application || e.applicationNext) && (
+        <button
+          className="status"
+          type="button"
+          data-application={e.application ? 'now' : 'next'}
+          {...help(id + '-application', {
+            title: e.application ? '응용' : '다음 주기 응용',
+            text:
+              e.id === 'teacher'
+                ? '첫 카드가 공격이면 기록을 돌려준다.'
+                : e.id === 'science'
+                  ? '첫 두 공격의 원형이 같으면 둘째 눈금이 잠긴다.'
+                  : e.id === 'technology'
+                    ? ['지지대 내구 14 · 철거 시 ', part('hit', '12 피해')]
+                    : ['스파이크 ', part('hit', '9×2 피해', '9씩 2회 피해'), ' · 두 타의 손실을 합산'],
+          })}
+        >
+          <span data-surface="dark">{e.application ? '★ 응용' : '☆ 다음'}</span>
+        </button>
+      )}
       {e.id === 'candy' && (
         <button
           className="status"
@@ -216,15 +321,27 @@ export function EnemyStatus({ s, e }: { s: CombatState; e: Enemy }) {
       {modern &&
         e.id === 'science' &&
         e.beaker !== undefined &&
-        status('beaker', e.beaker, 'beaker', '학생 열과 별개', id)}
+        status(
+          'beaker',
+          e.lockedBeaker ? '잠김 ' + e.beaker : e.beaker,
+          'beaker',
+          e.application && e.stamps?.length === 1 ? '같은 카드를 또 쓰면 둘째 칸 잠김' : '학생 열과 별개',
+          id,
+        )}
       {modern &&
         e.id === 'teacher' &&
         e.intent === 'return' &&
         status(
           'note',
           e.note ?? 0,
-          'slot2',
-          e.revision === undefined ? '두 번째 카드를 공격으로' : e.revision ? '반환 성공' : '반환 실패',
+          e.application ? 'slot1' : 'slot2',
+          e.revision === undefined
+            ? e.application
+              ? '첫 카드를 공격으로'
+              : '두 번째 카드를 공격으로'
+            : e.revision
+              ? '반환 성공'
+              : '반환 실패',
           id,
         )}
       {modern &&

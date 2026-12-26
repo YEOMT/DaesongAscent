@@ -87,6 +87,35 @@ class Resolution {
     return true
   }
 
+  private relic(id: string) {
+    const a = this.s.advanced
+    if (!a || !this.s.runConfig?.relics?.includes(id) || a.usedRelics.includes(id)) return false
+    a.usedRelics.push(id)
+    this.signal(id)
+    return true
+  }
+
+  private afterCard(id: string, heat: number, parts: number, momentum: number) {
+    const { s, events } = this
+    const p = s.student
+    // Compare only card-resolution deltas, never cleanup or overheat.
+    if (heat > p.heat && this.relic('R03')) draw(s, events, 1)
+    if (parts - p.parts >= 2 && this.relic('R04')) this.change('parts', Math.min(4, p.parts + 1))
+    if ((id === 'PE04' || id === 'PE07') && momentum >= 2 && this.relic('R05')) this.block(3, false)
+    const previous = s.played.at(-2)
+    if (previous) {
+      const other = s.cards[previous].id
+      const regular = /^(EN|TE|SC|PE)0[1-8]$/
+      if (
+        regular.test(id) &&
+        regular.test(other) &&
+        id.slice(0, 2) !== other.slice(0, 2) &&
+        this.relic('R06')
+      )
+        draw(s, events, 1)
+    }
+  }
+
   private delay(amount: number) {
     const a = this.s.advanced!
     a.nextGuard = (a.nextGuard ?? 0) + amount
@@ -106,6 +135,7 @@ class Resolution {
     if (p.hp * 2 <= p.maxHp && (p.hp + amount) * 2 > p.maxHp && this.link('SC_PE')) this.block(5, false)
     if (this.link('TE_SC')) a.upgradeDraw = true
     if (this.link('EN_SC')) a.exchange = true
+    if (this.relic('R02')) this.block(3, false)
   }
 
   private clearUpgrade(uid: string) {
@@ -249,6 +279,7 @@ class Resolution {
     const hpBefore = actor.hp
     const blockBefore = actor.block
     if (dodged) {
+      if (s.advanced?.schoolDodge) delete s.advanced.schoolDodge
       this.change('dodge', s.student.dodge - 1)
       this.events.push({ type: 'DODGED', ...this.origin, target, hit, move })
     }
@@ -508,6 +539,8 @@ class Resolution {
     const card = battleCard(s, uid, c.mode)
     const processed = s.cards[uid].processed ?? 0
     const startingHeat = p.heat
+    const startingParts = p.parts,
+      startingMomentum = p.momentum
     const extra = attackBonus(s)
     const adv = s.advanced
     if (adv && card.kind === 'ATTACK') {
@@ -725,6 +758,7 @@ class Resolution {
     if (s.cards[uid].temporaryUpgrade) this.clearUpgrade(uid)
     if (adv && s.phase === 'RESOLVING') {
       if (processed && this.link('TE_PE')) this.block(4, false)
+      this.afterCard(cardId, startingHeat, startingParts, startingMomentum)
       if (!s.hand.length) delete adv.exchange
     }
     if (this.course && s.phase === 'RESOLVING' && s.config.encounter === 'EXAM')
@@ -823,6 +857,7 @@ class Resolution {
     }
     if (full && this.link('TE_EN')) a!.bonusDraw = 1
     if (dodged && this.link('EN_PE')) a!.nextBonus = 2
+    if (full && this.relic('R01')) this.delay(3)
   }
 
   endTurn() {
@@ -832,6 +867,14 @@ class Resolution {
     s.phase = 'ENEMY'
     let drawPenalty = 0
     if (s.confiscated) this.confiscate()
+    // A first-turn cramp expires even when it was discarded by a card,
+    // exchanged, or shuffled instead of occupying a forced slot.
+    if (s.advanced && s.turn === 1) {
+      for (const pile of ['hand', 'discard', 'draw'] as const) {
+        for (let i = s[pile].length - 1; i >= 0; i--)
+          if (s.cards[s[pile][i]].id === 'CRAMP') move(s, events, pile, 'exhaust', i)
+      }
+    }
     const hpBefore = s.student.hp
     const adv = s.advanced
     let positives = 0,
@@ -983,7 +1026,7 @@ class Resolution {
     }
     this.change('block', 0)
     this.change('amplifiable', 0)
-    this.change('dodge', 0)
+    this.change('dodge', adv?.schoolDodge ? 1 : 0)
     this.change('momentum', 0)
     this.change('primed', false)
     this.change('runDrawUsed', false)
@@ -1009,7 +1052,8 @@ class Resolution {
       adv.directBonus = adv.nextBonus ?? 0
       delete adv.nextBonus
     }
-    this.change('energy', base.energy - (overheat ? 1 : 0))
+    const adjustment = adv && s.turn === 1 ? (s.runConfig?.effects?.energy2 ?? 0) : 0
+    this.change('energy', Math.max(0, Math.min(base.energy, base.energy - (overheat ? 1 : 0) + adjustment)))
     s.played = []
     s.turn++
     events.push({

@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from 'react'
 import { canHold, cardFace, choices, validate, type CombatState, type Command } from '../core'
-import { handTargets, idle, paired, resolveGesture, type Aim, type Tap } from './gesture'
+import { branchChoices, handTargets, idle, paired, resolveGesture, type Aim, type Tap } from './gesture'
 
 type Down = Tap & {
   node: HTMLButtonElement
@@ -82,6 +82,7 @@ export function useAim(
   }
   function allowed(uid: string) {
     if (blocked() || !s.hand.includes(uid)) return false
+    if (s.advanced?.exchange) return false
     const { card, locked } = cardFace(s, uid)
     if (canHold(s, uid)) return true
     const text =
@@ -92,15 +93,17 @@ export function useAim(
           : locked === 'HP_COST'
             ? '체력 부족'
             : locked
-              ? ['EN02', 'EN03'].includes(card.id)
-                ? '방어 필요'
-                : s.student.attackLocked
-                  ? '공격 종료'
-                  : card.id.startsWith('TE')
-                    ? '부품 또는 대상 필요'
-                    : card.id === 'SC07'
-                      ? '열 필요'
-                      : '이미 준비됨'
+              ? ['BLANK', 'CRAMP'].includes(card.id)
+                ? '사용할 수 없는 오염'
+                : ['EN02', 'EN03'].includes(card.id)
+                  ? '방어 필요'
+                  : s.student.attackLocked
+                    ? '공격 종료'
+                    : card.id.startsWith('TE')
+                      ? '부품 또는 대상 필요'
+                      : card.id === 'SC07'
+                        ? '열 필요'
+                        : '이미 준비됨'
               : ''
     if (!text) return true
     reset()
@@ -147,8 +150,16 @@ export function useAim(
       if (key) moveFocus.current = true
     }
   }
+  function branch(option: Pick<Aim, 'mode' | 'waive'>, key: boolean) {
+    const a = { ...current.current, mode: option.mode, waive: option.waive }
+    take(a, a.confirmed ?? 'auto', key)
+  }
   function select(uid: string, key = false) {
     help?.close()
+    if (s.advanced?.exchange) {
+      if (!blocked() && s.hand.includes(uid)) submit({ kind: 'EXCHANGE', rev: s.rev, uid })
+      return
+    }
     if (handTargets(s, current.current.uid).includes(uid)) {
       take(current.current, uid, key)
       return
@@ -204,7 +215,12 @@ export function useAim(
       } else if (allowed(d.uid))
         set(
           current.current.uid === d.uid
-            ? { uid: d.uid, spend: current.current.spend, mode: current.current.mode }
+            ? {
+                uid: d.uid,
+                spend: current.current.spend,
+                mode: current.current.mode,
+                waive: current.current.waive,
+              }
             : { uid: d.uid },
         )
       else return
@@ -338,6 +354,7 @@ export function useAim(
     return () => window.removeEventListener('keydown', key)
   })
   const opts = aim.uid ? choices(s, aim.uid) : []
+  const branches = branchChoices(s, aim)
   return {
     aim,
     reset,
@@ -346,6 +363,8 @@ export function useAim(
     bind,
     over,
     choose,
+    branch,
+    branches: branches.length > 1 ? branches : [],
     hold:
       aim.uid && canHold(s, aim.uid)
         ? () => {
@@ -353,7 +372,10 @@ export function useAim(
             submit({ kind: 'HOLD', rev: s.rev, uid: aim.uid })
           }
         : undefined,
-    pay: aim.uid && s.cards[aim.uid].id === 'SC05' && s.student.hp > 2 && !aim.mode ? mode : undefined,
+    pay:
+      aim.uid && s.cards[aim.uid].id === 'SC05' && !s.advanced?.valve && s.student.hp > 2 && !aim.mode
+        ? mode
+        : undefined,
     opts: opts.length > 1 && aim.spend === undefined ? opts : [],
     target: (where: string, key: boolean) => take(current.current, where, key),
   }

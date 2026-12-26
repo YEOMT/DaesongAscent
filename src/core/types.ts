@@ -180,6 +180,7 @@ export interface PhysicalCard {
   temporaryUpgrade?: boolean
 }
 export interface AdvancedState {
+  schoolDodge?: boolean
   link?: string
   linkUsed?: boolean
   usedRelics: string[]

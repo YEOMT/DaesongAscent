@@ -1,4 +1,5 @@
 import { actionName, runRulesetC, isCourseRuleset, type Subject } from '../core'
+import { pairs } from '../content/advanced'
 import { CardCopy, CardRule, liveEffects } from './CardCopy'
 import { Effect, EffectText } from './Effects'
 import { cardDetails, cardFace, type CombatState } from '../core'
@@ -58,14 +59,32 @@ export function CardInfo({
   const now = live && s ? liveEffects(s, card, live.effects) : []
   const b = isCourseRuleset(ruleset)
   const physical = uid ? s?.cards[uid] : undefined
+  const acquired = uid ? s?.runConfig?.deck.find((c) => c.uid === uid) : undefined
+  const pair = pairs[id]
+  const blocked = id === 'BLANK' || id === 'CRAMP'
+  const pollution = card.ops[0][0] === 'pollution'
   return (
     <div className="card-info">
       <div className="illustration">
         <CardArt upgrade={upgrade} id={id} />
       </div>
       <b>
-        {subjects[id.slice(0, 2)]} · {kinds[card.kind]} · <Effect kind="flow">정신력 {card.cost}</Effect> ·{' '}
-        {targets[card.target]}
+        {pair
+          ? '융합 · ' + pair.subjects.map((k) => subjects[k]).join(' × ')
+          : pollution
+            ? id === 'MED' || id === 'CRAMP'
+              ? '임시 오염'
+              : '지속 오염'
+            : subjects[id.slice(0, 2)]}
+        {blocked ? (
+          <Effect kind="control"> · 사용 불가</Effect>
+        ) : (
+          <>
+            {' '}
+            · {id === 'EN_PE' ? '공격 / 한 타 감소' : kinds[card.kind]} ·{' '}
+            <Effect kind="flow">정신력 {card.cost}</Effect> · {targets[card.target]}
+          </>
+        )}
       </b>
       <p>
         {!b && id === 'SC02' ? (
@@ -83,6 +102,15 @@ export function CardInfo({
       ) : (
         <div className="formula">{formula}</div>
       )}
+      {pair && (
+        <>
+          <p>{pair.rule}</p>
+          <p>
+            융합 카드 · 제작할 때 두 과목의 원본은 모두 덱에 남습니다. 강화·복사·융합 재료로는 쓸 수 없습니다.
+          </p>
+        </>
+      )}
+      {acquired?.copiedFrom && <p>사본 · {card.name}의 원형과 이름을 공유합니다.</p>}
       {upgradeText && (
         <p>
           <b>{b && upgrade ? '강화 전' : upgrade ? '강화 적용' : '강화 시'}</b>{' '}

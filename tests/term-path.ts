@@ -41,6 +41,13 @@ export function walk03(s: Run03, until: (state: Run03) => boolean): Run03 {
       case 'PROJECT':
         action = s.region === 1 ? { kind: 'UPGRADE', uid: 'r001', visitId } : { kind: 'CRAFT', visitId }
         break
+      case 'SCHOOL':
+        action = {
+          kind: 'SCHOOL',
+          visitId,
+          action: s.room!.kind === 'lunch' && s.room!.step !== 'receipt' ? 'HEAL' : 'LEAVE',
+        }
+        break
       case 'MAINTENANCE':
         action = { kind: 'PASS', visitId }
         break
@@ -54,5 +61,7 @@ export function walk03(s: Run03, until: (state: Run03) => boolean): Run03 {
 }
 
 export const start03 = () => createRun(3, 'course', rules03)
+export const toFirstMap = (seed: number): Run03 =>
+  walk03(createRun(seed, 'course', rules03), (s) => s.phase === 'MAP' && s.period === 1)
 export const toSecond = (): Run03 => walk03(start03(), (s) => s.region === 2 && s.phase === 'ENROLL')
 export const toStudy = (): Run03 => walk03(toSecond(), (s) => s.period === 37 && s.phase === 'PROJECT')

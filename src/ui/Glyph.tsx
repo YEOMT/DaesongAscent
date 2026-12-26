@@ -311,6 +311,13 @@ const atlas: Record<string, [string, React.ReactNode]> = {
       </g>
     </>,
   ],
+  slot1: [
+    '첫 번째 카드',
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <rect x="6" y="4" width="20" height="24" rx="3" fill="#ffcf4f" stroke="#162442" strokeWidth="2.4" />
+      <path d="M12 13l5-4v14m-5 0h10" fill="none" stroke="#162442" strokeWidth="3" />
+    </g>,
+  ],
   slot2: [
     '두 번째 카드',
     <>

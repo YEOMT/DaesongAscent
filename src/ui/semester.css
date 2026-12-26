@@ -71,23 +71,23 @@
   inset: 0;
   pointer-events: none;
 }
-.rail path {
+.rail > svg path {
   stroke: #90a7b9;
   stroke-width: 3;
   fill: none;
   stroke-dasharray: 5 4;
 }
-.rail path.past,
-.rail path.here,
-.rail path.trace {
+.rail > svg path.past,
+.rail > svg path.here,
+.rail > svg path.trace {
   stroke-dasharray: none;
   stroke: #208070;
   stroke-width: 5;
 }
-.rail path.trace {
+.rail > svg path.trace {
   stroke: #3973bb;
 }
-.rail path.here {
+.rail > svg path.here {
   stroke: #e49923;
 }
 .rail-hour {
@@ -339,5 +339,60 @@
   }
   .ascent .top .wallet {
     font-size: 12px;
+  }
+}
+.chances {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.chances span {
+  padding: 3px 6px;
+  color: #254675;
+  border: 1px solid #94b4cb;
+  background: #edf7fe;
+  border-radius: 6px;
+}
+.term-options > button {
+  min-height: 56px;
+}
+.ascent .top > div > span.wallet {
+  color: #ffda69;
+}
+
+.ascent .route .term-teacher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 20px auto 4px;
+  border-top: 2px dashed #99afbc;
+  padding-top: 12px;
+}
+.route .term-teacher .portrait {
+  flex: 0 0 90px;
+}
+.route .term-teacher .exam {
+  max-width: 690px;
+}
+.route .term-teacher p {
+  margin: 5px auto;
+}
+.route .term-teacher .steps {
+  margin: 4px auto;
+}
+.route .term-teacher .steps b {
+  padding-block: 6px;
+}
+@media (max-width: 650px) {
+  .ascent .route .term-teacher {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .ascent .route .term-teacher .portrait {
+    height: 70px;
+    max-width: 70px;
+    flex-basis: auto;
   }
 }

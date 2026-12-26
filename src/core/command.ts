@@ -78,6 +78,7 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   if (card.cost > p.energy) return 'ENERGY'
   if (p.attackLocked && card.kind === 'ATTACK') return 'CONDITION'
   for (const [op, a, b] of card.ops) {
+    if (op === 'pollution' && !a) return 'CONDITION'
     if (op === 'pay' && !c.waive && p.hp <= a) return 'HP_COST'
     if (
       (op === 'valve' && s.advanced?.valve) ||

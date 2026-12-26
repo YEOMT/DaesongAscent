@@ -1,8 +1,10 @@
 import { appendDecision } from '../curriculum'
 import { starterOptions } from './rewards'
-import { buildGraph, nextNodes, previewNode, roll } from './map'
+import { buildGraph, nextNodes, previewNode, roll, reachable } from './map'
 import { addCard, propose, validDeck, linkAvailable } from './term'
-import { edit, refreshLink } from './project'
+import { checkReservation, edit, refreshLink } from './project'
+import { drawRelics, resolveUnknown, relicPool, canReserve } from './economy'
+import { openSchool, schoolStep } from './school'
 import { rules03, subjects, type RunCommand, type Run03, type RunState, type MapNode } from './types'
 
 const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
@@ -49,9 +51,15 @@ function enter(s: Run03, n: MapNode) {
   s.period = n.time
   s.events = []
   delete s.resolvedUnknown
-  if (n.encounter) {
+  delete s.room
+  if (s.pendingEffects.lunch && n.kind !== 'lunch' && !reachable(s, 'lunch')) delete s.pendingEffects.lunch
+  const kind = n.kind === 'unknown' ? (s.resolvedUnknown = resolveUnknown(s, n)) : n.kind
+  if (s.resolvedUnknown) s.lastUnknown = s.resolvedUnknown
+  if (kind === 'empty') s.emptyRooms++
+  if (kind === 'battle' || kind === 'intro' || kind === 'elite' || kind === 'exam') {
     refreshLink(s)
     s.battle = previewNode(s, n)
+    s.pendingEffects = s.pendingEffects.lunch ? { lunch: true } : {}
     s.phase = 'BATTLE'
     const encounter = s.battle.config.encounter
     if (encounter !== 'EXAM') s.seenEncounters.push(encounter)
@@ -62,16 +70,12 @@ function enter(s: Run03, n: MapNode) {
     return
   }
   s.streak = 0
-  if (n.kind === 'study') {
+  if (kind === 'study') {
     s.phase = s.projectUsed ? 'MAINTENANCE' : 'PROJECT'
     return
   }
-  // Development-only path until school room actions are connected.
-  s.hp = Math.min(
-    80,
-    s.hp + (n.kind === 'lunch' ? 12 : n.kind === 'infirmary' || n.kind === 'unknown' ? 16 : 0),
-  )
-  s.phase = 'MAP'
+  s.phase = 'SCHOOL'
+  s.room = openSchool(s, kind)
 }
 
 export function victory03(s: Run03) {
@@ -109,6 +113,40 @@ export function transition03(s: Run03, c: RunCommand): boolean {
     Object.keys(c).every((k) => ['kind', 'phase', 'runId', 'rev', ...extra].includes(k))
   const visit = (...extra: string[]) => 'visitId' in c && c.visitId === s.visitId && only('visitId', ...extra)
   switch (c.kind) {
+    case 'SCHOOL': {
+      if (s.phase !== 'SCHOOL' || !s.room || c.visitId !== s.visitId) return false
+      const before = s.reservedUid,
+        prior = s.reservation
+      const result = schoolStep(s, c)
+      if (!result || !validDeck(s.deck) || s.hp < 1 || s.hp > 80 || s.won < 0) return false
+      if (
+        before &&
+        s.reservedUid &&
+        before !== s.reservedUid &&
+        (prior === 'reward' || s.reservation === 'event')
+      )
+        return false
+      if (before && !s.deck.some((x) => x.uid === before)) {
+        s.reservedUid = before
+        s.reservation = prior
+      }
+      const to = result === 'done' ? 'MAP' : 'SCHOOL'
+      s.phase = to
+      checkReservation(s, to)
+      if (s.reservedUid && !canReserve(s, s.reservedUid)) return false
+      if (to === 'MAP') delete s.room
+      return true
+    }
+    case 'RELIC': {
+      if (s.phase !== 'RELIC' || !visit('id')) return false
+      if (c.id !== null) {
+        if (!s.relicOffer.includes(c.id) || !relicPool(s).includes(c.id)) return false
+        s.relics.push(c.id)
+      }
+      s.relicOffer = []
+      s.phase = 'PROJECT'
+      return true
+    }
     case 'LINK':
       if (
         !['MAP', 'PROJECT', 'MAINTENANCE'].includes(s.phase) ||
@@ -197,7 +235,14 @@ export function transition03(s: Run03, c: RunCommand): boolean {
       }
       s.rewards.push({ ...s.offer, chosen: c.card })
       s.offer = null
-      s.phase = s.graph.flat().find((n) => n.id === s.currentNode)?.kind === 'elite' ? 'PROJECT' : 'MAP'
+      if (s.graph.flat().find((n) => n.id === s.currentNode)?.kind === 'elite') {
+        s.relicOffer = drawRelics(s)
+        if (s.relicOffer.length) s.phase = 'RELIC'
+        else {
+          s.won += 300
+          s.phase = 'PROJECT'
+        }
+      } else s.phase = 'MAP'
       return true
     }
     case 'UPGRADE':

@@ -121,6 +121,51 @@ export function painter(stage: HTMLElement) {
     if (el.textContent !== value) el.textContent = value
   }
 
+  function fusion(kind: string, origin: DOMPoint, to: DOMPoint, progress: number, reduced: boolean) {
+    const a = point(origin),
+      b = point(to),
+      p = reduced ? 1 : clamp(progress)
+    const prop = (d: string, fill: string, x = a.x, y = a.y, rotation = 0) => {
+      shape('path', {
+        'data-fusion': kind,
+        transform: `translate(${x} ${y}) scale(${scale}) rotate(${rotation})`,
+        fill,
+        stroke: ink,
+        'stroke-width': 3,
+        d,
+      })
+    }
+    const x = a.x + (b.x - a.x) * p,
+      y = a.y + (b.y - a.y) * p - 40 * scale * Math.sin(Math.PI * p)
+    if (kind === 'roof' || kind === 'restore') {
+      const slide = (kind === 'roof' ? p : 1 - p) * 13 * scale
+      prop('M0-18 -33 3 -29 10 0-7Z', '#ffbc21', a.x - slide)
+      prop('M0-18 33 3 29 10 0-7Z', '#ff7752', a.x + slide)
+      if (kind === 'roof' && p < 1) prop('M-14-11H13Q14 10 0 16Q-14 10-14-11Z', '#73ccff', x, y, 270 * p)
+    } else if (kind === 'heal' || kind === 'boost') {
+      prop('M0-21Q-24 8-7 13Q16 21 12 0Z', kind === 'heal' ? '#ff94c7' : '#ff8054', x, y)
+    } else if (kind === 'valve') {
+      prop('M-19-8H19L14 14H-14Z', '#88bcee')
+      prop('M-22-7H22V-14H-22Z', '#ffd361', a.x, a.y - 18 * scale * (1 - p), -25 * (1 - p))
+    } else if (kind === 'spring') {
+      const gap = (1 - p) * 16 * scale
+      prop('M-14 14L12 8 -12 0 14-6 -13-15', 'none', a.x, a.y + gap)
+      prop('M-30-18H30V-7H-30Z', '#8df9bf', a.x, a.y + gap)
+      if (p < 1) prop('M-18-10 20 0-18 10Z', '#ffbe21', x, y)
+    } else if (kind === 'tube') {
+      for (let i = 0; i < 4; i++)
+        prop('M-6-10H6V10H-6Z', '#ff98bc', x + (i - 1.5) * 14 * scale, y + Math.sin(i * 2) * 6 * scale)
+    } else {
+      for (let i = 0; i < 2; i++)
+        prop(
+          'M-6-12Q2-18 7-8L4 6H-6ZM-6 10H4V16H-6Z',
+          '#fffae9',
+          a.x + (i ? 1 : -1) * scale * (10 + p * 31),
+          a.y + i * 9,
+          i ? 31 : -31,
+        )
+    }
+  }
   function trail(
     fromScreen: DOMPoint,
     toScreen: DOMPoint,
@@ -1054,6 +1099,7 @@ export function painter(stage: HTMLElement) {
   return {
     start,
     finish,
+    fusion,
     transfer,
     dust,
     split,

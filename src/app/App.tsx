@@ -1,5 +1,5 @@
 import { createPracticeB, createPracticeC } from '../core'
-import { isCourseRun, isC, is03, rulesC, exportRun } from '../run'
+import { isCourseRun, isC, is03, rulesC, rules03 } from '../run'
 import { scene } from '../audio/music'
 import { useSound } from '../audio/sound'
 import { useEffect, useRef, useState } from 'react'
@@ -140,7 +140,7 @@ export function App() {
     }
   }
   async function start(n: number) {
-    const done = await persist(createRun(n, newRunId()))
+    const done = await persist(createRun(n, newRunId(), rules03))
     if (done) {
       done()
       propose(undefined)
@@ -246,7 +246,7 @@ export function App() {
       <button data-testid="new-run" className={run ? '' : 'primary'} onClick={() => propose('20261226')}>
         <Icon name="star" fill="#fff1b9" />
         {run ? '새 등반' : '첫 등반'}
-        {!run && <small>네 과목 · 정규 / 방과 후</small>} <Icon name="right" />
+        {!run && <small>40교시 · 두 과목 융합</small>} <Icon name="right" />
       </button>
       {slot.error && (
         <div className="alert" data-testid="run-error">
@@ -349,8 +349,8 @@ export function App() {
               </Modal>
             )}
             {seed !== undefined && (
-              <Modal title="첫 등반 · 1구간" close={() => propose(undefined)}>
-                <p>영어, 과학, 기술, 체육 중 하나를 골라 20교시 시험에 도전하세요.</p>
+              <Modal title="등반 준비 · 두 번째 수강" close={() => propose(undefined)}>
+                <p>첫 시험을 통과하면 과목을 하나 더 배워요. 두 과목을 융합하고 40교시 시험에 도전하세요.</p>
                 <label htmlFor="run-seed">등반 시드</label>{' '}
                 <input
                   id="run-seed"

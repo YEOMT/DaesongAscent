@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CardCopy } from './CardCopy'
 import { cards, createReview, type RunCard } from '../core'
-import type { RunState } from '../run'
+import { is03, type RunState } from '../run'
 import type { SettingsProps } from '../app/preferences'
 import { createRecord } from '../persistence'
 import { Battle } from './Battle'
@@ -12,15 +12,16 @@ export function copyLabel(deck: RunCard[], card: RunCard) {
   return (
     cards[card.id].name +
     (card.upgrade ? ' +' : '') +
+    (card.copiedFrom ? ' · 사본' : '') +
     (copies.length > 1 ? ' · ' + (copies.findIndex((c) => c.uid === card.uid) + 1) + '번' : '')
   )
 }
 
 // Both selections use physical cards. Review never holds a reference to the run's save callback.
 export function Pair({ run, start }: { run: RunState; start: (a: string, b?: string) => void }) {
-  const { deck } = run
+  const deck = run.deck.filter((c) => !c.temporary)
   const last =
-    [...deck].reverse().find((c) => c.source === 1 || c.source === 4 || c.source === 7) ??
+    [...deck].reverse().find((c) => typeof c.source === 'number' && c.type !== 'pollution') ??
     deck.find((c) => !c.id.startsWith('BA')) ??
     deck[0]
   const [first, pick] = useState(last.uid)
@@ -85,9 +86,22 @@ export function Review({
   back: () => void
 }) {
   function fresh() {
-    const state = createReview(run.subject!, run.deck, ...selection)
+    const subject = run.subject!
+    const state = createReview(
+      subject,
+      run.deck.filter((c) => !c.temporary),
+      selection[0],
+      selection[1],
+      is03(run)
+        ? {
+            enrolled: [...run.enrolled],
+            link: run.activeLink,
+            relics: [...run.relics],
+          }
+        : undefined,
+    )
     return {
-      ...createRecord({ deck: run.subject!, encounter: 'BOOK', seed: state.config.seed }),
+      ...createRecord({ deck: subject, encounter: 'BOOK', seed: state.config.seed }),
       state,
       ruleset: state.ruleset,
     }

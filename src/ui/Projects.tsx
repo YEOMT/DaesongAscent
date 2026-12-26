@@ -196,7 +196,7 @@ export function Workshop({ s, send }: TermProps) {
           : c.type !== 'pollution' && !c.temporary,
     )
   const group = (c: RunCard) =>
-    c.id === 'BLANK' && c.groupId
+    !early && c.id === 'BLANK' && c.groupId
       ? s.deck.filter((v) => v.groupId === c.groupId && v.id === 'BLANK').length
       : 0
   const reason = (c: RunCard) => {
@@ -204,7 +204,11 @@ export function Workshop({ s, send }: TermProps) {
     if (edit === 'RESERVE')
       return s.reselectFrom === 'event' ? '다음 전투 첫 손에 들어와요.' : '시험 첫 손에 들어와요.'
     if (group(c)) return '이 사건의 백지 ' + group(c) + '장을 한 번에 반납해요.'
-    if (pair === 'TE_PE' && c.type === 'basic' && s.deck.filter((v) => v.type === 'basic').length === 1)
+    if (
+      fusionId(s) === 'TE_PE' &&
+      c.type === 'basic' &&
+      s.deck.filter((v) => v.type === 'basic').length === 1
+    )
       return '마지막 기본기예요. 글루건 예열로 가공할 카드가 사라져요.'
     const rest = s.deck.filter((v) => v.uid !== c.uid)
     if (s.enrolled.some((k) => qualified(rest, k) < qualified(s.deck, k)))
@@ -213,7 +217,6 @@ export function Workshop({ s, send }: TermProps) {
   }
   return (
     <>
-      {!reselect && !early && <Faculty course={s.currentTeacher!} second={s.region === 2} />}
       {reselect ? (
         <p>예약한 카드를 제거했어요. 새 카드를 고르거나 예약을 포기하세요.</p>
       ) : (
@@ -285,6 +288,7 @@ export function Workshop({ s, send }: TermProps) {
           </button>
         )}
       </div>
+      {!reselect && !early && <Faculty course={s.currentTeacher!} second={s.region === 2} />}
       {edit && (
         <TargetPick
           s={s}

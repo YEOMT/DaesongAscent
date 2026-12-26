@@ -141,7 +141,8 @@ export function previewNode(s: Run03, n: MapNode): CombatState {
     throw Error('지도에 없는 전투입니다.')
   const reserved =
     s.reservation === 'reward' ? n.kind !== 'exam' : s.reservation === 'lunch' ? n.kind === 'exam' : true
-  const { lunch: _, ...effects } = s.pendingEffects
+  const effects = { ...s.pendingEffects }
+  delete effects.lunch
   return createRunBattle({
     encounter,
     subject: s.currentTeacher,

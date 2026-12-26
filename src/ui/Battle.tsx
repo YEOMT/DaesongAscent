@@ -6,9 +6,11 @@ import { resolved, speech } from './Effects'
 import { useHelp } from './Help'
 import './readability.css'
 import './growth.css'
+import './battle-choices.css'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   cards,
+  advancedLabel,
   enemies,
   projectPlay,
   validate,
@@ -54,17 +56,19 @@ function narration(s: CombatState, events: readonly CombatEvent[]) {
   }
   return events
     .map((e) =>
-      e.type === 'ENEMY_ACTED'
-        ? actor(e.source) + ' ' + actionName(s.ruleset, e.move) + (e.cancelled ? ' 취소' : '')
-        : e.type === 'DAMAGE'
-          ? actor(e.target) + ' ' + speech(resolved(e))
-          : e.type === 'BLOCK_GAINED'
-            ? actor(e.target) + ' 방어 ' + e.amount
-            : e.type === 'CARD_PLAYED'
-              ? cards[e.cardId].name
-              : e.type === 'TURN_CHANGED'
-                ? e.after + '턴'
-                : '',
+      e.type === 'ADVANCED'
+        ? advancedLabel(e.effect)
+        : e.type === 'ENEMY_ACTED'
+          ? actor(e.source) + ' ' + actionName(s.ruleset, e.move) + (e.cancelled ? ' 취소' : '')
+          : e.type === 'DAMAGE'
+            ? actor(e.target) + ' ' + speech(resolved(e))
+            : e.type === 'BLOCK_GAINED'
+              ? actor(e.target) + ' 방어 ' + e.amount
+              : e.type === 'CARD_PLAYED'
+                ? cards[e.cardId].name
+                : e.type === 'TURN_CHANGED'
+                  ? e.after + '턴'
+                  : '',
     )
     .filter(Boolean)
     .join(', ')
@@ -124,7 +128,9 @@ export function Battle(props: Props) {
       return () => clearTimeout(timer)
     }
   }, [practice, lesson, busy])
-  const live = candidates(s, aim.uid)
+  const live = candidates(s, aim.uid, aim.mode)
+  const exchange = !busy && !!s.advanced?.exchange
+  const feint = aim.uid && s.cards[aim.uid].id === 'EN_PE'
   const target = aim.uid ? battleCard(s, aim.uid).target : null
   const pointed = aim.confirmed || aim.over
   const destination =
@@ -378,7 +384,11 @@ export function Battle(props: Props) {
                     p.block +
                     ', 정신력 ' +
                     p.energy +
-                    (target === 'student-or-one' ? ', 방어 유지' : '')
+                    (feint
+                      ? ', 한 타 감소와 다음 공격 강화'
+                      : target === 'student-or-one'
+                        ? ', 방어 유지'
+                        : '')
                   }
                 >
                   <span className="figure">
@@ -494,11 +504,27 @@ export function Battle(props: Props) {
               </button>
             </div>
             <Hand s={s} c={controls} busy={busy} practice={lesson} />
+            {exchange && (
+              <div className="chips exchange" role="group" aria-label="영어 과학 연계">
+                <span role="status">
+                  손패 한 장을 눌러 교환
+                  <br />
+                  <small>새로 뽑고 선택한 카드는 맨 아래로</small>
+                </span>
+                <button
+                  type="button"
+                  data-testid="exchange-skip"
+                  onClick={() => void submit({ kind: 'EXCHANGE', rev: s.rev })}
+                >
+                  건너뛰기
+                </button>
+              </div>
+            )}
             <button
               data-testid="end"
               className="primary end"
               data-lit={lesson === 'end' || !!(practice && b && s.student.energy < 1)}
-              disabled={busy}
+              disabled={busy || exchange}
               onClick={(e) => {
                 if (e.detail <= 1) {
                   reset()

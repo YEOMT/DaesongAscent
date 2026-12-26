@@ -222,3 +222,57 @@
     forced-color-adjust: auto;
   }
 }
+
+.battle .current-effects {
+  display: flex;
+  width: 100%;
+  gap: 0;
+  justify-content: center;
+  flex-wrap: nowrap;
+}
+.battle .current-effects .status {
+  min-width: 0;
+  padding: 0;
+  flex: 0 1 auto;
+}
+.battle .current-effects .status > span {
+  width: 100%;
+  padding: 3px 4px;
+  font-size: clamp(12px, 1.8vh, 17px);
+  gap: 1px;
+  line-height: 1;
+}
+.battle .current-effects svg {
+  min-width: 0;
+  width: clamp(18px, 3.3vh, 30px);
+  height: clamp(18px, 3.3vh, 30px);
+}
+.battle .current-effects [data-relics] svg + svg {
+  margin-left: -3px;
+}
+.battle [data-application] span {
+  color: #ffe261;
+}
+.battle .quick-help {
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+}
+.battle .card:has([data-special]) .art {
+  background: linear-gradient(133deg, #fff0a7, #ffeee3 39%, #a5e6ff 74%, #a2cafe);
+}
+.battle .card:is([data-id='MED'], [data-id='BURNT'], [data-id='BLANK'], [data-id='CRAMP']) .art {
+  background: repeating-linear-gradient(120deg, #c1b3d9 0 8px, #ded3ec 9px 16px);
+}
+@media (max-height: 540px), (max-width: 540px) {
+  .battle .current-effects .status > span {
+    padding: 2px;
+    letter-spacing: -0.04em;
+    border-width: 1px;
+  }
+  .battle .current-effects .status {
+    min-height: 32px;
+  }
+  .battle .resources:has(.current-effects) .status > span {
+    font-size: 12px;
+  }
+}

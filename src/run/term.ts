@@ -1,6 +1,7 @@
-import type { RunCard } from '../core'
+import { effectiveCard, type RunCard } from '../core'
 import { firstOffers, offer } from './offers'
 import type { Run03, Subject } from './types'
+import { rules03 } from './types'
 
 const pollution = new Set(['MED', 'CRAMP', 'BURNT', 'BLANK'])
 const pairs: Record<string, string> = {
@@ -52,26 +53,15 @@ export function qualified(deck: readonly RunCard[], subject: Subject) {
 export function validDeck(deck: readonly RunCard[]) {
   const cards = deck.filter(normal)
   if (cards.length < 5) return false
-  return cards.some((c) =>
-    [
-      'BA01',
-      'BA03',
-      'EN01',
-      'EN05',
-      'EN06',
-      'SC02',
-      'SC05',
-      'SC08',
-      'TE02',
-      'TE03',
-      'TE04',
-      'PE01',
-      'PE03',
-      'PE05',
-      'PE06',
-      'PE08',
-    ].includes(c.id),
-  )
+  return cards.some((c) => {
+    if (c.id === 'EN06' || c.id === 'SC05') return true
+    if (c.id === 'EN03')
+      return cards.some((other) =>
+        ['BA02', 'EN04', 'EN08', 'SC03', 'TE01', 'TE03', 'PE07'].includes(other.id),
+      )
+    const card = effectiveCard(c.id, c.upgrade, undefined, rules03)
+    return card.kind === 'ATTACK' && !card.ops.some(([op]) => op === 'pay')
+  })
 }
 
 export const pairKey = (s: Run03) => [...s.enrolled].sort().join('+')

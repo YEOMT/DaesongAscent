@@ -54,6 +54,39 @@ export const specialCards: Record<string, Card> = Object.fromEntries(
     return [id, { id, name, cost, text: effect, ...def }]
   }),
 )
+
+function pollution(id: string, name: string, cost: 0 | 1, text: string): Card {
+  return { id, name, cost, text, kind: 'SKILL', target: 'self', ops: [['pollution', cost]] }
+}
+specialCards.MED = pollution('MED', '소화제', 1, '정신력 1로 소멸 · 이번 전투에만 등장')
+specialCards.CRAMP = pollution('CRAMP', '쥐 난 다리', 0, '사용 불가 · 첫 턴 종료 시 소멸')
+specialCards.BURNT = pollution(
+  'BURNT',
+  '탄 보고서',
+  1,
+  '정신력 1로 이번 전투에서만 소멸 · 상담·매점·보건실·자습에서 제거',
+)
+specialCards.BLANK = pollution(
+  'BLANK',
+  '백지',
+  0,
+  '사용 불가 · 턴 종료 시 버리기 · 자습에서 같은 묶음을 한꺼번에 반납',
+)
+
+const subjects: Record<string, string> = { TE: '기술', SC: '과학', EN: '영어', PE: '체육' }
+const labels: Record<string, string> = {
+  UPGRADE: '임시 강화',
+  EXCHANGE: '손패 교환',
+  WAIVE: '체력 지불 면제',
+  APPLICATION_NEXT: '다음 주기 응용',
+  APPLICATION: '응용 시작',
+  REDUCE: '피해 감소',
+  REFUND: '체력 환급',
+}
+export function advancedLabel(effect: string) {
+  if (pairs[effect]) return pairs[effect].subjects.map((id) => subjects[id]).join(' × ') + ' 연계'
+  return relics[effect]?.name ?? labels[effect] ?? effect
+}
 export function specialCard(id: string, mode?: Mode): Card {
   const card = specialCards[id]
   if (id === 'EN_PE' && mode) {

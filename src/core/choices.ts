@@ -2,7 +2,7 @@ import { effectiveCard, isCourseRuleset, primeFactor, runRulesetC } from '../con
 import { battleCard, playOptions, validate } from './command'
 import { paymentHeat, powerOf, rawPower } from './power'
 import type { CombatState, Mode } from './types'
-import { attackBonus, unspent, pairs, specialCards } from '../content/advanced'
+import { attackBonus, unspent, pairs, specialCards, relics, advancedLabel } from '../content/advanced'
 
 /** A process target can be eligible even if not playable with the energy
  * left this turn. Use the current public attack bonuses without spending any. */
@@ -148,13 +148,7 @@ export function advancedStatus(s: CombatState) {
     lines.push((e.application ? '응용 · ' : '다음 주기 응용 · ') + goal)
   }
   if (a.link)
-    lines.push(
-      pairs[a.link].subjects.join(' × ') +
-        ' 연계 ' +
-        (a.linkUsed ? '0/1' : '1/1') +
-        ' · ' +
-        pairs[a.link].link,
-    )
+    lines.push(advancedLabel(a.link) + ' ' + (a.linkUsed ? '0/1' : '1/1') + ' · ' + pairs[a.link].link)
   if (a.nextGuard) lines.push('다음 턴 방어 +' + a.nextGuard)
   if (a.bonusDraw) lines.push('다음 턴 ' + a.bonusDraw + '장 추가 뽑기')
   if (a.valve) lines.push('다음 체력 비용 면제 또는 지불 후 다음 턴 방어 +' + a.valve)
@@ -164,6 +158,21 @@ export function advancedStatus(s: CombatState) {
   if (a.reduce) lines.push('다음 한 타 최대 ' + a.reduce + ' 감소')
   if (a.feintBonus) lines.push('다음 직접 공격 +' + a.feintBonus + ' · ' + a.feintUntil + '턴까지')
   if (a.directBonus) lines.push('이번 턴 직접 공격 +' + a.directBonus)
+  if (a.schoolDodge) lines.push('체육복 대여 · 다음 한 타 회피')
+  if (s.turn === 1 && s.runConfig?.effects?.energy2)
+    lines.push('2턴 정신력 −' + Math.abs(s.runConfig.effects.energy2))
+  for (const id of s.runConfig?.relics ?? []) {
+    const relic = relics[id]
+    lines.push(
+      relic.name +
+        ' ' +
+        (a.usedRelics.includes(id) ? '0/1' : '1/1') +
+        ' · ' +
+        relic.trigger +
+        ' · ' +
+        relic.effect,
+    )
+  }
   return lines
 }
 

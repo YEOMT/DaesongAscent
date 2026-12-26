@@ -1,4 +1,12 @@
-import { isCourseRuleset, actionName, amounts, regularNames, type Subject } from '../core'
+import {
+  isCourseRuleset,
+  actionName,
+  amounts,
+  regularNames,
+  advancedStatus,
+  advancedLabel,
+  type Subject,
+} from '../core'
 import { Effect, EffectText, resolved, strike, tone } from './Effects'
 import { intentCopy, following } from './IntentCopy'
 import { useState } from 'react'
@@ -107,12 +115,29 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
       return '교사 비커 ' + e.before + ' → ' + e.after
     case 'CHARGE_CHANGED':
       return '가속 ' + e.after + '/' + e.threshold
+    case 'ADVANCED':
+      return (
+        <b>
+          {advancedLabel(e.effect)}
+          {e.amount !== undefined && ' · ' + e.amount}
+        </b>
+      )
     case 'CARD_PLAYED':
       return (
         <b>
           {named(e.uid)}
           {e.upgrade ? '+' : ''} →{' '}
           {e.targetUid ? named(e.targetUid) : e.target === 'all' ? '모든 적' : name(e.target)}
+          {e.waive && <Effect kind="pay"> · 체력 면제</Effect>}
+          {e.mode === 'attack'
+            ? ' · 공격'
+            : e.mode === 'evade'
+              ? ' · 한 타 감소'
+              : e.mode === 'boost'
+                ? ' · 추가 피해'
+                : e.mode === 'heal'
+                  ? ' · 회복'
+                  : ''}
           {e.mode === 'convert' ? ' · 공격 전환' : e.mode === 'keep' ? ' · 방어 유지' : ''}{' '}
           {e.mode === 'paid'
             ? '지불'
@@ -318,6 +343,14 @@ export function Details({
     <Modal title={titles[kind]} close={close}>
       {kind === 'enemy' ? (
         <>
+          {advancedStatus(s).length > 0 && (
+            <section>
+              <h3>이번 전투 효과</h3>
+              {advancedStatus(s).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </section>
+          )}
           {s.enemies
             .filter((e) => e.hp)
             .map((e) => {
@@ -349,7 +382,10 @@ export function Details({
               )
             })}
           {s.config.encounter === 'EXAM' ? (
-            <Exam course={isCourseRuleset(s.ruleset) ? (s.config.deck as Subject) : undefined} />
+            <Exam
+              advanced={s.runConfig?.period === 40}
+              course={isCourseRuleset(s.ruleset) ? (s.config.deck as Subject) : undefined}
+            />
           ) : !isCourseRuleset(s.ruleset) ||
             s.config.encounter in regularNames ||
             s.config.encounter === 'BOOK' ||

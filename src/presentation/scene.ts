@@ -168,6 +168,34 @@ export function scene(
       foot = source.foot()
     const ratio = clamp(stage.clientWidth / 800 + 0.2)
     const device = shift(foot, (id === 'chair' || id === 'nextBlock' ? 140 : 83) * ratio, -19 * ratio)
+    if (before.advanced) {
+      const student = actors.student
+      const pad = shift(student.guard(), 0, -34 * ratio)
+      const heart = marker('[data-hp-heart]', student.hurt())
+      const target = first ? targetOf(first) : pad
+      const progress = t / impact
+      if (cost < 0 && age >= 0)
+        paint.label(heart, '+' + -cost, '#FF9FD3', age, -14, true, reduced, {
+          'data-effect': 'heal',
+          'data-tone': 'heal',
+        })
+      if (id === 'TE_EN') paint.fusion('roof', pad, target, progress, reduced)
+      if (id === 'nextBlock' && before.played.some((uid) => before.cards[uid]?.id === 'TE_EN'))
+        paint.fusion('restore', pad, pad, progress, reduced)
+      if (action.type === 'CARD_PLAYED') {
+        if (id === 'SC_PE' && action.mode === 'heal') paint.fusion('heal', target, heart, age / 100, reduced)
+        if (id === 'SC_PE' && action.mode === 'boost') paint.fusion('boost', hand, target, progress, reduced)
+        if (id === 'EN_SC' && cost > 0) paint.fusion('tube', heart, pad, progress, reduced)
+        if (id === 'EN_PE' && action.mode === 'evade') paint.fusion('steps', foot, foot, progress, reduced)
+        else if (first && before.advanced.feintBonus)
+          paint.fusion('steps', foot, foot, 1 - clamp(progress), reduced)
+        if (cut.waived) paint.prop('steam', pad, t, reduced)
+        else if (cost > 0 && before.advanced.valve) paint.fusion('valve', pad, pad, progress, reduced)
+      }
+      if (cut.refund && age >= 0) paint.fusion('tube', pad, heart, age / 100, reduced)
+      if (action.type === 'TRIGGERED' && action.cardId === 'TE_PE')
+        paint.fusion('spring', device, target, progress, reduced)
+    }
     if (cost > 0) {
       const heart = marker('[data-hp-heart]', shift(origin, -24, 45))
       paint.mark(heart, 'cost', t, reduced)

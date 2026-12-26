@@ -1,7 +1,7 @@
 import { isVisitorId, visitors, shell, visitorGroups } from '../content/visitors'
 import { prepareVisitors } from './visitors'
 import { preparePaper } from './regular'
-import { activeLink, specialCards, standHP } from '../content/advanced'
+import { activeLink, specialCards, standHP, relics } from '../content/advanced'
 import {
   base,
   decks,
@@ -300,9 +300,25 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       s.runConfig.enrolled = validateCourse(input, subject)
       if (input.link !== undefined) s.runConfig.link = input.link
       if (input.effects) s.runConfig.effects = { ...input.effects }
-      if (input.relics) s.runConfig.relics = [...input.relics]
+      if (input.relics) {
+        if (
+          new Set(input.relics).size !== input.relics.length ||
+          input.relics.some((id) => !Object.hasOwn(relics, id))
+        )
+          throw new RangeError('유물 중복 또는 등록 오류')
+        s.runConfig.relics = [...input.relics]
+      }
       const link = activeLink({ ...s.runConfig, deck })
       s.advanced = { ...(link ? { link } : {}), payments: [], counters: [], usedRelics: [] }
+      const effects = input.effects
+      if (effects) {
+        s.student.energy = Math.max(0, Math.min(6, base.energy + (effects.energy ?? 0)))
+        s.student.block = effects.block ?? 0
+        if (effects.dodge) {
+          s.advanced.schoolDodge = true
+          s.student.dodge = 1
+        }
+      }
     }
     if (input.balance) s.runConfig.balance = { ...input.balance }
     const roster = encounter === 'EXAM' ? [teachers[subject]] : encounters[encounter]
@@ -332,7 +348,13 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     s.runConfig.deck.push(
       latest ? { ...physical } : { uid, id, upgrade, ...(course && source !== undefined ? { source } : {}) },
     )
-    s.cards[uid] = { id, upgrade, ...(course && (id === 'TE06' || id === 'TE08') ? { exhaust: true } : {}) }
+    s.cards[uid] = {
+      id,
+      upgrade,
+      ...(course && (id === 'TE06' || id === 'TE08' || id === 'MED' || id === 'BURNT')
+        ? { exhaust: true }
+        : {}),
+    }
     s.draw.push(uid)
   }
   if (reviewHand) {
@@ -351,6 +373,12 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       if (subject === 'SC' && s.cards[reservedUid].id === 'SC03') s.student.heat = 1
       if (subject === 'TE' && s.cards[reservedUid].id === 'TE02') s.student.parts = 1
     }
+  }
+  // A reservation always occupies the first slot. Force at most one temporary
+  // penalty beside it, leaving persistent pollution in the shuffled deck.
+  if (latest && !reviewHand) {
+    const index = s.draw.findIndex((uid) => ['MED', 'CRAMP'].includes(s.cards[uid].id))
+    if (index >= 0) move(s, [], 'draw', 'hand', index)
   }
   shuffle(s, s.draw)
   draw(s, [], base.draw - s.hand.length)

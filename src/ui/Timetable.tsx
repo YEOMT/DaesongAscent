@@ -1,6 +1,6 @@
 import { Progress } from './Projects'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { nextNodes, previewNode, type Run03, type MapNode, type RunAction } from '../run'
+import { nextNodes, unknownChances, previewNode, type Run03, type MapNode, type RunAction } from '../run'
 import { cards, type Subject } from '../core'
 import { Opponents } from './Offers'
 import { encounterNames, Icon, subjects } from './common'
@@ -22,6 +22,13 @@ const rooms = {
   infirmary: '보건실',
   study: '자습',
   exam: '시험',
+}
+const labels: Record<string, string> = {
+  event: '사건',
+  battle: '수업',
+  help: '상담',
+  shop: '매점',
+  empty: '빈 교실',
 }
 const guide = {
   intro: '시작 카드가 첫 손에 들어와요.',
@@ -69,6 +76,15 @@ function Preview({ s, n }: { s: Run03; n: MapNode }) {
   const fight = n.encounter && n.encounter !== 'EXAM'
   return (
     <>
+      {n.kind === 'unknown' && (
+        <strong className="chances">
+          {Object.entries(unknownChances(s, n)).map(([id, p]) => (
+            <span key={id}>
+              {labels[id]} {p}%
+            </span>
+          ))}
+        </strong>
+      )}
       {fight && <Opponents battle={previewNode(s, n)} />}
       {n.time === 24 &&
         n.kind === 'battle' &&
@@ -92,7 +108,7 @@ function Preview({ s, n }: { s: Run03; n: MapNode }) {
           <Effect kind="heal">체력 16 회복</Effect> 또는 오염 제거
         </p>
       ) : (
-        <p>{guide[n.kind]}</p>
+        <p>{n.kind === 'unknown' ? '지금 갈 수 있는 장소의 확률이에요.' : guide[n.kind]}</p>
       )}
       {n.encounter === 'GRADING' && <small>빨간 줄을 세 번째로 내면 뽑기 감소만 취소돼요.</small>}
       {n.encounter === 'BROADCAST' && <small>돌진에 체력을 잃으면 스피커가 절반의 위력으로 복제해요.</small>}

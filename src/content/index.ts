@@ -82,6 +82,7 @@ export type Op = [
     | 'spring'
     | 'valve'
     | 'feint'
+    | 'pollution'
   ),
   ...number[],
 ]

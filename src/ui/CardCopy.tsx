@@ -227,6 +227,7 @@ export function CardRule({ id }: { id: string }) {
   ) : null
 }
 export function liveEffects(s: CombatState, card: Card, effects: FaceEffect[]): Line {
+  if (card.ops[0][0] === 'pollution') return [part('debuff', card.name), ' · ', card.text]
   const p = s.student
   const list: Line = []
   for (const { icon, value, muted, cost, damage } of effects) {
@@ -243,7 +244,8 @@ export function liveEffects(s: CombatState, card: Card, effects: FaceEffect[]): 
       case 'guard':
       case 'device':
       case 'amplify':
-        label('방어 ' + value)
+        if (card.id === 'EN_PE') list.push(part('guard', '한 타 최대 ' + card.ops.at(-1)![1] + ' 감소'))
+        else label('방어 ' + value)
         break
       case 'opening':
         label('빈틈 ' + value)
@@ -274,6 +276,7 @@ export function liveEffects(s: CombatState, card: Card, effects: FaceEffect[]): 
         break
       case 'hp_cost':
         list.push(pay(card.ops[0][1]))
+        if (['EN_SC', 'SC01'].includes(card.id) && p.heat < 3) list.push(heat(1))
         break
       case 'release':
         list.push(unit('guard', '방어 ', p.block, ' 소모'))

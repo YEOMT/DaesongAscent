@@ -1,4 +1,5 @@
 export * from './types'
+export { advancedLabel } from '../content/advanced'
 export {
   cards,
   cardsB,

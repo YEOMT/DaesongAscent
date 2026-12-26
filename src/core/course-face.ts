@@ -81,6 +81,14 @@ export function courseFace(
   const values = choices(s, uid)
   const max = values.at(-1) ?? 0
   switch (id) {
+    case 'MED':
+    case 'BURNT':
+    case 'BLANK':
+    case 'CRAMP':
+      summary = card.text
+      context = id === 'MED' || id === 'CRAMP' ? '임시 오염' : '지속 오염'
+      icon('discard', a ? '소멸' : '불가', !a)
+      break
     case 'TE_EN': {
       const used = Math.min(p.block + a, x)
       block(a)

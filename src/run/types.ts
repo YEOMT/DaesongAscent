@@ -1,5 +1,6 @@
 import type { CombatEvent, CombatState, Command, EnemyId, Move, RunCard, EncounterId } from '../core'
 import type { Decision } from '../curriculum'
+import type { SchoolRoom, SchoolAction } from './school'
 
 export const periods = [1, 4, 7, 10, 13, 17, 20] as const
 export const subjects = ['EN', 'SC', 'TE', 'PE'] as const
@@ -38,6 +39,7 @@ export type RunPhase =
   | 'RESULT'
 
 export type RunAction =
+  | SchoolAction
   | { kind: 'CHOOSE_SUBJECT'; subject: Subject }
   | { kind: 'COMMIT_COURSE'; id: string; replaceUid?: string; tutorial: boolean }
   | { kind: 'ENTER'; nodeId: string }
@@ -114,6 +116,7 @@ export type MapNode = {
 }
 export type UnknownKind = 'event' | 'help' | 'shop' | 'empty' | 'battle'
 export type Run03 = RunState & {
+  room?: SchoolRoom
   ruleset: typeof rules03
   region: 1 | 2
   enrolled: Subject[]
