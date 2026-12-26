@@ -97,7 +97,7 @@ test('U06 I05 · 상세와 중단은 결제하지 않고 포커스를 복원', a
       const r = (await page.getByTestId('end').boundingBox())!
       await page.mouse.move(r.x + 16, r.y + 22)
     } else if (reason === 'settings') {
-      await page.getByTestId('settings').evaluate((b) => b.click())
+      await page.getByTestId('settings').evaluate((b) => (b as HTMLElement).click())
       await page.keyboard.press('Escape')
     } else if (reason === 'lostpointercapture') await card.dispatchEvent(reason, { pointerId: 1 })
     else
