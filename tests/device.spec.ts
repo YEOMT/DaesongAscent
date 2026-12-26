@@ -115,6 +115,15 @@ for (const [width, height] of sizes) {
       await target('card-8').scrollIntoViewIfNeeded()
       await expect(target('card-8')).toBeInViewport({ ratio: 0.9 })
       await checkLayout(page)
+      for (const [turn, move, amount] of [
+        [1, 'example', 8],
+        [2, 'return', 8],
+        [3, 'writing', 22],
+      ] as const) {
+        await page.goto('/tests/hand.html?exam=' + turn)
+        await expect(page.locator('.intent[data-move=' + move + ']')).toHaveText(String(amount))
+        await checkLayout(page)
+      }
       expect(errors).toEqual([])
     })
   })

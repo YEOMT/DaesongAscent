@@ -6,7 +6,7 @@ import '../src/ui/base.css'
 import '../src/ui/battle.css'
 import { Battle } from '../src/ui/Battle'
 import { createRecord } from '../src/persistence'
-import { decks } from '../src/core'
+import { applyCommand, createRunBattle, decks } from '../src/core'
 
 // Stress the real component with a legal pile partition that isn't a starting hand.
 const record = createRecord({ deck: 'TE', encounter: 'BROADCAST', seed: 0 })
@@ -17,6 +17,22 @@ if (decks.TE[7] !== 'TE01') throw Error('Update long-name fixture')
 s.hand = order.slice(0, 9)
 s.draw = order.slice(9)
 s.student.parts = 2
+// Isolate layout for each teacher intent, using real upgrade and turn rules.
+const turn = Number(new URLSearchParams(location.search).get('exam'))
+if (turn) {
+  const deck = ['BA02', 'EN06', 'BA01', 'BA02', 'BA01', 'BA03', 'EN08', 'BA01'].map((id, i) => ({
+    id,
+    uid: 'r00' + (i + 1),
+    upgrade: 1 as const,
+  }))
+  let b = createRunBattle({ deck, seed: 0, hp: 80, encounter: 'EXAM', reservedUid: 'r001' })
+  if (turn >= 2) {
+    b = applyCommand(b, { kind: 'PLAY', rev: b.rev, uid: 'r001' }).state
+    b = applyCommand(b, { kind: 'END_TURN', rev: b.rev }).state
+  }
+  if (turn >= 3) b = applyCommand(b, { kind: 'END_TURN', rev: b.rev }).state
+  record.state = b
+}
 const noop = () => undefined
 createRoot(document.querySelector('#root')!).render(
   <Battle

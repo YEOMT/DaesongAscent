@@ -120,6 +120,7 @@ test('T01 T02 실습 재개·완료, 전투실 격리와 설정 재실습', asyn
   await enroll(page)
   await expect(page.locator('[data-lesson=BA02]')).toBeVisible()
   await page.keyboard.press('4')
+  await expect(page.getByTestId('student')).toBeFocused()
   await page.keyboard.press('Enter')
   await idle(page)
   await expect(page.locator('.player .block')).toHaveText('8')
@@ -130,6 +131,7 @@ test('T01 T02 실습 재개·완료, 전투실 격리와 설정 재실습', asyn
   await expect(page.locator('.card[aria-pressed=true]')).toHaveCount(0)
   for (const key of ['4', '1']) {
     await page.keyboard.press(key)
+    await expect(page.getByTestId(key === '4' ? 'student' : 'e1')).toBeFocused()
     await page.keyboard.press('Enter')
     await idle(page)
   }
@@ -155,7 +157,9 @@ test('T01 · 중간 생략과 EN06 키보드 두 분기', async ({ page }) => {
   await setup(page)
   await tap(page, 'home')
   await enroll(page)
+  await expect(page.locator('[data-lesson=BA02]')).toBeVisible()
   await page.keyboard.press('4')
+  await expect(page.getByTestId('student')).toBeFocused()
   await page.keyboard.press('Enter')
   await tap(page, 'skip-practice')
   await expect(page.locator('.card[data-id=EN06]')).toHaveCount(1)

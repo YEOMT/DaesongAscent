@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as PE, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as PE,
+  type RefObject,
+} from 'react'
 import { cardFace, choices, validate, type CombatState, type Command } from '../core'
 import { idle, paired, resolveGesture, type Aim, type Tap } from './gesture'
 
@@ -38,6 +46,7 @@ export function useAim(
     active = useRef<Down | undefined>(undefined),
     current = useRef(idle)
   const hintTimer = useRef(0)
+  const moveFocus = useRef(false)
   const set = useCallback((a: Aim) => {
     current.current = a
     setAim(a)
@@ -52,6 +61,7 @@ export function useAim(
     moveGhost(undefined)
   }, [])
   const reset = useCallback(() => {
+    moveFocus.current = false
     release()
     set(idle)
     last.current = undefined
@@ -87,13 +97,15 @@ export function useAim(
     hintTimer.current = window.setTimeout(() => report(undefined), 960)
     return false
   }
-  function focusTarget() {
-    requestAnimationFrame(() =>
-      page.current
-        ?.querySelector<HTMLElement>('.chips button:not(:disabled),[data-actionable=true]')
-        ?.focus({ preventScroll: true }),
-    )
-  }
+  // A following Enter may already be queued before the next animation frame.
+  useLayoutEffect(() => {
+    if (!moveFocus.current) return
+    moveFocus.current = false
+    const target =
+      page.current?.querySelector<HTMLElement>('.chips button:not(:disabled)') ??
+      page.current?.querySelector<HTMLElement>('[data-actionable=true]')
+    target?.focus({ preventScroll: true })
+  }, [page, aim])
   function take(a: Aim, where: string, key = false) {
     last.current = undefined
     if (blocked() || !a.uid) return
@@ -104,7 +116,7 @@ export function useAim(
       return
     }
     set(next)
-    if (key && next.uid) focusTarget()
+    if (key && next.uid) moveFocus.current = true
   }
   function choose(n: number, key: boolean) {
     const a = { ...current.current, spend: n }
@@ -112,7 +124,7 @@ export function useAim(
     if (a.confirmed) take(a, a.confirmed, key)
     else {
       set(a)
-      if (key) focusTarget()
+      if (key) moveFocus.current = true
     }
   }
   function select(uid: string, key = false) {
@@ -122,7 +134,7 @@ export function useAim(
     if (key) {
       const el = page.current?.querySelector<HTMLElement>('[data-uid="' + uid + '"]')
       el?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-      focusTarget()
+      moveFocus.current = true
     }
   }
   function down(e: PE<HTMLButtonElement>, uid: string) {

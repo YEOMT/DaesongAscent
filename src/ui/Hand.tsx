@@ -20,6 +20,14 @@ export function Hand({
   const hand = useRef<HTMLDivElement>(null)
   const floating = problem?.uid || aim.uid
   useLayoutEffect(() => {
+    if (!busy && practice) {
+      hand.current?.querySelector<HTMLElement>('[data-lit=true]')?.scrollIntoView({
+        inline: 'center',
+        block: 'nearest',
+      })
+    }
+  }, [practice, busy])
+  useLayoutEffect(() => {
     const panel = hand.current!
     const el = panel.querySelector<HTMLElement>('[data-uid="' + floating + '"]')
     if (!el) return
@@ -125,7 +133,7 @@ export function Hand({
         <div className="branch" style={{ left }}>
           <span>
             <Glyph icon="guard" />
-            {branch[0].value}
+            +{branch[0].value}
           </span>
           <svg width="24" height="25" aria-hidden="true">
             <path d="M12 25V12L2 3M12 12 22 3" fill="none" stroke="currentColor" strokeWidth="3" />

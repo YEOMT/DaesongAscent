@@ -224,7 +224,7 @@
 .resources {
   font-size: clamp(15px, 2.6vh, 25px);
   flex-wrap: wrap;
-  width: 108%;
+  width: 100%;
 }
 .resources > span,
 .marker,
@@ -673,7 +673,7 @@
     gap: 8px;
   }
   .card {
-    width: clamp(111px, 29vw, 165px);
+    width: clamp(111px, min(29vw, (100% - 32px) / 5), 165px);
     min-width: 0;
   }
   .cost {
