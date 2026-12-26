@@ -199,6 +199,7 @@
   pointer-events: none;
 }
 .intent {
+  z-index: 2;
   color: #fff5da;
   text-shadow: 0 4px #8c1729;
   filter: drop-shadow(0 2px 1px #191f39);
@@ -212,6 +213,11 @@
 }
 .intent [data-glyph='blade'] {
   transform: rotate(20deg);
+}
+.intent [data-glyph='outline'] {
+  stroke: #94e6ff;
+  stroke-width: 3;
+  filter: drop-shadow(1px 2px #103867) drop-shadow(-1px -1px #103867);
 }
 .intent:is([data-move='close'], [data-move='return'], [data-move='charge']) {
   color: white;
@@ -524,6 +530,13 @@
 .hint {
   background: #8b2533;
   font-size: 15px;
+}
+.ghost[data-valid='false'] {
+  outline: 3px dashed #952f39;
+  opacity: 0.8;
+}
+.ghost[data-valid='true'] {
+  outline: 3px solid #ffed83;
 }
 .line,
 .ghost,

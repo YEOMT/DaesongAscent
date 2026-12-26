@@ -143,7 +143,12 @@ export function Battle(props: Props) {
         props.save(r.record)
         step = { after: r.record.state, events: r.events }
       }
-      if (!step || !g.alive) return
+      if (!step) return
+      if (!g.alive) {
+        // Home was pressed while waiting for the cross-tab lock.
+        step.finish?.()
+        return
+      }
       g.rev = step.after.rev
       const running = animateBattle(stage.current!, s, step.after, step.events, prefs, display)
       playback.current = running

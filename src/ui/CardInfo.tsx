@@ -50,7 +50,15 @@ export function CardInfo({
       <b>
         {subjects[id.slice(0, 2)]} · {kinds[card.kind]} · 정신력 {card.cost} · {targets[card.target]}
       </b>
-      <p>{card.text}</p>
+      <p>
+        {id === 'SC02'
+          ? '열을 모두 써서 모든 적에게 ' +
+            card.ops[0][1] +
+            ' + 열 1당 ' +
+            card.ops[0][2] +
+            '의 피해를 줍니다.'
+          : card.text}
+      </p>
       <div className="formula">{formula}</div>
       {upgradeText && (
         <p>

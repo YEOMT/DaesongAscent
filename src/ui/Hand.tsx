@@ -3,6 +3,7 @@ import { cardFace, type CombatState } from '../core'
 import { CardArt } from './CardArt'
 import { Glyph, symbolText } from './Glyph'
 import type { Controls } from './useAim'
+import { resolveGesture } from './gesture'
 
 export function Hand({
   s,
@@ -40,6 +41,8 @@ export function Hand({
     return () => panel.removeEventListener('scroll', align)
   }, [floating])
   const branch = aim.uid && s.cards[aim.uid].id === 'EN06' ? cardFace(s, aim.uid).effects : null
+  const drop = ghost && resolveGesture(s, aim, aim.over ?? '')
+  const valid = !!(drop?.command || drop?.aim.confirmed)
   return (
     <>
       <div className="hand" ref={hand}>
@@ -132,8 +135,7 @@ export function Hand({
       {branch && (
         <div className="branch" style={{ left }}>
           <span>
-            <Glyph icon="guard" />
-            +{branch[0].value}
+            <Glyph icon="guard" />+{branch[0].value}
           </span>
           <svg width="24" height="25" aria-hidden="true">
             <path d="M12 25V12L2 3M12 12 22 3" fill="none" stroke="currentColor" strokeWidth="3" />
@@ -167,13 +169,13 @@ export function Hand({
                 ' ' +
                 (ghost.y - 72)
               }
-              stroke={aim.over ? '#ffed83' : 'white'}
+              stroke={valid ? '#ffed83' : 'white'}
               fill="none"
               strokeWidth="5"
               strokeDasharray="9 7"
             />
           </svg>
-          <div className="ghost" style={{ left: ghost.x, top: ghost.y }}>
+          <div className="ghost" data-valid={valid} style={{ left: ghost.x, top: ghost.y }}>
             <CardArt id={s.cards[ghost.uid].id} />
           </div>
         </>

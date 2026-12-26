@@ -100,7 +100,8 @@ function formula(card: Card, s?: CombatState, spend?: number) {
         case 'amplify':
           return '증폭 가능한 직접 방어' + (p ? ' +' + p.amplifiable : '만큼 추가')
         case 'release':
-          return p && !p.block ? '방어 1 이상 필요' : damage(op, `${p?.block ?? '방어'} + ${a ?? 0}`)
+          if (!p) return '피해 = 남은 방어' + (a ? ' + ' + a : '')
+          return !p.block ? '방어 1 이상 필요' : damage(op, `${p.block} + ${a ?? 0}`)
         case 'guardIfAttack':
           return '공격 예고 시 방어 +' + a
         case 'convert':
