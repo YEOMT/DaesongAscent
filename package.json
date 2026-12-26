@@ -23,6 +23,7 @@
     "replay": "tsx scripts/replay.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "simulate:b": "tsx scripts/simulate-b.ts",
+    "evidence": "tsx scripts/evidence.ts",
     "check:audio": "tsx scripts/check-audio.ts"
   },
   "dependencies": {
