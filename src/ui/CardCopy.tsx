@@ -1,6 +1,8 @@
 import { Fragment } from 'react'
 import {
   effectiveCard,
+  subjectCatalog,
+  runRuleset04,
   isCourseRuleset,
   runRulesetC,
   type Card,
@@ -185,6 +187,15 @@ export function CardCopy({
   if (pair) return <Rich text={pair.lines} />
   const card = effectiveCard(id, upgrade, undefined, ruleset)
   if (!isCourseRuleset(ruleset)) return <>{card.text}</>
+  const entry = ruleset === runRuleset04 ? subjectCatalog[id] : undefined
+  if (entry) {
+    const copy = (upgrade ? entry.plus : entry.base).replace('두 번까지 최대 두 번,', '최대 두 번,')
+    return (
+      <span className="static-copy">
+        <Rich text={copy.split('\n')} />
+      </span>
+    )
+  }
   const rows = baseline(card)
   const prev = compare && upgrade ? baseline(effectiveCard(id, 0, undefined, ruleset)) : []
   return (
@@ -218,8 +229,8 @@ export function CardCopy({
     </span>
   )
 }
-export function CardRule({ id }: { id: string }) {
-  const guide = guides.find((item) => item.id === id)
+export function CardRule({ id, ruleset }: { id: string; ruleset?: string }) {
+  const guide = (ruleset === runRuleset04 && subjectCatalog[id]) || guides.find((item) => item.id === id)
   return guide ? (
     <p>
       <Rich text={guide.detail} />
@@ -230,13 +241,23 @@ export function liveEffects(s: CombatState, card: Card, effects: FaceEffect[]): 
   if (card.ops[0][0] === 'pollution') return [part('debuff', card.name), ' · ', card.text]
   const p = s.student
   const list: Line = []
-  for (const { icon, value, muted, cost, damage } of effects) {
+  for (const { icon, value, muted, cost, damage, caption, tone: color } of effects) {
     if (muted) continue
+    if (caption) {
+      list.push(
+        part(
+          color ?? tone(icon),
+          caption,
+          caption.includes('×') ? caption.replace(/(\d+)×(\d+)/g, '$1씩 $2회') : undefined,
+        ),
+      )
+      continue
+    }
     const label = (t: string) => list.push(part(tone(icon), t))
     switch (icon) {
       case 'blade':
       case 'eruption':
-        if (card.id === 'PE04') {
+        if (value.includes('×')) {
           const [hit, count] = value.split('×')
           list.push(part('hit', value + ' 피해', hit + '씩 ' + count + '회 피해'))
         } else label(value + ' 피해')
@@ -263,13 +284,13 @@ export function liveEffects(s: CombatState, card: Card, effects: FaceEffect[]): 
         label('부품 ' + value)
         break
       case 'momentum':
-        label('기세 ' + value)
+        label(value.startsWith('−') ? '기세 ' + value.slice(1) + ' 사용' : '기세 ' + value)
         break
       case 'heat':
         if (card.id !== 'SC08') label('열 ' + value)
         break
       case 'cool':
-        label('열 ' + value)
+        label(value.startsWith('−') ? '열 ' + value.slice(1) + ' 사용' : '열 ' + value)
         break
       case 'prime':
         label('피해 ' + value)
@@ -283,7 +304,7 @@ export function liveEffects(s: CombatState, card: Card, effects: FaceEffect[]): 
         label(value + ' 피해')
         break
       case 'convert': {
-        list.push('적 선택 시', part('guard', '방어 ' + cost), part('hit', damage + ' 피해'))
+        list.push('적 선택 시', part('guard', '방어 ' + cost + ' 사용'), part('hit', damage + ' 피해'))
         break
       }
       case 'counter':
@@ -309,6 +330,6 @@ export function liveEffects(s: CombatState, card: Card, effects: FaceEffect[]): 
         break
     }
   }
-  if (['TE06', 'TE08'].includes(card.id)) list.push(exhaust)
+  if (['TE06', 'TE08'].includes(card.id) || card.ops.some(([op]) => op === 'exhaust')) list.push(exhaust)
   return separate(list)
 }
