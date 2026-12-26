@@ -45,8 +45,23 @@ export function actionName(ruleset: string, move: Move) {
 
 const data = (s: CombatState, e: Enemy) => enemyData(e.id, s.ruleset, s.config.encounter)
 const weak = (e: Enemy) => !!e.weak || (e.chargeLoss ?? 0) >= (e.threshold ?? Infinity)
+// Students can see both automatic effects before committing to end turn.
+// During resolution the corresponding damage has already been applied.
+function cancelledBeforeAction(s: CombatState, e: Enemy) {
+  if (s.phase === 'ENEMY' || !e.hp || e.id === 'stand') return
+  const health = e.block + e.hp,
+    machine = s.advanced?.machine?.amount ?? 0
+  if (machine >= health) return 'machine' as const
+  if (machine + (e.burn?.amount ?? 0) >= health) return 'burn' as const
+}
 function linkedRush(s: CombatState, e: Enemy) {
-  return s.enemies.find((x) => x.hp > 0 && isRush(x.intent) && (!e.linked || x.instanceId === e.linked))
+  return s.enemies.find(
+    (x) =>
+      x.hp > 0 &&
+      !cancelledBeforeAction(s, x) &&
+      isRush(x.intent) &&
+      (!e.linked || x.instanceId === e.linked),
+  )
 }
 function rushPower(s: CombatState, e: Enemy) {
   const hit = data(s, e).moves[e.intent === 'weakRush' ? 'weakRush' : 'rush']
@@ -68,7 +83,7 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
   const visitor = isVisitorMove(move) ? visitorPlan(s, e, move, base, counts) : undefined
   if (visitor) base = visitor.base
   const block = visitor?.block ?? (value && typeof value === 'object' && 'block' in value ? value.block : 0)
-  let reason: 'defeated' | 'stopped' | 'landed' | 'fallen' | undefined
+  let reason: 'defeated' | 'stopped' | 'landed' | 'fallen' | 'burn' | 'machine' | undefined
   if (visitor?.cancelled) reason = 'fallen'
   if (move === 'writing') base = [b ? writing(e.note ?? 0, !!e.revision) : base[0] + (e.note ?? 0)]
   if (move === 'explosion') base = [explosion(e.beaker ?? 0)]
@@ -89,6 +104,8 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
     const first = base.findIndex((n) => n > 0)
     if (first >= 0) base = base.with(first, pressured(base[first], turn))
   }
+  const killed = turn === s.turn ? cancelledBeforeAction(s, e) : undefined
+  if (killed) return { base: [], hits: [], block: 0, cancelled: true, reason: killed, next: 0 }
   const hits = reason ? [] : base.map((n, i) => Math.max(0, n - (i === 0 && e.disrupted ? disruption : 0)))
   return { base, hits, block, cancelled: !!reason, reason, next: visitor?.next ?? 0 }
 }
@@ -153,7 +170,7 @@ function candidates(s: CombatState, e: Enemy): IntentCandidate[] {
   // scooter will already have advanced to follow/fall when the speaker acts.
   if (move === 'echo') return [option('noise')]
   if (move === 'noise' && s.config.encounter === 'BROADCAST') {
-    const source = s.enemies.find((x) => x.hp > 0 && x.intent === 'charge')
+    const source = s.enemies.find((x) => x.hp > 0 && !cancelledBeforeAction(s, x) && x.intent === 'charge')
     if (source) {
       const value = data(s, source).moves[nextMove(s, source)]
       const power = Array.isArray(value) ? value[0] : 0
@@ -200,7 +217,8 @@ function candidates(s: CombatState, e: Enemy): IntentCandidate[] {
 export function plan(s: CombatState, e: Enemy, counts?: IntentCounts) {
   const move = e.intent
   const action = current(s, e, move, s.turn, counts)
-  const next = move === 'charge' ? current(s, e, nextMove(s, e), s.turn + 1).base[0] : action.next
+  const next =
+    move === 'charge' && !action.cancelled ? current(s, e, nextMove(s, e), s.turn + 1).base[0] : action.next
   return {
     ...action,
     move,
@@ -234,6 +252,7 @@ export function plan(s: CombatState, e: Enemy, counts?: IntentCounts) {
               : undefined,
     linked: move === 'echo' ? (e.linked ?? linkedRush(s, e)?.instanceId) : undefined,
     get candidates() {
+      if (action.reason === 'burn' || action.reason === 'machine') return []
       return candidates(s, e)
     },
   }
@@ -315,6 +334,17 @@ export function intentInfo(s: CombatState, e: Enemy) {
 function describeIntent(s: CombatState, e: Enemy, p: ReturnType<typeof plan>, counts?: IntentCounts) {
   const { move, hits, reason, next: rush, candidates } = p
   const heading = headline(s, e, p)
+  if (reason === 'burn' || reason === 'machine') {
+    const text = reason === 'burn' ? '화상으로 행동 전에 쓰러진다.' : '자동 연필깎이로 행동 전에 쓰러진다.'
+    return {
+      ...heading,
+      text,
+      detail: '남은 방어를 먼저 깎는다.',
+      next: '',
+      conditional: false,
+      danger: false,
+    }
+  }
   const b = isCourseRuleset(s.ruleset),
     note = e.note ?? 0
   if (isVisitorMove(move)) {
@@ -553,6 +583,7 @@ function describeIntent(s: CombatState, e: Enemy, p: ReturnType<typeof plan>, co
 export function intentHelp(s: CombatState, e: Enemy, counts?: IntentCounts) {
   const p = plan(s, e, counts)
   const help = describeIntent(s, e, p, counts)
+  if (p.reason === 'burn' || p.reason === 'machine') return { ...help, nextHelp: '', warning: help.text }
   const candidates = p.candidates
   const first = candidates[0]
   let nextHelp = ''

@@ -1,4 +1,6 @@
-import { upgradeDescription, type Op } from '../content'
+import { upgradeDescription, subjectCatalog, type Op } from '../content'
+import { subjectFace } from './subject-face'
+import { firstTarget } from './subject-step'
 import { attackBonus, unspent } from '../content/advanced'
 import { battleCard, canHold, choices, playOptions, validate } from './command'
 import type { FaceEffect } from './face'
@@ -34,6 +36,8 @@ export function courseFace(
     locked = validate(s, c)
     if (!locked) break
   }
+  if (subjectCatalog[id]?.legacy === false) return subjectFace(s, uid, card, locked, chosen, target, waive)
+  const firstBonus = firstTarget(s, chosen, card.target === 'all')
   const effects: FaceEffect[] = []
   const formulas: string[] = []
   let summary: string,
@@ -41,9 +45,9 @@ export function courseFace(
   function icon(icon: FaceEffect['icon'], value: string | number = '', muted = false) {
     effects.push({ icon, value: String(value), ...(muted ? { muted } : {}) })
   }
-  function damage(op: Op, n = 0) {
+  function damage(op: Op, n = 0, initial = true) {
     const { base, bonus: cardBonus, condition, count } = powerOf(op, p, n)
-    const bonus = cardBonus + attackBonus(s)
+    const bonus = cardBonus + attackBonus(s) + (initial ? firstBonus : 0)
     const result = rawPower(base, bonus, condition, multiplier, opening, processed)
     const parts = [base, ...(bonus ? [bonus] : []), ...(processed ? [processed] : [])]
     const factors = [condition, multiplier, opening].filter((x) => x !== 1)
@@ -72,8 +76,9 @@ export function courseFace(
   const [, a, b, c] = first
   const [, x, y] = second ?? []
   const reversal = comeback(p)
-  const reversalText =
-    (p.lastLoss ?? 0) >= 8
+  const reversalText = p.forcedComeback
+    ? '작전 시간 · 이번 턴 역전'
+    : (p.lastLoss ?? 0) >= 8
       ? '직전 적 단계에 체력을 ' + p.lastLoss + ' 잃어 역전.'
       : p.hp * 2 <= p.maxHp
         ? '체력이 절반 이하여서 역전.'
@@ -227,17 +232,20 @@ export function courseFace(
       const gain = p.amplifiable ? p.amplifiable + a : 0
       icon('amplify', '+' + gain, !gain)
       summary = '증폭하지 않은 직접 방어만큼' + (a ? ' + ' + a : '') + ' 방어를 더 얻는다.'
-      context = gain ? '지금 ' + amount(gain) + ' 더 얻는다. 재증폭 불가.' : '증폭할 방어가 1 이상 필요하다.'
+      context = gain
+        ? '남은 방어 ' + p.block + ' 중 직접 쌓은 ' + p.amplifiable + '만 반영한다.'
+        : '늘릴 방어 없음'
       formulas.push(gain ? '방어 ' + p.amplifiable + (a ? ' + ' + a + ' = ' + gain : '') : context)
       break
     }
     case 'EN03': {
       const d = p.block ? damage(first) : 0
       icon('release', d, !p.block)
+      if (p.block) effects.at(-1)!.spent = p.block
       summary = p.block
         ? '방어 ' + amount(p.block) + ' 모두 써서 피해 ' + amount(d) + ' 준다.'
         : '방어를 전부 써서 쓴 만큼' + (a ? ' + ' + a : '') + ' 피해를 준다.'
-      context = p.block ? '방출 뒤에는 방어가 남지 않는다.' : '방어가 1 이상 필요하다.'
+      context = p.block ? '방출 뒤에는 방어가 남지 않는다.' : '방어 필요'
       break
     }
     case 'EN06': {
@@ -399,14 +407,15 @@ export function courseFace(
       const mat = id === 'PE04',
         roll = id === 'PE07'
       const d = roll ? block(a + b * p.momentum) : damage(first)
-      if (!roll) icon('blade', mat ? d + '×' + c : d)
+      const hits = mat ? (firstBonus ? d + '+' + damage(first, 0, false) : d + '×' + c) : d
+      if (!roll) icon('blade', hits)
+      if (p.momentum || id !== 'PE08') icon('momentum', '−' + p.momentum, !p.momentum)
       if (id === 'PE08') icon('finish')
-      else icon('momentum', '−' + p.momentum, !p.momentum)
       summary =
         '기세 ' +
         amount(p.momentum) +
         ' 모두 써서 ' +
-        (roll ? '방어 ' + amount(d) + ' 얻는다.' : d + (mat ? '×' + c : '') + ' 피해를 준다.')
+        (roll ? '방어 ' + amount(d) + ' 얻는다.' : hits + ' 피해를 준다.')
       context = mat
         ? '착지 뒤에도 공격할 수 있다.'
         : roll
@@ -425,6 +434,13 @@ export function courseFace(
     card,
     effects,
     locked,
+    active:
+      !locked &&
+      (!!processed ||
+        ((id === 'PE03' || id === 'PE06') && reversal) ||
+        (id === 'SC08' && p.heat >= c) ||
+        (id === 'SC01' && !!p.heat) ||
+        (id === 'PE05' && !p.attacks)),
     summary,
     context,
     formula: formulas.join(' · ') || context,

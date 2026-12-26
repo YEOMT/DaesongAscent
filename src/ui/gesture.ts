@@ -30,7 +30,7 @@ export type Aim = {
 }
 export const idle: Aim = { uid: '' }
 export function handTargets(s: CombatState, uid: string) {
-  if (!uid || !['TE05', 'TE07'].includes(s.cards[uid].id)) return []
+  if (!uid || !['card', 'student-or-card'].includes(cards[s.cards[uid].id].target)) return []
   return playOptions(s, uid)
     .filter((c) => c.targetUid && !validate(s, c))
     .map((c) => c.targetUid!)

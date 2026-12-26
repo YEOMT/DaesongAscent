@@ -1,4 +1,5 @@
 import source from '../../docs/brief/v0.3/data/content.json'
+import { courseSubject, relics04 } from './subjects'
 import type { Card } from './index'
 import type { Mode, RunBattleConfig, CombatState } from '../core/types'
 
@@ -82,10 +83,13 @@ const labels: Record<string, string> = {
   APPLICATION: '응용 시작',
   REDUCE: '피해 감소',
   REFUND: '체력 환급',
+  BURN: '화상',
+  MACHINE: '자동 연필깎이',
+  SCRAP: '직접 버리기',
 }
 export function advancedLabel(effect: string) {
   if (pairs[effect]) return pairs[effect].subjects.map((id) => subjects[id]).join(' × ') + ' 연계'
-  return relics[effect]?.name ?? labels[effect] ?? effect
+  return relics04[effect]?.name ?? labels[effect] ?? effect
 }
 export function specialCard(id: string, mode?: Mode): Card {
   const card = specialCards[id]
@@ -100,9 +104,7 @@ export function activeLink(config: RunBattleConfig) {
     p.subjects.every(
       (subject) =>
         config.enrolled?.some((id) => id === subject) &&
-        config.deck.some(
-          (c) => c.id.startsWith(subject) && /^..0[1-8]$/.test(c.id) && !c.copiedFrom && !c.temporary,
-        ),
+        config.deck.some((c) => courseSubject(c.id) === subject && !c.copiedFrom && !c.temporary),
     ),
   )
   return found && (config.link === undefined || config.link === found.id) ? found.id : undefined

@@ -13,6 +13,13 @@ export {
   runRulesetB,
   runRulesetC,
   runRuleset03,
+  runRuleset04,
+  isAdvancedRuleset,
+  cards04,
+  upgrades04,
+  subjectCatalog,
+  courseSubject,
+  relics04,
   regularNames,
   isRegularEncounter,
   isCourseRuleset,
@@ -31,8 +38,15 @@ export {
   labConfig,
 } from './setup'
 export { intentInfo, intentHelp, actionName, pressure, plan, amounts, spokenAmounts, labels } from './intent'
-export { choices, playOptions, validate, canHold, battleCard } from './command'
+export { choices, playOptions, validate, canHold, battleCard, cardKind } from './command'
 export { comeback } from './power'
 export { replay, replayRunBattle, applyCommand, preview, projectPlay } from './engine'
 export { cardFace, cardDetails, type FaceEffect } from './face'
-export { choiceInfo, offerSummary, processPreview, advancedChoices, advancedStatus } from './choices'
+export {
+  choiceInfo,
+  offerSummary,
+  processPreview,
+  scrapPreview,
+  advancedChoices,
+  advancedStatus,
+} from './choices'
