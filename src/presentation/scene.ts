@@ -1,205 +1,37 @@
 import type { CombatEvent, CombatState } from '../core'
+import { playSfx, stopSfx } from '../audio/sound'
 import { painter } from './paint'
-import { EXIT, rig, type Rig } from './rig'
+import { clamp, rig, type Rig } from './rig'
+import { storyboard, gap, type Cue, type Cut } from './timeline'
 
 export interface MotionOptions {
   speed: 0 | 1 | 2
   shake: boolean
   reduced: boolean
 }
-type Action = Extract<CombatEvent, { type: 'CARD_PLAYED' | 'ENEMY_ACTED' | 'TRIGGERED' }>
-type Hit = Extract<CombatEvent, { type: 'DAMAGE' }>
-interface Cut {
-  action: Action
-  hits: Hit[]
-  start: number
-  end: number
-  impact: number
-  heavy: boolean
-  block: number
-  cost: number
-  guardTarget: string
-  heat: number
-  firstHit: number
-  note?: number
-}
-const gap = 90
-
-const starts = (event: CombatEvent): event is Action =>
-  event.type === 'CARD_PLAYED' || event.type === 'ENEMY_ACTED' || event.type === 'TRIGGERED'
-
-function separateReactions(events: readonly CombatEvent[]) {
-  // A counter can interrupt a multi-hit attack. Resume with the next enemy
-  // strike, unless that actor was defeated and no such strike was emitted.
-  const order: CombatEvent[] = []
-  let enemy: Action | undefined
-  let interrupted = false
-  for (const event of events) {
-    if (starts(event)) {
-      interrupted = event.type === 'TRIGGERED' && event.cause === 'counter'
-      if (event.type === 'ENEMY_ACTED') enemy = event
-    }
-    if (interrupted && enemy && event.type === 'DAMAGE' && event.source === enemy.source) {
-      order.push({ ...enemy })
-      interrupted = false
-    }
-    order.push(event)
-  }
-  return order
-}
-
-/** The engine has resolved everything before playback. Schedule a separate
- * copy of the display values, including both slots of a simultaneous hit. */
-function storyboard(before: CombatState, input: readonly CombatEvent[]) {
-  const events = separateReactions(input)
-  const cuts: Cut[] = []
-  let duration = 0
-  for (const [i, action] of events.entries()) {
-    if (!starts(action)) continue
-    const hits: Hit[] = []
-    let block = 0,
-      cost = 0,
-      guardTarget = action.source,
-      heat = 0,
-      note: number | undefined
-    for (const event of events.slice(i + 1)) {
-      if (starts(event)) break
-      if (event.type === 'DAMAGE') hits.push(event)
-      if (event.type === 'BLOCK_GAINED') {
-        block += event.amount
-        guardTarget = event.target
-      }
-      if (event.type === 'NOTE_CHANGED' && event.after > 0) note = event.after
-      if (event.type === 'RESOURCE_CHANGED' && event.resource === 'heat')
-        heat = Number(event.after) - Number(event.before)
-      if (event.type === 'RESOURCE_CHANGED' && event.resource === 'hp')
-        cost = Number(event.before) - Number(event.after)
-    }
-    const heavy = hits.some((e) => e.raw >= 25 || e.condition > 1)
-    const impact = heavy ? 190 : 105
-    const firstHit = hits[0]?.hit ?? 1
-    const delay = gap * Math.max(0, ...hits.map((h) => h.hit - firstHit))
-    const durationMs = Math.max(
-      (heavy ? 520 : 240) + delay,
-      ...hits.filter((h) => h.hpAfter === 0).map((h) => impact + gap * (h.hit - firstHit) + 45 + EXIT),
-    )
-    const end = duration + durationMs
-    cuts.push({
-      action,
-      hits,
-      start: duration,
-      end,
-      impact,
-      heavy,
-      block,
-      cost,
-      guardTarget,
-      heat,
-      firstHit,
-      note,
-    })
-    duration = end
-  }
-  const display = structuredClone(before)
-  const frames = new Map<number, CombatState>()
-  let cut: Cut | undefined
-  let nextHit = 1
-  let at = 0
-  for (const event of events) {
-    const actor =
-      event.target === 'student'
-        ? display.student
-        : display.enemies.find((e) => e.instanceId === event.target)
-    switch (event.type) {
-      case 'CARD_PLAYED':
-      case 'ENEMY_ACTED':
-      case 'TRIGGERED':
-        cut = cuts.find((c) => c.action === event)
-        nextHit = cut?.firstHit ?? 1
-        at = cut?.start ?? at
-        continue
-      case 'NOTE_CHANGED':
-        if (cut?.action.type === 'CARD_PLAYED' && event.after === 0) at = cut.end
-        if (actor && 'instanceId' in actor) actor.note = event.after
-        break
-      case 'PREPARED':
-        if (cut && event.amount > 0) at = cut.start + cut.impact
-        if (!event.amount) delete display.student[event.cause]
-        else if (event.cause === 'reserve')
-          display.student.reserve = { uid: event.uid, target: event.target, cap: event.amount }
-        else display.student.counter = { uid: event.uid, amount: event.amount }
-        break
-      case 'RESOURCE_CHANGED':
-        if (cut && event.source !== 'student' && event.target === 'student') {
-          at = cut.start + cut.impact + (nextHit - cut.firstHit) * gap
-        }
-        if (cut?.action.type === 'CARD_PLAYED' && cut.action.mode === 'convert' && event.resource === 'block')
-          at = cut.start + 55
-        if (event.source === 'student' && event.resource === 'primed' && event.after && cut) at = cut.impact
-        if (actor) Object.assign(actor, { [event.resource]: event.after })
-        break
-      case 'BLOCK_GAINED':
-        if (cut)
-          at =
-            cut.start + (cut.action.type === 'CARD_PLAYED' && cut.action.mode === 'convert' ? 20 : cut.impact)
-        if (actor) actor.block = event.after
-        break
-      case 'DAMAGE':
-        if (cut) at = cut.start + cut.impact + (event.hit - cut.firstHit) * gap
-        nextHit = event.hit + 1
-        if (actor) {
-          actor.hp = event.hpAfter
-          actor.block = event.blockAfter
-          if ('instanceId' in actor && !actor.hp) actor.intent = null
-        }
-        if (event.move === 'rush' || event.move === 'weakRush') {
-          const scooter = display.enemies.find((e) => e.instanceId === event.source)
-          if (scooter) scooter.fallen = event.damage === 0
-        }
-        break
-      case 'INTENT_CHANGED':
-        if (!event.cardId) at = duration
-        if (actor && 'intent' in actor) {
-          actor.intent = event.after
-          actor.disrupted = event.disrupted
-        }
-        break
-      case 'CARD_MOVED': {
-        const source = display[event.from]
-        source.splice(source.indexOf(event.uid), 1)
-        display[event.to].push(event.uid)
-        break
-      }
-      case 'TURN_CHANGED':
-        at = duration
-        break
-      default:
-        continue
-    }
-    frames.set(at, structuredClone(display))
-  }
-  return { cuts, duration, frames: [...frames.entries()].sort(([a], [b]) => a - b) }
-}
-
-function materialOf(action: Action, source: Rig) {
-  if (action.type === 'TRIGGERED') return 'EN'
+function materialOf({ action, id }: Cut, source: Rig) {
+  if (action.type === 'TRIGGERED') return ['stand', 'chair', 'launcher'].includes(action.cause) ? 'TE' : 'EN'
   if (action.type !== 'CARD_PLAYED') return source.kind
-  return action.cardId === 'BA03' ? 'BA03' : action.cardId.slice(0, 2)
+  return id === 'BA03' ? 'BA03' : id.slice(0, 2)
 }
+const shift = (p: DOMPoint, x: number, y: number) => new DOMPoint(p.x + x, p.y + y)
 
-/** The proof sheet uses this same deterministic timeline, at fixed elapsed
- * times. Only real-time playback owns a clock or installs event handlers. */
+/** Test probes and live animation sample the same clock. Only live playback
+ * receives a cue sink. Repainting an old frame cannot replay a sound. */
 export function scene(
   stage: HTMLElement,
   before: CombatState,
   events: readonly CombatEvent[],
   onFrame: (s: CombatState) => void,
+  play?: (cue: Cue) => void,
 ) {
-  const { cuts, duration, frames } = storyboard(before, events)
+  const { cuts, duration, frames, cues } = storyboard(before, events)
   const actors: Record<string, Rig> = {}
   for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[data-actor]'))
     actors[svg.dataset.actor!] = rig(svg)
   const paint = painter(stage)
+  const room = stage.parentElement?.querySelector<SVGSVGElement>('.room')
+  const page = stage.closest('.battle')
   function marker(selector: string, fallback: DOMPoint) {
     const r = stage.querySelector(selector)?.getBoundingClientRect()
     return r?.width && r.height ? new DOMPoint(r.x + r.width / 2, r.y + r.height / 2) : fallback
@@ -207,16 +39,27 @@ export function scene(
   const defeated = cuts.flatMap((c) =>
     c.hits.filter((h) => !h.hpAfter).map((h) => ({ id: h.target, end: c.end })),
   )
-  const originalTranslate = stage.style.translate
-  let lastFrame = -1
+  let lastFrame = -1,
+    lastCue = -1,
+    cheap = false,
+    previous = 0
+  let pinned: HTMLElement | null | undefined
   function clear() {
     Object.values(actors).forEach((actor) => actor.reset())
-    stage.style.translate = originalTranslate
+    if (room) room.style.removeProperty('translate')
+    if (pinned) {
+      pinned.style.removeProperty('outline')
+      pinned = undefined
+    }
   }
   function render(ms: number, options: MotionOptions) {
     const { reduced } = options
-    while (lastFrame + 1 < frames.length && frames[lastFrame + 1][0] <= ms) {
-      onFrame(frames[++lastFrame][1])
+    if (ms > previous && previous && ms - previous > 36 * options.speed) cheap = true
+    previous = ms
+    while (lastFrame + 1 < frames.length && frames[lastFrame + 1][0] <= ms) onFrame(frames[++lastFrame][1])
+    while (lastCue + 1 < cues.length && cues[lastCue + 1].at <= ms) {
+      const cue = cues[++lastCue]
+      if (play) play(cue)
     }
     clear()
     const cut = cuts.find((c) => ms >= c.start && ms < c.end)
@@ -226,47 +69,80 @@ export function scene(
       return
     }
     for (const actor of defeated) if (ms >= actor.end) actors[actor.id].retire()
-    const { action, hits, heavy, impact, block, cost, guardTarget, heat, note } = cut
-    const source = actors[action.source]
-    const t = ms - cut.start
-    const age = t - impact
-    const material = materialOf(action, source)
-    if (heavy && options.shake && !reduced && age >= 0 && age <= 100) {
-      const strength = stage.clientWidth < 600 ? 3 : 6
-      stage.style.translate = `${Math.sin(age * 0.22) * strength * (1 - age / 100)}px 0`
+    const { action, id, hits, heavy, impact, block, cost, heat, note, opening, beaker } = cut
+    const source = actors[action.source],
+      t = ms - cut.start,
+      age = t - impact,
+      shakeAge = age - cut.shakeAt
+    const material = materialOf(cut, source)
+    if (options.shake && !reduced && shakeAge >= 0 && shakeAge < 90) {
+      const dx = Math.cos(shakeAge * 0.22) * (stage.clientWidth < 600 ? 2 : 4) * (1 - shakeAge / 90)
+      for (const actor of Object.values(actors)) actor.shake(dx)
+      if (room) room.style.translate = dx + 'px 0'
     }
-    paint.start()
-    const origin = source.hurt()
-    const contact = (hit: Hit) =>
-      source.kind === 'scooter' || hit.blocked || hit.dodged
-        ? actors[hit.target].guard()
-        : actors[hit.target].hurt()
     const first = hits[0]
-    if (first && action.type !== 'TRIGGERED') {
-      const reach = contact(first)
-      if (first.dodged) reach.y -= stage.clientHeight * 0.23
-      source.attack(t, heavy, reduced, reach)
+    // The receiver is posed before measuring the emission and contact points.
+    // For multi-hit moves the later pose replaces rather than compounds the first.
+    const elapsedOf = (hit: typeof first) => age - (hit.hit - cut.firstHit) * gap
+    const targetOf = (hit: typeof first) => {
+      const actor = actors[hit.target]
+      return hit.blocked || hit.dodged ? actor.guard() : actor.hurt()
     }
+    for (const hit of hits) {
+      const actor = actors[hit.target],
+        elapsed = elapsedOf(hit),
+        fatal = !hit.hpAfter
+      if (hit.dodged && elapsed >= -45 && elapsed < 130) actor.dodge(elapsed, reduced, cheap)
+      if (hit.blocked && elapsed >= -45 && elapsed < 134) actor.brace(elapsed, reduced)
+      if (hit.damage && elapsed >= 0 && (elapsed < cut.pause + 142 || fatal))
+        actor.hit(elapsed, fatal, reduced, heavy, hit.hit === 1, cut.pause)
+    }
+    const active = hits.findLast((h) => elapsedOf(h) >= -45) ?? first
+    if (
+      action.type === 'CARD_PLAYED' ||
+      (action.type === 'ENEMY_ACTED' && !action.cancelled && id !== 'fall')
+    ) {
+      const reach = active ? targetOf(active) : undefined
+      if (reach && id !== 'follow' && source.kind === 'scooter' && !active.blocked && !active.dodged) {
+        const palm = actors[active.target].guard()
+        reach.x += (palm.x - reach.x) * 0.64
+      }
+      if (reach && active.dodged) reach.y -= stage.clientHeight * 0.15
+      const next = active ? (active.hit - cut.firstHit) * gap : 0
+      source.attack(t - next, heavy, reduced, id, reach, active?.hit === 2, !!first && !first.damage)
+    }
+
+    paint.start(cheap)
+    const origin = source.hurt(),
+      hand = source.emit(),
+      guard = source.guard(),
+      foot = source.foot()
+    const ratio = clamp(stage.clientWidth / 800 + 0.2)
+    const device = shift(foot, 68 * ratio, -25 * ratio)
     if (cost > 0) {
-      const heart = marker('[data-hp-heart]', new DOMPoint(origin.x - 24, origin.y + 45))
+      const heart = marker('[data-hp-heart]', shift(origin, -24, 45))
       paint.mark(heart, 'cost', t, reduced)
-      paint.label(heart, `−${cost}`, '#ff8d85', t, -20, true, reduced, {
+      paint.label(heart, '−' + cost, '#ff8d85', t, -20, true, reduced, {
         'data-source': 'student',
         'data-effect': 'cost',
       })
+      if (!reduced && t <= impact) {
+        const meter = marker('[data-resource="heat"]', shift(origin, 35, -40))
+        paint.thread(heart, meter, clamp(t / impact), '#ff6e2e')
+      }
     }
     if (heat && action.type === 'CARD_PLAYED') {
-      const meter = marker('[data-resource="heat"]', new DOMPoint(origin.x + 35, origin.y - 40))
+      const meter = marker('[data-resource="heat"]', shift(origin, 35, -40))
       if (heat > 0) paint.mark(meter, 'heat', t, reduced)
-      else if (t < impact && !reduced) paint.trail(meter, source.emit(), 'SC', t, impact, -heat)
+      else if (t < impact && !reduced) paint.thread(meter, hand, t / impact, '#41d5d3')
     }
-    if (block > 0) {
-      const where = actors[guardTarget].guard()
-      const progress = action.type === 'CARD_PLAYED' && action.mode === 'convert' ? t - 20 : age
-      paint.mark(where, 'shield', progress, reduced, { 'data-effect': 'guard', 'data-target': guardTarget })
-      paint.label(where, `+${block}`, '#dcffff', progress, 8, true, true, {
+    if (block && block.amount > 0) {
+      const where = actors[block.target].guard(),
+        progress = t - cut.guardAt
+      paint.mark(where, 'shield', progress, reduced, { 'data-effect': 'guard', 'data-target': block.target })
+      paint.label(where, '+' + block.amount, '#dcffff', progress, 8, true, true, {
         'data-effect': 'gained',
-        'data-target': guardTarget,
+        'data-target': block.target,
       })
     }
     if (note)
@@ -274,38 +150,81 @@ export function scene(
         'data-effect': 'note',
         'data-source': action.source,
       })
-    if (!first && action.type === 'CARD_PLAYED') {
-      if (action.cardId === 'EN07') paint.mark(source.guard(), 'hook', age, reduced)
-      if (action.cardId === 'EN08') paint.mark(actors[action.target].hurt(), 'clock', age, reduced)
-      if (action.cardId === 'EN04')
-        paint.mark(new DOMPoint(origin.x - 18, origin.y + 42), 'dodge', age, reduced)
-      if (action.cardId === 'PE02') paint.splash(source.guard(), material, action.source, age, false, reduced)
+    if (beaker && age >= 0) paint.prop('steam', actors[beaker].note(), age, reduced)
+    if (action.type === 'CARD_PLAYED') {
+      if (id === 'EN07') paint.mark(guard, 'hook', age, reduced)
+      if (id === 'EN08') paint.mark(actors[action.target].hurt(), 'clock', age, reduced)
+      if (id === 'EN04') paint.mark(shift(foot, -34 * ratio, -10), 'dodge', age, reduced)
+      if (id === 'PE02') paint.splash(hand, material, action.source, age, false, reduced)
+      if (id === 'TE05' && action.targetUid && age >= 0) {
+        pinned = page?.querySelector<HTMLElement>(`[data-uid="${action.targetUid}"]`)
+        if (pinned) pinned.style.outline = '3px solid #ffd242'
+      }
+      if (['TE06', 'TE08', 'PE07'].includes(id)) paint.prop(id, device, age, reduced)
+      if (['EN01', 'EN02', 'SC03', 'SC06', 'SC08', 'TE01', 'TE03', 'TE05', 'TE07'].includes(id))
+        paint.prop(id, shift(hand, 0, -31 * ratio), age, reduced)
+      if (id === 'SC07' || (id === 'SC03' && action.spend))
+        paint.prop('steam', shift(hand, 0, -40 * ratio), age, reduced)
+      if (id === 'PE08') paint.prop(id, device, age, reduced)
+      if (['PE04', 'PE07', 'PE08'].includes(id) && age < 55 && before.student.momentum)
+        paint.prop('steps', foot, age, reduced, before.student.momentum)
     }
-    if (!first && action.type === 'ENEMY_ACTED') {
-      if (action.cancelled || action.move === 'fall') paint.mark(origin, 'split', age, reduced)
-      if (action.move === 'charge') source.attack(Math.max(0, 55 - Math.abs(age) * 0.45), false, reduced)
-      if (action.move === 'return') paint.mark(source.note(), 'hook', age, reduced)
+    if (cut.stand?.after && !actors[cut.stand.target]) {
+      const svg = stage.querySelector<SVGSVGElement>('[data-kind="stand"]')
+      if (svg) actors[cut.stand.target] = rig(svg)
     }
+    if (cut.stand && age >= 0) {
+      const stand = actors[cut.stand.target]
+      if (stand) {
+        if (!cut.stand.after && !hits.some((h) => h.target === cut.stand?.target)) stand.retire()
+        if (cut.stand.after && !reduced) paint.thread(source.emit(), stand.emit(), clamp(age / 90), '#f9b831')
+      }
+    }
+    if (!first && id === 'return') paint.mark(source.note(), 'hook', age, reduced)
+    if (id === 'chair' || id === 'launcher' || id === 'nextBlock') paint.prop(id, device, age, reduced)
     for (const hit of hits) {
       const actor = actors[hit.target]
-      const target = contact(hit)
-      const elapsed = age - (hit.hit - cut.firstHit) * gap
-      const fatal = hit.hpAfter === 0
+      const target = targetOf(hit)
+      const elapsed = elapsedOf(hit)
       const spend = action.type === 'CARD_PLAYED' ? action.spend : 0
       if (action.type === 'TRIGGERED') {
-        const pos = action.cause === 'return' ? actor.note() : source.guard()
-        if (action.cause !== 'return') paint.mark(pos, 'shield', t, reduced)
-        paint.rebound(pos, target, elapsed, hit.raw, action.cause, reduced)
-      } else if (!reduced) {
-        const dest = hit.dodged ? new DOMPoint(target.x, target.y - stage.clientHeight * 0.23) : target
-        const launch = action.cardId === 'EN03' || action.cardId === 'EN06' ? source.guard() : source.emit()
-        paint.trail(launch, dest, material, elapsed + impact, impact, spend)
+        const cause = action.cause
+        if (cause === 'launcher' || cause === 'stand') {
+          const pos = cause === 'stand' ? actors.e2.emit() : device
+          if (!reduced) paint.trail(pos, target, material, elapsed + impact, impact, 0, 'TE02')
+          if (elapsed < 0) paint.mark(pos, 'hook', 50, reduced, { 'data-origin': cause, 'data-cause': cause })
+        } else if (cause !== 'chair') {
+          const pos = cause === 'return' ? actor.note() : source.guard()
+          if (cause !== 'return') paint.mark(pos, 'shield', t, reduced)
+          paint.rebound(pos, target, elapsed, hit.raw, cause, reduced)
+        }
+      } else if (!reduced && hit.raw > hit.disrupted) {
+        const dest = hit.dodged ? shift(target, 0, -stage.clientHeight * 0.15) : target
+        const launch = id === 'EN03' || id === 'EN06' ? guard : source.emit(hit.hit === 2 || id === 'follow')
+        paint.trail(launch, dest, material, elapsed + impact, impact, spend, id, hit.hit === 2)
       }
-      if (hit.dodged && elapsed >= -50 && elapsed <= 128) actor.dodge(elapsed, reduced)
       if (elapsed < 0) continue
-      if (hit.damage > 0 && (elapsed <= 142 || fatal)) actor.hit(elapsed, fatal, reduced)
-      if (hit.damage && !hit.blocked) paint.splash(target, material, hit.target, elapsed, heavy, reduced)
-      paint.number(target, hit, elapsed, reduced)
+      if (hit.damage) {
+        const hurt = actor.hurt()
+        paint.splash(hurt, material, hit.target, elapsed, heavy, reduced)
+        if (id === 'TE04') paint.prop(id, hurt, elapsed, reduced)
+      }
+      if (id === 'EN05' && block && !reduced) paint.thread(target, guard, clamp(elapsed / 100), '#298cd9')
+      if (hit.opening || opening === hit.target) {
+        const dest = marker(`[data-opening="${hit.target}"]`, shift(actor.hurt(), 0, 25))
+        if (opening === hit.target && !reduced) {
+          const p = clamp(elapsed / 88)
+          const from = actor.hurt()
+          paint.prop(
+            'opening',
+            shift(from, (dest.x - from.x) * p, (dest.y - from.y) * p),
+            elapsed - 80,
+            false,
+          )
+        } else paint.prop('opening', dest, elapsed, reduced)
+      }
+      if (hit.dodged) paint.number(shift(actor.foot(), -25, -12), actor.label(hit.hit), hit, elapsed, reduced)
+      else paint.number(target, actor.label(hit.hit), hit, elapsed, reduced)
     }
     paint.finish()
   }
@@ -319,6 +238,7 @@ export function scene(
   }
 }
 
+let serial = 0
 export function animateBattle(
   stage: HTMLElement,
   before: CombatState,
@@ -337,17 +257,25 @@ export function animateBattle(
   const done = new Promise<void>((finish) => {
     resolve = finish
   })
-  function skip() {
+  const prefix = ++serial + '/'
+  function play(cue: Cue) {
+    playSfx(cue.key, prefix + cue.id, cue.scale, cue.breakGuard)
+  }
+  function finish(cancel = false) {
     if (stopped) return
     stopped = true
     document.removeEventListener('visibilitychange', visibility)
     cancelAnimationFrame(handle)
     try {
       animation?.dispose()
+      if (cancel) stopSfx()
       onFrame(after)
     } finally {
       resolve()
     }
+  }
+  function skip() {
+    finish(true)
   }
   function visibility() {
     if (document.hidden) skip()
@@ -358,20 +286,30 @@ export function animateBattle(
       const time = Math.max(previous, now)
       elapsed += (time - previous) * current.speed
       previous = time
-      if (!current.speed || !animation || !stage.isConnected) return skip()
-      // A late frame still consumes any intervening hit markers, in order.
+      if (!current.speed || !animation || !stage.isConnected || document.hidden) return skip()
       animation.render(Math.min(elapsed, animation.duration), current)
-      if (elapsed >= animation.duration) return skip()
+      if (elapsed >= animation.duration) return finish()
       handle = requestAnimationFrame(tick)
     } catch (error) {
       console.warn('전투 연출 중단', error)
       skip()
     }
   }
-  if (!current.speed || document.hidden) skip()
-  else {
+  if (document.hidden || !stage.isConnected) skip()
+  else if (!options.speed) {
     try {
-      animation = scene(stage, before, events, onFrame)
+      const cues = storyboard(before, events).cues
+      const main =
+        cues.find((c) => ['guard.full', 'guard.partial', 'hit.hp', 'evade'].includes(c.key)) ??
+        cues.find((c) => !c.key.startsWith('launch.')) ??
+        cues[0]
+      if (main) play(main)
+    } finally {
+      finish()
+    }
+  } else {
+    try {
+      animation = scene(stage, before, events, onFrame, play)
       document.addEventListener('visibilitychange', visibility)
       tick(previous)
     } catch (error) {

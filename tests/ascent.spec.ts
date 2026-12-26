@@ -41,9 +41,9 @@ async function click(page: Page, id: string) {
 async function open(page: Page) {
   await page.goto('/')
   // A fixture recorded before choosing a representative. New starts use B.
-  await page.evaluate(([k,v])=>localStorage.setItem(k,v),[key,JSON.stringify(legacy)])
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(legacy)])
   await page.reload()
-  await button(page,'resume-run').click()
+  await button(page, 'resume-run').click()
   await expect(button(page, 'enroll')).toBeVisible()
   const initial = await click(page, 'enroll')
   expect(initial.phase).toBe('BATTLE')

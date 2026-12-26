@@ -1,4 +1,4 @@
-import {defaultAudio,connected,type AudioPrefs} from '../audio/sound'
+import { defaultAudio, connected, type AudioPrefs } from '../audio/sound'
 import { useState } from 'react'
 import { Modal } from '../ui/common'
 export type Prefs = AudioPrefs & { speed: 0 | 1 | 2; reduced: boolean; shake: boolean }
@@ -6,14 +6,26 @@ const key = 'daesongAscent.prefs.v1'
 function read(): Prefs {
   const defaults: Prefs = {
     ...defaultAudio,
- speed: 1,
+    speed: 1,
     shake: true,
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   }
   try {
     const p = JSON.parse(localStorage.getItem(key) ?? 'null')
     if (p && [0, 1, 2].includes(p.speed) && typeof p.shake === 'boolean' && typeof p.reduced === 'boolean')
-      return {...defaults,speed:p.speed,shake:p.shake,reduced:p.reduced,...Object.fromEntries(Object.entries(defaultAudio).filter(([k,v])=>typeof v===typeof p[k]&&(typeof v!=='number'||(p[k]>=0&&p[k]<=1))).map(([k])=>[k,p[k]]))}
+      return {
+        ...defaults,
+        speed: p.speed,
+        shake: p.shake,
+        reduced: p.reduced,
+        ...Object.fromEntries(
+          Object.entries(defaultAudio)
+            .filter(
+              ([k, v]) => typeof v === typeof p[k] && (typeof v !== 'number' || (p[k] >= 0 && p[k] <= 1)),
+            )
+            .map(([k]) => [k, p[k]]),
+        ),
+      }
   } catch {
     /* Optional settings may be inaccessible. */
   }
@@ -71,13 +83,42 @@ export function Settings({
         />
       </label>
       <h3>소리</h3>
-      <label className="toggle">전체 음소거<input type="checkbox" checked={prefs.masterMuted} onChange={e=>change({...prefs,masterMuted:e.target.checked})}/></label>
-      {(['music','sfx'] as const).map(k=>{
-        const title=k==='music'?'배경음악':'효과음', vol=Math.round(prefs[`${k}Volume`]*100)
-        return <div className="toggle" key={k}><label>{title} <input type="checkbox" checked={prefs[`${k}Enabled`]} onChange={e=>change({...prefs,[k+'Enabled']:e.target.checked})}/></label>
-        <input type="range" min={0} max={100} aria-label={title+' 음량'} value={vol} onChange={e=>change({...prefs,[k+'Volume']:Number(e.target.value)/100})}/><output>{vol}%</output></div>
+      <label className="toggle">
+        전체 음소거
+        <input
+          type="checkbox"
+          checked={prefs.masterMuted}
+          onChange={(e) => change({ ...prefs, masterMuted: e.target.checked })}
+        />
+      </label>
+      {(['music', 'sfx'] as const).map((k) => {
+        const title = k === 'music' ? '배경음악' : '효과음',
+          vol = Math.round(prefs[`${k}Volume`] * 100)
+        return (
+          <div className="toggle" key={k}>
+            <label>
+              {title}{' '}
+              <input
+                type="checkbox"
+                checked={prefs[`${k}Enabled`]}
+                onChange={(e) => change({ ...prefs, [k + 'Enabled']: e.target.checked })}
+              />
+            </label>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              aria-label={title + ' 음량'}
+              value={vol}
+              onChange={(e) => change({ ...prefs, [k + 'Volume']: Number(e.target.value) / 100 })}
+            />
+            <output>{vol}%</output>
+          </div>
+        )
       })}
-      <p>{connected===5?'원곡 파일 연결':'원곡 파일 미연결'} · {connected}/5 연결</p>
+      <p>
+        {connected === 5 ? '원곡 파일 연결' : '원곡 파일 미연결'} · {connected}/5 연결
+      </p>
       <h3>조작 방법</h3>
       <p>
         카드를 목표로 끌거나 카드와 대상을 차례로 누르세요. 빠르게 두 번 누르면 대상이 하나일 때 바로 씁니다.
@@ -85,7 +126,8 @@ export function Settings({
       </p>
       <p>
         칩으로 소비량을 정합니다. 목적어 자리 바꾸기는 학생을 누르면 방어를 유지하고, 적을 누르면 방어를 써서
-        공격합니다. 카드에 1초 머물면 요약이 보입니다. 길게 누른 뒤 한 번 더 탭하거나 우클릭 또는 I로 상세를 여세요. 의도와 상태는 가리키거나 눌러 보세요.
+        공격합니다. 카드에 1초 머물면 요약이 보입니다. 길게 누른 뒤 한 번 더 탭하거나 우클릭 또는 I로 상세를
+        여세요. 의도와 상태는 가리키거나 눌러 보세요.
       </p>
       <button data-testid="practice" className="primary" onClick={practice}>
         조작 연습

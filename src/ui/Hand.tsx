@@ -1,10 +1,10 @@
-import {help} from './Help'
+import { help } from './Help'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { cardFace, type CombatState } from '../core'
 import { CardArt } from './CardArt'
 import { Glyph, symbolText } from './Glyph'
 import type { Controls } from './useAim'
-import {handTargets,resolveGesture } from './gesture'
+import { handTargets, resolveGesture } from './gesture'
 
 export function Hand({
   s,
@@ -18,7 +18,7 @@ export function Hand({
   practice?: string
 }) {
   const { aim, opts, problem, ghost } = c
-  const targets=handTargets(s,aim.uid)
+  const targets = handTargets(s, aim.uid)
   const [left, anchor] = useState(0)
   const hand = useRef<HTMLDivElement>(null)
   const floating = problem?.uid || aim.uid
@@ -50,11 +50,18 @@ export function Hand({
       <div className="hand" ref={hand}>
         {s.hand.map((uid, i) => {
           const selected = aim.uid === uid
-          const { card, effects, locked, summary:short,context } = cardFace(
+          const {
+            card,
+            effects,
+            locked,
+            summary: short,
+            context,
+          } = cardFace(
             s,
             uid,
             selected ? aim.spend : undefined,
-            selected ? aim.confirmed || aim.over : undefined, selected?aim.mode:undefined,
+            selected ? aim.confirmed || aim.over : undefined,
+            selected ? aim.mode : undefined,
           )
           const up = !!s.cards[uid].upgrade
           const active = card.id === practice
@@ -73,7 +80,11 @@ export function Hand({
             <button
               key={uid}
               {...c.bind(uid)}
-              {...help('card-'+uid,{title:card.name+(up?' +':''),text:short||card.text,detail:[constraint,context].filter(Boolean).join(' · ')})}
+              {...help('card-' + uid, {
+                title: card.name + (up ? ' +' : ''),
+                text: short || card.text,
+                detail: [constraint, context].filter(Boolean).join(' · '),
+              })}
               data-actionable={targets.includes(uid)}
               data-processed={s.cards[uid].processed}
               data-held={s.cards[uid].held}
@@ -109,16 +120,24 @@ export function Hand({
                 </span>
                 <span className="cost">{card.cost}</span>
                 {up && <b className="plus">+</b>}
-                <strong style={card.name.length>=10?{fontSize:'min(1.2em, .095 * 100cqw)'}:undefined}>{card.name}</strong>
+                <strong
+                  style={card.name.length >= 10 ? { fontSize: 'min(1.2em, .095 * 100cqw)' } : undefined}
+                >
+                  {card.name}
+                </strong>
                 <span className="marks">
-                {!!s.cards[uid].processed&&<span><Glyph icon="process"/>+{s.cards[uid].processed}</span>}
-                {s.cards[uid].held&&<Glyph icon="hold"/>}
-                {s.cards[uid].exhaust&&<Glyph icon="exhaust"/>}
-                {locked&&<Glyph icon="lock"/>}
+                  {!!s.cards[uid].processed && (
+                    <span>
+                      <Glyph icon="process" />+{s.cards[uid].processed}
+                    </span>
+                  )}
+                  {s.cards[uid].held && <Glyph icon="hold" />}
+                  {s.cards[uid].exhaust && <Glyph icon="exhaust" />}
+                  {locked && <Glyph icon="lock" />}
                 </span>
                 <span className="effects" data-long={effects.reduce((a, b) => a + b.value.length, 0) > 4}>
-                  {effects.map(({ icon, value, muted },index) => (
-                    <span key={icon+index} data-muted={muted} data-effect={icon}>
+                  {effects.map(({ icon, value, muted }, index) => (
+                    <span key={icon + index} data-muted={muted} data-effect={icon}>
                       <Glyph icon={icon} empty={muted} />
                       {value}
                     </span>
@@ -144,11 +163,24 @@ export function Hand({
           ))}
         </div>
       )}
-      {c.pay&&<div className="chips" style={{left}}>
-        <button data-testid="free" onClick={e=>c.pay?.('free',!e.detail)}>무료</button>
-        <button data-testid="paid" onClick={e=>c.pay?.('paid',!e.detail)}><Glyph icon="hp_cost"/>−2</button>
-      </div>}
-      {c.hold&&<div className="chips" style={{left}}><button data-testid="hold" onClick={c.hold}><Glyph icon="hold"/>한 턴 보류</button></div>}
+      {c.pay && (
+        <div className="chips" style={{ left }}>
+          <button data-testid="free" onClick={(e) => c.pay?.('free', !e.detail)}>
+            무료
+          </button>
+          <button data-testid="paid" onClick={(e) => c.pay?.('paid', !e.detail)}>
+            <Glyph icon="hp_cost" />
+            −2
+          </button>
+        </div>
+      )}
+      {c.hold && (
+        <div className="chips" style={{ left }}>
+          <button data-testid="hold" onClick={c.hold}>
+            <Glyph icon="hold" />한 턴 보류
+          </button>
+        </div>
+      )}
       {branch && (
         <div className="branch" style={{ left }}>
           <span>

@@ -1,4 +1,4 @@
-import {runRulesetB,type Subject} from '../core'
+import { runRulesetB, type Subject } from '../core'
 import guides from '../../docs/brief/v0.2-b/data/cards.json'
 import { cardDetails, cardFace, type CombatState } from '../core'
 import { CardArt } from './CardArt'
@@ -30,24 +30,31 @@ const tips: Record<string, string> = {
   PE04: '기세를 모아 두 타에 쓰세요. 적 체력이 얼마 남지 않았다면 기세를 아껴 보세요.',
 }
 const kinds = { ATTACK: '공격', BLOCK: '방어', SKILL: '보조', BY_MODE: '방어 유지 / 공격 전환' }
-const targets = { 'student-or-card':'학생 또는 기본기 한 장',card:'다른 손패 한 장', self: '학생', all: '모든 적', one: '적 하나', 'student-or-one': '학생 또는 적 하나' }
+const targets = {
+  'student-or-card': '학생 또는 기본기 한 장',
+  card: '다른 손패 한 장',
+  self: '학생',
+  all: '모든 적',
+  one: '적 하나',
+  'student-or-one': '학생 또는 적 하나',
+}
 const subjects: Record<string, string> = { EN: '영어', BA: '기본', SC: '과학', TE: '기술', PE: '체육' }
 export function CardInfo({
   id,
   upgrade = 0,
   s,
   uid,
-  ruleset=s?.ruleset,
+  ruleset = s?.ruleset,
 }: {
   id: string
   upgrade?: 0 | 1
   s?: CombatState
-  ruleset?:string
+  ruleset?: string
   uid?: string
 }) {
-  const { card, formula, upgradeText } = s && uid ? cardFace(s, uid) : cardDetails(id,upgrade,ruleset)
-  const b=ruleset===runRulesetB
-  const physical=uid?s?.cards[uid]:undefined
+  const { card, formula, upgradeText } = s && uid ? cardFace(s, uid) : cardDetails(id, upgrade, ruleset)
+  const b = ruleset === runRulesetB
+  const physical = uid ? s?.cards[uid] : undefined
   return (
     <div className="card-info">
       <div className="illustration">
@@ -57,7 +64,7 @@ export function CardInfo({
         {subjects[id.slice(0, 2)]} · {kinds[card.kind]} · 정신력 {card.cost} · {targets[card.target]}
       </b>
       <p>
-        {!b&&id === 'SC02'
+        {!b && id === 'SC02'
           ? '열을 모두 써서 모든 적에게 ' +
             card.ops[0][1] +
             ' + 열 1당 ' +
@@ -75,20 +82,66 @@ export function CardInfo({
         <p>이번 적 단계가 끝나면 남은 방어와 준비 효과는 사라집니다.</p>
       )}
       {s && uid && s.cards[uid].exhaust && <b>사용하면 이 전투에서 소멸</b>}
-      {!!physical?.processed&&<p>가공 +{physical.processed} · 다음 사용 한 번. 버려도 유지됩니다.</p>}
-      {b&&['TE06','TE08'].includes(id)&&<p>사용하면 이번 전투에서 소멸합니다. {physical?.holdUsed?'이미 보류했습니다.':'부품이 부족하면 한 번만 다음 손까지 보류할 수 있습니다.'}</p>}
-      <p>{b?guides.find(g=>g.id===id)?.decisionKo:tips[id]}</p>
+      {!!physical?.processed && <p>가공 +{physical.processed} · 다음 사용 한 번. 버려도 유지됩니다.</p>}
+      {b && ['TE06', 'TE08'].includes(id) && (
+        <p>
+          사용하면 이번 전투에서 소멸합니다.{' '}
+          {physical?.holdUsed
+            ? '이미 보류했습니다.'
+            : '부품이 부족하면 한 번만 다음 손까지 보류할 수 있습니다.'}
+        </p>
+      )}
+      <p>{b ? guides.find((g) => g.id === id)?.decisionKo : tips[id]}</p>
     </div>
   )
 }
-const exam={
-  EN:['예문 8','고쳐쓰기 5×2','영작 16~32','예문에서 막은 양을 기록합니다. 고쳐쓰기 때 두 번째 카드로 공격하면 기록을 돌려주고 영작 24에서 뺍니다. 놓치면 더합니다.'],
-  SC:['예열 9','종류 바꾸기 14','폭발 14~30','두 눈금이 찬 비커를 확인하세요. 종류 바꾸기에서 다른 이름으로 공격할 때마다 한 칸씩 식습니다. 남은 한 칸당 폭발이 8 강해집니다.'],
-  TE:['조립 6','용접 10','낙하 14~25','용접 때만 내구 11 지지대를 공격할 수 있습니다. 부수면 교사가 피해 8을 받고 남기면 내구만큼 낙하가 강해집니다.'],
-  PE:['도움닫기 6','스파이크 18','착지 0·6·18','스파이크를 모두 막거나 피하면 착지가 취소됩니다. 체력을 1~4 잃으면 착지 6, 5 이상 잃으면 18입니다.']
+const exam = {
+  EN: [
+    '예문 8',
+    '고쳐쓰기 5×2',
+    '영작 16~32',
+    '예문에서 막은 양을 기록합니다. 고쳐쓰기 때 두 번째 카드로 공격하면 기록을 돌려주고 영작 24에서 뺍니다. 놓치면 더합니다.',
+  ],
+  SC: [
+    '예열 9',
+    '종류 바꾸기 14',
+    '폭발 14~30',
+    '두 눈금이 찬 비커를 확인하세요. 종류 바꾸기에서 다른 이름으로 공격할 때마다 한 칸씩 식습니다. 남은 한 칸당 폭발이 8 강해집니다.',
+  ],
+  TE: [
+    '조립 6',
+    '용접 10',
+    '낙하 14~25',
+    '용접 때만 내구 11 지지대를 공격할 수 있습니다. 부수면 교사가 피해 8을 받고 남기면 내구만큼 낙하가 강해집니다.',
+  ],
+  PE: [
+    '도움닫기 6',
+    '스파이크 18',
+    '착지 0·6·18',
+    '스파이크를 모두 막거나 피하면 착지가 취소됩니다. 체력을 1~4 잃으면 착지 6, 5 이상 잃으면 18입니다.',
+  ],
 }
-export function Exam({course}:{course?:Subject}) {
-  if(course)return <section className="exam"><div className="steps">{exam[course].slice(0,3).map((label,i)=><b key={label}><span><Glyph icon={['note','beaker','device','momentum'][['EN','SC','TE','PE'].indexOf(course)]}/>{i+1}</span>{label}</b>)}</div><p>{exam[course][3]}</p><p>세 행동을 반복합니다. 7턴부터 첫 타에 +6, 10턴부터 +10. 한 타는 최대 32입니다.</p></section>
+export function Exam({ course }: { course?: Subject }) {
+  if (course)
+    return (
+      <section className="exam">
+        <div className="steps">
+          {exam[course].slice(0, 3).map((label, i) => (
+            <b key={label}>
+              <span>
+                <Glyph
+                  icon={['note', 'beaker', 'device', 'momentum'][['EN', 'SC', 'TE', 'PE'].indexOf(course)]}
+                />
+                {i + 1}
+              </span>
+              {label}
+            </b>
+          ))}
+        </div>
+        <p>{exam[course][3]}</p>
+        <p>세 행동을 반복합니다. 7턴부터 첫 타에 +6, 10턴부터 +10. 한 타는 최대 32입니다.</p>
+      </section>
+    )
   return (
     <section className="exam">
       <div className="steps">

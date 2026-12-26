@@ -22,6 +22,7 @@ import {
   pressure,
   chooseGreedy,
   chooseSequence,
+  search,
   type Group,
   type Strategy,
   type Decision,
@@ -214,7 +215,7 @@ export type Risk = {
   previous: Command[]
   decision: Decision
 }
-export function run(seed: number, game: Game, commonHp?: number) {
+export function run(seed: number, game: Game, commonHp?: number, budget = 32) {
   let state = createRun(seed, 'proof')
   const m = stats()
   const risks: Risk[] = []
@@ -270,7 +271,10 @@ export function run(seed: number, game: Game, commonHp?: number) {
         if (game.strategy === 'fixed') queue = [fixed(b, game.group)]
         else if (game.strategy === 'greedy') queue = [chooseGreedy(b)]
         else {
-          const selection = chooseSequence(b, game.group.startsWith('G2'))
+          const selection =
+            budget === 32
+              ? chooseSequence(b, game.group.startsWith('G2'))
+              : search(b, game.group.startsWith('G2'), budget)
           if (!turnCommands.length) decision = selection
           queue = [...selection.commands]
         }

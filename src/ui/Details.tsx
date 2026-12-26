@@ -1,4 +1,4 @@
-import {runRulesetB,intentHelp,type Subject} from '../core'
+import { runRulesetB, intentHelp, type Subject } from '../core'
 import { useState } from 'react'
 import { cards, enemies, intentInfo, type CombatEvent, type CombatState, type Move } from '../core'
 import { exportJSON, type BattleRecord } from '../persistence'
@@ -19,9 +19,26 @@ export const moves: Record<Move, string> = {
   example: '예문',
   return: '고쳐쓰기',
   writing: '영작',
-  noise: '잡음',burst:'울림',loud:'과출력',preheat:'예열',switch:'종류 바꾸기',explosion:'폭발',assemble:'조립',weld:'용접',drop:'낙하',jump:'도움닫기',spike:'스파이크',land:'착지',
+  noise: '잡음',
+  burst: '울림',
+  loud: '과출력',
+  preheat: '예열',
+  switch: '종류 바꾸기',
+  explosion: '폭발',
+  assemble: '조립',
+  weld: '용접',
+  drop: '낙하',
+  jump: '도움닫기',
+  spike: '스파이크',
+  land: '착지',
 }
-const resources = {plays:'직접 사용',attacks:'공격 횟수',lastLoss:'직전 손실',report:'재실험 준비',nextBlock:'예약 방어',attackLocked:'공격 종료',
+const resources = {
+  plays: '직접 사용',
+  attacks: '공격 횟수',
+  lastLoss: '직전 손실',
+  report: '재실험 준비',
+  nextBlock: '예약 방어',
+  attackLocked: '공격 종료',
   hp: '체력',
   energy: '정신력',
   block: '방어',
@@ -35,29 +52,48 @@ const resources = {plays:'직접 사용',attacks:'공격 횟수',lastLoss:'직�
   maxHp: '최대 체력',
 }
 function logLine(e: CombatEvent, state: CombatState) {
-  const modern=state.ruleset===runRulesetB
+  const modern = state.ruleset === runRulesetB
   const name = (id: string) =>
-    id === 'student' ? '학생' : enemies[state.enemies.find((x) => x.instanceId === id)?.id??'stand'].name
+    id === 'student' ? '학생' : enemies[state.enemies.find((x) => x.instanceId === id)?.id ?? 'stand'].name
   switch (e.type) {
-    case 'OPENING_CHANGED':return name(e.target)+' 빈틈 '+e.before+' → '+e.after+'턴'
-    case 'REVISION':return '기록 '+e.amount+(e.success?' 반환 성공':' 반환 실패')
-    case 'HELD':return cards[state.cards[e.uid].id].name+(e.active?' 보류':' 보류 종료')
-    case 'PROCESSED':return cards[state.cards[e.uid].id].name+' 가공 +'+e.amount
-    case 'BELL':return '시간 압박 +'+e.amount
-    case 'LINK_CANCELLED':return '복제 취소 · '+(e.reason==='stopped'?'돌진 차단':'원본 쓰러짐')
-    case 'LANDING':return e.amount?'착지 '+e.amount:'착지 취소'
-    case 'STAND_CHANGED':return '지지대 내구 '+e.before+' → '+e.after
-    case 'DEVICE_CHANGED':return '장치 '+e.before+' → '+e.after
-    case 'BEAKER_CHANGED':return '교사 비커 '+e.before+' → '+e.after
-    case 'CHARGE_CHANGED':return '가속 '+e.after+'/'+e.threshold
+    case 'OPENING_CHANGED':
+      return name(e.target) + ' 빈틈 ' + e.before + ' → ' + e.after + '턴'
+    case 'REVISION':
+      return '기록 ' + e.amount + (e.success ? ' 반환 성공' : ' 반환 실패')
+    case 'HELD':
+      return cards[state.cards[e.uid].id].name + (e.active ? ' 보류' : ' 보류 종료')
+    case 'PROCESSED':
+      return cards[state.cards[e.uid].id].name + ' 가공 +' + e.amount
+    case 'BELL':
+      return '시간 압박 +' + e.amount
+    case 'LINK_CANCELLED':
+      return '복제 취소 · ' + (e.reason === 'stopped' ? '돌진 차단' : '원본 쓰러짐')
+    case 'LANDING':
+      return e.amount ? '착지 ' + e.amount : '착지 취소'
+    case 'STAND_CHANGED':
+      return '지지대 내구 ' + e.before + ' → ' + e.after
+    case 'DEVICE_CHANGED':
+      return '장치 ' + e.before + ' → ' + e.after
+    case 'BEAKER_CHANGED':
+      return '교사 비커 ' + e.before + ' → ' + e.after
+    case 'CHARGE_CHANGED':
+      return '가속 ' + e.after + '/' + e.threshold
     case 'CARD_PLAYED':
       return (
         <b>
           {cards[e.cardId].name}
           {e.upgrade ? '+' : ''}
           {e.mode === 'convert' ? ' · 공격 전환' : e.mode === 'keep' ? ' · 방어 유지' : ''}{' '}
-          {e.mode==='paid'?'지불':e.mode==='free'?'무료':e.mode==='process'?'가공':e.mode==='store'?'저장':''}
-          {e.targetUid&&' · '+cards[state.cards[e.targetUid].id].name}
+          {e.mode === 'paid'
+            ? '지불'
+            : e.mode === 'free'
+              ? '무료'
+              : e.mode === 'process'
+                ? '가공'
+                : e.mode === 'store'
+                  ? '저장'
+                  : ''}
+          {e.targetUid && ' · ' + cards[state.cards[e.targetUid].id].name}
           {e.spend !== undefined ? ' · 소비 ' + e.spend : ''}
         </b>
       )
@@ -70,13 +106,21 @@ function logLine(e: CombatEvent, state: CombatState) {
         ? e.cycle + '주기 · 기록 반환'
         : e.cause === 'counter'
           ? '빈칸 추론 · 반격'
-          : e.cardId?cards[e.cardId].name+' · 자동 발동':'시험 범위 밖 숙어 · 예약 발동'
+          : e.cardId
+            ? cards[e.cardId].name + ' · 자동 발동'
+            : '시험 범위 밖 숙어 · 예약 발동'
     case 'DAMAGE':
       return (
         <span>
           {name(e.target)} {e.hit}타 · 원피해 {e.raw} ({e.base}+{e.bonus}) × 조건 {e.condition} × 펌핑{' '}
-          {e.multiplier} · {modern?(e.direct?'빈틈 전 '+e.beforeOpening+' → '+e.raw:'자동 또는 적 행동'):'방해 −'+e.disrupted} · {e.dodged ? '회피' : '막음 ' + e.blocked} · 실제 {e.damage} ·
-          과잉 {e.overkill} · 체력 {e.hpBefore} → {e.hpAfter}
+          {e.multiplier} ·{' '}
+          {modern
+            ? e.direct
+              ? '빈틈 전 ' + e.beforeOpening + ' → ' + e.raw
+              : '자동 또는 적 행동'
+            : '방해 −' + e.disrupted}{' '}
+          · {e.dodged ? '회피' : '막음 ' + e.blocked} · 실제 {e.damage} · 과잉 {e.overkill} · 체력{' '}
+          {e.hpBefore} → {e.hpAfter}
         </span>
       )
     case 'ACTOR_DEFEATED':
@@ -196,8 +240,39 @@ export function Details({
                 <b>{enemies[e.id].name}</b> · 이번 행동 {intentInfo(s, e).label}
               </p>
             ))}
-          {s.ruleset===runRulesetB?<>{s.enemies.filter(e=>e.hp).map(e=>{const h=intentHelp(s,e);return <p key={e.instanceId}>{h.text} {h.detail}</p>})}
-          {s.config.encounter==='EXAM'?<Exam course={s.config.deck as Subject}/>:<p>{s.config.encounter==='BOOK'?'읽기 7 → 방어 10 → 페이지 넘기기 4×2. 방어를 챙기거나 표지 덮기 전에 공격하세요.':s.config.encounter==='NOISE'?'잡음 6 → 울림 6×2 → 과출력 16. 회피는 한 타만 막아요. 방어나 선제공격도 준비하세요.':'가속 → 돌진 20 또는 10 → 뒤꿈치 8. 가속 중 체력을 '+(s.config.encounter==='BROADCAST'?'18 깎으면 돌진이 약해집니다. 잡음 5 대신 돌진 피해가 통할 때만 절반 위력으로 복제합니다.':'14 깎으면 돌진이 약해집니다.')+' 돌진을 막거나 피하면 뒤꿈치가 취소됩니다.'}</p>}</>:s.config.encounter==='EXAM'?<Exam/>:<Patterns encounter={s.config.encounter}/>} 
+          {s.ruleset === runRulesetB ? (
+            <>
+              {s.enemies
+                .filter((e) => e.hp)
+                .map((e) => {
+                  const h = intentHelp(s, e)
+                  return (
+                    <p key={e.instanceId}>
+                      {h.text} {h.detail}
+                    </p>
+                  )
+                })}
+              {s.config.encounter === 'EXAM' ? (
+                <Exam course={s.config.deck as Subject} />
+              ) : (
+                <p>
+                  {s.config.encounter === 'BOOK'
+                    ? '읽기 7 → 방어 10 → 페이지 넘기기 4×2. 방어를 챙기거나 표지 덮기 전에 공격하세요.'
+                    : s.config.encounter === 'NOISE'
+                      ? '잡음 6 → 울림 6×2 → 과출력 16. 회피는 한 타만 막아요. 방어나 선제공격도 준비하세요.'
+                      : '가속 → 돌진 20 또는 10 → 뒤꿈치 8. 가속 중 체력을 ' +
+                        (s.config.encounter === 'BROADCAST'
+                          ? '18 깎으면 돌진이 약해집니다. 잡음 5 대신 돌진 피해가 통할 때만 절반 위력으로 복제합니다.'
+                          : '14 깎으면 돌진이 약해집니다.') +
+                        ' 돌진을 막거나 피하면 뒤꿈치가 취소됩니다.'}
+                </p>
+              )}
+            </>
+          ) : s.config.encounter === 'EXAM' ? (
+            <Exam />
+          ) : (
+            <Patterns encounter={s.config.encounter} />
+          )}
         </>
       ) : kind === 'piles' ? (
         <Piles s={s} />

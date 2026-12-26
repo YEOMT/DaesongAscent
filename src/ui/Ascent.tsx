@@ -2,9 +2,14 @@ import { isB, removalWarnings, drafts } from '../run'
 import { type Subject } from '../core'
 import { SubjectArt } from './CardArt'
 import { Glyph } from './Glyph'
-const title={EN:'영어',SC:'과학',TE:'기술',PE:'체육'}
-const question={EN:'막아 둔 힘을 돌려줘.',SC:'열을 모아 터뜨리거나 식혀.',TE:'지금 고칠까, 모아서 설치할까?',PE:'한 걸음 더 갈까, 여기서 착지할까?'}
-const staff={EN:'teacher',SC:'science',TE:'technology',PE:'pe'} as const
+const title = { EN: '영어', SC: '과학', TE: '기술', PE: '체육' }
+const question = {
+  EN: '막아 둔 힘을 돌려줘.',
+  SC: '열을 모아 터뜨리거나 식혀.',
+  TE: '지금 고칠까, 모아서 설치할까?',
+  PE: '한 걸음 더 갈까, 여기서 착지할까?',
+}
+const staff = { EN: 'teacher', SC: 'science', TE: 'technology', PE: 'pe' } as const
 import { useState, type ReactNode } from 'react'
 import { canRemove, canUpgrade, periods, exportRun, type RunState, type RunAction } from '../run'
 import { cardDetails, cards, effectiveCard, enemies, type RunCard } from '../core'
@@ -32,7 +37,7 @@ const subjects = {
 }
 const edits = { UPGRADE: '강화', REMOVE: '제거', COPY: '복사', RESERVE: '첫 손 예약' }
 type Edit = keyof typeof edits
-function Book({ deck, reserved, ruleset }: { ruleset:string; deck: RunCard[]; reserved: string | null }) {
+function Book({ deck, reserved, ruleset }: { ruleset: string; deck: RunCard[]; reserved: string | null }) {
   return (
     <ul className="list">
       {deck.map((c) => (
@@ -50,8 +55,8 @@ function Book({ deck, reserved, ruleset }: { ruleset:string; deck: RunCard[]; re
     </ul>
   )
 }
-function Teacher({course}:{course?:Subject}) {
-const kind=staff[course??'EN']
+function Teacher({ course }: { course?: Subject }) {
+  const kind = staff[course ?? 'EN']
   return (
     <div className="teacher">
       <div className="portrait">
@@ -59,7 +64,7 @@ const kind=staff[course??'EN']
       </div>
       <div>
         <h3>
-          20교시 · {enemies[kind].name} / {course?116:enemies.teacher.hp}
+          20교시 · {enemies[kind].name} / {course ? 116 : enemies.teacher.hp}
         </h3>
         <Exam course={course} />
       </div>
@@ -78,18 +83,18 @@ export function Ascent({
   onAction: (action: RunAction) => void
   gear: ReactNode
   home: () => void
-  enroll: (subject?:Subject,id?:string) => void
+  enroll: (subject?: Subject, id?: string) => void
   retry: () => void
 }) {
   const [deck, show] = useState(false)
   const [edit, choose] = useState<Edit>()
   const [selected, pick] = useState<RunCard>()
   const phase = s.phase
-  const b=isB(s)
-  const [focus,select]=useState<{course:Subject,id:string}>({course:'EN',id:'EN05'})
-  const {course,id:starter}=focus
-  const subjectName=title[s.subject??'EN']
-  const warnings=selected&&edit==='REMOVE'&&b?removalWarnings(s,selected.uid):[]
+  const b = isB(s)
+  const [focus, select] = useState<{ course: Subject; id: string }>({ course: 'EN', id: 'EN05' })
+  const { course, id: starter } = focus
+  const subjectName = title[s.subject ?? 'EN']
+  const warnings = selected && edit === 'REMOVE' && b ? removalWarnings(s, selected.uid) : []
   const send = (kind: 'DEFER' | 'LEAVE' | 'HEAL' | 'EXAM' | 'SKIP_BONUS' | 'FALLBACK', label: string) => (
     <button key={kind} data-testid={kind} onClick={() => onAction({ kind })}>
       {label}
@@ -111,7 +116,7 @@ export function Ascent({
   const change =
     selected && edit
       ? edit === 'UPGRADE'
-        ? cardDetails(selected.id,0,s.ruleset).upgradeText
+        ? cardDetails(selected.id, 0, s.ruleset).upgradeText
         : edit === 'RESERVE'
           ? '시험 첫 손에 이 카드가 들어옵니다.'
           : s.deck.length +
@@ -123,23 +128,62 @@ export function Ascent({
   function panel() {
     switch (phase) {
       case 'ENROLL':
-        if(b)return <div className="enrollment" data-course={course}>
-          <div className="courses">
-          {(Object.keys(title) as Subject[]).map(k=><button key={k} aria-pressed={course===k} data-testid={'course-'+k} data-course={k}
-          onClick={()=>select({course:k,id:drafts[k].starters[0]})}><span><SubjectArt subject={k}/></span>{title[k]}</button>)}
-          </div>
-          <h2>{question[course]}</h2>
-          <div className="starter-pair">{drafts[course].starters.map(id=>{
-            const card=effectiveCard(id,0,undefined,s.ruleset)
-            return <button key={id} aria-pressed={starter===id} data-testid={'starter-'+id} onClick={()=>select({course,id})}>
-              <span className="sample-art"><CardArt id={id}/><span className="cost">{card.cost}</span></span>
-              <span><b>{card.name}</b><small>{card.text}</small>
-              {(id==='TE02'||id==='SC03')&&<em>첫 수업에 {id==='TE02'?'부품':'열'} 1 지급</em>}</span>
-            </button>})}</div>
-          <p>기본기 7장과 함께 시작합니다. 선택한 대표는 첫 수업의 첫 손에 들어옵니다.</p>
-          <button data-testid="enroll" className="primary" onClick={()=>enroll(course,starter)}>{title[course]} · {cards[starter].name} 수강 확정 <Icon name="next"/></button>
-          <details className="preview-exam"><summary>대표 카드 상세와 시험 미리 보기</summary><CardInfo id={starter} ruleset={s.ruleset}/><Teacher course={course}/></details>
-        </div>
+        if (b)
+          return (
+            <div className="enrollment" data-course={course}>
+              <div className="courses">
+                {(Object.keys(title) as Subject[]).map((k) => (
+                  <button
+                    key={k}
+                    aria-pressed={course === k}
+                    data-testid={'course-' + k}
+                    data-course={k}
+                    onClick={() => select({ course: k, id: drafts[k].starters[0] })}
+                  >
+                    <span>
+                      <SubjectArt subject={k} />
+                    </span>
+                    {title[k]}
+                  </button>
+                ))}
+              </div>
+              <h2>{question[course]}</h2>
+              <div className="starter-pair">
+                {drafts[course].starters.map((id) => {
+                  const card = effectiveCard(id, 0, undefined, s.ruleset)
+                  return (
+                    <button
+                      key={id}
+                      aria-pressed={starter === id}
+                      data-testid={'starter-' + id}
+                      onClick={() => select({ course, id })}
+                    >
+                      <span className="sample-art">
+                        <CardArt id={id} />
+                        <span className="cost">{card.cost}</span>
+                      </span>
+                      <span>
+                        <b>{card.name}</b>
+                        <small>{card.text}</small>
+                        {(id === 'TE02' || id === 'SC03') && (
+                          <em>첫 수업에 {id === 'TE02' ? '부품' : '열'} 1 지급</em>
+                        )}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p>기본기 7장과 함께 시작합니다. 선택한 대표는 첫 수업의 첫 손에 들어옵니다.</p>
+              <button data-testid="enroll" className="primary" onClick={() => enroll(course, starter)}>
+                {title[course]} · {cards[starter].name} 수강 확정 <Icon name="next" />
+              </button>
+              <details className="preview-exam">
+                <summary>대표 카드 상세와 시험 미리 보기</summary>
+                <CardInfo id={starter} ruleset={s.ruleset} />
+                <Teacher course={course} />
+              </details>
+            </div>
+          )
         return (
           <>
             <div className="pairing">
@@ -148,7 +192,7 @@ export function Ascent({
               </div>
               <Teacher />
             </div>
-            <button data-testid="enroll" className="primary" onClick={()=>enroll()}>
+            <button data-testid="enroll" className="primary" onClick={() => enroll()}>
               영어 수강 확정 <Icon name="next" />
             </button>
           </>
@@ -197,9 +241,20 @@ export function Ascent({
                 </div>
                 <h3>{route === 'NOISE' ? '일반 · 고장난 스피커' : '정예 · 방송 사고'}</h3>
                 <p>
-                  {b?route==='NOISE'?'스피커 44 · 6 → 6×2 → 16 · 카드 제안':<><Glyph icon="echo"/> 킥보드 52 + 스피커 30 · 돌진 20에 체력을 잃으면 10 추가. 카드 제안과 추가 강화 1회, 정비 선사용 가능</>: route === 'NOISE'
-                    ? '스피커 24 · 카드 제안'
-                    : '킥보드 42 + 스피커 24 · 카드 제안과 추가 강화 1회. 17교시 정비를 미리 쓸 수 있어요.'}
+                  {b ? (
+                    route === 'NOISE' ? (
+                      '스피커 44 · 6 → 6×2 → 16 · 카드 제안'
+                    ) : (
+                      <>
+                        <Glyph icon="echo" /> 킥보드 52 + 스피커 30 · 돌진 20에 체력을 잃으면 10 추가. 카드
+                        제안과 추가 강화 1회, 정비 선사용 가능
+                      </>
+                    )
+                  ) : route === 'NOISE' ? (
+                    '스피커 24 · 카드 제안'
+                  ) : (
+                    '킥보드 42 + 스피커 24 · 카드 제안과 추가 강화 1회. 17교시 정비를 미리 쓸 수 있어요.'
+                  )}
                 </p>
                 <button
                   data-testid={route}
@@ -285,7 +340,7 @@ export function Ascent({
             <p>
               시드 {s.seed} · {s.period}교시{' '}
               {s.result?.won
-                ? subjectName+' 시험 합격'
+                ? subjectName + ' 시험 합격'
                 : s.result && enemies[s.result.source].name + '의 ' + moves[s.result.move] + '에 패배'}
             </p>
             <div className="row wrap">
@@ -343,16 +398,20 @@ export function Ascent({
           {periods.map((n) => (
             <li key={n} data-past={n < s.period} aria-current={n === s.period ? 'step' : undefined}>
               <b>{n}</b>
-              {n===20&&b?(s.subject?subjectName+' 시험':'시험'):names[n]}
+              {n === 20 && b ? (s.subject ? subjectName + ' 시험' : '시험') : names[n]}
             </li>
           ))}
         </ol>
         <small>
-          {b&&phase==='ENROLL'?'1구간 · 수강 신청':(s.subject?subjectName+' · ':'')+s.period+'교시 · '+subjects[phase]}
+          {b && phase === 'ENROLL'
+            ? '1구간 · 수강 신청'
+            : (s.subject ? subjectName + ' · ' : '') + s.period + '교시 · ' + subjects[phase]}
         </small>
         <h1>
           {phase === 'ENROLL'
-            ? b?'어떤 수업부터 들을까?':'막은 힘을 언제 돌려줄까?'
+            ? b
+              ? '어떤 수업부터 들을까?'
+              : '막은 힘을 언제 돌려줄까?'
             : phase === 'RESULT'
               ? s.result?.won
                 ? '1구간 통과'
@@ -370,7 +429,7 @@ export function Ascent({
         )}
       </section>
       {deck && (
-        <Modal close={() => show(false)} title={subjectName+' · ' + s.deck.length + '장'}>
+        <Modal close={() => show(false)} title={subjectName + ' · ' + s.deck.length + '장'}>
           <Book ruleset={s.ruleset} deck={s.deck} reserved={s.reservedUid} />
           <Export run data={exportRun(s)} />
         </Modal>
@@ -390,7 +449,12 @@ export function Ascent({
                 {selected.upgrade ? '+' : ''} · {selected.uid}
               </h3>
               <CardInfo ruleset={s.ruleset} {...selected} />
-              {warnings.length>0&&<p className="bad">마지막 공급 카드입니다. 제거하면 {warnings.map(id=>cards[id].name).join(', ')} 사용이 어려워집니다.</p>}
+              {warnings.length > 0 && (
+                <p className="bad">
+                  마지막 공급 카드입니다. 제거하면 {warnings.map((id) => cards[id].name).join(', ')} 사용이
+                  어려워집니다.
+                </p>
+              )}
               <div className="row wrap">
                 <button onClick={() => pick(undefined)}>다시 고르기</button>
                 <button
@@ -419,8 +483,10 @@ export function Ascent({
                     {cards[c.id].name}
                     {c.upgrade ? '+' : ''} · {c.uid}
                     {s.reservedUid === c.uid ? ' · 예약' : ''}
-                    <small>{effectiveCard(c.id, c.upgrade,undefined,s.ruleset).text}</small>
-                  {b&&edit==='REMOVE'&&removalWarnings(s,c.uid).length>0&&<strong className="bad">마지막 공급 카드</strong>}
+                    <small>{effectiveCard(c.id, c.upgrade, undefined, s.ruleset).text}</small>
+                    {b && edit === 'REMOVE' && removalWarnings(s, c.uid).length > 0 && (
+                      <strong className="bad">마지막 공급 카드</strong>
+                    )}
                   </span>
                 </button>
               ))}

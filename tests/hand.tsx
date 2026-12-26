@@ -1,4 +1,4 @@
-import {defaultAudio} from '../src/audio/sound'
+import { defaultAudio } from '../src/audio/sound'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/noto-sans-kr'
 import '@fontsource/black-han-sans/korean.css'
@@ -39,7 +39,7 @@ createRoot(document.querySelector('#root')!).render(
   <Battle
     gear={null}
     record={record}
-    prefs={{...defaultAudio, speed: 0, shake: false, reduced: true }}
+    prefs={{ ...defaultAudio, speed: 0, shake: false, reduced: true }}
     change={noop}
     home={noop}
     save={noop}

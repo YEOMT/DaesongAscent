@@ -177,8 +177,137 @@ export function report(all: Summary[], seeds: number) {
         }),
       ]),
     ),
+    ...diagnostics(rows, seeds),
     '## 측정 항목',
     '제안된 이름별 횟수는 offered, 채택은 adopted, 획득 실물을 실제 한 번이라도 쓴 횟수는 used다. 같은 이름의 복제본 사용으로 원본의 수를 늘리지 않는다. G4의 채택은 추천 경로를 따르도록 고정했다. 대표 첫 사용 시점은 starterTurn에 교시.턴별로 집계했다. 교사별로 두 번째 행동을 끝낸 주기와 완전 해결 횟수는 counts.cycles와 counts.solved다. 실제 플레이어 선호·조작 난도·재미는 측정하지 않았다.',
   ]
   return sections.join('\n\n') + '\n'
+}
+
+function diagnostics(rows: Summary[], seeds: number) {
+  const headers = (r: Summary) => [r.starter, r.route === 'NOISE' ? '일반' : '정예']
+  const sum = (obj: Record<string, number>) => Object.values(obj).reduce((total, x) => total + x, 0)
+  const value = (n: number) => n ?? 0
+  const hit = (v: Summary['rows'][string]['pairG3']) =>
+    v && ((v.winDelta ?? 0) >= 0.1 || (v.hpDelta ?? 0) >= 8 || (v.turnDelta ?? 0) <= -2)
+  const starters = Array.from(new Set(rows.map((s) => s.starter)))
+  const observed = starters.filter((id) =>
+    rows.some((s) => s.starter === id && hit(s.rows['G4-sequence'].pairG3)),
+  )
+  const weak = starters.filter((id) => !observed.includes(id))
+  const average = (name: string, route: string) => {
+    const group = rows.filter((s) => s.route === route).map((s) => s.rows[name])
+    return group.reduce((n, s) => n + s.wins, 0) / (seeds * group.length)
+  }
+  const first = average('G1', 'NOISE'),
+    ordered = average('G1a', 'NOISE'),
+    elite = average('G1a', 'BROADCAST')
+  const signs = [
+    average('G0', 'NOISE') > 0.25 ? '펜만 쓰는 일반 경로에서 25%를 넘겼다.' : null,
+    first < 0.2 || ordered - first >= 0.4
+      ? '일반에서 G1 → G1a 차이가 ' +
+        fixed((ordered - first) * 100) +
+        '%p다. 필통을 먼저 내는 순서를 처음에 알아볼 수 있는지 관찰한다.'
+      : null,
+    elite > 0.6
+      ? '필통 우선 정예 완주율이 60%를 넘었다. 반복 입력만으로 강공을 무력화하는 구간을 확인한다.'
+      : null,
+    average('G1b', 'BROADCAST') > 0.8
+      ? '필통 강화 정예 완주가 80%를 넘었다. 강화의 기회비용을 다시 확인한다.'
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  return [
+    '## 진단과 후속 확인',
+    signs || '펜·필통 순서에 관한 대조군에서 검토 기준을 벗어난 항목이 없었다.',
+    '세 보상을 받았을 때 일반·정예 중 적어도 한 경로에서 완주율 +10%p, 사망 포함 평균 체력 +8, 공통 생존자 시험 턴 중앙값 −2 중 하나에 도달한 대표는 ' +
+      (observed.join(', ') || '없음') +
+      '이다. 기준에 미달한 대표는 ' +
+      (weak.join(', ') || '없음') +
+      '이다. 시험 핵심 행동이 25% 미만이면 새 카드를 뽑았을 때 필요한 비용·자원·가공 대상이 함께 있었는지 먼저 확인한다.',
+    '### G4의 보상과 시험',
+    '제안 카드는 한 제안에 3장으로 세고, 채택률은 총 제안 카드 중 받은 장수다. 실제 사용은 받은 실물 중 최소 1회 사용한 비율이다. 시험 주기 성공은 영어 두 번째 카드로 반환 조건 달성, 과학 두 칸 비우기, 기술 지지대 완전 파괴, 체육 착지 취소로 구분했다.',
+    table(
+      [
+        '대표',
+        '경로',
+        '채택 / 제안',
+        '실제 사용 / 채택',
+        '첫 전투 1턴 대표 사용',
+        '평균 피격',
+        '평균 지불',
+        '생존자 체력',
+        '주기 해결 / 판정',
+      ],
+      rows.map((s) => {
+        const g = s.rows['G4-sequence']
+        return [
+          ...headers(s),
+          pct(sum(g.adopted), sum(g.offered)),
+          pct(sum(g.used), sum(g.adopted)),
+          pct(value(g.starterTurn['1.1']), g.n),
+          fixed(g.meanLoss),
+          fixed(g.paid / g.n),
+          fixed(g.survivorMean),
+          pct(value(g.counts.solved), value(g.counts.cycles)),
+        ]
+      }),
+    ),
+    '### 목적어 자리 바꾸기',
+    '현재 방어에 전환 후 남는 1을 더해도 표시된 적 공격 합을 막지 못하는 시점만 모았다. 이후 같은 턴에 다른 카드로 막을 수 있다. 강화 전 전환의 피해만 8 → 6으로 바꿔 비교했다.',
+    table(
+      ['경로', '전환 비율 8 → 6', '완주율 8 → 6', '평균 체력 8 → 6'],
+      rows
+        .filter((s) => s.starter === 'EN06')
+        .map((s) => {
+          const pair = [s.rows['G4-sequence'], s.rows.convert6]
+          return [
+            headers(s)[1],
+            pair
+              .map((g) =>
+                pct(
+                  value(g.effects['exposed.convert']),
+                  value(g.effects['exposed.convert']) + value(g.effects['exposed.keep']),
+                ),
+              )
+              .join(' → '),
+            pair.map((g) => pct(g.wins, g.n)).join(' → '),
+            pair.map((g) => fixed(g.meanHp)).join(' → '),
+          ]
+        }),
+    ),
+    '### 승리와 패배 예시',
+    '각 대표의 첫 승리와 패배 시드다. 나머지 수치는 승리한 판에서 가져왔다. 같은 손에서 고른 명령에 따라 실제 손실이 20 이상 벌어진 첫 사례가 있으면 해당 시드·교시·턴과 최소~최대 손실을 병기했다. 같은 시드의 이전 턴과 선택 명령은 results.json의 risks에서 확인할 수 있다.',
+    table(
+      ['대표', '경로', '승리 시드', '패배 시드', '누적 피격', '시험 턴', '열·부품·기세·방어', '손실 차 사례'],
+      rows.map((s) => {
+        const g = s.rows['G4-sequence'],
+          w = g.firstWin
+        const risk = g.risks.alternative as
+          | { seed: number; period: number; turn: number; decision: { low: number; high: number } }
+          | undefined
+        return [
+          ...headers(s),
+          w?.seed ?? '없음',
+          g.firstLoss?.seed ?? '없음',
+          w?.damage ?? '해당 없음',
+          w?.turns[20] ?? '해당 없음',
+          w ? [w.heat, w.parts, w.momentum, w.block].join(' · ') : '해당 없음',
+          risk
+            ? risk.seed +
+              '번 ' +
+              risk.period +
+              '교시 ' +
+              risk.turn +
+              '턴 ' +
+              risk.decision.low +
+              '~' +
+              risk.decision.high
+            : '없음',
+        ]
+      }),
+    ),
+    '강공과 피격을 판단할 때 탐색 중단과 강제 손실을 구분한다. 예고 이후 대응을 준비할 시간이 있었는지는 이전 턴을 포함해 직접 확인해야 한다. 영구 수치 조정은 같은 시드로 변수 하나를 바꾸고, 조작 이해도는 실제 플레이어와 별도로 검증한다.',
+  ]
 }

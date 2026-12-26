@@ -5,6 +5,11 @@ import { threatens } from './intent'
 import { comeback, powerOf, rawPower } from './power'
 import type { CombatState, ErrorCode, Mode } from './types'
 
+// Sino-Korean readings of the last digit determine the object particle.
+function amount(n: number) {
+  return n + ([0, 1, 3, 6, 7, 8].includes(n % 10) ? '을' : '를')
+}
+
 // Read the same operations as Resolution. Do not advance draws or simulate an
 // enemy phase to populate a card. A single enemy is an implicit aim target.
 export function courseFace(s: CombatState, uid: string, spend?: number, target?: string, mode?: Mode) {
@@ -23,7 +28,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
   }
   const effects: FaceEffect[] = []
   const formulas: string[] = []
-  let summary = '',
+  let summary: string,
     context = ''
   function icon(icon: FaceEffect['icon'], value: string | number = '', muted = false) {
     effects.push({ icon, value: String(value), ...(muted ? { muted } : {}) })
@@ -36,7 +41,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
     const expression = [parts.length > 1 ? '(' + parts.join(' + ') + ')' : base, ...factors].join(' × ')
     formulas.push(
       '피해 ' +
-        expression +
+        (opening !== 1 ? '내림(' + expression + ')' : expression) +
         (expression === String(result) ? '' : ' = ' + result) +
         (count > 1 ? ' · ' + count + '회' : ''),
     )
@@ -79,7 +84,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
     case 'SC08': {
       const d = damage(first)
       icon('blade', d)
-      summary = '피해 ' + d + '을 준다.'
+      summary = '피해 ' + amount(d) + ' 준다.'
       if (id === 'BA01')
         context =
           opening === 1
@@ -87,7 +92,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
             : '빈틈으로 직접 공격 피해 +50%.'
       if (id === 'BA03') {
         icon('opening', x, chosen?.id === 'stand')
-        summary = '피해 ' + d + '을 주고 빈틈을 만든다.'
+        summary = '피해 ' + amount(d) + (chosen?.id === 'stand' ? ' 준다.' : ' 주고 빈틈을 만든다.')
         context =
           chosen?.id === 'stand'
             ? '지지대에는 빈틈을 만들 수 없다.'
@@ -96,7 +101,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
       if (id === 'EN01' || id === 'PE01') {
         const used = id === 'PE01' && p.runDrawUsed
         draw(x, used)
-        if (!used) summary = '피해 ' + d + '을 주고 한 장 뽑는다.'
+        if (!used) summary = '피해 ' + amount(d) + ' 주고 한 장 뽑는다.'
         context =
           id === 'EN01'
             ? '손패는 9장까지.'
@@ -145,7 +150,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
     case 'EN04':
     case 'EN08':
     case 'TE01': {
-      summary = '방어 ' + block(a + processed) + '을 얻는다.'
+      summary = '방어 ' + amount(block(a + processed)) + ' 얻는다.'
       if (id === 'BA02') context = '방어 1은 피해 1을 막는다.'
       if (id === 'EN04') {
         icon('dodge', x)
@@ -168,7 +173,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
       const gain = p.amplifiable ? p.amplifiable + a : 0
       icon('amplify', '+' + gain, !gain)
       summary = '증폭하지 않은 직접 방어만큼' + (a ? ' + ' + a : '') + ' 방어를 더 얻는다.'
-      context = gain ? '지금 ' + gain + '을 더 얻는다. 재증폭 불가.' : '증폭할 방어가 1 이상 필요하다.'
+      context = gain ? '지금 ' + amount(gain) + ' 더 얻는다. 재증폭 불가.' : '증폭할 방어가 1 이상 필요하다.'
       formulas.push(gain ? '방어 ' + p.amplifiable + (a ? ' + ' + a + ' = ' + gain : '') : context)
       break
     }
@@ -176,7 +181,7 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
       const d = p.block ? damage(first) : 0
       icon('release', d, !p.block)
       summary = p.block
-        ? '방어 ' + p.block + '을 모두 써서 피해 ' + d + '을 준다.'
+        ? '방어 ' + amount(p.block) + ' 모두 써서 피해 ' + amount(d) + ' 준다.'
         : '방어를 전부 써서 쓴 만큼' + (a ? ' + ' + a : '') + ' 피해를 준다.'
       context = p.block ? '방출 뒤에는 방어가 남지 않는다.' : '방어가 1 이상 필요하다.'
       break
@@ -185,13 +190,14 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
       block(a)
       const d = damage(second)
       icon('convert', '−' + x + '→' + d, target === 'student' || mode === 'keep' || !!p.attackLocked)
-      summary = '방어 ' + a + '을 얻는다. 적을 고르면 방어 ' + x + '를 써서 피해 ' + d + '을 준다.'
+      summary =
+        '방어 ' + amount(a) + ' 얻는다. 적을 고르면 방어 ' + amount(x) + ' 써서 피해 ' + amount(d) + ' 준다.'
       context = p.attackLocked ? '이번 턴에는 유지로만 쓸 수 있다.' : '학생을 고르면 방어를 전부 남긴다.'
       break
     }
     case 'EN07':
       icon('counter', a, !!p.counter)
-      summary = '첫 공격을 방어로 모두 막으면 ' + a + '으로 반격한다.'
+      summary = '첫 공격을 방어로 모두 막으면 피해 ' + amount(a) + ' 돌려준다.'
       context = p.counter ? '이미 준비했다.' : '첫 타를 피하거나 일부만 막으면 기회를 잃는다.'
       break
     case 'SC01':
@@ -207,8 +213,8 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
       )
       icon('hp_cost', '−' + a, !canPay || mode === 'free')
       summary = optional
-        ? '피해 ' + free + '을 준다. 체력 ' + a + '를 내면 ' + paid + '을 준다.'
-        : '체력 ' + a + '을 내고 피해 ' + paid + '을 준다.'
+        ? '피해 ' + amount(free) + ' 준다. 체력 ' + amount(a) + ' 내면 ' + amount(paid) + ' 준다.'
+        : '체력 ' + amount(a) + ' 내고 피해 ' + amount(paid) + ' 준다.'
       context = !canPay
         ? optional
           ? '체력이 부족해 무료만 가능하다.'
@@ -279,8 +285,8 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
         b +
         '개로 ' +
         (chair
-          ? '두 적 단계의 첫 타 전에 방어 ' + a + '을 얻는다.'
-          : '이번에 처음 완전히 막은 타격에 ' + a + '로 반격한다.')
+          ? '두 적 단계의 첫 타 전에 방어 ' + amount(a) + ' 얻는다.'
+          : '이번에 처음 완전히 막은 타격에 피해 ' + amount(a) + ' 돌려준다.')
       context = active
         ? '같은 장치가 작동 중이다.'
         : p.parts < b
@@ -324,13 +330,13 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
       else icon('momentum', '−' + p.momentum, !p.momentum)
       summary =
         '기세 ' +
-        p.momentum +
-        '을 모두 써서 ' +
-        (roll ? '방어 ' + d + '을 얻는다.' : '피해 ' + d + (mat ? '을 두 번' : '을') + ' 준다.')
+        amount(p.momentum) +
+        ' 모두 써서 ' +
+        (roll ? '방어 ' + amount(d) + ' 얻는다.' : '피해 ' + amount(d) + (mat ? ' 두 번' : '') + ' 준다.')
       context = mat
         ? '착지 뒤에도 공격할 수 있다.'
         : roll
-          ? '기세가 없어도 방어 ' + a + '을 얻는다.'
+          ? '기세가 없어도 방어 ' + amount(a) + ' 얻는다.'
           : '이번 턴 더 공격할 수 없다. 방어와 보조는 가능하다.'
       break
     }

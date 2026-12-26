@@ -138,6 +138,7 @@ function trace(game: Game, n = 0) {
       command.kind !== 'COMBAT' ||
       command.command.kind !== 'PLAY' ||
       command.command.mode ||
+      command.command.targetUid ||
       current.period === 20
     )
       expect(replayRun(exportRun(current))).toStrictEqual(current)
@@ -180,4 +181,65 @@ it('D05 정예 선사용과 복제 실물은 독립. 예약 제거 후 재선택
   const start = apply(apply(replayRun(exportRun(pick)), { kind: 'RESERVE', uid: reserved }), { kind: 'EXAM' })
   expect(start.battle!.hand[0]).toBe(reserved)
   expect(replayRun(exportRun(start))).toStrictEqual(start)
+})
+
+it('T05 보류·분해·설치·장치 소멸을 실제 수강 이력으로 재현한다', () => {
+  const states = trace({ subject: 'TE', path: 1, route: 'NOISE', strategy: 'sequence', group: 'G4' })
+  const held = states.find((s) => s.battle?.cards.r010?.held)!
+  expect(held.battle?.student.parts).toBeLessThan(3)
+  expect(held.battle?.cards.r010.holdUsed).toBe(true)
+  expect(
+    advanceRun(held, { kind: 'COMBAT', command: { kind: 'HOLD', uid: 'r010', rev: held.battle!.rev } }).state,
+  ).toBe(held)
+  expect(states.some((s) => s.battle?.student.chair?.stages === 2)).toBe(true)
+  expect(states.some((s) => s.battle?.student.chair?.stages === 1)).toBe(true)
+  expect(states.some((s) => s.battle?.exhaust.includes('r010'))).toBe(true)
+  expect(
+    states.some((s) =>
+      s.commands.some(
+        (c) =>
+          c.kind === 'COMBAT' && c.command.kind === 'PLAY' && c.command.uid === 'r009' && c.command.targetUid,
+      ),
+    ),
+  ).toBe(true)
+})
+
+it('T01 영구 실물과 일시적 가공, 대상 UID·모드 불일치를 분리한다', () => {
+  const states = trace({ subject: 'TE', path: 0, route: 'NOISE', strategy: 'sequence', group: 'G4' })
+  const initial = states.find((s) => s.period === 4 && s.phase === 'BATTLE')!
+  let s = initial
+  while (!s.battle!.hand.includes('r009') && s.battle!.turn < 4)
+    s = apply(s, { kind: 'COMBAT', command: { kind: 'END_TURN', rev: s.battle!.rev } })
+  const uid = 'r009',
+    rev = s.battle!.rev
+  const targetUid = s.battle!.hand.find((id) => s.battle!.cards[id].id.startsWith('BA'))!
+  const process = { kind: 'PLAY' as const, rev, uid, mode: 'process' as const, targetUid }
+  for (const command of [
+    { ...process, target: 'e1' },
+    { ...process, targetUid: uid },
+    { ...process, mode: 'store' as const },
+  ]) {
+    const rejected = advanceRun(s, { kind: 'COMBAT', command })
+    expect(rejected.state).toBe(s)
+  }
+  const after = apply(s, { kind: 'COMBAT', command: process })
+  expect(replayRun(exportRun(after))).toStrictEqual(after)
+  expect(after.battle?.cards[targetUid].processed).toBe(6)
+  expect(after.deck).toStrictEqual(initial.deck)
+})
+
+it('B의 수강·실물 출처·전투 난수 변조는 복구할 수 없다', () => {
+  const s = apply(createRun(9, 'stamp'), {
+    kind: 'ENROLL',
+    subject: 'TE',
+    starterId: 'TE02',
+    tutorial: false,
+  })
+  for (const changed of [
+    { ...s, subject: 'SC' as const },
+    { ...s, starterId: 'TE01' },
+    { ...s, battle: { ...s.battle!, calls: s.battle!.calls + 1 } },
+    { ...s, deck: s.deck.map((c) => ({ ...c, source: 10 as const })) },
+  ])
+    expect(() => replayRun(exportRun(changed))).toThrow()
 })

@@ -1,7 +1,7 @@
 import { createPracticeB, type Subject } from '../core'
-import {isB} from '../run'
-import {scene} from '../audio/music'
-import {useSound} from '../audio/sound'
+import { isB } from '../run'
+import { scene } from '../audio/music'
+import { useSound } from '../audio/sound'
 import { useEffect, useRef, useState } from 'react'
 import { createRecord, loadRecord, saveRecord, type BattleRecord } from '../persistence'
 import {
@@ -31,10 +31,18 @@ function practiced() {
     return false
   }
 }
-function Practice({ finish,modern, preferences }: { modern:boolean;preferences:ReturnType<typeof usePrefs>;finish: (skip: boolean) => void }) {
+function Practice({
+  finish,
+  modern,
+  preferences,
+}: {
+  modern: boolean
+  preferences: ReturnType<typeof usePrefs>
+  finish: (skip: boolean) => void
+}) {
   const [record, save] = useState(() => {
-  const base=createRecord({ deck: 'SC', encounter: 'BOOK', seed: 20261226 })
-  return modern?{...base,state:createPracticeB()}:base
+    const base = createRecord({ deck: 'SC', encounter: 'BOOK', seed: 20261226 })
+    return modern ? { ...base, state: createPracticeB() } : base
   })
   return (
     <Battle
@@ -65,7 +73,7 @@ export function App() {
   const latest = useRef(slot),
     pending = useRef(false),
     trained = useRef(practiced())
-  useSound(scene(view,rehearse,run),prefs.prefs)
+  useSound(scene(view, rehearse, run), prefs.prefs)
   const inRun = view === 'run'
   function save(next: BattleRecord) {
     setStored({ record: next, unavailable: !saveRecord(next), error: null, raw: null })
@@ -214,10 +222,14 @@ export function App() {
               key={run.runId + '-' + run.rev}
               {...{ run, gear, home }}
               onAction={(action) => void step(action)}
-              enroll={(subject?:Subject,starterId?:string) => {
- const tutorial=!trained.current && !practiced()
- void step(subject&&starterId?{kind:'ENROLL',tutorial,subject,starterId}:{kind:'ENROLL',tutorial})
- }}
+              enroll={(subject?: Subject, starterId?: string) => {
+                const tutorial = !trained.current && !practiced()
+                void step(
+                  subject && starterId
+                    ? { kind: 'ENROLL', tutorial, subject, starterId }
+                    : { kind: 'ENROLL', tutorial },
+                )
+              }}
               retry={() => void start(run.seed)}
             />
           )

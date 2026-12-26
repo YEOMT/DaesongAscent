@@ -114,10 +114,10 @@ test('U06 I05 · 상세와 중단은 결제하지 않고 포커스를 복원', a
   }
 })
 async function enroll(page: Page) {
-  await page.evaluate(([k,v])=>localStorage.setItem(k,v),[run,JSON.stringify(legacy)])
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [run, JSON.stringify(legacy)])
   await page.reload()
-  await tap(page,'resume-run')
-  await tap(page,'enroll')
+  await tap(page, 'resume-run')
+  await tap(page, 'enroll')
 }
 test('T01 T02 실습 재개·완료, 전투실 격리와 설정 재실습', async ({ page }) => {
   await setup(page)
@@ -150,7 +150,7 @@ test('T01 T02 실습 재개·완료, 전투실 격리와 설정 재실습', asyn
   expect(await page.evaluate((k) => localStorage.getItem(k), flag)).toBe('done')
   await tap(page, 'settings')
   await tap(page, 'practice')
-  await expect(page.locator('.battle:visible .card').first()).toHaveAttribute('data-id','BA03')
+  await expect(page.locator('.battle:visible .card').first()).toHaveAttribute('data-id', 'BA03')
   await tap(page, 'skip-practice')
   expect(await now(page)).toEqual(actual)
   await tap(page, 'home')

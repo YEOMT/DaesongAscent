@@ -11,7 +11,13 @@ export default defineConfig({
     {
       name: 'webkit',
       use: { browserName: 'webkit' },
-      testMatch: ['**/device.spec.ts', '**/touch.spec.ts', '**/ascent.spec.ts', '**/storage.spec.ts','**/course.spec.ts'],
+      testMatch: [
+        '**/device.spec.ts',
+        '**/touch.spec.ts',
+        '**/ascent.spec.ts',
+        '**/storage.spec.ts',
+        '**/course.spec.ts',
+      ],
     },
   ],
   globalSetup: './tests/servers.ts',
