@@ -1,5 +1,6 @@
 import { visitors as visitorCatalog } from '../src/content/visitors'
-import { test, expect } from '@playwright/test'
+import type { BattleRecord } from '../src/persistence'
+import { test, expect, type Page } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 const out = 'docs/verification/v0.2-b/motion'
 const record = process.env.MOTION_EVIDENCE === '1'
@@ -442,5 +443,300 @@ for (const [width, height, speed] of [
     await context.close()
     await page.video()!.saveAs(out + '/phone-' + width + '-' + speed + 'x.webm')
     expect(errors).toEqual([])
+  })
+}
+
+const outC = 'docs/verification/v0.2-c/motion'
+for (const actor of ['candy', 'piece', 'chalk', 'paper']) {
+  test('C02 · ' + actor + ' · 발동, 접촉, 피격, 퇴장', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.setViewportSize({ width: 1440, height: 800 })
+    await page.goto('/tests/motion.html?sheet=' + actor)
+    await expect(page.locator('main[data-ready]')).toBeVisible({ timeout: 6000 })
+    const panels = page.locator('section')
+    const id = actor === 'piece' ? 'e2' : 'e1'
+    const sprite = (i: number) => panels.nth(i).locator(`[data-actor="${id}"]`)
+    await expect(sprite(2)).toHaveAttribute('data-pose', 'attack')
+    await expect(sprite(6)).toHaveAttribute('data-pose', 'hit')
+    await expect(sprite(10)).toHaveAttribute('data-pose', 'death')
+    for (const i of [2, 6, 10])
+      expect(await sprite(i).locator('[data-part][transform]').count()).toBeGreaterThanOrEqual(2)
+    await expect(
+      panels.nth(2).locator(`[data-material="${actor}"][data-contact="student"]`).first(),
+    ).toBeVisible()
+    if (actor === 'candy' || actor === 'paper') {
+      const gap = await panels.nth(2).evaluate((stage) => {
+        function anchor(who: string, key: string) {
+          const node = stage.querySelector<SVGCircleElement>(`[data-actor="${who}"] [data-anchor="${key}"]`)!
+          return new DOMPoint(node.cx.baseVal.value, node.cy.baseVal.value).matrixTransform(
+            node.getScreenCTM()!,
+          )
+        }
+        const a = anchor('e1', 'emit'),
+          b = anchor('student', 'hurt')
+        return Math.hypot(a.x - b.x, a.y - b.y)
+      })
+      expect(gap).toBeLessThan(0.1)
+    }
+    if (actor === 'candy')
+      for (const part of ['e2', 'e3'])
+        await expect(panels.nth(10).locator(`[data-split="${part}"]`).first()).toBeVisible()
+    if (actor === 'chalk') await expect(sprite(10).locator('[data-part=eraser]')).toBeVisible()
+    if (record) {
+      await mkdir(outC, { recursive: true })
+      await page.screenshot({ path: outC + '/' + actor + '.png' })
+    }
+    expect(errors).toEqual([])
+  })
+}
+
+const saved = (page: Page): Promise<BattleRecord> =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('daesongAscent.lab.v1')!))
+async function still(page: Page, name: string) {
+  if (!record) return
+  await mkdir(outC, { recursive: true })
+  await page.screenshot({ path: outC + '/' + name + '.png' })
+}
+type Prefs = { speed: 0 | 1 | 2; reduced: boolean; masterMuted: boolean }
+const soundOn: Prefs = { speed: 1, reduced: false, masterMuted: false }
+type Cue = { cue: string; id: string; at: number; frame: number }
+type Session = Window & { heard: Cue[]; finishFX: () => Promise<string> }
+function setupFX({ prefs, recording }: { prefs: Prefs; recording: boolean }) {
+  localStorage.setItem(
+    'daesongAscent.prefs.v1',
+    JSON.stringify({ ...prefs, shake: true, musicEnabled: false }),
+  )
+  const heard: Cue[] = []
+  window.addEventListener('daesong-cue', (e) => heard.push((e as CustomEvent).detail))
+  Object.assign(window, { heard })
+  if (!recording) return
+  // Record only this test tab's final bus. No microphone, desktop or music.
+  const connect = AudioNode.prototype.connect
+  let recorder: MediaRecorder | undefined
+  const data: Blob[] = []
+  AudioNode.prototype.connect = function (this: AudioNode, destination: AudioNode, ...args: number[]) {
+    if (destination === this.context.destination && !recorder) {
+      const bus = (this.context as AudioContext).createMediaStreamDestination()
+      Reflect.apply(connect, this, [bus])
+      recorder = new MediaRecorder(bus.stream, { mimeType: 'audio/webm;codecs=opus' })
+      recorder.ondataavailable = (e) => data.push(e.data)
+      recorder.start()
+    }
+    return Reflect.apply(connect, this, [destination, ...args])
+  } as typeof connect
+  Object.assign(window, {
+    async finishFX() {
+      const capture = recorder
+      if (!capture) throw Error('전투 효과음 미연결')
+      await new Promise<void>((done) => {
+        capture.onstop = () => done()
+        capture.stop()
+      })
+      const bytes = new Uint8Array(await new Blob(data).arrayBuffer())
+      let result = ''
+      for (let i = 0; i < bytes.length; i += 4096) result += String.fromCharCode(...bytes.slice(i, i + 4096))
+      return btoa(result)
+    },
+  })
+}
+async function classroom(page: Page, enemy: 'M02' | 'M07' | 'GRADING', prefs: Prefs, recording = false) {
+  await page.addInitScript(setupFX, { prefs, recording })
+  await page.goto(enemy === 'M02' ? '/?deck=SC&enemy=M02&seed=1' : '/?deck=EN&enemy=' + enemy + '&seed=0')
+  await page.getByTestId('start').click()
+  await expect(page.getByTestId('end')).toBeEnabled()
+  await page.evaluate(() => document.fonts.ready)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (e) => {
+    if (e.text().includes('연출 중단')) errors.push(e.text())
+  })
+  if (!recording) {
+    await page.clock.install({ time: new Date('2026-12-26T12:00:00Z') })
+    await page.clock.pauseAt(new Date('2026-12-26T12:00:02Z'))
+  }
+  const wait = async (ms = 800) => {
+    if (recording) await expect(page.locator('.battle')).toHaveAttribute('data-busy', 'false')
+    else await page.clock.runFor(ms)
+    expect(errors).toEqual([])
+  }
+  const play = async (id: string, target: string) => {
+    await page
+      .locator('.card[data-id="' + id + '"]')
+      .first()
+      .click()
+    await page.getByTestId(target).click()
+  }
+  const end = () => page.getByTestId('end').click()
+  const heard = () => page.evaluate(() => (window as unknown as Session).heard)
+  return { wait, play, end, heard }
+}
+
+test('C02 · 초과 1부터 입장한 두 조각이 한 단계 쉬고 각각 접촉한다', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  const { wait, play, end, heard } = await classroom(page, 'M02', soundOn)
+  await play('SC01', 'e1')
+  await wait(432)
+  for (const [id, hp] of [
+    ['e2', '4'],
+    ['e3', '5'],
+  ]) {
+    await expect(page.locator(`[data-split="${id}"][data-hp="${hp}"]`).first()).toBeVisible()
+  }
+  await still(page, 'split')
+  await wait()
+  await expect(page.locator('.battle [data-kind="piece"]')).toHaveCount(2)
+  await expect(page.getByTestId('e1')).toHaveCount(0)
+  const snapshot = (await saved(page)).state
+  expect(snapshot.enemies.map((e) => [e.hp, e.intent])).toEqual([
+    [4, null],
+    [5, null],
+  ])
+  await still(page, 'waiting')
+  await end()
+  await wait()
+  expect((await saved(page)).state.student.hp).toBe(snapshot.student.hp)
+  await end()
+  await wait(128)
+  for (const id of ['e2', 'e3']) {
+    const loss = page.locator(`[data-source="${id}"][data-target="student"][data-effect="damage"]`)
+    await expect(loss).toHaveText('−3')
+    await wait(240)
+  }
+  expect((await saved(page)).state.student.hp).toBe(snapshot.student.hp - 6)
+  const cues = (await heard()).map((c) => c.cue)
+  expect(cues.filter((x) => x === 'split.pop')).toHaveLength(1)
+  expect(cues.filter((x) => x === 'launch.fizz')).toHaveLength(2)
+})
+
+test('C02 · 다른 사본을 두고 표시된 실물만 압수하고 반환한다', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  const { wait, end, heard } = await classroom(page, 'M07', soundOn)
+  const uid = await page.locator('.card[data-red-line=true]').getAttribute('data-uid')
+  expect(uid).toBeTruthy()
+  for (const mode of ['claim', 'release']) {
+    await end()
+    await wait(96)
+    await expect(page.locator(`[data-transfer="${uid}"][data-direction="${mode}"]`).first()).toBeVisible()
+    await still(page, mode)
+    await wait()
+    expect((await saved(page)).state.confiscated).toEqual(mode === 'claim' ? [uid] : [])
+    await expect(page.locator('[data-confiscated]')).toHaveCount(mode === 'claim' ? 1 : 0)
+  }
+  const clips = (await heard()).filter((c) => c.cue.startsWith('clip.'))
+  expect(clips.map((c) => c.cue)).toEqual(['clip.close', 'clip.open'])
+})
+
+for (const prefs of [
+  soundOn,
+  { speed: 2, reduced: true, masterMuted: true },
+  { speed: 0, reduced: false, masterMuted: true },
+] as const) {
+  test(
+    'C02 · 채점 오류 셋째 사선 · ' +
+      prefs.speed +
+      '× ' +
+      (prefs.reduced ? '모션 감소' : '') +
+      (prefs.masterMuted ? ' 무음' : ''),
+    async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 })
+      const { wait, end, heard, play } = await classroom(page, 'GRADING', prefs)
+      await play('BA03', 'e2')
+      await wait()
+      await play('BA02', 'student')
+      await wait()
+      await expect(page.locator('[data-dust-slot]')).toHaveAttribute('data-alert', 'true')
+      await play('BA01', 'e1')
+      if (prefs.speed) {
+        await wait(64)
+        await expect(page.locator('[data-dust=cancel]').first()).toBeVisible()
+        if (prefs.reduced) expect(await page.locator('[data-part=core][transform]').count()).toBe(0)
+      }
+      await wait()
+      await expect(page.locator('.powder-meter')).toHaveAttribute('data-dust', 'cancelled')
+      const s = (await saved(page)).state
+      expect(s.enemies.map((e) => e.hp)).toEqual([20, 20])
+      await still(page, 'grading-' + prefs.speed)
+      await end()
+      await wait()
+      const record = await saved(page)
+      expect(record.commands).toHaveLength(4)
+      expect(record.state.hand).toHaveLength(5)
+      expect(record.state.student.hp).toBe(80)
+      await expect(page.locator('[data-effects]')).toHaveCount(0)
+      const cues = await heard()
+      if (prefs.masterMuted) expect(cues).toEqual([])
+      else expect(cues.filter((c) => c.cue === 'guard.full')).toHaveLength(2)
+    },
+  )
+}
+
+for (const enemy of ['M02', 'M07', 'GRADING'] as const) {
+  test('C02 · 전투실 실제 입력 녹화 · ' + enemy, async ({ browser, baseURL }, info) => {
+    test.skip(!record, '검수 녹화는 MOTION_EVIDENCE=1에서만 생성')
+    test.setTimeout(90000)
+    await mkdir(outC, { recursive: true })
+    const viewport = enemy === 'GRADING' ? { width: 390, height: 844 } : { width: 1024, height: 768 }
+    const context = await browser.newContext({
+      baseURL,
+      viewport,
+      locale: 'ko-KR',
+      hasTouch: enemy === 'GRADING',
+      isMobile: enemy === 'GRADING',
+      recordVideo: { dir: info.outputPath('video'), size: viewport },
+    })
+    const page = await context.newPage()
+    try {
+      const { play, wait, end, heard } = await classroom(page, enemy, soundOn, true)
+      const rest = async () => {
+        await wait()
+        await page.waitForTimeout(550)
+      }
+      await rest()
+      if (enemy === 'M02') {
+        await play('SC01', 'e1')
+        await rest()
+      }
+      if (enemy === 'GRADING') {
+        for (const [id, target] of [
+          ['BA03', 'e2'],
+          ['BA02', 'student'],
+          ['BA01', 'e1'],
+        ]) {
+          await play(id, target)
+          await rest()
+        }
+      }
+      await end()
+      await rest()
+      if (enemy !== 'GRADING') {
+        await end()
+        await rest()
+      }
+      const cues = await heard()
+      const { commands, state } = await saved(page)
+      expect(commands).toHaveLength(enemy === 'M02' ? 3 : enemy === 'M07' ? 2 : 4)
+      const keys = cues.map((c) => c.cue)
+      if (enemy === 'M02') {
+        expect(keys.filter((k) => k === 'split.pop')).toHaveLength(1)
+        expect(keys.filter((k) => k === 'launch.fizz')).toHaveLength(2)
+      } else if (enemy === 'M07') {
+        expect(keys.filter((k) => k.startsWith('clip.'))).toEqual(['clip.close', 'clip.open'])
+      } else expect(keys.filter((k) => k === 'guard.full')).toHaveLength(2)
+      const fx = await page.evaluate(() => (window as unknown as Session).finishFX())
+      const report = {
+        config: state.config,
+        commands,
+        studentHP: state.student.hp,
+        handCount: state.hand.length,
+        enemies: state.enemies.map((e) => ({ id: e.instanceId, hp: e.hp })),
+        cues,
+      }
+      await writeFile(outC + '/' + enemy + '.json', JSON.stringify(report, null, 2) + '\n')
+      await writeFile(outC + '/' + enemy + '-sfx.webm', Buffer.from(fx, 'base64'))
+    } finally {
+      await context.close()
+      await page.video()!.saveAs(outC + '/' + enemy + '.webm')
+    }
   })
 }

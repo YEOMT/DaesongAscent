@@ -273,7 +273,11 @@ export function scene(
       if (cut.split && !hit.hpAfter)
         paint.split(actor.foot(), actor.unit(), cut.split.pieces, elapsed - 145, reduced)
       if (hit.dodged) paint.number(shift(actor.foot(), -25, -12), actor.label(hit.hit), hit, elapsed, reduced)
-      else paint.number(target, actor.label(hit.hit), hit, elapsed, reduced)
+      else {
+        const label = actor.label(hit.hit)
+        if (cut.split) label.x -= stage.clientWidth * 0.12
+        paint.number(target, label, hit, elapsed, reduced)
+      }
     }
     paint.finish()
   }

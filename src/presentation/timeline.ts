@@ -72,7 +72,12 @@ function split(events: readonly CombatEvent[]) {
     }
     if (event.type === 'TRIGGERED' && ['counter', 'launcher', 'chair'].includes(event.cause)) {
       interrupted = true
-      if (event.cause === 'chair' && order.at(-1) === enemy) order.pop()
+      if (event.cause === 'chair' && enemy) {
+        // Confirmation of a draw penalty can sit between the action and
+        // chair. Keep that status but defer the only wind-up until the hit.
+        const at = order.lastIndexOf(enemy)
+        if (at >= 0 && order.slice(at + 1).every((e) => e.type === 'DUST')) order.splice(at, 1)
+      }
     }
     if (
       interrupted &&
@@ -110,7 +115,7 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
   const beaker = entries.find((e) => e.type === 'BEAKER_CHANGED' && e.before > e.after && e.cardId)
   const stand = entries.find((e) => e.type === 'STAND_CHANGED')
   const split = entries.find((e) => e.type === 'SPLIT')
-  const dust = entries.find((e) => e.type === 'DUST' && e.status !== 'applied')
+  const dust = entries.findLast((e) => e.type === 'DUST' && e.status !== 'applied')
   const id =
     action.type === 'CARD_PLAYED'
       ? action.cardId
@@ -179,6 +184,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
   let cut: Cut | undefined
   let duration = 0,
     at = 0,
+    rosterAt = 0,
     nextHit = 1
   const cue = (event: CombatEvent, key: SoundKey, at: number, scale = 0.85, breakGuard = false) => {
     const id = [
@@ -226,6 +232,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
         // Carry is part of the original hit and never gets a second contact.
         cue(event, 'split.pop', at + 145)
         at = duration
+        rosterAt = at
         display.enemies = structuredClone(event.pieces)
         break
       case 'DUST': {
@@ -367,13 +374,15 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
       case 'TURN_CHANGED':
         at = duration
         display.turn = event.after
-        display.played=[]
-        if(display.student.plays!==undefined)display.student.plays=0
+        display.played = []
+        if (display.student.plays !== undefined) display.student.plays = 0
         break
       default:
         continue
     }
-    frames.set(at, structuredClone(display))
+    // Cleanup and resource events can share an earlier impact timestamp.
+    // Never unmount a fatal target retroactively when that happens.
+    frames.set(Math.max(rosterAt, at), structuredClone(display))
   }
   return {
     cuts,

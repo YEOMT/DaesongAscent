@@ -932,8 +932,12 @@ export function painter(stage: HTMLElement) {
     const a = point(from),
       b = point(to)
     const n = reduced ? 1 : t * t * (3 - 2 * t)
-    const arc = Math.sin(n * Math.PI)
-    const x = a.x + (b.x - a.x) * n,
+    const arc = 4 * n * (1 - n)
+    const bow = Math.max(
+      0,
+      Math.min(stage.clientWidth * 0.24, stage.clientWidth * 0.5 - (a.x + b.x) * 0.5, 220),
+    )
+    const x = a.x + (b.x - a.x) * n + bow * arc,
       y = a.y + (b.y - a.y) * n - 35 * scale * arc
     const turn = (release ? 24 : -19) * arc
     const attrs = {
@@ -945,7 +949,7 @@ export function painter(stage: HTMLElement) {
     }
     if (!reduced)
       shape('path', {
-        d: `M${a.x} ${a.y} Q${(a.x + x) / 2} ${y - 15} ${x} ${y}`,
+        d: `M${a.x} ${a.y} Q${a.x + ((b.x - a.x) * 0.5 + 2 * bow) * n} ${a.y + ((b.y - a.y) * 0.5 - 70 * scale) * n} ${x} ${y}`,
         fill: 'none',
         stroke: '#f56455',
         'stroke-width': 3,
@@ -953,7 +957,7 @@ export function painter(stage: HTMLElement) {
       })
     shape('path', { ...attrs, d: 'M-20-29H13L21-21V28H-20Z', fill: paper })
     shape('path', { ...attrs, d: 'M-12-9H11M-12 1H6M-12 12H9', fill: 'none', stroke: '#7a82a4' })
-    if (!release || n < 0.58) {
+    if (!release || n < 0.46) {
       shape('path', { ...attrs, d: 'M-18 22 17-17', stroke: '#e83646', 'stroke-width': 6 })
       const clip = {
         ...attrs,
@@ -993,7 +997,7 @@ export function painter(stage: HTMLElement) {
   ) {
     if (age < 0) return
     const foot = point(screen)
-    const n = reduced ? 0.64 : clamp(age / 295)
+    const n = reduced ? 1 : clamp(age / 295)
     const arc = Math.sin(Math.PI * n)
     for (const [i, piece] of pieces.entries()) {
       const sign = i === 0 ? -1 : 1
