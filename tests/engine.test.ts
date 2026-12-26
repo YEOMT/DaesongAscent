@@ -52,7 +52,7 @@ function rejected(s: CombatState, c: Command, error: ErrorCode) {
 }
 
 describe('A01 · 초기화와 셔플', () => {
-  test('6덱 × 14편성은 서로 독립적이고 결정적이다', () => {
+  test('6덱 × 18편성은 서로 독립적이고 결정적이다', () => {
     let count = 0
     for (const deck of Object.keys(decks) as DeckId[]) {
       for (const encounter of Object.keys(encounters) as EncounterId[]) {
@@ -69,7 +69,7 @@ describe('A01 · 초기화와 셔플', () => {
       }
     }
     expect(Object.keys(data.encounters)).toHaveLength(4)
-    expect(count).toBe(84)
+    expect(count).toBe(108)
   })
   test.each(fixtures)('시드 $seed', ({ seed, hand, draw, calls, rngState }) => {
     const s = createBattle({ deck: 'EN', encounter: 'BOOK', seed })

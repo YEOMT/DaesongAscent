@@ -1,6 +1,7 @@
 import { isVisitorMove, moveNames, shell, visitorRules } from '../content/visitors'
+import { regularMoves } from '../content/regular'
 import { visitorPlan, type IntentCounts } from './visitors'
-import { base, disruption, enemyData, runRulesetB } from '../content'
+import { base, disruption, enemyData, isCourseRuleset } from '../content'
 import type { CombatState, Enemy, Move } from './types'
 
 export const isRush = (move: Move | null) => move === 'rush' || move === 'weakRush'
@@ -11,6 +12,7 @@ export function loopOf(s: CombatState, e: Enemy) {
 
 export const labels: Record<Move, string> = {
   ...moveNames,
+  ...regularMoves,
   read: '강제 독해',
   close: '표지 덮기',
   flip: '페이지 넘기기',
@@ -36,8 +38,8 @@ export const labels: Record<Move, string> = {
   spike: '스파이크',
   land: '착지',
 }
-function label(s: CombatState, move: Move) {
-  return move === 'weakRush' && s.ruleset === runRulesetB ? '흔들린 돌진' : labels[move]
+export function actionName(ruleset: string, move: Move) {
+  return move === 'weakRush' && isCourseRuleset(ruleset) ? '흔들린 돌진' : labels[move]
 }
 
 const data = (s: CombatState, e: Enemy) => enemyData(e.id, s.ruleset, s.config.encounter)
@@ -50,7 +52,7 @@ function rushPower(s: CombatState, e: Enemy) {
   return Math.max(0, (Array.isArray(hit) ? hit[0] : 0) - (e.disrupted ? disruption : 0))
 }
 function copy(s: CombatState, power: number) {
-  return Math.min(s.ruleset === runRulesetB ? 10 : Infinity, Math.floor(power / 2))
+  return Math.min(isCourseRuleset(s.ruleset) ? 10 : Infinity, Math.floor(power / 2))
 }
 const pressured = (power: number, turn: number) => (power > 0 ? Math.min(32, power + pressure(turn)) : 0)
 const writing = (note: number, success: boolean) => 24 + (success ? -note : note)
@@ -59,7 +61,7 @@ const drop = (durability: number) => 14 + durability
 
 // Resolves public coefficients only. No RNG, hidden cards or player defences.
 function current(s: CombatState, e: Enemy, move: Move | null, turn: number, counts?: IntentCounts) {
-  const b = s.ruleset === runRulesetB
+  const b = isCourseRuleset(s.ruleset)
   const value = move ? data(s, e).moves[move] : undefined
   let base = Array.isArray(value) ? value : []
   const visitor = isVisitorMove(move) ? visitorPlan(s, e, move, base, counts) : undefined
@@ -93,7 +95,7 @@ export function nextMove(s: CombatState, e: Enemy): Move {
   const loop = loopOf(s, e)
   const key = loop[(e.index + 1) % loop.length]
   if (key === 'listen') return s.enemies.some((x) => x.hp > 0 && isRush(x.intent)) ? 'echo' : 'noise'
-  if (key === 'rush' && (s.ruleset === runRulesetB ? weak(e) : e.disrupted)) return 'weakRush'
+  if (key === 'rush' && (isCourseRuleset(s.ruleset) ? weak(e) : e.disrupted)) return 'weakRush'
   if (key === 'follow' && e.fallen) return 'fall'
   return key
 }
@@ -104,8 +106,9 @@ export interface IntentCandidate {
   block: number
 }
 function candidates(s: CombatState, e: Enemy): IntentCandidate[] {
+  if (e.sleeping && e.hp) return [{ move: 'fizz', hits: current(s, e, 'fizz', s.turn + 1).hits, block: 0 }]
   if (!e.intent) return []
-  const b = s.ruleset === runRulesetB
+  const b = isCourseRuleset(s.ruleset)
   const move = e.intent
   const next = nextMove(s, e)
   function option(move: Move, power?: number): IntentCandidate {
@@ -200,23 +203,27 @@ export function plan(s: CombatState, e: Enemy, counts?: IntentCounts) {
     next,
     target: action.hits.length ? 'student' : e.instanceId,
     progress:
-      move === 'charge'
-        ? e.chargeLoss
-        : move === 'return'
-          ? Math.min(2, s.student.plays ?? 0)
-          : move === 'switch'
-            ? 2 - (e.beaker ?? 0)
-            : move === 'weld'
-              ? 11 - (s.enemies.find((x) => x.id === 'stand')?.hp ?? 0)
-              : undefined,
+      move === 'powder'
+        ? Math.min(3, counts?.playedCount ?? s.played.length)
+        : move === 'charge'
+          ? e.chargeLoss
+          : move === 'return'
+            ? Math.min(2, s.student.plays ?? 0)
+            : move === 'switch'
+              ? 2 - (e.beaker ?? 0)
+              : move === 'weld'
+                ? 11 - (s.enemies.find((x) => x.id === 'stand')?.hp ?? 0)
+                : undefined,
     threshold:
-      move === 'charge'
-        ? e.threshold
-        : move === 'return' || move === 'switch'
-          ? 2
-          : move === 'weld'
-            ? 11
-            : undefined,
+      move === 'powder'
+        ? 3
+        : move === 'charge'
+          ? e.threshold
+          : move === 'return' || move === 'switch'
+            ? 2
+            : move === 'weld'
+              ? 11
+              : undefined,
     linked: move === 'echo' ? (e.linked ?? linkedRush(s, e)?.instanceId) : undefined,
     get candidates() {
       return candidates(s, e)
@@ -230,7 +237,7 @@ export function threatens(s: CombatState, e: Enemy) {
 
 export function canDisrupt(s: CombatState, e: Enemy) {
   return (
-    s.ruleset !== runRulesetB &&
+    !isCourseRuleset(s.ruleset) &&
     !e.disrupted &&
     (e.intent === 'charge' || (current(s, e, e.intent, s.turn).hits[0] ?? 0) > 0)
   )
@@ -247,31 +254,53 @@ export function amounts(hits: number[]) {
 }
 
 function headline(s: CombatState, e: Enemy, { move, hits, block, cancelled, next }: ReturnType<typeof plan>) {
-  const action = move ? label(s, move) : e.id === 'stand' ? '지지대' : '전투 불능'
+  const action = move
+    ? actionName(s.ruleset, move)
+    : e.sleeping
+      ? '분열'
+      : e.id === 'stand'
+        ? '지지대'
+        : '전투 불능'
   let effect = hits.length ? amounts(hits) + ' 피해' : ''
   if (block) effect += (effect ? ' · ' : '') + '방어 ' + block
   if (cancelled || move === 'fall') effect = '취소'
   else if (move === 'charge') effect = '다음 돌진 ' + next + ' 피해'
   else if (move === 'meter') effect = labels.speed + ' ' + next + ' 피해'
   else if (move === 'echo') effect = '조건부 추가 ' + effect
-  else if (move === 'return' && s.ruleset !== runRulesetB) effect = '기록 ' + (e.note ?? 0)
+  else if (move === 'return' && !isCourseRuleset(s.ruleset)) effect = '기록 ' + (e.note ?? 0)
   else if (!move && e.id === 'stand') effect = '내구 ' + e.hp
-  return { action, effect, title: [action, effect].filter(Boolean).join(' · ') }
+  else if (e.sleeping) effect = '이번 턴 대기'
+  const badge =
+    cancelled || move === 'fall'
+      ? '취소'
+      : hits.length
+        ? block
+          ? '공격·방어'
+          : move === 'echo'
+            ? '조건부 공격'
+            : '공격'
+        : block
+          ? '방어'
+          : e.id === 'stand'
+            ? '표적'
+            : e.sleeping
+              ? '대기'
+              : '준비'
+  return { badge, action, effect, title: [action, effect].filter(Boolean).join(' · ') }
 }
 export function intentInfo(s: CombatState, e: Enemy) {
   const p = plan(s, e)
-  const { action, effect, title } = headline(s, e, p)
-  return { action, effect, label: title, hits: p.hits, block: p.block }
+  const { action, effect, title, badge } = headline(s, e, p)
+  return { action, effect, badge, label: title, hits: p.hits, block: p.block }
 }
 
-export function intentHelp(s: CombatState, e: Enemy, counts?: IntentCounts) {
-  const p = plan(s, e, counts)
+function describeIntent(s: CombatState, e: Enemy, p: ReturnType<typeof plan>, counts?: IntentCounts) {
   const { move, hits, reason, next: rush, candidates } = p
   const heading = headline(s, e, p)
-  const b = s.ruleset === runRulesetB,
+  const b = isCourseRuleset(s.ruleset),
     note = e.note ?? 0
   if (isVisitorMove(move)) {
-    const next = label(s, candidates[0].move)
+    const next = actionName(s.ruleset, candidates[0].move)
     const progress =
       move === 'cushion' || move === 'chalk'
         ? '이번 턴 ' + (counts?.playedCount ?? s.played.length) + '장 · '
@@ -297,9 +326,39 @@ export function intentHelp(s: CombatState, e: Enemy, counts?: IntentCounts) {
   const linked = s.enemies.some((x) => x.hp && x.intent === 'echo')
   function nextLine() {
     const first = candidates[0]
-    return '다음 · ' + label(s, first.move) + ' (' + next + (first.hits.length ? ' 피해' : '') + ')'
+    return (
+      '다음 · ' + actionName(s.ruleset, first.move) + ' (' + next + (first.hits.length ? ' 피해' : '') + ')'
+    )
   }
   switch (move) {
+    case 'sticky':
+    case 'balloon':
+      text = '쓰러지면 체력 5인 두 조각으로 분열한다.'
+      detail = '마지막 한 타의 초과 피해를 왼쪽 조각부터 넘긴다. 조각은 다음 턴부터 공격한다.'
+      break
+    case 'fizz':
+      text = nextLine()
+      detail = '더는 분열하지 않는다.'
+      break
+    case 'toss':
+    case 'grade':
+      text = nextLine()
+      break
+    case 'redLine':
+      text = e.marked ? '남기면 다음 턴 압수' : '이번에는 압수하지 않는다.'
+      detail = '표시된 한 장을 쓰거나 버리면 해제한다. 보류해도 압수된다.'
+      break
+    case 'powder':
+      text =
+        e.dust === 'pending'
+          ? '다음 턴 뽑기 −1 · 먼저 쓰러뜨리면 취소'
+          : e.dust === 'cancelled'
+            ? '뽑기 감소 취소'
+            : s.enemies.some((x) => x.hp && x.intent === 'redLine' && x.marked)
+              ? '빨간 줄 카드를 세 번째로 내면 뽑기 감소 취소'
+              : '세 번째 카드 사용 시 다음 턴 뽑기 −1'
+      detail = '가루 날리기를 시작하면 확정된다. 공격을 피하거나 반격해도 이미 생긴 먼지는 남는다.'
+      break
     case 'read':
     case 'close':
     case 'flip':
@@ -441,7 +500,11 @@ export function intentHelp(s: CombatState, e: Enemy, counts?: IntentCounts) {
       detail = '체력 지불이나 방어로 막은 양은 손실에서 뺀다.'
       break
     case null:
-      text = e.id === 'stand' ? '이번 턴에만 공격 가능 · 파괴 시 교사에게 8. 빈틈은 생기지 않는다.' : ''
+      text = e.sleeping
+        ? '이번 턴에는 공격하지 않는다.'
+        : e.id === 'stand'
+          ? '이번 턴에만 공격 가능 · 파괴 시 교사에게 8. 빈틈은 생기지 않는다.'
+          : ''
       break
   }
   if (b && s.config.encounter === 'EXAM' && move) {
@@ -460,4 +523,86 @@ export function intentHelp(s: CombatState, e: Enemy, counts?: IntentCounts) {
     (move === 'echo' && !reason && source ? rushPower(s, source) + hits[0] >= 20 : false) ||
     (isRush(move) && linked && hits[0] + copy(s, hits[0]) >= 20)
   return { ...heading, text, detail: detail.trim(), next, conditional, danger }
+}
+
+// Compact overlay and expanded details share the same current plan. No
+// localized sentence is parsed to recover a number, condition or move.
+export function intentHelp(s: CombatState, e: Enemy, counts?: IntentCounts) {
+  const p = plan(s, e, counts)
+  const help = describeIntent(s, e, p, counts)
+  const candidates = p.candidates
+  const first = candidates[0]
+  let nextHelp = ''
+  if (first) {
+    const title = actionName(s.ruleset, first.move)
+    const values = [
+      ...new Set(
+        candidates.map((x) => {
+          const attack = x.hits.length ? amounts(x.hits) + ' 피해' : ''
+          return (
+            [attack, x.block ? '방어 ' + x.block : ''].filter(Boolean).join(' · ') ||
+            (x.move === 'fall' || x.move === 'land' || x.move === 'slide' ? '취소' : '')
+          )
+        }),
+      ),
+    ]
+    let value = values.filter(Boolean).join(' / ')
+    if (candidates.length > 3) value = values[0] + ' ~ ' + values.at(-1)
+    if (first.move === 'echo' && value) value = '조건부 ' + value
+    nextHelp = '다음 · ' + title + (value ? ' (' + value + ')' : '')
+  }
+  let warning = ''
+  if (isVisitorMove(p.move)) warning = visitorRules[p.move]
+  else
+    switch (p.move) {
+      case 'sticky':
+      case 'balloon':
+      case 'powder':
+      case 'redLine':
+      case 'charge':
+        warning = help.text
+        break
+      case 'echo':
+        warning = p.cancelled
+          ? p.reason === 'defeated'
+            ? '킥보드가 쓰러졌다.'
+            : '돌진을 막거나 피했다.'
+          : '돌진에 체력을 잃을 때만 복제'
+        break
+      case 'rush':
+      case 'weakRush':
+        warning = help.text
+        break
+      case 'example':
+        warning = isCourseRuleset(s.ruleset) ? '방어로 막은 양을 최대 8까지 기록' : '방어로 막은 양을 기록'
+        break
+      case 'return':
+        warning = !isCourseRuleset(s.ruleset)
+          ? '첫 직접 공격으로 기록 반환'
+          : e.revision === undefined
+            ? '두 번째 카드가 공격이면 기록 ' + (e.note ?? 0) + ' 반환'
+            : e.revision
+              ? '기록 반환 성공'
+              : '기록 반환 실패'
+        break
+      case 'preheat':
+        warning = '교사 비커 +2'
+        break
+      case 'switch':
+        warning = '다른 이름의 공격마다 비커 −1'
+        break
+      case 'assemble':
+        warning = '내구 11 지지대 설치'
+        break
+      case 'weld':
+        warning = '지지대 파괴 시 교사에게 8 피해'
+        break
+      case 'spike':
+        warning = help.text
+        break
+      case null:
+        warning = help.text
+        break
+    }
+  return { ...help, nextHelp, warning }
 }

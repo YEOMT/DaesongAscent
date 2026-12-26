@@ -2,7 +2,7 @@ import { upgradeDescription, type Op } from '../content'
 import { battleCard, canHold, choices, playOptions, validate } from './command'
 import type { FaceEffect } from './face'
 import { threatens } from './intent'
-import { comeback, powerOf, rawPower } from './power'
+import { comeback, powerOf, rawPower, paymentHeat } from './power'
 import type { CombatState, ErrorCode, Mode } from './types'
 
 // Sino-Korean readings of the last digit determine the object particle.
@@ -206,11 +206,16 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
       const free = optional ? damage(battleCard(s, uid, 'free').ops[0]) : 0
       const paid = damage(second)
       const canPay = p.hp > a
+      const heat = paymentHeat(first, p.heat)
+      const gain = heat ? '열 +' + heat : '열 상한 3'
       icon(
         'blade',
         optional && mode !== 'paid' ? (mode === 'free' || !canPay ? free : free + '~' + paid) : paid,
       )
       icon('hp_cost', '−' + a, !canPay || mode === 'free')
+      if (b && id === 'SC04' && canPay && heat) icon('heat', '+' + heat)
+      if (canPay && mode !== 'free')
+        formulas.push((optional ? '유료 선택 시 ' : '') + '체력 −' + a + ' · ' + gain)
       summary = optional
         ? '피해 ' + amount(free) + ' 준다. 체력 ' + amount(a) + ' 내면 ' + amount(paid) + ' 준다.'
         : '체력 ' + amount(a) + ' 내고 피해 ' + amount(paid) + ' 준다.'
@@ -219,8 +224,12 @@ export function courseFace(s: CombatState, uid: string, spend?: number, target?:
           ? '체력이 부족해 무료만 가능하다.'
           : '체력이 ' + (a + 1) + ' 이상이어야 한다.'
         : id === 'SC01'
-          ? '지불 전 열이 있으면 피해 +' + y + '.'
-          : '체력 지불 시 열 +1.'
+          ? '지불 전 열이 있으면 피해 +' + y + '. ' + gain
+          : mode === 'free'
+            ? '무료 사용 시 열은 그대로다.'
+            : heat
+              ? '체력 지불 시 ' + gain + '.'
+              : '열이 가득 차서 더 오르지 않는다.'
       break
     }
     case 'SC02': {

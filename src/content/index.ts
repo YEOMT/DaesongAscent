@@ -1,7 +1,9 @@
 import { visitors, visitorSlots, type VisitorEncounter } from './visitors'
+import { regularEnemies, regularSlots, type RegularEncounter } from './regular'
 import source from '../../docs/brief/fixtures/combat.json'
-import { cardsB, upgradesB, runRulesetB, variants } from './course'
-export { cardsB, upgradesB, runRulesetB, upgradeDescription } from './course'
+import { cardsB, upgradesB, isCourseRuleset, runRulesetC, reactionC, variants } from './course'
+export { cardsB, upgradesB, runRulesetB, runRulesetC, isCourseRuleset, upgradeDescription } from './course'
+export { regularNames, isRegularEncounter } from './regular'
 import type { DeckId, EncounterId, EnemyId, Move, Mode } from '../core/types'
 
 export const ruleset = source.ruleset
@@ -225,7 +227,10 @@ export function validateContent(data: typeof source) {
     cards,
     enemies,
     decks: data.decks as Record<DeckId, string[]>,
-    encounters: data.encounters as Record<Exclude<EncounterId, VisitorEncounter>, EnemyId[]>,
+    encounters: data.encounters as Record<
+      Exclude<EncounterId, VisitorEncounter | RegularEncounter>,
+      EnemyId[]
+    >,
   }
 }
 
@@ -233,10 +238,15 @@ export function validateContent(data: typeof source) {
 // run-only cards, enemies, upgrades, or encounters.
 const lab = validateContent(source)
 export const { decks } = lab
-export const encounters: Record<EncounterId, readonly EnemyId[]> = { ...lab.encounters, ...visitorSlots }
+export const encounters: Record<EncounterId, readonly EnemyId[]> = {
+  ...lab.encounters,
+  ...visitorSlots,
+  ...regularSlots,
+}
 export const enemies: Record<EnemyId, EnemyData> = {
   ...lab.enemies,
   ...visitors,
+  ...regularEnemies,
   teacher: {
     id: 'teacher',
     name: '영어 선생님',
@@ -290,7 +300,7 @@ const elite = {
 }
 
 export function enemyData(id: EnemyId, ruleset: string, encounter: string): EnemyData {
-  if (ruleset !== runRulesetB) return enemies[id]
+  if (!isCourseRuleset(ruleset)) return enemies[id]
   if (encounter === 'BROADCAST' && (id === 'scooter' || id === 'speaker')) return elite[id]
   return courses[id]
 }
@@ -369,8 +379,9 @@ export const upgrades: Record<string, Card> = {
 }
 
 export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode, ruleset?: string): Card {
-  if (ruleset === runRulesetB) {
+  if (isCourseRuleset(ruleset)) {
     if (!Object.hasOwn(cardsB, id)) throw new RangeError('등록되지 않은 등반 카드 ' + id)
+    if (ruleset === runRulesetC && id === 'SC04') return reactionC[upgrade]
     return (mode && variants[upgrade][id]?.[mode]) || (upgrade ? upgradesB : cardsB)[id]
   }
   const card = upgrade ? upgrades[id] : cards[id]

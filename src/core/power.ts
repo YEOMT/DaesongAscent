@@ -1,6 +1,12 @@
 import type { Op } from '../content'
 import type { Student } from './types'
 
+/** The 'pay' operation optionally supplies the gain from a cold start. The
+ * payment remains one event even when the gain is two or the cap is reached. */
+export function paymentHeat([op, cost, cold = 1]: Op, before: number) {
+  return op === 'pay' && cost > 0 ? Math.min(3 - before, before === 0 ? cold : 1) : 0
+}
+
 export function comeback(p: Pick<Student, 'hp' | 'maxHp' | 'lastLoss'>) {
   return p.hp * 2 <= p.maxHp || (p.lastLoss ?? 0) >= 8
 }

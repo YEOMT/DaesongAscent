@@ -4,7 +4,7 @@ import {
   effectiveCard,
   primeFactor,
   upgrades,
-  runRulesetB,
+  isCourseRuleset,
   upgradeDescription,
   type Card,
   type Op,
@@ -137,7 +137,7 @@ function formula(card: Card, s?: CombatState, spend?: number) {
 
 export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
-  if (ruleset === runRulesetB) {
+  if (isCourseRuleset(ruleset)) {
     const guidance: Record<string, string> = {
       TE03: '부품을 1개 쓰면 방어를 6 더 얻는다. 부품 없이도 쓸 수 있다.',
       PE07: '기세를 전부 써서 기세 1당 방어를 3 더 얻는다.',
@@ -165,7 +165,7 @@ export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
 // The hand is a projection of public values only. It never simulates draw,
 // shuffle, the end of turn or conditional enemy actions.
 export function cardFace(s: CombatState, uid: string, spend?: number, target?: string, mode?: Mode) {
-  if (s.ruleset === runRulesetB) return courseFace(s, uid, spend, target, mode)
+  if (isCourseRuleset(s.ruleset)) return courseFace(s, uid, spend, target, mode)
   const { id, upgrade } = s.cards[uid]
   const card = effectiveCard(id, upgrade)
   const p = s.student

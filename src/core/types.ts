@@ -1,9 +1,12 @@
 import type { VisitorId, VisitorEncounter, VisitorMove } from '../content/visitors'
+import type { RegularId, RegularEncounter, RegularMove } from '../content/regular'
+export type { RegularId, RegularEncounter, RegularMove } from '../content/regular'
 export type Subject = 'EN' | 'TE' | 'SC' | 'PE'
 export type DeckId = Subject | 'BRIDGE' | 'LIMIT'
-export type EncounterId = VisitorEncounter | 'BOOK' | 'RUSH' | 'NOISE' | 'BROADCAST'
+export type EncounterId = VisitorEncounter | RegularEncounter | 'BOOK' | 'RUSH' | 'NOISE' | 'BROADCAST'
 export type LabId = 'WALL' | 'THRESHOLD' | 'PARTS'
 export type EnemyId =
+  | RegularId
   | VisitorId
   | 'textbook'
   | 'scooter'
@@ -14,6 +17,7 @@ export type EnemyId =
   | 'pe'
   | 'stand'
 export type Move =
+  | RegularMove
   | VisitorMove
   | 'read'
   | 'close'
@@ -127,6 +131,8 @@ export interface Enemy {
   tally?: number
   fare?: number
   marked?: string
+  dust?: 'pending' | 'cancelled'
+  sleeping?: boolean
   note?: number
   openingTurns?: number
   chargeLoss?: number
@@ -147,7 +153,7 @@ export interface PhysicalCard {
   held?: boolean
   holdUsed?: boolean
 }
-export type Pile = 'hand' | 'draw' | 'discard' | 'exhaust' | 'resolving'
+export type Pile = 'hand' | 'draw' | 'discard' | 'exhaust' | 'resolving' | 'confiscated'
 export interface CombatState {
   ruleset: string
   schemaVersion: 1
@@ -167,6 +173,8 @@ export interface CombatState {
   exhaust: string[]
   resolving: string[]
   played: string[]
+  confiscated?: string[]
+  review?: boolean
 }
 export interface Strike {
   mode?: Mode
@@ -226,6 +234,9 @@ export type CombatEvent = {
   | { type: 'LANDING'; amount: number }
   | { type: 'PROCESSED'; uid: string; amount: number }
   | { type: 'HELD'; uid: string; active: boolean }
+  | { type: 'SPLIT'; pieces: Enemy[]; overkill: number }
+  | { type: 'DUST'; status: 'pending' | 'cancelled' | 'applied' }
+  | { type: 'RED_LINE'; uid: string; active: boolean }
   | { type: 'BLOCK_GAINED'; amount: number; before: number; after: number }
   | ({ type: 'DAMAGE' } & Strike)
   | { type: 'DODGED'; hit: number; move?: Move }
