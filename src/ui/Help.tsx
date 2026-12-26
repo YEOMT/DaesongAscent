@@ -7,6 +7,7 @@ type Copy = {
   typeLabel?: string
   title: string
   text: string
+  nextHelp?: string
   detail?: string
   icon?: string
 }
@@ -136,6 +137,8 @@ export function useHelp(
     }
     let keyboard = false
     let swallowed = false
+    // A newly mounted hand under a stationary pointer dispatches pointerover without movement.
+    let waiting: HTMLElement | null = null
     const hover = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.buttons || shown.current?.path === 'pin') return
       const el = from(e.target)
@@ -152,9 +155,17 @@ export function useHelp(
       }
       // Cancel the old anchor's grace timer before scheduling a different UID.
       close()
-      timer.current = window.setTimeout(() => open(el, 'mouse'), el.dataset.uid ? 1000 : 150)
+      waiting = el
+    }
+    const motion = (e: PointerEvent) => {
+      if (waiting && from(e.target) === waiting && !e.buttons && e.pointerType === 'mouse') {
+        const el = waiting
+        waiting = null
+        timer.current = window.setTimeout(() => open(el, 'mouse'), el.dataset.uid ? 1000 : 150)
+      }
     }
     const leave = (e: PointerEvent) => {
+      if (from(e.target) !== from(e.relatedTarget)) waiting = null
       const el = from(e.target)
       if ((!el && !pop.current?.contains(e.target as Node)) || (el && el === from(e.relatedTarget))) return
       clearTimeout(timer.current)
@@ -167,6 +178,7 @@ export function useHelp(
       }
     }
     const down = (e: PointerEvent) => {
+      waiting = null
       keyboard = false
       swallowed = false
       const old = shown.current,
@@ -238,6 +250,7 @@ export function useHelp(
     })
     const abort = new AbortController()
     const options = { signal: abort.signal, capture: true }
+    root.addEventListener('pointermove', motion, options)
     root.addEventListener('pointerover', hover, options)
     root.addEventListener('pointerout', leave, options)
     root.addEventListener('pointerdown', down, options)
@@ -276,6 +289,7 @@ export function useHelp(
           </strong>
         )}
         {copy.text && <div>{copy.text}</div>}
+        {copy.nextHelp && <small className="next-intent">{copy.nextHelp}</small>}
         {copy.detail && <div className="condition">{copy.detail}</div>}
       </div>
     ),

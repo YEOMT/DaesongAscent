@@ -40,7 +40,7 @@ async function click(page: Page, id: string) {
 
 async function open(page: Page) {
   await page.goto('/')
-  // A fixture recorded before choosing a representative. New starts use B.
+  // A fixture recorded before choosing a representative. New starts use C.
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(legacy)])
   await page.reload()
   await button(page, 'resume-run').click()
@@ -210,7 +210,7 @@ test('R05 패인과 결과 복구, 같은 시드·새 등반 ID로 재도전', a
   await click(page, 'starter-EN06')
   const fresh = await read(page)
   expect(fresh.seed).toBe(initial.seed)
-  expect(fresh.ruleset).toBe('run-0.2-b.1')
+  expect(fresh.ruleset).toBe('run-0.2-c.1')
   expect(initial.ruleset).toBe('run-0.2-a.1')
   expect(fresh.battle?.student.hp).toBe(80)
   expect(fresh.stats).toEqual(initial.stats)

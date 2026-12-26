@@ -1,5 +1,5 @@
-import { createPracticeB } from '../core'
-import { isB } from '../run'
+import { createPracticeB, createPracticeC } from '../core'
+import { isCourseRun, isC } from '../run'
 import { scene } from '../audio/music'
 import { useSound } from '../audio/sound'
 import { useEffect, useRef, useState } from 'react'
@@ -34,15 +34,17 @@ function practiced() {
 function Practice({
   finish,
   modern,
+  current,
   preferences,
 }: {
   modern: boolean
+  current?: boolean
   preferences: ReturnType<typeof usePrefs>
   finish: (skip: boolean) => void
 }) {
   const [record, save] = useState(() => {
     const base = createRecord({ deck: 'SC', encounter: 'BOOK', seed: 20261226 })
-    return modern ? { ...base, state: createPracticeB() } : base
+    return modern ? { ...base, state: current ? createPracticeC() : createPracticeB() } : base
   })
   return (
     <Battle
@@ -148,9 +150,53 @@ export function App() {
       warn(result.error)
       return
     }
+    const picked = action.kind === 'REWARD' ? action.card : action.kind === 'PICK_STARTER' ? action.id : null
+    const source = picked && document.querySelector<HTMLElement>('[data-offer="' + picked + '"] .sample-art')
+    const destination = document.querySelector<HTMLElement>('[data-testid=run-deck]')
     const finish = await persist(result.state)
     if (!finish) return
     warn('')
+    if (
+      source &&
+      destination &&
+      !prefs.prefs.reduced &&
+      prefs.prefs.speed &&
+      result.state.deck.length === run.deck.length + 1
+    ) {
+      const from = source.getBoundingClientRect(),
+        to = destination.getBoundingClientRect()
+      const token = source.cloneNode(true) as HTMLElement
+      token.setAttribute('aria-hidden', 'true')
+      Object.assign(token.style, {
+        position: 'fixed',
+        zIndex: '30',
+        left: from.left + 'px',
+        top: from.top + 'px',
+        width: from.width + 'px',
+        height: from.height + 'px',
+        pointerEvents: 'none',
+        borderRadius: '12px',
+        background: '#fff1c3',
+        border: '3px solid #d89312',
+      })
+      document.body.append(token)
+      const motion = token.animate(
+        [
+          { transform: 'none' },
+          {
+            transform:
+              'translate(' +
+              (to.x + to.width / 2 - from.x - from.width / 2) +
+              'px,' +
+              (to.y + to.height / 2 - from.y - from.height / 2) +
+              'px) scale(.18) rotate(10deg)',
+            opacity: 0,
+          },
+        ],
+        { duration: 420 / prefs.prefs.speed, easing: 'ease-in' },
+      )
+      motion.onfinish = motion.oncancel = () => token.remove()
+    }
     if (result.combat) return { after: result.combat, events: result.events, finish }
     finish()
   }
@@ -211,7 +257,7 @@ export function App() {
           />
         ) : inRun && run ? (
           run.phase === 'TUTORIAL' ? (
-            <Practice modern={isB(run)} preferences={prefs} finish={complete} />
+            <Practice modern={isCourseRun(run)} current={isC(run)} preferences={prefs} finish={complete} />
           ) : run.phase === 'BATTLE' ? (
             <Battle
               key={run.runId + '-' + run.period + '-' + session}
@@ -225,6 +271,7 @@ export function App() {
             <Ascent
               key={run.runId + '-' + run.rev}
               {...{ run, gear, home }}
+              preferences={prefs}
               onAction={(action) => void step(action)}
               enroll={(starterId?: string, course?: 'afterSchool') => {
                 const tutorial = !trained.current && !practiced()
@@ -304,7 +351,7 @@ export function App() {
           </div>
         )}
       </div>
-      {rehearse && <Practice modern preferences={prefs} finish={() => practice(false)} />}
+      {rehearse && <Practice modern current preferences={prefs} finish={() => practice(false)} />}
       {issue && (
         <div role="alert" className="warning">
           {issue}

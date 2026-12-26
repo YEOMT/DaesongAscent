@@ -1,0 +1,110 @@
+import { useState } from 'react'
+import { cards, createReview, type RunCard } from '../core'
+import type { RunState } from '../run'
+import type { SettingsProps } from '../app/preferences'
+import { createRecord } from '../persistence'
+import { Battle } from './Battle'
+import { CardArt } from './CardArt'
+
+export function copyLabel(deck: RunCard[], card: RunCard) {
+  const copies = deck.filter((c) => c.id === card.id && c.upgrade === card.upgrade)
+  return (
+    cards[card.id].name +
+    (card.upgrade ? ' +' : '') +
+    (copies.length > 1 ? ' · ' + (copies.findIndex((c) => c.uid === card.uid) + 1) + '번' : '')
+  )
+}
+
+// Both selections use physical cards. Review never holds a reference to the run's save callback.
+export function Pair({ run, start }: { run: RunState; start: (a: string, b?: string) => void }) {
+  const { deck } = run
+  const last =
+    [...deck].reverse().find((c) => c.source === 1 || c.source === 4 || c.source === 7) ??
+    deck.find((c) => !c.id.startsWith('BA')) ??
+    deck[0]
+  const [first, pick] = useState(last.uid)
+  const [second, pair] = useState('')
+  const select = (other: boolean) => (
+    <label>
+      {other ? '짝 카드' : '먼저 꺼낼 카드'}
+      <select
+        data-testid={other ? 'pair-card' : 'first-card'}
+        value={other ? second : first}
+        onChange={(e) => {
+          if (other) pair(e.target.value)
+          else {
+            pick(e.target.value)
+            if (second === e.target.value) pair('')
+          }
+        }}
+      >
+        {other && <option value="">고르지 않기 · 기본기부터 채우기</option>}
+        {deck.map((c) => (
+          <option key={c.uid} value={c.uid} disabled={other && c.uid === first}>
+            {copyLabel(deck, c)}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+  return (
+    <section className="review-picker">
+      <div className="review-pair">
+        {[first, second].map((uid, i) => {
+          const item = deck.find((c) => c.uid === uid)
+          return (
+            <div key={i}>
+              {item ? <CardArt id={item.id} upgrade={item.upgrade} /> : <b>?</b>}
+              {select(i === 1)}
+            </div>
+          )
+        })}
+      </div>
+      <p>체력 80으로 교과서와 두 턴만 연습해요. 등반 기록과 예약은 그대로예요.</p>
+      <button
+        data-testid="start-review"
+        className="primary"
+        onClick={() => start(first, second || undefined)}
+      >
+        복습 시작
+      </button>
+    </section>
+  )
+}
+export function Review({
+  run,
+  selection,
+  preferences,
+  back,
+}: {
+  run: RunState
+  selection: [string, string?]
+  preferences: SettingsProps
+  back: () => void
+}) {
+  function fresh() {
+    const state = createReview(run.subject!, run.deck, ...selection)
+    return {
+      ...createRecord({ deck: run.subject!, encounter: 'BOOK', seed: state.config.seed }),
+      state,
+      ruleset: state.ruleset,
+    }
+  }
+  const [record, save] = useState(fresh)
+  const [attempt, restart] = useState(0)
+  return (
+    <Battle
+      key={attempt}
+      {...preferences}
+      record={record}
+      save={save}
+      review
+      home={back}
+      gear={null}
+      retry={() => {
+        save(fresh())
+        restart(attempt + 1)
+      }}
+    />
+  )
+}

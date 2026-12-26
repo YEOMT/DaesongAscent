@@ -1,6 +1,6 @@
 import { help } from './Help'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { cardFace, type CombatState } from '../core'
+import { choiceInfo, cardFace, type CombatState } from '../core'
 import { CardArt } from './CardArt'
 import { Glyph, symbolText } from './Glyph'
 import type { Controls } from './useAim'
@@ -70,7 +70,8 @@ export function Hand({
             selected ? aim.confirmed || aim.over : undefined,
             selected ? aim.mode : undefined,
           )
-          const bookmarked = s.enemies.some((e) => e.hp && e.marked === uid)
+          const marked = s.enemies.some((e) => e.id === 'paper' && e.hp && e.marked === uid)
+          const bookmarked = !marked && s.enemies.some((e) => e.hp && e.marked === uid)
           const up = !!s.cards[uid].upgrade
           const active = card.id === practice
           const summary = effects
@@ -91,7 +92,9 @@ export function Hand({
               {...help('card-' + uid, {
                 title: card.name + (up ? ' +' : ''),
                 text: short || card.text,
-                detail: [constraint, context].filter(Boolean).join(' · '),
+                detail: [marked ? '빨간 줄 · 남기면 다음 턴 압수' : '', constraint, context]
+                  .filter(Boolean)
+                  .join(' · '),
               })}
               data-actionable={targets.includes(uid)}
               data-processed={s.cards[uid].processed}
@@ -101,6 +104,7 @@ export function Hand({
               className="card"
               data-testid={'card-' + i}
               data-uid={uid}
+              data-red-line={marked || undefined}
               data-bookmark={bookmarked || undefined}
               data-id={card.id}
               data-subject={card.id.slice(0, 2)}
@@ -111,7 +115,7 @@ export function Hand({
                 1 +
                 '번 ' +
                 card.name +
-                (bookmarked ? ' 책갈피' : '') +
+                (marked ? ' 빨간 줄 · 남기면 다음 턴 압수' : bookmarked ? ' 책갈피' : '') +
                 (up ? ' 강화' : '') +
                 ', 정신력 ' +
                 card.cost +
@@ -128,6 +132,11 @@ export function Hand({
               <span className="face">
                 <span className="art">
                   <CardArt id={card.id} upgrade={s.cards[uid].upgrade} />
+                  {marked && (
+                    <span className="red-mark" aria-hidden="true">
+                      <Glyph icon="redLine" />
+                    </span>
+                  )}
                   {bookmarked && (
                     <span className="lost-page" aria-hidden="true">
                       <Glyph icon="lost" />
@@ -162,30 +171,46 @@ export function Hand({
           )
         })}
       </div>
-      {!!opts.length && (
-        <div className="chips" style={{ left }}>
-          <Glyph icon={s.cards[aim.uid].id.startsWith('TE') ? 'parts' : 'heat'} />
-          {opts.map((n) => (
-            <button
-              data-testid={'spend-' + n}
-              key={n}
-              aria-label={(s.cards[aim.uid].id.startsWith('TE') ? '부품 ' : '열 ') + n + ' 소비'}
-              onClick={(e) => c.choose(n, !e.detail)}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-      )}
-      {c.pay && (
-        <div className="chips" style={{ left }}>
-          <button data-testid="free" onClick={(e) => c.pay?.('free', !e.detail)}>
-            무료
-          </button>
-          <button data-testid="paid" onClick={(e) => c.pay?.('paid', !e.detail)}>
-            <Glyph icon="hp_cost" />
-            −2
-          </button>
+      {(opts.length > 0 || c.pay) && (
+        <div
+          className="chips amounts"
+          style={{ left: `clamp(min(45vw, 150px), ${left}px, 100vw - min(45vw, 150px))` }}
+        >
+          {(c.pay ? (['free', 'paid'] as const) : opts).map((option) => {
+            const n = typeof option === 'number' ? option : undefined
+            const mode = typeof option === 'string' ? option : undefined
+            const q = choiceInfo(s, aim.uid, n, mode, aim.confirmed || aim.over)
+            return (
+              <button
+                key={option}
+                data-testid={mode ?? 'spend-' + n}
+                aria-label={q.label}
+                disabled={!q.legal}
+                onClick={(e) => (mode ? c.pay?.(mode, !e.detail) : c.choose(n!, !e.detail))}
+              >
+                {n !== undefined ? (
+                  <span>
+                    <Glyph icon={s.cards[aim.uid].id.startsWith('TE') ? 'parts' : 'heat'} />
+                    {n}
+                  </span>
+                ) : mode === 'paid' ? (
+                  <span>
+                    <Glyph icon="hp_cost" />−{q.hpCost}
+                  </span>
+                ) : (
+                  <span>무료</span>
+                )}
+                <span>
+                  {q.effect}
+                  {q.heatGain > 0 && (
+                    <>
+                      <Glyph icon="heat" />+{q.heatGain}
+                    </>
+                  )}
+                </span>
+              </button>
+            )
+          })}
         </div>
       )}
       {c.hold && (

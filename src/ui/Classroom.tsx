@@ -1,10 +1,10 @@
-import { runRulesetB, type CombatState } from '../core'
+import { isCourseRuleset, type CombatState } from '../core'
 
 // The window mullions and floor seams converge on the same back wall.
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 export function Classroom({ state }: { state?: CombatState }) {
   const exam =
-    state?.ruleset === runRulesetB && state.config.encounter === 'EXAM' && state.student.hp > 0
+    state && isCourseRuleset(state.ruleset) && state.config.encounter === 'EXAM' && state.student.hp > 0
       ? state.enemies[0]
       : undefined
   const warning = !!exam?.hp && (state?.turn === 6 || state?.turn === 9)

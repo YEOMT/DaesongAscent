@@ -1,4 +1,4 @@
-import { runRulesetB, type Subject } from '../core'
+import { isCourseRuleset, type Subject } from '../core'
 import guides from '../../docs/brief/v0.2-b/data/cards.json'
 import { cardDetails, cardFace, type CombatState } from '../core'
 import { CardArt } from './CardArt'
@@ -53,7 +53,7 @@ export function CardInfo({
   uid?: string
 }) {
   const { card, formula, upgradeText } = s && uid ? cardFace(s, uid) : cardDetails(id, upgrade, ruleset)
-  const b = ruleset === runRulesetB
+  const b = isCourseRuleset(ruleset)
   const physical = uid ? s?.cards[uid] : undefined
   return (
     <div className="card-info">

@@ -1,6 +1,6 @@
 import { isVisitorMove, type VisitorMove } from '../content/visitors'
 import { amounts } from '../core/intent'
-import { runRulesetB, intentHelp, comeback, pressure, enemies } from '../core'
+import { isCourseRuleset, cards, intentHelp, comeback, pressure, enemies } from '../core'
 import { help } from './Help'
 import statuses from '../../docs/brief/v0.2-b/data/status-guide.json'
 import { type Enemy, type CombatState, plan } from '../core'
@@ -49,7 +49,17 @@ function status(
   text?: string,
 ) {
   const guide = statuses.find((g) => g.key === key)!
-  const copy = { title: guide.nameKo + ' ' + value, icon, text: text ?? guide.explainKo, detail: extra }
+  const copy =
+    key === 'opening'
+      ? {
+          title: '빈틈 · ' + (value === 2 ? '다음 턴까지' : '이번 턴'),
+          icon,
+          text: '직접 공격 +50%',
+          detail: '',
+        }
+      : key === 'heat' && value === '3 / 3'
+        ? { title: '과열 위험', icon, text: '이대로 끝내면 열 소멸 · 다음 정신력 −1', detail: '' }
+        : { title: guide.nameKo + ' ' + value, icon, text: text ?? guide.explainKo, detail: extra }
   return (
     <button
       type="button"
@@ -63,6 +73,7 @@ function status(
       <span>
         <Glyph icon={icon} />
         {value}
+        {key === 'heat' && value === '3 / 3' && <b className="hot">!</b>}
       </span>
     </button>
   )
@@ -82,7 +93,7 @@ export function BlockHelp({ s, e }: { s: CombatState; e?: Enemy }) {
 }
 export function Resources({ s }: { s: CombatState }) {
   const p = s.student,
-    b = s.ruleset === runRulesetB
+    b = isCourseRuleset(s.ruleset)
   const named = (key: string) => Object.values(s.cards).some((c) => c.id === key)
   const reserved = s.enemies.find((e) => e.instanceId === p.reserve?.target)
   return (
@@ -90,7 +101,27 @@ export function Resources({ s }: { s: CombatState }) {
       {!!p.dodge && status('dodge', p.dodge)}
       {!!p.parts && status('parts', p.parts + ' / 4')}
       {!!p.heat && status('heat', p.heat + ' / 3', 'heat', p.heat === 3 ? '과열 위험 · 다음 정신력 4' : '')}
-      {p.heat === 3 && status('overheat', '−1', 'cracked')}
+      {s.confiscated?.map((uid) => {
+        const name = cards[s.cards[uid].id].name
+        return (
+          <button
+            className="status"
+            key={uid}
+            data-confiscated={uid}
+            aria-label={name + ' 압수 1턴'}
+            {...help('confiscated-' + uid, {
+              title: '압수 1턴',
+              text: name + ' · 턴이 끝나면 버림 더미로 돌아가요.',
+              icon: 'confiscated',
+            })}
+          >
+            <span>
+              <Glyph icon="confiscated" />
+              압수 1턴
+            </span>
+          </button>
+        )
+      })}
       {!!p.momentum && (b || named('PE04')) && status('momentum', p.momentum + ' / 3')}
       {p.primed && status('prime', '×2')}
       {!!p.amplifiable && named('EN02') && status('amplify', p.amplifiable)}
@@ -126,9 +157,26 @@ export function Resources({ s }: { s: CombatState }) {
 }
 export function EnemyStatus({ s, e }: { s: CombatState; e: Enemy }) {
   const id = e.instanceId
-  const modern = s.ruleset === runRulesetB
+  const modern = isCourseRuleset(s.ruleset)
   return (
     <div className="enemy-status">
+      {e.id === 'candy' && (
+        <button
+          className="status"
+          type="button"
+          aria-label="분열 · 쓰러지면 두 조각"
+          {...help(id + '-split', {
+            title: '분열',
+            icon: 'split',
+            text: '쓰러지면 두 조각 · 초과 피해는 왼쪽부터',
+          })}
+        >
+          <span>
+            <Glyph icon="split" />
+            ×2
+          </span>
+        </button>
+      )}
       {!!e.openingTurns &&
         status(
           'opening',
@@ -196,8 +244,8 @@ export function Intent({
   counts?: { handCount?: number; playedCount?: number }
 }) {
   const m = e.intent
-  const b = s.ruleset === runRulesetB
-  if (!m && e.id !== 'stand') return null
+  const b = isCourseRuleset(s.ruleset)
+  if (e.sleeping || (!m && e.id !== 'stand')) return null
   const next = preview?.enemies.find((x) => x.instanceId === e.instanceId)
   const view = b && next?.hp && preview ? preview : s
   const shown = view === s ? e : next!
@@ -206,25 +254,30 @@ export function Intent({
   const p = plan(view, shown, projected)
   const n = amounts(p.hits)
   const name = enemies[e.id].name
-  const icon = p.cancelled
-    ? 'broken'
-    : isVisitorMove(m)
-      ? (visitorGlyph[m] ?? 'blade')
-      : m === 'charge'
-        ? 'charge'
-        : m === 'fall'
-          ? 'fall'
-          : p.block
-            ? 'outline'
-            : m === 'echo'
-              ? 'echo'
-              : m === 'noise'
-                ? 'noise'
-                : m === 'rush' || m === 'weakRush'
-                  ? 'rush'
-                  : e.id === 'stand'
-                    ? 'device'
-                    : 'blade'
+  const icon =
+    m === 'redLine'
+      ? 'redLine'
+      : m === 'powder'
+        ? 'dust'
+        : m === 'echo'
+          ? 'echo'
+          : p.cancelled
+            ? 'broken'
+            : isVisitorMove(m)
+              ? (visitorGlyph[m] ?? 'blade')
+              : m === 'charge'
+                ? 'charge'
+                : m === 'fall'
+                  ? 'fall'
+                  : p.block && !p.hits.length
+                    ? 'outline'
+                    : m === 'noise'
+                      ? 'noise'
+                      : m === 'rush' || m === 'weakRush'
+                        ? 'rush'
+                        : e.id === 'stand'
+                          ? 'device'
+                          : 'blade'
   return (
     <button
       type="button"
@@ -233,26 +286,17 @@ export function Intent({
       data-note={e.note}
       data-move={m ?? 'stand'}
       data-danger={h.danger}
+      data-cancelled={p.cancelled || undefined}
+      data-weak={m === 'charge' && p.next <= 10}
       data-testid={'intent-' + e.instanceId}
-      aria-label={[name, h.title, h.text, h.detail].filter(Boolean).join(' · ')}
+      aria-label={[name, h.badge, h.action, h.effect, h.warning, h.nextHelp].filter(Boolean).join(' · ')}
       {...help(e.instanceId + '-intent', {
         title: h.title,
         action: h.action,
         effect: h.effect,
-        typeLabel:
-          p.cancelled || m === 'fall'
-            ? '취소'
-            : p.hits.length
-              ? p.block
-                ? '공격·방어'
-                : '공격'
-              : p.block
-                ? '방어'
-                : m
-                  ? '준비'
-                  : '장치',
-        text: h.text,
-        detail: h.detail,
+        typeLabel: h.badge,
+        text: h.warning,
+        nextHelp: h.nextHelp,
         icon,
       })}
     >
@@ -288,9 +332,23 @@ export function Intent({
               {shown.chargeLoss ?? 0}/{shown.threshold ?? 14}
             </span>
           )}
-          {b && !isVisitorMove(m) && m !== 'charge' && h.next && (
-            <span className="then" data-conditional={h.conditional}>
-              › {h.next}
+          {m === 'powder' && (
+            <span className="powder-meter" data-dust={shown.dust} aria-hidden="true">
+              {[1, 2, 3].map((i) => (
+                <i
+                  key={i}
+                  data-dust-slot={i === 3 ? '' : undefined}
+                  data-used={(projected?.playedCount ?? view.student.plays ?? 0) >= i}
+                  data-alert={i === 3 && (projected?.playedCount ?? view.student.plays) === 2}
+                >
+                  {i === 3 &&
+                  ((view.config.encounter === 'GRADING' &&
+                    view.enemies.some((x) => x.id === 'paper' && x.marked)) ||
+                    shown.dust === 'cancelled') ? (
+                    <Glyph icon="redLine" />
+                  ) : null}
+                </i>
+              ))}
             </span>
           )}
         </>
