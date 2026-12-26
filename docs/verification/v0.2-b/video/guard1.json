@@ -1,0 +1,54 @@
+{
+  "origin": 965.5,
+  "cues": [
+    {
+      "cue": "guard.gain",
+      "id": "1/2/3/student/student/0/guard.gain",
+      "offset": 0,
+      "at": 0.072,
+      "frame": 1150
+    },
+    {
+      "cue": "launch.scooter",
+      "id": "2/3/6/e1/student/1/launch.scooter",
+      "offset": 0,
+      "at": 1.072,
+      "frame": 2149.300000000745
+    },
+    {
+      "cue": "guard.partial",
+      "id": "2/3/6/e1/student/1/guard.partial",
+      "offset": 0,
+      "at": 1.1706666666666667,
+      "frame": 2248.2000000029802
+    },
+    {
+      "cue": "guard.break",
+      "id": "2/3/6/e1/student/1/guard.partial",
+      "offset": 12,
+      "at": 1.1826666666666668,
+      "frame": 2252.400000002235
+    },
+    {
+      "cue": "hit.hp",
+      "id": "2/3/6/e1/student/1/guard.partial",
+      "offset": 26,
+      "at": 1.1966666666666668,
+      "frame": 2263
+    },
+    {
+      "cue": "launch.speaker",
+      "id": "2/3/8/e2/student/1/launch.speaker",
+      "offset": 0,
+      "at": 1.56,
+      "frame": 2632.300000000745
+    },
+    {
+      "cue": "hit.hp",
+      "id": "2/3/8/e2/student/1/hit.hp",
+      "offset": 0,
+      "at": 1.6106666666666667,
+      "frame": 2678.2000000029802
+    }
+  ]
+}

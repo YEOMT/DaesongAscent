@@ -1,0 +1,455 @@
+{
+  "seeds": 20,
+  "attempts": 640,
+  "processedWin": true,
+  "rows": [
+    {
+      "subject": "EN",
+      "path": 0,
+      "starter": "EN06",
+      "route": "NOISE",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 20,
+          "meanHp": 52,
+          "signature": 12,
+          "entries": 20,
+          "cycles": 40,
+          "solved": 38,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 53.2,
+          "signature": 13,
+          "entries": 20,
+          "cycles": 39,
+          "solved": 38,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "EN",
+      "path": 0,
+      "starter": "EN06",
+      "route": "BROADCAST",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 20,
+          "meanHp": 30.15,
+          "signature": 6,
+          "entries": 20,
+          "cycles": 35,
+          "solved": 34,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 37.75,
+          "signature": 11,
+          "entries": 20,
+          "cycles": 31,
+          "solved": 30,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "EN",
+      "path": 1,
+      "starter": "EN05",
+      "route": "NOISE",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 20,
+          "meanHp": 58.75,
+          "signature": 17,
+          "entries": 20,
+          "cycles": 34,
+          "solved": 33,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 57.6,
+          "signature": 20,
+          "entries": 20,
+          "cycles": 32,
+          "solved": 29,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "EN",
+      "path": 1,
+      "starter": "EN05",
+      "route": "BROADCAST",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 20,
+          "meanHp": 27.4,
+          "signature": 18,
+          "entries": 20,
+          "cycles": 31,
+          "solved": 31,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 50.35,
+          "signature": 18,
+          "entries": 20,
+          "cycles": 26,
+          "solved": 25,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "SC",
+      "path": 0,
+      "starter": "SC05",
+      "route": "NOISE",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 20,
+          "meanHp": 19.5,
+          "signature": 19,
+          "entries": 20,
+          "cycles": 23,
+          "solved": 22,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 31,
+          "signature": 20,
+          "entries": 20,
+          "cycles": 20,
+          "solved": 19,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "SC",
+      "path": 0,
+      "starter": "SC05",
+      "route": "BROADCAST",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 15,
+          "meanHp": 5.15,
+          "signature": 16,
+          "entries": 20,
+          "cycles": 21,
+          "solved": 18,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 23.1,
+          "signature": 19,
+          "entries": 20,
+          "cycles": 20,
+          "solved": 19,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "SC",
+      "path": 1,
+      "starter": "SC03",
+      "route": "NOISE",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 20,
+          "meanHp": 31.7,
+          "signature": 20,
+          "entries": 20,
+          "cycles": 41,
+          "solved": 26,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 29.65,
+          "signature": 20,
+          "entries": 20,
+          "cycles": 39,
+          "solved": 26,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "SC",
+      "path": 1,
+      "starter": "SC03",
+      "route": "BROADCAST",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 19,
+          "meanHp": 14.85,
+          "signature": 20,
+          "entries": 20,
+          "cycles": 37,
+          "solved": 24,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 18,
+          "meanHp": 18,
+          "signature": 20,
+          "entries": 20,
+          "cycles": 34,
+          "solved": 20,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "TE",
+      "path": 0,
+      "starter": "TE02",
+      "route": "NOISE",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 20,
+          "meanHp": 28.05,
+          "signature": 1,
+          "entries": 20,
+          "cycles": 45,
+          "solved": 10,
+          "processedUses": 1
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 50,
+          "signature": 14,
+          "entries": 20,
+          "cycles": 34,
+          "solved": 8,
+          "processedUses": 18
+        }
+      ]
+    },
+    {
+      "subject": "TE",
+      "path": 0,
+      "starter": "TE02",
+      "route": "BROADCAST",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 18,
+          "meanHp": 15.95,
+          "signature": 0,
+          "entries": 20,
+          "cycles": 40,
+          "solved": 10,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 43.5,
+          "signature": 15,
+          "entries": 20,
+          "cycles": 27,
+          "solved": 2,
+          "processedUses": 19
+        }
+      ]
+    },
+    {
+      "subject": "TE",
+      "path": 1,
+      "starter": "TE01",
+      "route": "NOISE",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 11,
+          "meanHp": 6.05,
+          "signature": 18,
+          "entries": 20,
+          "cycles": 59,
+          "solved": 2,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 39.55,
+          "signature": 20,
+          "entries": 20,
+          "cycles": 42,
+          "solved": 9,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "TE",
+      "path": 1,
+      "starter": "TE01",
+      "route": "BROADCAST",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 6,
+          "meanHp": 2.45,
+          "signature": 10,
+          "entries": 20,
+          "cycles": 41,
+          "solved": 0,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 35.7,
+          "signature": 19,
+          "entries": 20,
+          "cycles": 41,
+          "solved": 3,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "PE",
+      "path": 0,
+      "starter": "PE05",
+      "route": "NOISE",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 20,
+          "meanHp": 49.05,
+          "signature": 20,
+          "entries": 20,
+          "cycles": 30,
+          "solved": 4,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 49.65,
+          "signature": 20,
+          "entries": 20,
+          "cycles": 30,
+          "solved": 4,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "PE",
+      "path": 0,
+      "starter": "PE05",
+      "route": "BROADCAST",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 20,
+          "meanHp": 29.75,
+          "signature": 20,
+          "entries": 20,
+          "cycles": 27,
+          "solved": 2,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 44.15,
+          "signature": 20,
+          "entries": 20,
+          "cycles": 27,
+          "solved": 2,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "PE",
+      "path": 1,
+      "starter": "PE06",
+      "route": "NOISE",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 20,
+          "meanHp": 48.8,
+          "signature": 18,
+          "entries": 20,
+          "cycles": 21,
+          "solved": 0,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 47.7,
+          "signature": 18,
+          "entries": 20,
+          "cycles": 20,
+          "solved": 0,
+          "processedUses": 0
+        }
+      ]
+    },
+    {
+      "subject": "PE",
+      "path": 1,
+      "starter": "PE06",
+      "route": "BROADCAST",
+      "samples": [
+        {
+          "budget": 32,
+          "wins": 20,
+          "meanHp": 35.45,
+          "signature": 19,
+          "entries": 20,
+          "cycles": 20,
+          "solved": 0,
+          "processedUses": 0
+        },
+        {
+          "budget": 160,
+          "wins": 20,
+          "meanHp": 43.7,
+          "signature": 19,
+          "entries": 20,
+          "cycles": 20,
+          "solved": 0,
+          "processedUses": 0
+        }
+      ]
+    }
+  ]
+}

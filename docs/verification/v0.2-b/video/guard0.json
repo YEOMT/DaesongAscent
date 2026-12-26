@@ -1,0 +1,26 @@
+{
+  "origin": 1172.699999999255,
+  "cues": [
+    {
+      "cue": "guard.gain",
+      "id": "1/2/3/student/student/0/guard.gain",
+      "offset": 0,
+      "at": 0.04,
+      "frame": 1378.3999999985099
+    },
+    {
+      "cue": "launch.scooter",
+      "id": "2/3/6/e1/student/1/launch.scooter",
+      "offset": 0,
+      "at": 1.0213333333333334,
+      "frame": 2362.199999999255
+    },
+    {
+      "cue": "guard.full",
+      "id": "2/3/6/e1/student/1/guard.full",
+      "offset": 0,
+      "at": 1.12,
+      "frame": 2462.89999999851
+    }
+  ]
+}
