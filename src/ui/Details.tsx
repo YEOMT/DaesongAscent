@@ -1,25 +1,12 @@
 import { useState } from 'react'
-import { cards, enemies, intentInfo, type CombatEvent, type CombatState, type Move } from '../core'
+import { cards, enemies, intentInfo, type CombatEvent, type CombatState } from '../core'
 import { exportJSON, type BattleRecord } from '../persistence'
 import { ChallengeLink } from './ChallengeLink'
 import { exportRun, type RunState } from '../run'
 import { CardInfo, Exam } from './CardInfo'
 import { label, deckNames, Export, Icon, Modal, Patterns } from './common'
-export const moves: Record<Move, string> = {
-  read: '읽기',
-  flip: '페이지 넘기기',
-  close: '표지 덮기',
-  charge: '가속',
-  rush: '돌진',
-  weakRush: '약한 돌진',
-  fall: '넘어짐',
-  follow: '뒤꿈치',
-  echo: '복제',
-  example: '예문',
-  return: '고쳐쓰기',
-  writing: '영작',
-  noise: '잡음',
-}
+import { labels as moves } from '../core/intent'
+export { moves }
 const resources = {
   hp: '체력',
   energy: '정신력',

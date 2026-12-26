@@ -166,7 +166,7 @@ export function App() {
       <button data-testid="new-run" className={run ? '' : 'primary'} onClick={() => propose('20261226')}>
         <Icon name="star" fill="#fff1b9" />
         {run ? '새 등반' : '첫 등반'}
-        {!run && <small>영어 · 1~20교시</small>} <Icon name="right" />
+        {!run && <small>영어 · 정규 / 방과 후</small>} <Icon name="right" />
       </button>
       {slot.error && (
         <div className="alert" data-testid="run-error">
@@ -207,7 +207,13 @@ export function App() {
               key={run.runId + '-' + run.rev}
               {...{ run, gear, home }}
               onAction={(action) => void step(action)}
-              enroll={() => void step({ kind: 'ENROLL', tutorial: !trained.current && !practiced() })}
+              enroll={(course) =>
+                void step({
+                  kind: 'ENROLL',
+                  tutorial: !trained.current && !practiced(),
+                  ...(course ? { course } : {}),
+                })
+              }
               retry={() => void start(run.seed)}
             />
           )

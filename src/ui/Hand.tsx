@@ -54,6 +54,7 @@ export function Hand({
             selected ? aim.spend : undefined,
             selected ? aim.confirmed || aim.over : undefined,
           )
+          const bookmarked = s.enemies.some((e) => e.hp && e.marked === uid)
           const up = !!s.cards[uid].upgrade
           const active = card.id === practice
           const summary = effects
@@ -75,6 +76,7 @@ export function Hand({
               className="card"
               data-testid={'card-' + i}
               data-uid={uid}
+              data-bookmark={bookmarked || undefined}
               data-id={card.id}
               data-subject={card.id.slice(0, 2)}
               data-lit={active}
@@ -84,6 +86,7 @@ export function Hand({
                 1 +
                 '번 ' +
                 card.name +
+                (bookmarked ? ' 책갈피' : '') +
                 (up ? ' 강화' : '') +
                 ', 정신력 ' +
                 card.cost +
@@ -100,6 +103,11 @@ export function Hand({
               <span className="face">
                 <span className="art">
                   <CardArt id={card.id} />
+                  {bookmarked && (
+                    <span className="lost-page" aria-hidden="true">
+                      <Glyph icon="lost" />
+                    </span>
+                  )}
                 </span>
                 <span className="cost">{card.cost}</span>
                 {up && <b className="plus">+</b>}

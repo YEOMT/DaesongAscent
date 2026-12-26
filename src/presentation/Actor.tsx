@@ -1,3 +1,5 @@
+import { Pollock, Cleat, TornBook, Broom, Comic } from './Campus'
+import { Sign, Hornet, Senior, Taxi, Hustler } from './Street'
 import { Student } from './Student'
 import { Teacher } from './Teacher'
 import { Textbook, Scooter, Speaker } from './Monsters'
@@ -8,6 +10,16 @@ const drawings = {
   scooter: Scooter,
   speaker: Speaker,
   teacher: Teacher,
+  pollock: Pollock,
+  cleat: Cleat,
+  tornBook: TornBook,
+  broom: Broom,
+  comic: Comic,
+  sign: Sign,
+  hornet: Hornet,
+  senior: Senior,
+  taxi: Taxi,
+  hustler: Hustler,
 }
 export type ActorKind = keyof typeof drawings
 

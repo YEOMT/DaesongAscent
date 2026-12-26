@@ -1,5 +1,7 @@
 import { base, effectiveCard, enemies, primeFactor } from '../content'
 import { validate } from './command'
+import { countCard, countContact, prepareVisitors } from './visitors'
+import { isVisitorMove } from '../content/visitors'
 import { isRush, nextMove, plan, threatens } from './intent'
 import { createBattle, createRunBattle, draw, move } from './setup'
 import { powerOf, rawPower } from './power'
@@ -121,6 +123,7 @@ class Resolution {
     const loss = dodged ? 0 : incoming - blocked
     const damage = Math.min(hpBefore, loss)
     actor.hp -= damage
+    if (!move && !this.origin.cause && raw > 0) countContact(enemy, damage)
     this.events.push({
       type: 'DAMAGE',
       ...this.origin,
@@ -232,6 +235,7 @@ class Resolution {
       ...(c.spend !== undefined ? { spend: spent } : {}),
     })
     this.change('energy', p.energy - card.cost)
+    const bookmark = countCard(s, uid, card.kind === 'ATTACK', card.cost)
     const multiplier = p.primed && card.kind === 'ATTACK' ? primeFactor : 1
     if (multiplier !== 1) this.change('primed', false)
 
@@ -279,6 +283,7 @@ class Resolution {
         case 'disrupt':
           if (
             selected?.intent &&
+            (!isVisitorMove(selected.intent) || threatens(s, selected)) &&
             selected.intent !== 'close' &&
             selected.intent !== 'fall' &&
             selected.intent !== 'return' &&
@@ -321,6 +326,7 @@ class Resolution {
           break
       }
     }
+    if (s.phase === 'RESOLVING' && bookmark) draw(s, events, 1)
     if (s.phase === 'RESOLVING' && card.kind === 'ATTACK' && selected?.intent === 'return' && selected.note) {
       const amount = selected.note
       this.note(selected, 0)
@@ -337,6 +343,8 @@ class Resolution {
 
   endTurn() {
     const { s, events } = this
+    // Read hand size and armour while the public intent is still on screen.
+    const announced = s.enemies.map((e) => (isVisitorMove(e.intent) ? plan(s, e) : undefined))
     s.phase = 'ENEMY'
     while (s.hand.length) move(s, events, 'hand', 'discard')
     for (const e of s.enemies) {
@@ -353,10 +361,10 @@ class Resolution {
     }
     // Keep all current intents until everyone has acted. In particular, echo
     // must still see the exact strength and result of this turn's rush.
-    for (const e of s.enemies) {
+    for (const [slot, e] of s.enemies.entries()) {
       if (!e.hp || !e.intent) continue
       this.origin = { source: e.instanceId }
-      const action = plan(s, e)
+      const action = announced[slot] ?? plan(s, e)
       events.push({
         type: 'ENEMY_ACTED',
         ...this.origin,
@@ -374,7 +382,7 @@ class Resolution {
         if (!s.student.hp) return
         if (e.intent === 'example') this.note(e, blocked)
         if (e.intent === 'writing' && e.note) this.note(e, 0)
-        if (isRush(e.intent)) e.fallen = damage === 0
+        if (e.intent === 'splash' || isRush(e.intent)) e.fallen = damage === 0
         const counter = s.student.counter
         if (counter && action.hits[i] > 0) {
           delete s.student.counter
@@ -397,7 +405,7 @@ class Resolution {
       this.origin = { source: e.instanceId }
       const next = nextMove(s, e)
       e.index = (e.index + 1) % enemies[e.id].loop.length
-      e.fallen = next === 'fall'
+      e.fallen = next === 'fall' || (next === 'slide' && e.fallen)
       this.intent(e, next)
     }
     this.origin = { source: 'student' }
@@ -421,6 +429,7 @@ class Resolution {
     })
     draw(s, events, base.draw)
     s.phase = 'PLAYER'
+    prepareVisitors(s)
   }
 
   result(): Result {

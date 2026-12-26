@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { createBattle, createRunBattle, applyCommand, type Command, type EncounterId } from '../src/core'
 import { CardArt } from '../src/ui/CardArt'
 import { animateBattle, Actor, type ActorKind } from '../src/presentation'
+import { isVisitorId } from '../src/content/visitors'
 import { scene } from '../src/presentation/scene'
 
 const actors: ActorKind[] = ['student', 'textbook', 'scooter', 'speaker', 'teacher']
@@ -12,6 +13,16 @@ const names = {
   scooter: '지옥의 킥보드',
   speaker: '고장난 스피커',
   teacher: '영어 선생님',
+  pollock: '딱딱한 코다리조림',
+  cleat: '축축한 축구화',
+  tornBook: '찢어진 교과서',
+  broom: '벌청소용 빗자루',
+  comic: '도둑맞은 만화책',
+  sign: '캠페인 팻말',
+  hornet: '교실로 날아든 말벌',
+  senior: '자퇴한 선배',
+  taxi: '폭주 택시',
+  hustler: '당구장 불량배',
 }
 const poses = { attack: '공격', hit: '피격', death: '퇴장' }
 type Pose = keyof typeof poses
@@ -43,6 +54,16 @@ const sample = (subject: ActorKind, mode: TestAction) => {
     scooter: 'RUSH',
     speaker: 'NOISE',
     teacher: 'EXAM',
+    pollock: 'POLLOCK',
+    cleat: 'CLEAT',
+    tornBook: 'TORN_BOOK',
+    broom: 'BROOM',
+    comic: 'COMIC',
+    sign: 'SIGN',
+    hornet: 'HORNET',
+    senior: 'SENIOR',
+    taxi: 'TAXI',
+    hustler: 'HUSTLER',
   }
   const encounter = mode === 'all' ? 'BROADCAST' : encounters[subject]
   const deck = ['BA01', 'BA02', 'EN06', 'EN07', 'EN08', 'EN05'].map((id, i) => ({
@@ -54,7 +75,20 @@ const sample = (subject: ActorKind, mode: TestAction) => {
     encounter === 'EXAM' || mode === 'counterFlip'
       ? createRunBattle({ deck, encounter, seed: 0, hp: 80, reservedUid: 'c01' })
       : createBattle({ deck: 'EN', encounter, seed: 0 })
+  // Play through wind-up turns so the sheet always captures a real strike.
+  if (isVisitorId(subject) && mode === 'attack') {
+    let before = s
+    for (let i = 0; i < 4; i++) {
+      const result = applyCommand(before, { kind: 'END_TURN', rev: before.rev })
+      if (!result.ok) throw new Error(result.error)
+      if (result.events.some((event) => event.type === 'DAMAGE' && event.target === 'student'))
+        return { before, after: result.state, events: result.events }
+      before = result.state
+    }
+    throw new Error(subject + ' 공격 주기 확인')
+  }
   const e = s.enemies[0]
+  if (isVisitorId(subject) && mode === 'hit') e.block = 0
   const power = mode === 'attack' || mode === 'death' || mode === 'hit'
   const outgoing = power
     ? (subject === 'student') === (mode === 'attack')
@@ -71,7 +105,10 @@ const sample = (subject: ActorKind, mode: TestAction) => {
             : mode
   if (mode === 'death') {
     if (subject === 'student') s.student.hp = 1
-    else e.hp = 1
+    else {
+      e.hp = 1
+      e.block = 0
+    }
   }
   if (subject === 'scooter') {
     e.intent = 'rush'
@@ -321,13 +358,19 @@ if (sheet === 'english') {
     title = names[actor]
     for (const action of ['attack', 'hit', 'death'] as const) {
       const times =
-        action === 'attack' ? [0, 55, 105, 239] : action === 'hit' ? [0, 105, 150, 239] : [0, 150, 360, 544]
+        action === 'attack'
+          ? actor === 'taxi'
+            ? [0, 90, 190, 500]
+            : [0, 55, 105, 239]
+          : action === 'hit'
+            ? [0, 105, 150, 239]
+            : [0, 150, 360, 544]
       times.forEach((time) => panels.push({ actor, action, tag: poses[action], time }))
     }
   }
   for (const { stage, before, events, time } of display(
     '대송 등반 · ' + title,
-    'v0.2-A    /    1×',
+    isVisitorId(sheet) ? '신규 몬스터    /    1×' : 'v0.2-A    /    1×',
     panels,
   )) {
     scene(stage, before, events, () => {}).render(time, opts)

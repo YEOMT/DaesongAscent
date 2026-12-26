@@ -8,6 +8,7 @@ import {
   type RunBattleConfig,
   type RunCard,
 } from '../core'
+import { afterSchool } from './afterSchool'
 import { appendDecision } from '../curriculum'
 import { periodSeed, rewardFor } from './rewards'
 import type { RunAction, RunCommand, RunState, RunStep } from './types'
@@ -94,11 +95,11 @@ function startCounsel(s: RunState) {
 }
 
 function afterOffer(s: RunState) {
-  if (s.period === 1) enterBattle(s, 4, 'RUSH')
+  if (s.period === 1) enterBattle(s, 4, s.course ? afterSchool(s.seed).four : 'RUSH')
   else if (s.period === 4) {
     s.period = 7
     s.phase = 'ROUTE'
-  } else if (s.route === 'BROADCAST') {
+  } else if (s.route === 'BROADCAST' || s.route === 'STREET') {
     s.bonus = s.deck.some((c) => canUpgrade(s, c.uid)) ? 'pending' : 'impossible'
     s.phase = 'BONUS'
   } else startCounsel(s)
@@ -151,7 +152,11 @@ function commandShape(c: RunCommand): boolean {
     Object.keys(c).every((k) => ['runId', 'rev', 'phase', 'kind', ...keys].includes(k))
   switch (c.kind) {
     case 'ENROLL':
-      return only('tutorial') && typeof c.tutorial === 'boolean'
+      return (
+        only('tutorial', 'course') &&
+        typeof c.tutorial === 'boolean' &&
+        (!('course' in c) || c.course === 'afterSchool')
+      )
     case 'COMBAT': {
       const v = c.command
       if (!only('command') || !v || typeof v !== 'object' || !Number.isInteger(v.rev)) return false
@@ -166,7 +171,10 @@ function commandShape(c: RunCommand): boolean {
       )
     }
     case 'ROUTE':
-      return only('route') && (c.route === 'NOISE' || c.route === 'BROADCAST')
+      return (
+        only('route') &&
+        (c.route === 'NOISE' || c.route === 'BROADCAST' || c.route === 'CAMPUS' || c.route === 'STREET')
+      )
     case 'REWARD':
       return (
         only('offerId', 'card') &&
@@ -212,6 +220,7 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
   switch (c.kind) {
     case 'ENROLL': {
       if (s.phase !== 'ENROLL') return fail()
+      if (c.course) s.course = c.course
       const enrollment = { newSubjects: ['EN' as const] }
       appendDecision(s.decisions, enrollment)
       s.decisions = [...s.decisions, enrollment]
@@ -220,12 +229,12 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
         if (id === 'EN06') s.reservedUid = uid
       }
       if (c.tutorial) s.phase = 'TUTORIAL'
-      else enterBattle(s, 1, 'BOOK')
+      else enterBattle(s, 1, s.course ? afterSchool(s.seed).one : 'BOOK')
       break
     }
     case 'READY':
       if (s.phase !== 'TUTORIAL') return fail()
-      enterBattle(s, 1, 'BOOK')
+      enterBattle(s, 1, s.course ? afterSchool(s.seed).one : 'BOOK')
       break
     case 'COMBAT': {
       if (s.phase !== 'BATTLE') return fail()
@@ -248,8 +257,14 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
       break
     case 'ROUTE':
       if (s.phase !== 'ROUTE') return fail()
+      if (c.route === 'CAMPUS' || c.route === 'STREET') {
+        if (!s.course) return fail()
+        enterBattle(s, 7, afterSchool(s.seed)[c.route])
+      } else {
+        if (s.course) return fail()
+        enterBattle(s, 7, c.route)
+      }
       s.route = c.route
-      enterBattle(s, 7, c.route)
       break
     case 'SKIP_BONUS':
       if (s.phase !== 'BONUS' || s.bonus !== 'impossible') return fail()

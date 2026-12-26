@@ -3,7 +3,7 @@ import type { Decision } from '../curriculum'
 
 export const periods = [1, 4, 7, 10, 13, 17, 20] as const
 export type Period = (typeof periods)[number]
-export type Route = 'NOISE' | 'BROADCAST'
+export type Route = 'NOISE' | 'BROADCAST' | 'CAMPUS' | 'STREET'
 export type RunPhase =
   | 'ENROLL'
   | 'TUTORIAL'
@@ -19,7 +19,7 @@ export type RunPhase =
   | 'RESULT'
 
 export type RunAction =
-  | { kind: 'ENROLL'; tutorial: boolean }
+  | { kind: 'ENROLL'; tutorial: boolean; course?: 'afterSchool' }
   | { kind: 'COMBAT'; command: Command }
   | { kind: 'REWARD'; offerId: string; card: string | null }
   | { kind: 'ROUTE'; route: Route }
@@ -30,6 +30,7 @@ export type RunCommand = RunAction & { runId: string; rev: number; phase: RunPha
 export type Offer = { id: string; period: Period; cards: string[] }
 export type RunState = {
   schemaVersion: 1
+  course?: 'afterSchool'
   ruleset: string
   runId: string
   seed: number
