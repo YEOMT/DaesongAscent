@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { cards, enemies, type CombatEvent, type CombatState, type Move } from '../core'
 import { exportJSON, type BattleRecord } from '../persistence'
+import { ChallengeLink } from './ChallengeLink'
 import { DeckList, Export, Icon, Modal, Patterns } from './common'
 const moves: Record<Move, string> = {
   read: '읽기',
@@ -142,6 +143,7 @@ export function Details({ kind, record, close }: { kind: Detail; record: BattleR
           <p>
             시드 {record.config.seed} · {record.commands.length}회 행동
           </p>
+          <ChallengeLink config={record.config} />
           <Export data={exportJSON(record)} />
           <div className="history">
             <h3>1턴</h3>

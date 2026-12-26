@@ -422,6 +422,22 @@ dialog {
   box-shadow: none;
   padding: 16px 12px;
 }
+.lab > button.invited {
+  background: #fff0b9;
+  box-shadow: inset 5px 0 var(--gold);
+}
+.challenge-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.challenge-link button {
+  background: #deedff;
+}
+.challenge-link input {
+  user-select: text;
+}
 .lab > button b {
   color: #226ab0;
   font: 400 24px var(--title);
