@@ -1,0 +1,194 @@
+import { useState, type ReactNode } from 'react'
+import { encounters, labConfig, type BattleConfig, type DeckId, type EncounterId } from '../core'
+import { Actor } from '../presentation'
+import { deckNames, encounterNames, DeckList, Patterns, label, Icon, Modal } from './common'
+const labs = {
+  WALL: ['방어 전환', '쌓은 방어를 지킬까, 공격에 쓸까?'],
+  THRESHOLD: ['체력의 경계', '체력 1 차이가 바꾸는 강 스파이크'],
+  PARTS: ['부품과 투석기', '남은 체력 18, 부품은 몇 개면 될까?'],
+}
+const decks = {
+  EN: '방어를 쌓고 공격으로 전환합니다.',
+  TE: '부품을 모아 공격의 위력을 조절합니다.',
+  SC: '체력을 지불하고 열을 관리합니다.',
+  PE: '기세를 쌓거나 낮은 체력에서 역전합니다.',
+  BRIDGE: '기술의 방어를 영어로 증폭합니다.',
+  LIMIT: '과학의 체력 비용으로 체육의 역전을 노립니다.',
+}
+export function Lobby({
+  children,
+  gear,
+  start,
+}: {
+  children: ReactNode
+  gear: ReactNode
+  start: (config: BattleConfig) => void
+}) {
+  const [deck, setDeck] = useState<DeckId>('EN')
+  const [encounter, setEnemy] = useState<EncounterId>('BOOK')
+  const [seed, setSeed] = useState('20261226')
+  const [lab, setLab] = useState(false)
+  const [hp, setHp] = useState(45)
+  const [info, show] = useState<'deck' | 'enemy'>()
+  const valid = /^\d+$/.test(seed) && Number(seed) <= 4294967295
+  return (
+    <>
+      <header className="top">
+        <span>
+          <img width="28" alt="" src="./badge.svg" />
+          {label}
+        </span>
+        {gear}
+      </header>
+      <main className="welcome">
+        <div className="hero">
+          <div className="logo">
+            <div className="rays">
+              <Icon name="star" fill="#ffce45" size={46} />
+            </div>
+            <h1>
+              대송 <span>등반</span>
+            </h1>
+            <div className="legend">100교시의 전설</div>
+          </div>
+          <div className="cast">
+            <div>
+              <Actor id="hero" kind="student" />
+            </div>
+            <span className="duel">VS</span>
+            <div className={encounters[encounter].length === 2 ? 'pair' : ''}>
+              {encounters[encounter].map((kind) => (
+                <Actor key={kind} id={'preview-' + kind} kind={kind} />
+              ))}
+            </div>
+          </div>
+        </div>
+        <section className="book">
+          <div className="tabs">
+            <button aria-pressed={!lab} onClick={() => setLab(false)}>
+              <Icon name="blades" />새 전투
+            </button>
+            <button data-testid="experiments" aria-pressed={lab} onClick={() => setLab(true)}>
+              <Icon name="flask" />
+              고정 실험
+            </button>
+          </div>
+          <div className="sheet">
+            {children}
+            {lab ? (
+              <div className="labs">
+                {(Object.keys(labs) as Array<keyof typeof labs>).map((id, i) => (
+                  <div className="lab" key={id}>
+                    <button data-testid={id} onClick={() => start(labConfig(id, hp))}>
+                      <b>0{i + 1}</b>
+                      <span>
+                        <strong>{labs[id][0]}</strong>
+                        <small>{labs[id][1]}</small>
+                      </span>
+                      <Icon name="right" />
+                    </button>
+                    {id === 'THRESHOLD' && (
+                      <div className="row">
+                        <b>시작 체력</b>
+                        {[45, 46].map((n) => (
+                          <button
+                            data-testid={'hp' + n}
+                            key={n}
+                            aria-pressed={n === hp}
+                            onClick={() => setHp(n)}
+                          >
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (valid) start({ deck, encounter, seed: Number(seed) })
+                }}
+              >
+                <div className="formlabel">
+                  <label htmlFor="deck">
+                    <Icon name="cards" />
+                    실험 덱
+                  </label>
+                  <button type="button" onClick={() => show('deck')}>
+                    구성 보기 <Icon name="right" size={14} />
+                  </button>
+                </div>
+                <select id="deck" value={deck} onChange={(e) => setDeck(e.target.value as DeckId)}>
+                  {Object.entries(deckNames).map(([id, name]) => (
+                    <option value={id} key={id}>
+                      {name} 덱
+                    </option>
+                  ))}
+                </select>
+                <small>{decks[deck]}</small>
+                <div className="formlabel">
+                  <label htmlFor="enemy">
+                    <Icon name="target" />적 편성
+                  </label>
+                  <button type="button" onClick={() => show('enemy')}>
+                    패턴 보기 <Icon name="right" size={14} />
+                  </button>
+                </div>
+                <select
+                  id="enemy"
+                  value={encounter}
+                  onChange={(e) => setEnemy(e.target.value as EncounterId)}
+                >
+                  {Object.entries(encounterNames).map(([id, name]) => (
+                    <option value={id} key={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+                <div className="seed">
+                  <label htmlFor="seed">시드</label>
+                  <input
+                    id="seed"
+                    value={seed}
+                    autoComplete="off"
+                    inputMode="numeric"
+                    aria-invalid={!valid}
+                    onChange={(e) => setSeed(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    aria-label="무작위 시드"
+                    className="square"
+                    onClick={() => setSeed(String(crypto.getRandomValues(new Uint32Array(1))[0]))}
+                  >
+                    <Icon name="dice" />
+                  </button>
+                </div>
+                {!valid && (
+                  <p role="alert" className="bad">
+                    시드는 0~4294967295 사이의 정수를 입력하세요.
+                  </p>
+                )}
+                <button disabled={!valid} data-testid="start" className="primary start">
+                  전투 시작
+                  <Icon name="next" size={26} />
+                </button>
+              </form>
+            )}
+          </div>
+        </section>
+      </main>
+      {info && (
+        <Modal
+          title={info === 'deck' ? deckNames[deck] + ' 덱 · 11장' : encounterNames[encounter]}
+          close={() => show(undefined)}
+        >
+          {info === 'deck' ? <DeckList deck={deck} /> : <Patterns encounter={encounter} />}
+        </Modal>
+      )}
+    </>
+  )
+}
