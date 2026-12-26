@@ -375,6 +375,7 @@ summary {
   font-weight: 850;
 }
 .preview-exam {
+  text-align: center;
   margin: 12px auto;
   max-width: 650px;
 }

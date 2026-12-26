@@ -71,8 +71,10 @@
   left: var(--ep);
   right: 17%;
   bottom: calc(17% + var(--fig) * 0.88);
-  border-top: 4px dashed #ffc454;
-  filter: drop-shadow(0 2px #4b2e36);
+  height: 12px;
+  background: repeating-linear-gradient(to right, #f8e4a8 0 10px, transparent 10px 16px);
+  clip-path: polygon(0 15%, 100% 15%, 100% 50%, 0 50%);
+  filter: drop-shadow(0 1px 0 #102340);
   pointer-events: none;
 }
 .fighter .resources,
@@ -83,6 +85,10 @@
 }
 .resources {
   width: 140%;
+  max-width: 45vw;
+}
+.field[data-duo='true'] .resources {
+  max-width: 31vw;
 }
 .enemy-status {
   position: absolute;
@@ -116,7 +122,7 @@
 }
 .status[data-opening] > span {
   background: #7a2331;
-  border-color: #ffac7b;
+  border-color: #ff8355;
 }
 .guard-zone {
   position: absolute;
@@ -149,39 +155,21 @@
   align-items: center;
   gap: 5px;
   margin-bottom: 3px;
-}
-.quick-help strong {
   text-wrap: balance;
-}
-.card .marks {
-  top: 36%;
-}
-.card .marks:not(:empty) {
-  left: auto;
-  right: 6px;
 }
 .enemy-status:empty,
 .resources:empty {
   display: none;
 }
-.status[data-opening] span {
-  border-color: #ff8355;
-}
 .card .effects [data-effect='blade']:has(.glyph) {
   font-variant-numeric: tabular-nums;
 }
-.battle:has([data-opening]) .card .effects [data-effect='blade']:not([data-muted='true']) {
+.card[data-boosted='true']
+  .effects
+  :is([data-effect='blade'], [data-effect='release'], [data-effect='convert'], [data-effect='eruption']):not(
+    [data-muted='true']
+  ) {
   color: #b62524;
-}
-.echo-link {
-  height: 12px;
-  background: repeating-linear-gradient(to right, #f8e4a8 0 10px, transparent 10px 16px);
-  border-top: none;
-  clip-path: polygon(0 15%, 100% 15%, 100% 50%, 0 50%);
-  filter: drop-shadow(0 1px 0 #102340);
-}
-.preview-exam {
-  text-align: center;
 }
 .quick-help .condition {
   color: #784017;
@@ -215,7 +203,7 @@
 }
 .card .marks {
   position: absolute;
-  left: 4px;
+  right: 6px;
   top: 31%;
   display: flex;
   flex-direction: column;
@@ -337,9 +325,6 @@
     right: 8px;
     flex-direction: row;
     z-index: 2;
-  }
-  .fighter .enemy-status {
-    top: 100%;
   }
   .quick-help {
     line-height: 1.35;

@@ -218,7 +218,7 @@ test('B02 5px 이동은 탭으로 선택하고, 자신에게 드롭한 방어 �
   await page.mouse.up()
   await expect(shield).toHaveAttribute('aria-pressed', 'true')
   expect((await saved(page)).commands).toHaveLength(0)
-  const self = await center(page.locator('.player[data-drop="student"]'))
+  const self = await center(page.locator('.player [data-drop="student"]'))
   await page.mouse.down()
   await page.mouse.move(start.x, start.y - 35, { steps: 2 })
   await page.mouse.move(self.x, self.y, { steps: 6 })

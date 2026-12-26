@@ -50,6 +50,13 @@ export function Hand({
       <div className="hand" ref={hand}>
         {s.hand.map((uid, i) => {
           const selected = aim.uid === uid
+          const living = s.enemies.filter((enemy) => enemy.hp)
+          const previewTarget =
+            living.length === 1
+              ? living[0]
+              : selected
+                ? living.find((enemy) => enemy.instanceId === (aim.confirmed || aim.over))
+                : undefined
           const {
             card,
             effects,
@@ -87,6 +94,7 @@ export function Hand({
               })}
               data-actionable={targets.includes(uid)}
               data-processed={s.cards[uid].processed}
+              data-boosted={!!previewTarget?.openingTurns && previewTarget.id !== 'stand'}
               data-held={s.cards[uid].held}
               type="button"
               className="card"

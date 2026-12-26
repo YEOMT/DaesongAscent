@@ -114,7 +114,7 @@ export function Resources({ s }: { s: CombatState }) {
         comeback(p) &&
         status(
           'comeback',
-          '×2',
+          '역전',
           'comeback',
           p.hp * 2 <= p.maxHp ? '체력 절반 이하' : '직전 손실 ' + p.lastLoss,
         )}
