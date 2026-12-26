@@ -3,6 +3,22 @@ import { battleCard, playOptions, validate } from './command'
 import { paymentHeat, powerOf, rawPower } from './power'
 import type { CombatState, Mode } from './types'
 
+/** A process target can be eligible even if not playable with the energy
+ * left this turn. Use the current public attack bonuses without spending any. */
+export function processPreview(s: CombatState, glueUid: string, targetUid: string, target?: string) {
+  if (s.cards[glueUid]?.id !== 'TE05') return
+  const play = playOptions(s, glueUid).find((c) => c.mode === 'process' && c.targetUid === targetUid)
+  if (!play || validate(s, play)) return
+  const [[, gain], [, bonus]] = battleCard(s, glueUid).ops
+  const [op] = battleCard(s, targetUid).ops
+  const p = s.student
+  const parts = Math.min(4, p.parts + gain) - 1
+  if (op[0] === 'block') return { damage: 0, block: op[1] + bonus, parts, bonus }
+  const next = { ...s, cards: { ...s.cards, [targetUid]: { ...s.cards[targetUid], processed: bonus } } }
+  const { damage } = choiceInfo(next, targetUid, undefined, undefined, target)
+  return { damage, block: 0, parts, bonus }
+}
+
 /** Read the cost and result of one mode or resource chip. An unresolved
  * enemy choice with several live targets shows unmarked power. */
 export function choiceInfo(s: CombatState, uid: string, spend?: number, mode?: Mode, target?: string) {

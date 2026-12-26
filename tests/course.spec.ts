@@ -32,7 +32,7 @@ test('H01 H02 H05 H06 H07 · hover 경계, 같은 대상, 클릭 분리, 키보�
   await page.clock.runFor(1)
   await expect(tip.locator('.intent-action')).toHaveText('강제 독해')
   await expect(tip.locator('.intent-effect')).toHaveText('7 피해')
-  await expect(tip).toContainText('표지 덮기')
+  await expect(tip).not.toContainText('표지 덮기')
   await expect(tip).not.toContainText(/한\s*번|방어가 남아도|다음 턴에는? 사라/)
   await page.keyboard.press('Escape')
   await point('[data-testid=card-1]')

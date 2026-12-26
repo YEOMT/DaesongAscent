@@ -1,6 +1,8 @@
 import { isVisitorMove, type VisitorMove } from '../content/visitors'
 import { amounts } from '../core/intent'
-import { isCourseRuleset, cards, intentHelp, comeback, pressure, enemies } from '../core'
+import { isCourseRuleset, cards, comeback, pressure, enemies } from '../core'
+import { intentCopy } from './IntentCopy'
+import { Effect, part, tone, type Line, speech } from './Effects'
 import { help } from './Help'
 import statuses from '../../docs/brief/v0.2-b/data/status-guide.json'
 import { type Enemy, type CombatState, plan } from '../core'
@@ -30,7 +32,7 @@ export function Vital({
         </strong>
       </span>
       {actor.block > 0 && (
-        <span data-block-icon="" className="block" data-spent={spent}>
+        <span data-block-icon="" data-surface="dark" data-tone="guard" className="block" data-spent={spent}>
           <Glyph icon="guard" />
           {actor.block}
           {!!spent && <em style={{ width: Math.min(1, spent / actor.block) * 100 + '%' }} />}
@@ -44,21 +46,27 @@ function status(
   key: string,
   value: number | string,
   icon = key,
-  extra = '',
+  extra: string | Line = '',
   target = 'student',
   text?: string,
 ) {
   const guide = statuses.find((g) => g.key === key)!
+  const effect = tone(key)
   const copy =
     key === 'opening'
       ? {
           title: '빈틈 · ' + (value === 2 ? '다음 턴까지' : '이번 턴'),
           icon,
-          text: '직접 공격 +50%',
+          text: [part('hit', '직접 공격 피해 +50%')],
           detail: '',
         }
       : key === 'heat' && value === '3 / 3'
-        ? { title: '과열 위험', icon, text: '이대로 끝내면 열 소멸 · 다음 정신력 −1', detail: '' }
+        ? {
+            title: '과열 위험',
+            icon,
+            text: ['이대로 끝내면 ', part('resource', '열 소멸'), ' · 다음 ', part('flow', '정신력 −1')],
+            detail: '',
+          }
         : { title: guide.nameKo + ' ' + value, icon, text: text ?? guide.explainKo, detail: extra }
   return (
     <button
@@ -66,11 +74,17 @@ function status(
       key={key}
       className="status"
       data-resource={key}
-      aria-label={copy.title + ' · ' + copy.text + ' ' + extra}
-      {...help(target + '-' + key, copy)}
+      aria-label={
+        copy.title +
+        ' · ' +
+        (typeof copy.text === 'string' ? copy.text : speech(copy.text)) +
+        ' ' +
+        (typeof extra === 'string' ? extra : speech(extra))
+      }
+      {...help(target + '-' + key, { ...copy, titleTone: effect })}
       data-opening={key === 'opening' ? target : undefined}
     >
-      <span>
+      <span data-surface="dark" data-tone={effect}>
         <Glyph icon={icon} />
         {value}
         {key === 'heat' && value === '3 / 3' && <b className="hot">!</b>}
@@ -87,7 +101,12 @@ export function BlockHelp({ s, e }: { s: CombatState; e?: Enemy }) {
       className="guard-zone"
       type="button"
       aria-label={'방어 ' + value + ' · ' + text}
-      {...help((e?.instanceId ?? 'student') + '-guard', { title: '방어 ' + value, icon: 'guard', text })}
+      {...help((e?.instanceId ?? 'student') + '-guard', {
+        title: '방어 ' + value,
+        titleTone: 'guard',
+        icon: 'guard',
+        text,
+      })}
     />
   )
 }
@@ -100,7 +119,15 @@ export function Resources({ s }: { s: CombatState }) {
     <div className="resources">
       {!!p.dodge && status('dodge', p.dodge)}
       {!!p.parts && status('parts', p.parts + ' / 4')}
-      {!!p.heat && status('heat', p.heat + ' / 3', 'heat', p.heat === 3 ? '과열 위험 · 다음 정신력 4' : '')}
+      {!!p.heat &&
+        status(
+          'heat',
+          p.heat + ' / 3',
+          'heat',
+          '',
+          'student',
+          '체력을 지불하면 열이 오른다. 열 3으로 끝내면 과열된다.',
+        )}
       {s.confiscated?.map((uid) => {
         const name = cards[s.cards[uid].id].name
         return (
@@ -111,11 +138,12 @@ export function Resources({ s }: { s: CombatState }) {
             aria-label={name + ' 압수 1턴'}
             {...help('confiscated-' + uid, {
               title: '압수 1턴',
+              titleTone: 'control',
               text: name + ' · 턴이 끝나면 버림 더미로 돌아가요.',
               icon: 'confiscated',
             })}
           >
-            <span>
+            <span data-surface="dark" data-tone="control">
               <Glyph icon="confiscated" />
               압수 1턴
             </span>
@@ -132,15 +160,15 @@ export function Resources({ s }: { s: CombatState }) {
           'insurance',
           p.nextBlock || '…',
           'reserve_guard',
-          p.nextBlock ? '다음 턴 방어 ' + p.nextBlock : '다음 체력 지불 대기',
+          p.nextBlock
+            ? ['다음 턴 ', part('guard', '방어 ' + p.nextBlock)]
+            : ['다음 ', part('pay', '체력 지불'), ' 대기'],
         )}
       {p.chair &&
-        status(
-          'device',
-          p.chair.stages,
-          'device',
-          '방어 ' + p.chair.amount + ' · 남은 적 단계 ' + p.chair.stages,
-        )}
+        status('device', p.chair.stages, 'device', [
+          part('guard', '방어 ' + p.chair.amount),
+          ' · 남은 적 단계 ' + p.chair.stages,
+        ])}
       {p.launcher && status('launcher', p.launcher.amount, 'counter')}
       {b &&
         s.config.deck === 'PE' &&
@@ -250,10 +278,8 @@ export function Intent({
   const view = next?.hp && preview ? preview : s
   const shown = view === s ? e : next!
   const projected = view === s && m !== 'powder' ? undefined : counts
-  const h = intentHelp(view, shown, projected)
-  const p = plan(view, shown, projected)
+  const { p, h, warning, effects, label, cancelled } = intentCopy(view, shown, projected)
   const n = amounts(p.hits)
-  const name = enemies[e.id].name
   const icon =
     m === 'redLine'
       ? 'redLine'
@@ -286,43 +312,47 @@ export function Intent({
       data-note={e.note}
       data-move={m ?? 'stand'}
       data-danger={h.danger}
-      data-cancelled={p.cancelled || undefined}
+      data-cancelled={cancelled || undefined}
+      data-surface="dark"
       data-weak={m === 'charge' && p.next <= 10}
       data-testid={'intent-' + e.instanceId}
-      aria-label={[name, h.badge, h.action, h.effect, h.warning, h.nextHelp].filter(Boolean).join(' · ')}
+      aria-label={label}
       {...help(e.instanceId + '-intent', {
         title: h.title,
         action: h.action,
-        effect: h.effect,
+        effect: effects,
         typeLabel: h.badge,
-        text: h.warning,
-        nextHelp: h.nextHelp,
+        text: warning,
         icon,
       })}
     >
       {m === 'return' && !b ? (
         <>
           <Glyph icon="return" />
-          {e.note ?? 0}
+          <Effect kind="resource">{e.note ?? 0}</Effect>
         </>
       ) : (
         <>
           <span className="now">
             <Glyph icon={icon} />
-            {m === 'charge' || m === 'meter' ? (
-              <>
-                <sup>›</sup>
-                {p.next}
-              </>
-            ) : p.cancelled || m === 'fall' ? null : p.hits.length ? (
-              n
-            ) : (
-              p.block || null
-            )}
+            <span className="intent-value" key={n + '-' + p.block + '-' + p.next}>
+              {m === 'charge' || m === 'meter' ? (
+                <>
+                  <sup>다음</sup>
+                  <Effect kind="hit">{p.next}</Effect>
+                </>
+              ) : cancelled ? (
+                <Effect kind="quiet">취소</Effect>
+              ) : p.hits.some((x) => x > 0) ? (
+                <Effect kind="hit">{n}</Effect>
+              ) : p.block ? (
+                <Effect kind="guard">{p.block}</Effect>
+              ) : null}
+            </span>
             {!!p.hits.length && !!p.block && (
               <span className="next-block">
                 <Glyph icon="outline" />
-                {p.block}
+                <Effect kind="guard">{p.block}</Effect>
               </span>
             )}
             {m === 'example' && <Glyph icon="note" />}

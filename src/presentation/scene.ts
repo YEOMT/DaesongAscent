@@ -115,7 +115,15 @@ export function scene(
       if (hit.dodged && elapsed >= -45 && elapsed < 130) actor.dodge(elapsed, reduced, cheap)
       if (hit.blocked && elapsed >= -45 && elapsed < 134) actor.brace(elapsed, reduced)
       if (hit.damage && elapsed >= 0 && (elapsed < cut.pause + 142 || fatal))
-        actor.hit(elapsed, fatal, reduced, heavy, hit.hit === 1, cut.pause)
+        actor.hit(
+          elapsed,
+          fatal,
+          reduced,
+          heavy || hit.hit > 1,
+          hit.hit === 1,
+          cut.pause,
+          hits.some((next) => next.target === hit.target && next.hit > hit.hit),
+        )
     }
     const active = hits.findLast((h) => elapsedOf(h) >= -45) ?? first
     if (
@@ -163,7 +171,7 @@ export function scene(
     if (cost > 0) {
       const heart = marker('[data-hp-heart]', shift(origin, -24, 45))
       paint.mark(heart, 'cost', t, reduced)
-      paint.label(heart, '−' + cost, '#ff8d85', t, -20, true, reduced, {
+      paint.label(heart, '−' + cost, '#FF99AC', t, -20, true, reduced, {
         'data-source': 'student',
         'data-effect': 'cost',
       })
@@ -181,13 +189,13 @@ export function scene(
       const where = actors[block.target].guard(),
         progress = t - cut.guardAt
       paint.mark(where, 'shield', progress, reduced, { 'data-effect': 'guard', 'data-target': block.target })
-      paint.label(where, '+' + block.amount, '#dcffff', progress, 8, true, true, {
+      paint.label(where, '+' + block.amount, '#84BFFF', progress, 8, true, true, {
         'data-effect': 'gained',
         'data-target': block.target,
       })
     }
     if (note)
-      paint.label(source.note(), String(note), '#ffe57a', age, 0, true, true, {
+      paint.label(source.note(), String(note), '#FFB15B', age, 0, true, true, {
         'data-effect': 'note',
         'data-source': action.source,
       })

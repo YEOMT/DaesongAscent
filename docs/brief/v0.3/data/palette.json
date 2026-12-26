@@ -1,0 +1,86 @@
+{
+  "light": {
+    "paper": "#FFF9EC",
+    "ink": "#192942",
+    "quiet": "#43546D"
+  },
+  "dark": {
+    "paper": "#18263F",
+    "ink": "#F7F9FF",
+    "quiet": "#C7D5EB"
+  },
+  "tokens": {
+    "hit": {
+      "name": "직접 피해",
+      "color": "빨강",
+      "icon": "칼날",
+      "light": "#C32C32",
+      "dark": "#FF8582",
+      "example": "7 피해"
+    },
+    "guard": {
+      "name": "방어·회피",
+      "color": "파랑",
+      "icon": "방패",
+      "light": "#1259B0",
+      "dark": "#84BFFF",
+      "example": "방어 8"
+    },
+    "control": {
+      "name": "기절·행동 제한",
+      "color": "노랑",
+      "icon": "멈춤",
+      "light": "#805B00",
+      "dark": "#FFE261",
+      "example": "기절 1턴"
+    },
+    "dot": {
+      "name": "지속 피해",
+      "color": "초록",
+      "icon": "물방울",
+      "light": "#10753B",
+      "dark": "#69E798",
+      "example": "매 턴 3 피해"
+    },
+    "debuff": {
+      "name": "약화·상태 이상",
+      "color": "보라",
+      "icon": "균열",
+      "light": "#7842AF",
+      "dark": "#CCA9FF",
+      "example": "빈틈 1"
+    },
+    "heal": {
+      "name": "회복",
+      "color": "분홍",
+      "icon": "십자",
+      "light": "#B32076",
+      "dark": "#FF9FD3",
+      "example": "체력 6 회복"
+    },
+    "resource": {
+      "name": "과목 자원",
+      "color": "주황",
+      "icon": "불꽃",
+      "light": "#AC4A00",
+      "dark": "#FFB15B",
+      "example": "열 +2"
+    },
+    "flow": {
+      "name": "카드·정신력",
+      "color": "하늘색",
+      "icon": "겹친 카드",
+      "light": "#006B82",
+      "dark": "#65DEF3",
+      "example": "2장 뽑기"
+    },
+    "pay": {
+      "name": "체력 지불",
+      "color": "진홍",
+      "icon": "하트와 빼기",
+      "light": "#951E4D",
+      "dark": "#FF99AC",
+      "example": "체력 3 지불"
+    }
+  }
+}

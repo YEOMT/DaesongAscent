@@ -1,0 +1,224 @@
+:root,
+[data-surface='light'] {
+  --fx-paper: #fff9ec;
+  --fx-ink: #192942;
+  --fx-quiet: #43546d;
+  --fx-hit: #c32c32;
+  --fx-guard: #1259b0;
+  --fx-control: #805b00;
+  --fx-dot: #10753b;
+  --fx-debuff: #7842af;
+  --fx-heal: #b32076;
+  --fx-resource: #ac4a00;
+  --fx-flow: #006b82;
+  --fx-pay: #951e4d;
+}
+[data-surface='dark'] {
+  --fx-paper: #18263f;
+  --fx-ink: #f7f9ff;
+  --fx-quiet: #c7d5eb;
+  --fx-hit: #ff8582;
+  --fx-guard: #84bfff;
+  --fx-control: #ffe261;
+  --fx-dot: #69e798;
+  --fx-debuff: #cca9ff;
+  --fx-heal: #ff9fd3;
+  --fx-resource: #ffb15b;
+  --fx-flow: #65def3;
+  --fx-pay: #ff99ac;
+}
+[data-tone='ink'] {
+  --tone-color: var(--fx-ink);
+}
+[data-tone='quiet'] {
+  --tone-color: var(--fx-quiet);
+}
+[data-tone='hit'] {
+  --tone-color: var(--fx-hit);
+}
+[data-tone='guard'] {
+  --tone-color: var(--fx-guard);
+}
+[data-tone='control'] {
+  --tone-color: var(--fx-control);
+}
+[data-tone='dot'] {
+  --tone-color: var(--fx-dot);
+}
+[data-tone='debuff'] {
+  --tone-color: var(--fx-debuff);
+}
+[data-tone='heal'] {
+  --tone-color: var(--fx-heal);
+}
+[data-tone='resource'] {
+  --tone-color: var(--fx-resource);
+}
+[data-tone='flow'] {
+  --tone-color: var(--fx-flow);
+}
+[data-tone='pay'] {
+  --tone-color: var(--fx-pay);
+}
+
+[data-tone] {
+  color: var(--tone-color) !important;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+[data-tone='ink'],
+[data-tone='quiet'] {
+  font-weight: inherit;
+  white-space: normal;
+}
+[data-struck] {
+  text-decoration: line-through 2px;
+}
+[data-no-effect-colors] [data-tone] {
+  color: var(--fx-ink) !important;
+}
+.quick-help,
+.battle .face,
+.draft-pick .draft-description,
+.history {
+  color: #192942;
+  background-color: #fff9ec;
+}
+.battle .quick-help .intent-effect {
+  color: inherit;
+  line-height: 1.35;
+}
+.battle .quick-help .condition {
+  color: #43546d;
+}
+.battle .quick-help {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.battle .block,
+.battle .status > span,
+.battle .intent .now,
+.battle .intent[data-danger='true'] .now,
+.battle .status[data-opening] > span {
+  background: #18263f;
+  color: #f7f9ff;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.battle .intent .now {
+  padding: 0.06em 0.2em;
+  gap: 0.07em;
+  border-radius: 0.4em;
+  border: 2px solid #fff2d1;
+  line-height: 1.13;
+  font-size: 0.9em;
+  letter-spacing: -0.035em;
+}
+.battle .intent[data-move='echo'] .now {
+  border-style: dashed;
+}
+.battle .intent .now svg {
+  filter: none;
+}
+.battle .intent .now .next-block {
+  background: none;
+  color: inherit;
+}
+.battle .intent-value {
+  display: inline-flex;
+  align-items: center;
+}
+.battle .intent[data-cancelled] .now {
+  opacity: 1;
+}
+.battle .status[data-opening] > span {
+  border-color: #cca9ff;
+}
+.battle .block {
+  border-color: #84bfff;
+}
+.battle .chips button,
+.battle .branch {
+  background: #fff9ec;
+  color: #192942;
+}
+.battle .intent .now sup {
+  font-size: 0.53em;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+.battle .card[data-poor='true'] .face {
+  filter: none;
+}
+.battle .card[data-poor='true'] .art {
+  filter: grayscale(0.6) brightness(0.75);
+}
+.battle .card[data-poor='true'] .cost {
+  background: #5f3547;
+}
+.battle .effects [data-muted='true'] {
+  opacity: 1;
+  text-decoration: line-through;
+}
+.static-copy {
+  display: block;
+  line-height: 1.42;
+  word-break: keep-all;
+}
+.card-info .change {
+  font-weight: inherit;
+  text-decoration: underline double;
+  text-underline-offset: 0.12em;
+}
+.battle .card[data-actionable='true'] .effects {
+  background: #d2ffed;
+}
+.battle .amounts button:disabled {
+  opacity: 0.72;
+}
+.battle .amounts button span {
+  white-space: nowrap;
+}
+.battle .card .effects [data-effect='finish'] {
+  font-size: 0.78em;
+}
+.battle .card .effects [data-effect='finish'] .glyph {
+  display: none;
+}
+.battle .card .effects [data-effect='convert'] {
+  display: inline-flex;
+  gap: 0;
+}
+.battle .card .effects [data-effect='convert'] [data-tone] {
+  display: inline;
+}
+.battle .effect-caption {
+  font-size: clamp(12px, 8cqw, 16px);
+  letter-spacing: -0.06em;
+}
+.battle[data-reduced='false'] .intent-value {
+  animation: reflect-intent 0.22s ease-out;
+}
+@keyframes reflect-intent {
+  from {
+    transform: scale(1.13);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (max-width: 540px), (max-height: 500px) {
+  .battle .intent .now {
+    font-size: 0.8em;
+    padding: 0.03em 0.16em;
+  }
+  .battle .intent .now:has(.next-block) {
+    font-size: 0.7em;
+  }
+}
+@media (forced-colors: active) {
+  [data-tone] {
+    forced-color-adjust: auto;
+  }
+}

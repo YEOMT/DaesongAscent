@@ -1,6 +1,8 @@
 import { isVisitorId, visitorGroups } from '../content/visitors'
 import { SchoolGate } from './SchoolGate'
 import { isRegularEncounter, isReviewDone, isCourseRuleset, actionName, plan, battleCard } from '../core'
+import { intentCopy } from './IntentCopy'
+import { resolved, speech } from './Effects'
 import { useHelp } from './Help'
 import './readability.css'
 import './growth.css'
@@ -8,7 +10,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   cards,
   enemies,
-  intentInfo,
   projectPlay,
   validate,
   type CombatState,
@@ -46,16 +47,19 @@ type Props = SettingsProps & { home: () => void; gear: ReactNode } & (
         review?: never
       }
   )
-function narration(rules: string, events: readonly CombatEvent[]) {
+function narration(s: CombatState, events: readonly CombatEvent[]) {
+  const actor = (id: string) => {
+    const foe = s.enemies.find((x) => x.instanceId === id)
+    return id === 'student' ? '학생' : foe ? enemies[foe.id].name : '적'
+  }
   return events
     .map((e) =>
       e.type === 'ENEMY_ACTED'
-        ? actionName(rules, e.move) + (e.cancelled ? ' 취소' : '')
+        ? actor(e.source) + ' ' + actionName(s.ruleset, e.move) + (e.cancelled ? ' 취소' : '')
         : e.type === 'DAMAGE'
-          ? (e.target === 'student' ? '학생' : '적') +
-            (e.dodged ? ' 회피' : ' 피해 ' + e.damage + ' 막음 ' + e.blocked)
+          ? actor(e.target) + ' ' + speech(resolved(e))
           : e.type === 'BLOCK_GAINED'
-            ? '방어 ' + e.amount
+            ? actor(e.target) + ' 방어 ' + e.amount
             : e.type === 'CARD_PLAYED'
               ? cards[e.cardId].name
               : e.type === 'TURN_CHANGED'
@@ -194,7 +198,7 @@ export function Battle(props: Props) {
         lock(false)
         if (step) {
           display(step.after)
-          speak(narration(s.ruleset, step.events))
+          speak(narration(s, step.events))
           step.finish?.()
           if (hadFocus)
             requestAnimationFrame(() => {
@@ -392,7 +396,7 @@ export function Battle(props: Props) {
                 const hits = projection?.hits.filter((h) => h.target === id) ?? []
                 const hidden = !e.hp && (e.id === 'piece' || !busy || oldDead.current.includes(id))
                 const name = enemies[e.id].name
-                const next = intentInfo(s, e)
+                const next = intentCopy(s, e)
                 return (
                   <div
                     key={id}
@@ -427,7 +431,6 @@ export function Battle(props: Props) {
                         ', 방어 ' +
                         e.block +
                         ', 이번 행동 ' +
-                        (next.hits.length ? '공격 ' : '') +
                         next.label +
                         (target === 'student-or-one' ? ', 공격 전환' : '')
                       }

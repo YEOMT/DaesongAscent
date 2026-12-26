@@ -16,7 +16,9 @@ const question = {
 const staff = { EN: 'teacher', SC: 'science', TE: 'technology', PE: 'pe' } as const
 import { useState, type ReactNode } from 'react'
 import { canRemove, canUpgrade, periods, exportRun, type RunState, type RunAction } from '../run'
-import { cardDetails, cards, effectiveCard, enemies, type RunCard } from '../core'
+import { CardCopy } from "./CardCopy"
+import { Effect } from "./Effects"
+import { cardDetails, cards, enemies, type RunCard } from '../core'
 import { Actor } from '../presentation'
 import { afterSchool } from '../run/afterSchool'
 import { visitorSlots, visitors } from '../content/visitors'
@@ -302,10 +304,10 @@ export function Ascent({
                 <p>
                   {b ? (
                     route === 'NOISE' ? (
-                      '스피커 44 · 6 → 6×2 → 16 · 카드 제안'
+                      '스피커 44 · <Effect kind="hit">6 → 6×2 → 16 피해</Effect> · 카드 제안'
                     ) : (
                       <>
-                        <Glyph icon="echo" /> 킥보드 52 + 스피커 30 · 돌진 20에 체력을 잃으면 10 추가. 카드
+                        <Glyph icon="echo" /> 킥보드 52 + 스피커 30 · 돌진 <Effect kind="hit">20 피해</Effect>에 체력을 잃으면 <Effect kind="hit">10 추가 피해</Effect>. 카드
                         제안과 추가 강화 1회, 정비 선사용 가능
                       </>
                     )
@@ -401,11 +403,7 @@ export function Ascent({
               {s.result?.won
                 ? subjectName + ' 시험 합격'
                 : s.result &&
-                  enemies[s.result.source].name +
-                    ' · 「' +
-                    actionName(s.ruleset, s.result.move) +
-                    '」에 패배' +
-                    lastBlow(s.events)}
+                  <>{enemies[s.result.source].name} · 「{actionName(s.ruleset, s.result.move)}」에 패배<Effect kind="hit">{lastBlow(s.events)}</Effect></>}
             </p>
             <div className="row wrap">
               <button data-testid="retry-run" className="primary" onClick={retry}>
@@ -584,7 +582,7 @@ export function Ascent({
                   <span>
                     {copyLabel(s.deck, c)}
                     {s.reservedUid === c.uid ? ' · 예약' : ''}
-                    <small>{effectiveCard(c.id, c.upgrade, undefined, s.ruleset).text}</small>
+                    <small><CardCopy id={c.id} upgrade={c.upgrade} ruleset={s.ruleset} /></small>
                     {b && edit === 'REMOVE' && removalWarnings(s, c.uid).length > 0 && (
                       <strong className="bad">마지막 공급 카드</strong>
                     )}

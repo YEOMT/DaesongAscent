@@ -193,7 +193,7 @@ for (const [width, height] of sizes) {
       await expect(page.locator('.hand .card')).toHaveCount(5)
       await expect(page.locator('.intent')).toHaveText('7')
       await click(page, 'intent-e1')
-      await expect(page.locator('.next-intent')).toHaveText('다음 · 표지 덮기 (방어 10)')
+      await expect(page.locator('.next-intent')).toHaveCount(0)
       await capture('single')
       await click(page, 'intent-e1')
       await page.locator('.card[data-id=SC03]').click()

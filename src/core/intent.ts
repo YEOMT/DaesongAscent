@@ -242,15 +242,25 @@ export function canDisrupt(s: CombatState, e: Enemy) {
     (e.intent === 'charge' || (current(s, e, e.intent, s.turn).hits[0] ?? 0) > 0)
   )
 }
-export function amounts(hits: number[]) {
+function formatHits(hits: number[], speech: boolean) {
   const groups: string[] = []
   for (let start = 0; start < hits.length; ) {
     let end = start + 1
     while (end < hits.length && hits[end] === hits[start]) end++
-    groups.push(String(hits[start]) + (end - start > 1 ? '×' + (end - start) : ''))
+    const count = end - start
+    const repeat = speech ? '씩 ' + count + '회' : '×' + count
+    groups.push(String(hits[start]) + (count > 1 ? repeat : ''))
     start = end
   }
-  return groups.join('+')
+  return groups.join(speech ? ', 이어서 ' : '+')
+}
+
+export function amounts(hits: number[]) {
+  return formatHits(hits, false)
+}
+
+export function spokenAmounts(hits: number[]) {
+  return formatHits(hits, true)
 }
 
 function headline(s: CombatState, e: Enemy, { move, hits, block, cancelled, next }: ReturnType<typeof plan>) {

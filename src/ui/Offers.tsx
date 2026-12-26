@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { Actor } from '../presentation'
-import { cards, enemies, effectiveCard, offerSummary, intentHelp, type CombatState } from '../core'
+import { cards, enemies, effectiveCard, type CombatState } from '../core'
 import { afterSchool } from '../run/afterSchool'
 import { isC, previewLesson, routeChoices, type RunState, type Route } from '../run'
+import { intentCopy } from './IntentCopy'
+import { CardCopy } from './CardCopy'
+import { EffectText } from './Effects'
 import { CardInfo } from './CardInfo'
 import { CardArt } from './CardArt'
 import { Icon, Modal, encounterNames } from './common'
@@ -13,7 +16,7 @@ export function Opponents({ battle }: { battle: CombatState }) {
       {battle.enemies
         .filter((e) => e.hp)
         .map((e) => {
-          const info = intentHelp(battle, e)
+          const info = intentCopy(battle, e)
           return (
             <span className="scout" key={e.instanceId}>
               <span className="opponent">
@@ -24,7 +27,7 @@ export function Opponents({ battle }: { battle: CombatState }) {
                   {enemies[e.id].name} · 체력 {e.hp}
                 </strong>
                 <small>
-                  {info.action} {info.effect}
+                  {info.h.action} <EffectText parts={info.effects} />
                 </small>
               </span>
             </span>
@@ -91,7 +94,9 @@ export function Offers({ run: s, select }: { run: RunState; select: (id: string 
                 </span>
                 <span className="draft-description">
                   <b>{card.name}</b>
-                  <span>{offerSummary(id, 0, s.ruleset)}</span>
+                  <span>
+                    <CardCopy id={id} ruleset={s.ruleset} />
+                  </span>
                   {first && (id === 'TE02' || id === 'SC03') && (
                     <em>첫 전투 · {id === 'TE02' ? '부품' : '열'} +1</em>
                   )}

@@ -26,9 +26,9 @@ export {
   isReviewDone,
   labConfig,
 } from './setup'
-export { intentInfo, intentHelp, actionName, pressure, plan, amounts, labels } from './intent'
+export { intentInfo, intentHelp, actionName, pressure, plan, amounts, spokenAmounts, labels } from './intent'
 export { choices, playOptions, validate, canHold, battleCard } from './command'
 export { comeback } from './power'
 export { replay, replayRunBattle, applyCommand, preview, projectPlay } from './engine'
 export { cardFace, cardDetails, type FaceEffect } from './face'
-export { choiceInfo, offerSummary } from './choices'
+export { choiceInfo, offerSummary, processPreview } from './choices'

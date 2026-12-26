@@ -333,6 +333,7 @@ export function rig(svg: SVGSVGElement) {
     heavy: boolean,
     first = true,
     release = heavy ? 65 : 20,
+    intermediate = false,
   ) {
     const exitTime = fatal ? Math.max(0, ms - 45) : 0
     const d = ease(exitTime / EXIT)
@@ -344,10 +345,10 @@ export function rig(svg: SVGSVGElement) {
     }
     const peak = (t: number) =>
       ease(t / 45) * (1 - ease((t - 45) / 50)) - 0.14 * ease((t - 45) / 50) * (1 - ease((t - 95) / 47))
-    const h = fatal ? (1 - ease(exitTime / 190)) * 0.85 : peak(ms - release)
+    const h = fatal ? (1 - ease(exitTime / 190)) * 0.85 : peak(ms - release) * (intermediate ? 0.52 : 1)
     const lag = fatal ? ease((ms - 25) / 45) * (1 - ease((ms - 70) / 135)) : peak(ms - release - 26)
     const rebound = Math.sin(d * Math.PI)
-    const depth = heavy ? 0.08 : 0.04
+    const depth = intermediate ? 0.025 : heavy ? 0.08 : 0.04
     const squeeze = depth * (1 - ease((ms - (fatal ? 45 : release)) / 45))
     const squash = (name: string, x: number, y: number, dx: number, dy: number, angle: number) =>
       set(name, x, y, dx, dy, angle, 1 - squeeze, 1 + squeeze * 0.75)

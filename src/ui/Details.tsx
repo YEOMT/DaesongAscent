@@ -1,4 +1,6 @@
-import { isCourseRuleset, actionName, amounts, regularNames, intentHelp, type Subject } from '../core'
+import { isCourseRuleset, actionName, amounts, regularNames, type Subject } from '../core'
+import { Effect, EffectText, resolved, strike, tone } from './Effects'
+import { intentCopy, following } from './IntentCopy'
 import { useState } from 'react'
 import { cards, enemies, type CombatEvent, type CombatState } from '../core'
 import { exportJSON, type BattleRecord } from '../persistence'
@@ -28,17 +30,19 @@ const resources = {
   runDrawUsed: '셔틀런 뽑기 사용',
   maxHp: '최대 체력',
 }
-function strikeText(events: readonly CombatEvent[], from: number) {
+function recordedHits(events: readonly CombatEvent[], from: number) {
   const hits: number[] = []
   for (const e of events.slice(from + 1)) {
     if (e.type === 'ENEMY_ACTED' || e.type === 'TURN_CHANGED') break
     if (e.type === 'DAMAGE' && e.target === 'student' && e.move) hits.push(e.raw)
   }
-  return hits.length ? ' · ' + amounts(hits) + ' 피해' : ''
+  return hits
 }
 export function lastBlow(events: readonly CombatEvent[]) {
   const index = events.findLastIndex((e) => e.type === 'ENEMY_ACTED')
-  return index < 0 ? '' : strikeText(events, index)
+  if (index < 0) return ''
+  const hits = recordedHits(events, index)
+  return hits.length ? ' · ' + amounts(hits) + ' 피해' : ''
 }
 function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEvent[], index: number) {
   const modern = isCourseRuleset(state.ruleset)
@@ -49,11 +53,23 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
           state.enemies.find((x) => x.instanceId === id)?.id ??
             (state.config.encounter === 'M02' && id === 'e1' ? 'candy' : 'stand')
         ].name
+  const named = (uid: string) => {
+    const c = state.cards[uid]
+    const instances = Object.keys(state.cards).filter((id) => state.cards[id].id === c.id)
+    return cards[c.id].name + (instances.length > 1 ? ' ' + (instances.indexOf(uid) + 1) + '번' : '')
+  }
   switch (e.type) {
     case 'CARD_MOVED':
       if (e.to === 'confiscated' || e.from === 'confiscated')
         return (
-          cards[state.cards[e.uid].id].name + (e.to === 'confiscated' ? ' · 압수 1턴' : ' · 버림 더미로 반환')
+          <>
+            {named(e.uid)} ·{' '}
+            {e.to === 'confiscated' ? (
+              <Effect kind="control">압수 1턴</Effect>
+            ) : (
+              <Effect kind="flow">버림 더미로 반환</Effect>
+            )}
+          </>
         )
       break
     case 'RED_LINE':
@@ -63,7 +79,14 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'DUST':
       return e.status === 'cancelled' ? '먼지 취소' : e.status === 'applied' ? '이번 뽑기 −1' : '먼지 예약'
     case 'OPENING_CHANGED':
-      return name(e.target) + ' 빈틈 ' + e.before + ' → ' + e.after + '턴'
+      return (
+        <>
+          {name(e.target)}{' '}
+          <Effect kind="debuff">
+            빈틈 {e.before} → {e.after}턴
+          </Effect>
+        </>
+      )
     case 'REVISION':
       return '기록 ' + e.amount + (e.success ? ' 반환 성공' : ' 반환 실패')
     case 'HELD':
@@ -87,8 +110,9 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'CARD_PLAYED':
       return (
         <b>
-          {cards[e.cardId].name}
-          {e.upgrade ? '+' : ''}
+          {named(e.uid)}
+          {e.upgrade ? '+' : ''} →{' '}
+          {e.targetUid ? named(e.targetUid) : e.target === 'all' ? '모든 적' : name(e.target)}
           {e.mode === 'convert' ? ' · 공격 전환' : e.mode === 'keep' ? ' · 방어 유지' : ''}{' '}
           {e.mode === 'paid'
             ? '지불'
@@ -99,8 +123,12 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
                 : e.mode === 'store'
                   ? '저장'
                   : ''}
-          {e.targetUid && ' · ' + cards[state.cards[e.targetUid].id].name}
-          {e.spend !== undefined ? ' · 소비 ' + e.spend : ''}
+          {e.spend !== undefined && (
+            <Effect kind="resource">
+              {' '}
+              · {e.cardId.startsWith('SC') ? '열' : '부품'} {e.spend} 소비
+            </Effect>
+          )}
         </b>
       )
     case 'NOTE_CHANGED':
@@ -118,28 +146,56 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'DAMAGE':
       return (
         <span>
-          {name(e.target)} {e.hit}타 · 원피해 {e.raw} ({e.base}+{e.bonus}) × 조건 {e.condition} × 펌핑{' '}
-          {e.multiplier} ·{' '}
-          {modern
-            ? e.direct
-              ? '빈틈 전 ' + e.beforeOpening + ' → ' + e.raw
-              : '자동 또는 적 행동'
-            : '방해 −' + e.disrupted}{' '}
-          · {e.dodged ? '회피' : '막음 ' + e.blocked} · 실제 {e.damage} · 과잉 {e.overkill} · 체력{' '}
-          {e.hpBefore} → {e.hpAfter}
+          {name(e.target)} {e.hit}타 · <Effect kind={e.raw ? 'hit' : 'quiet'}>원피해 {e.raw}</Effect>
+          {e.bonus !== 0 && (
+            <>
+              {' '}
+              ({e.base}+{e.bonus})
+            </>
+          )}
+          {e.condition > 1 && (
+            <>
+              {' '}
+              · <Effect kind="hit">조건 ×{e.condition}</Effect>
+            </>
+          )}
+          {e.multiplier > 1 && (
+            <>
+              {' '}
+              · <Effect kind="hit">펌핑 ×{e.multiplier}</Effect>
+            </>
+          )}
+          {e.opening && e.opening > 1 ? (
+            <>
+              <Effect kind="debuff"> 빈틈</Effect> {e.beforeOpening} → {e.raw}
+            </>
+          ) : null}
+          {!modern && e.disrupted > 0 && <Effect kind="debuff"> 방해 −{e.disrupted}</Effect>}
+          {' · '}
+          <EffectText parts={resolved(e)} />
+          {e.overkill > 0 && <> · 초과 {e.overkill}</>} · 체력 {e.hpBefore} → {e.hpAfter}
         </span>
       )
     case 'ACTOR_DEFEATED':
       return <b>{name(e.target)} 전투 불능</b>
     case 'BATTLE_ENDED':
       return <b>{e.phase === 'WON' ? '승리' : '패배'}</b>
-    case 'ENEMY_ACTED':
+    case 'ENEMY_ACTED': {
+      const hits = recordedHits(events, index)
       return (
         <b>
           {name(e.source)} · 「{actionName(state.ruleset, e.move)}」
-          {e.cancelled ? ' 취소' : strikeText(events, index)}
+          {e.cancelled ? (
+            ' 취소'
+          ) : hits.length ? (
+            <>
+              {' · '}
+              <EffectText parts={[strike(hits)]} />
+            </>
+          ) : null}
         </b>
       )
+    }
     case 'INTENT_CHANGED':
       return (
         name(e.target) +
@@ -148,24 +204,38 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
         (e.disrupted ? ' 방해됨' : '')
       )
     case 'BLOCK_GAINED':
-      return name(e.target) + ' 방어 +' + e.amount
+      return (
+        <>
+          {name(e.target)} <Effect kind="guard">방어 +{e.amount}</Effect>
+        </>
+      )
     case 'SHUFFLE':
       return e.count + '장 다시 섞기'
     case 'DRAW':
       return cards[state.cards[e.uid].id].name + ' 뽑기'
     case 'TURN_CHANGED':
       return <h3>{e.after}턴</h3>
-    case 'RESOURCE_CHANGED':
+    case 'RESOURCE_CHANGED': {
+      const delta = Number(e.after) - Number(e.before)
+      const kind =
+        e.resource === 'hp'
+          ? delta > 0
+            ? 'heal'
+            : 'pay'
+          : e.resource === 'block' || e.resource === 'nextBlock'
+            ? 'guard'
+            : tone(e.resource)
       return (
-        name(e.target) +
-        ' ' +
-        resources[e.resource] +
-        (e.resource === 'hp' ? ' 지불' : '') +
-        ' ' +
-        Number(e.before) +
-        ' → ' +
-        Number(e.after)
+        <>
+          {name(e.target)}{' '}
+          <Effect kind={kind}>
+            {resources[e.resource]}{' '}
+            {e.resource === 'hp' ? Math.abs(delta) + (delta > 0 ? ' 회복' : ' 지불') : ''} {Number(e.before)}{' '}
+            → {Number(e.after)}
+          </Effect>
+        </>
       )
+    }
   }
 }
 function Piles({ s }: { s: CombatState }) {
@@ -251,14 +321,25 @@ export function Details({
           {s.enemies
             .filter((e) => e.hp)
             .map((e) => {
-              const h = intentHelp(s, e)
+              const { h, p, effects, warning } = intentCopy(s, e)
+              const next = following(s, p)
               return (
                 <section key={e.instanceId}>
                   <h3>{enemies[e.id].name}</h3>
-                  {h.nextHelp && <small>{h.nextHelp}</small>}
+
                   <p>
-                    이번 행동 <b>「{h.action}」</b> {h.effect}
+                    이번 행동 <b>「{h.action}」</b> <EffectText parts={effects} />
                   </p>
+                  {warning.length > 0 && (
+                    <p>
+                      <EffectText parts={warning} />
+                    </p>
+                  )}
+                  {next.length > 0 && (
+                    <p>
+                      <EffectText parts={next} />
+                    </p>
+                  )}
                   {(h.text || h.detail) && (
                     <p>
                       {h.text} {h.detail}
@@ -334,7 +415,7 @@ export function Result({
         <h1>{won ? '전투 승리' : '전투 패배'}</h1>
         <p>
           {record.state.turn}턴 · 시드 {record.config.seed}
-          {!won && lastBlow(record.events)}
+          {!won && <Effect kind="hit">{lastBlow(record.events)}</Effect>}
         </p>
         <div className="stats">
           {[

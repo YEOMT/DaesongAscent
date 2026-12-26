@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CardCopy } from './CardCopy'
 import { cards, createReview, type RunCard } from '../core'
 import type { RunState } from '../run'
 import type { SettingsProps } from '../app/preferences'
@@ -56,6 +57,7 @@ export function Pair({ run, start }: { run: RunState; start: (a: string, b?: str
             <div key={i}>
               {item ? <CardArt id={item.id} upgrade={item.upgrade} /> : <b>?</b>}
               {select(i === 1)}
+              {item && <CardCopy id={item.id} upgrade={item.upgrade} ruleset={run.ruleset} />}
             </div>
           )
         })}

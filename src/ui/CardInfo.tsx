@@ -1,5 +1,6 @@
 import { actionName, runRulesetC, isCourseRuleset, type Subject } from '../core'
-import guides from '../../docs/brief/v0.2-b/data/cards.json'
+import { CardCopy, CardRule, liveEffects } from './CardCopy'
+import { Effect, EffectText } from './Effects'
 import { cardDetails, cardFace, type CombatState } from '../core'
 import { CardArt } from './CardArt'
 import { Glyph } from './Glyph'
@@ -52,7 +53,9 @@ export function CardInfo({
   ruleset?: string
   uid?: string
 }) {
-  const { card, formula, upgradeText } = s && uid ? cardFace(s, uid) : cardDetails(id, upgrade, ruleset)
+  const live = s && uid ? cardFace(s, uid) : undefined
+  const { card, formula, upgradeText } = live ?? cardDetails(id, upgrade, ruleset)
+  const now = live && s ? liveEffects(s, card, live.effects) : []
   const b = isCourseRuleset(ruleset)
   const physical = uid ? s?.cards[uid] : undefined
   return (
@@ -61,21 +64,29 @@ export function CardInfo({
         <CardArt upgrade={upgrade} id={id} />
       </div>
       <b>
-        {subjects[id.slice(0, 2)]} · {kinds[card.kind]} · 정신력 {card.cost} · {targets[card.target]}
+        {subjects[id.slice(0, 2)]} · {kinds[card.kind]} · <Effect kind="flow">정신력 {card.cost}</Effect> ·{' '}
+        {targets[card.target]}
       </b>
       <p>
-        {!b && id === 'SC02'
-          ? '열을 모두 써서 모든 적에게 ' +
-            card.ops[0][1] +
-            ' + 열 1당 ' +
-            card.ops[0][2] +
-            '의 피해를 줍니다.'
-          : card.text}
+        {!b && id === 'SC02' ? (
+          '열을 모두 써서 모든 적에게 ' + card.ops[0][1] + ' + 열 1당 ' + card.ops[0][2] + '의 피해를 줍니다.'
+        ) : (
+          <CardCopy id={id} ruleset={ruleset} upgrade={upgrade} compare />
+        )}
       </p>
-      <div className="formula">{formula}</div>
+      {b ? (
+        now.length > 0 && (
+          <div className="formula">
+            지금 · <EffectText parts={now} />
+          </div>
+        )
+      ) : (
+        <div className="formula">{formula}</div>
+      )}
       {upgradeText && (
         <p>
-          <b>{upgrade ? '강화 적용' : '강화 시'}</b> · {upgradeText}
+          <b>{b && upgrade ? '강화 전' : upgrade ? '강화 적용' : '강화 시'}</b>{' '}
+          {b ? <CardCopy compare id={id} ruleset={ruleset} upgrade={upgrade ? 0 : 1} /> : upgradeText}
         </p>
       )}
       {s && uid && s.cards[uid].exhaust && <b>사용하면 이 전투에서 소멸</b>}
@@ -88,43 +99,85 @@ export function CardInfo({
             : '부품이 부족하면 한 번만 다음 손까지 보류할 수 있습니다.'}
         </p>
       )}
-      <p>{b ? guides.find((g) => g.id === id)?.decisionKo : tips[id]}</p>
+      {b ? <CardRule id={id} /> : <p>{tips[id]}</p>}
     </div>
   )
 }
 const exam = {
   EN: [
-    actionName(runRulesetC, 'example') + ' 8',
-    actionName(runRulesetC, 'return') + ' 5×2',
-    actionName(runRulesetC, 'writing') + ' 16~32',
+    <>
+      {actionName(runRulesetC, 'example')} <Effect kind="hit">8 피해</Effect>
+    </>,
+    <>
+      {actionName(runRulesetC, 'return')} <Effect kind="hit">5×2 피해</Effect>
+    </>,
+    <>
+      {actionName(runRulesetC, 'writing')} <Effect kind="hit">16~32 피해</Effect>
+    </>,
     '예문에서 막은 양을 기록합니다. 고쳐쓰기 때 두 번째 카드로 공격하면 기록을 돌려주고 영작 24에서 뺍니다. 놓치면 더합니다.',
   ],
   SC: [
-    actionName(runRulesetC, 'preheat') + ' 9',
-    actionName(runRulesetC, 'switch') + ' 14',
-    actionName(runRulesetC, 'explosion') + ' 14~30',
+    <>
+      {actionName(runRulesetC, 'preheat')} <Effect kind="hit">9 피해</Effect>
+    </>,
+    <>
+      {actionName(runRulesetC, 'switch')} <Effect kind="hit">14 피해</Effect>
+    </>,
+    <>
+      {actionName(runRulesetC, 'explosion')} <Effect kind="hit">14~30 피해</Effect>
+    </>,
     '두 눈금이 찬 비커를 확인하세요. 종류 바꾸기에서 다른 이름으로 공격할 때마다 한 칸씩 식습니다. 남은 한 칸당 폭발이 8 강해집니다.',
   ],
   TE: [
-    actionName(runRulesetC, 'assemble') + ' 6',
-    actionName(runRulesetC, 'weld') + ' 10',
-    actionName(runRulesetC, 'drop') + ' 14~25',
+    <>
+      {actionName(runRulesetC, 'assemble')} <Effect kind="hit">6 피해</Effect>
+    </>,
+    <>
+      {actionName(runRulesetC, 'weld')} <Effect kind="hit">10 피해</Effect>
+    </>,
+    <>
+      {actionName(runRulesetC, 'drop')} <Effect kind="hit">14~25 피해</Effect>
+    </>,
     '용접 때만 내구 11 지지대를 공격할 수 있습니다. 부수면 교사가 피해 8을 받고 남기면 내구만큼 낙하가 강해집니다.',
   ],
   PE: [
-    actionName(runRulesetC, 'jump') + ' 6',
-    actionName(runRulesetC, 'spike') + ' 18',
-    actionName(runRulesetC, 'land') + ' 0·6·18',
+    <>
+      {actionName(runRulesetC, 'jump')} <Effect kind="hit">6 피해</Effect>
+    </>,
+    <>
+      {actionName(runRulesetC, 'spike')} <Effect kind="hit">18 피해</Effect>
+    </>,
+    <>
+      {actionName(runRulesetC, 'land')} 취소 / <Effect kind="hit">6·18 피해</Effect>
+    </>,
     '스파이크를 모두 막거나 피하면 착지가 취소됩니다. 체력을 1~4 잃으면 착지 6, 5 이상 잃으면 18입니다.',
   ],
 }
-export function Exam({ course }: { course?: Subject }) {
+const examChanges = {
+  EN: '고쳐쓰기의 첫 번째 카드로 공격하면 기록을 반환합니다.',
+  SC: '첫 두 공격이 같은 원형이면 둘째 눈금이 잠깁니다.',
+  TE: (
+    <>
+      지지대 내구 14 · 부수면 선생님에게 <Effect kind="hit">12 피해</Effect>
+    </>
+  ),
+  PE: (
+    <>
+      스파이크{' '}
+      <Effect kind="hit" speech="9씩 2회 피해">
+        9×2 피해
+      </Effect>{' '}
+      · 두 타의 체력 손실을 합쳐 착지를 결정합니다.
+    </>
+  ),
+}
+export function Exam({ course, advanced }: { course?: Subject; advanced?: boolean }) {
   if (course)
     return (
       <section className="exam">
         <div className="steps">
           {exam[course].slice(0, 3).map((label, i) => (
-            <b key={label}>
+            <b key={i}>
               <span>
                 <Glyph
                   icon={['note', 'beaker', 'device', 'momentum'][['EN', 'SC', 'TE', 'PE'].indexOf(course)]}
@@ -136,7 +189,15 @@ export function Exam({ course }: { course?: Subject }) {
           ))}
         </div>
         <p>{exam[course][3]}</p>
-        <p>세 행동을 반복합니다. 7턴부터 첫 타에 +6, 10턴부터 +10. 한 타는 최대 32입니다.</p>
+        {advanced && (
+          <p>
+            <b>응용</b> · 체력이 절반 이하가 된 다음 주기부터 {examChanges[course]}
+          </p>
+        )}
+        <p>
+          세 행동을 반복합니다. 7턴부터 첫 타에 <Effect kind="hit">피해 +6</Effect>, 10턴부터{' '}
+          <Effect kind="hit">피해 +10</Effect>. 한 타는 최대 32입니다.
+        </p>
       </section>
     )
   return (

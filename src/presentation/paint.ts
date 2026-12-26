@@ -100,11 +100,20 @@ export function painter(stage: HTMLElement) {
       y: targetY,
       opacity: clamp((1 - life) * 3),
       fill: shade,
+      'data-surface': 'dark',
+      'data-tone':
+        shade === '#84BFFF'
+          ? 'guard'
+          : shade === '#FF8582'
+            ? 'hit'
+            : shade === '#FF99AC'
+              ? 'pay'
+              : 'resource',
       'font-size': size,
       'font-family': 'system-ui, sans-serif',
       'font-weight': 1000,
-      stroke: ink,
-      'stroke-width': small ? 4 : 6,
+      stroke: '#18263f',
+      'stroke-width': small ? 5 : 7,
       'paint-order': 'stroke',
       'text-anchor': 'middle',
       ...tags,
@@ -754,7 +763,7 @@ export function painter(stage: HTMLElement) {
     const pos = reduced ? from : new DOMPoint(x, y).matrixTransform(matrix.inverse())
     if (age < 0) {
       if (returning)
-        label(pos, String(amount), '#ffef97', 0, 8, false, true, { ...tags, 'data-effect': 'note' })
+        label(pos, String(amount), '#FFB15B', 0, 8, false, true, { ...tags, 'data-effect': 'note' })
       else mark(pos, kind === 'counter' ? 'hook' : 'clock', 60, reduced, tags)
     }
   }
@@ -775,10 +784,10 @@ export function painter(stage: HTMLElement) {
           'data-contact': hit.target,
           'data-verdict': hit.damage ? 'partial' : hit.blockAfter ? 'full' : 'spent',
         })
-        label(pos, String(hit.blocked), '#d5fbff', age, 10, true, true, { ...tags, 'data-effect': 'blocked' })
+        label(pos, String(hit.blocked), '#84BFFF', age, 10, true, true, { ...tags, 'data-effect': 'blocked' })
       }
       if (hit.damage > 0) {
-        label(loss, `−${hit.damage}`, '#ff936e', age - (hit.blocked ? 26 : 0), 0, false, reduced, {
+        label(loss, `−${hit.damage}`, '#FF8582', age - (hit.blocked ? 26 : 0), 0, false, reduced, {
           ...tags,
           'data-effect': 'damage',
         })
