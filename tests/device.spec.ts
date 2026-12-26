@@ -127,3 +127,45 @@ for (const path of ['/', '/DaesongAscent/']) {
     expect(bad).toEqual([])
   })
 }
+
+test('도전 링크는 기존 저장을 유지하고 동의한 뒤에만 시작한다', async ({ page }) => {
+  const url = 'http://127.0.0.1:12574/DaesongAscent/'
+  const target = (id: string) => page.getByTestId(id)
+  const saved = () => page.evaluate(() => localStorage.getItem('daesongAscent.lab.v1'))
+  await page.goto(url + '?deck=TE&enemy=RUSH&seed=0')
+  await expect(page.locator('#deck')).toHaveValue('TE')
+  await expect(page.locator('#enemy')).toHaveValue('RUSH')
+  await expect(page.locator('#seed')).toHaveValue('0')
+  expect(await saved()).toBeNull()
+  await target('start').click()
+  await expect(target('end')).toBeVisible()
+  const original = await saved()
+  expect(original).toBeTruthy()
+  await page.goto(url + '?lab=THRESHOLD&hp=46')
+  await expect(target('THRESHOLD')).toContainText('도전')
+  await expect(target('hp46')).toHaveAttribute('aria-pressed', 'true')
+  await target('THRESHOLD').click()
+  await page.getByRole('button', { name: '취소', exact: true }).click()
+  expect(await saved()).toBe(original)
+  await target('THRESHOLD').click()
+  await target('overwrite').click()
+  await target('log').click()
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
+  })
+  await target('challenge-link').click()
+  await expect(page.getByLabel('도전 링크', { exact: true })).toHaveValue(url + '?lab=THRESHOLD&hp=46')
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (link: string) => {
+          document.body.dataset.copied = link
+        },
+      },
+    })
+  })
+  await target('challenge-link').click()
+  await expect(page.locator('body')).toHaveAttribute('data-copied', url + '?lab=THRESHOLD&hp=46')
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText('복사했어요')
+})

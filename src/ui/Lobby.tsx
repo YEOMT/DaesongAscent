@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { encounters, labConfig, type BattleConfig, type DeckId, type EncounterId } from '../core'
+import { readChallenge } from '../app/challenge'
 import { Actor } from '../presentation'
 import { deckNames, encounterNames, DeckList, Patterns, label, Icon, Modal } from './common'
 const labs = {
-  WALL: ['방어 전환', '쌓은 방어를 지킬까, 공격에 쓸까?'],
+  WALL: ['방어 전환', '아치 구조 → 수동태. 방어 34를 지킬까, 쏠까?'],
   THRESHOLD: ['체력의 경계', '체력 1 차이가 바꾸는 강 스파이크'],
   PARTS: ['부품과 투석기', '남은 체력 18, 부품은 몇 개면 될까?'],
 }
@@ -24,12 +25,20 @@ export function Lobby({
   gear: ReactNode
   start: (config: BattleConfig) => void
 }) {
-  const [deck, setDeck] = useState<DeckId>('EN')
-  const [encounter, setEnemy] = useState<EncounterId>('BOOK')
-  const [seed, setSeed] = useState('20261226')
-  const [lab, setLab] = useState(false)
-  const [hp, setHp] = useState(45)
+  const [invite] = useState(() => readChallenge(window.location.search))
+  const [deck, setDeck] = useState<DeckId>(invite?.deck ?? 'EN')
+  const [encounter, setEnemy] = useState<EncounterId>(invite?.encounter ?? 'BOOK')
+  const [seed, setSeed] = useState(String(invite?.seed ?? 20261226))
+  const [lab, setLab] = useState(!!invite?.lab)
+  const [hp, setHp] = useState(invite?.hp ?? 45)
   const [info, show] = useState<'deck' | 'enemy'>()
+  const invitedLab = invite?.lab === 'THRESHOLD' && hp !== invite.hp ? undefined : invite?.lab
+  const invitedBattle =
+    invite &&
+    !invite.lab &&
+    deck === invite.deck &&
+    encounter === invite.encounter &&
+    seed === String(invite.seed)
   const valid = /^\d+$/.test(seed) && Number(seed) <= 4294967295
   return (
     <>
@@ -79,10 +88,17 @@ export function Lobby({
               <div className="labs">
                 {(Object.keys(labs) as Array<keyof typeof labs>).map((id, i) => (
                   <div className="lab" key={id}>
-                    <button data-testid={id} onClick={() => start(labConfig(id, hp))}>
+                    <button
+                      className={id === invitedLab ? 'invited' : undefined}
+                      data-testid={id}
+                      onClick={() => start(labConfig(id, hp))}
+                    >
                       <b>0{i + 1}</b>
                       <span>
-                        <strong>{labs[id][0]}</strong>
+                        <strong>
+                          {id === invitedLab && '도전 · '}
+                          {labs[id][0]}
+                        </strong>
                         <small>{labs[id][1]}</small>
                       </span>
                       <Icon name="right" />
@@ -173,7 +189,7 @@ export function Lobby({
                   </p>
                 )}
                 <button disabled={!valid} data-testid="start" className="primary start">
-                  전투 시작
+                  {invitedBattle ? '도전 시작' : '전투 시작'}
                   <Icon name="next" size={26} />
                 </button>
               </form>
