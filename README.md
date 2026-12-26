@@ -1,10 +1,8 @@
 # 대송 등반 · 100교시의 전설
 
-오늘 배운 기술로, 오늘 가르친 선생님을 이겨라.
+**v0.2-A**에서 영어 첫 등반과 전투실을 플레이할 수 있다. 영어 수강 뒤 한 턴 실습을 거쳐 1·4·7·10·13·17·20교시를 방문한다. 7교시 정예 수업은 추가 강화와 정비 선사용 기회를 준다. 마지막 영어 시험에서는 방어로 막은 피해를 다음 턴 직접 공격으로 돌려줄 수 있다. 성공하면 1구간 통과다.
 
-**전투실 v0.1.1**에서 학생의 손패를 직접 운영한다. 기술로 부품을 모으고 영어로 방어를 방출하거나, 과학의 체력 비용을 체육의 역전 조건으로 바꿔 보자. 기본 카드 3장과 네 과목 16장, 11장짜리 실험 덱 6개, 적 3종과 4개 편성을 지원한다.
-
-![방어 전환 실험에서 펜을 선택한 장면](docs/verification/screens/chromium-1366.png)
+![실제 전투에서 화산 모형을 조준하는 장면](docs/verification/v0.2-a/screens/1366-aim.png)
 
 ## 실행
 
@@ -15,11 +13,11 @@ npm ci
 npm run dev
 ```
 
-터미널에 나온 로컬 주소를 연다. `npm run build` 뒤 `npm run preview`로 정적 빌드를 확인할 수 있다. **오프라인 검토**는 빌드 후 `dist/DaesongAscent-v0.1.1.html` 파일 하나를 브라우저에서 열면 된다. 빌드에는 로컬 글꼴과 고지가 포함된다. 파일로 열 때의 저장 허용 여부와 위치는 브라우저마다 다르다. 개발 서버, 미리보기 서버, 로컬 파일의 저장 공간은 서로 분리될 수 있다.
+터미널에 나온 로컬 주소를 연다. `npm run build` 뒤 `npm run preview`로 정적 빌드를 확인할 수 있다. **오프라인 검토**는 빌드 후 `dist/DaesongAscent-v0.2.0-alpha.1.html` 파일 하나를 브라우저에서 열면 된다. 빌드에는 로컬 글꼴과 고지가 포함된다. 파일로 열 때의 저장 허용 여부와 위치는 브라우저마다 다르다. 개발 서버, 미리보기 서버, 로컬 파일의 저장 공간은 서로 분리될 수 있다.
 
 ## 공개 플레이테스트
 
-웹에서는 전투 기록에서 **도전 링크 복사**를 누른다. 복사가 차단되면 표시된 주소를 직접 복사할 수 있다. 받은 사람은 같은 덱·적·시드 또는 고정 실험에서 시작한다. 진행 기록과 저장본은 보내지 않는다. 링크를 열어도 전투는 자동으로 시작되지 않는다. 기기에서 HTML 파일을 직접 열면 링크 복사 기능은 표시하지 않는다.
+웹에서는 전투실의 전투 기록에서 **도전 링크 복사**를 누른다. 복사가 차단되면 표시된 주소를 직접 복사할 수 있다. 받은 사람은 같은 덱·적·시드 또는 고정 실험에서 시작한다. 진행 기록과 저장본은 보내지 않는다. 링크를 열어도 전투는 자동으로 시작되지 않는다. 기기에서 HTML 파일을 직접 열면 링크 복사 기능은 표시하지 않는다.
 
 첫 체험은 주소 끝에 `?lab=WALL`을 붙여 **방어 전환**을 선택한다. 아치 구조와 수동태로 만든 방어 34를 지키거나 본문 해석으로 한 적에게 쏜다. 적의 다음 행동이 어떻게 달라지는지 비교한다. `?lab=THRESHOLD&hp=46`, `?lab=PARTS`, `?deck=TE&enemy=RUSH&seed=0`도 지원한다.
 
@@ -44,24 +42,29 @@ npm run dev
 
 ```sh
 npm run replay -- daesong-battle.json
+npm run replay:run -- daesong-run.json
 ```
 
-내보낸 JSON 또는 시작 설정과 명령만 담은 `{config, commands}` 파일을 읽고 최종 상태, 통계와 사건을 출력한다. 시드는 셔플을 결정한다. 완전히 같은 전투를 보려면 시작 설정과 대상·소비량을 포함한 명령도 같아야 한다.
+등반은 저장한 모든 단계와 명령을 처음부터 재현해 검증한다. 전투실은 내보낸 JSON 또는 시작 설정과 명령만 담은 `{config, commands}` 파일을 읽고 최종 상태, 통계와 사건을 출력한다. 시드는 셔플을 결정한다. 완전히 같은 전투를 보려면 시작 설정과 대상·소비량을 포함한 명령도 같아야 한다.
 
 ## 검증
 
 ```sh
 node docs/brief/tools/check-pack.mjs
+node --import tsx docs/brief/v0.2-a/tools/check-lab.mjs
 npm run check
 npm run test:golden
 npx playwright install chromium webkit
 npm run test:e2e
 npm run simulate -- --seeds 1000
+npm run simulate:run -- --seeds 1000 --secondary 50
+node --import tsx scripts/screens.ts
+npm run build:web
 ```
 
-`check`는 `typecheck`, `lint`, `npm test`, `build`를 순서대로 실행한다. 브라우저 검사는 빌드 후 실행하며 루프백의 12573·12574 포트를 쓴다. Linux에서는 Playwright 설치 시 `--with-deps`를 사용한다. `UI_EVIDENCE=1`과 `MOTION_EVIDENCE=1` 환경 변수를 설정하면 검수용 화면과 영상을 갱신한다.
+`check`는 `typecheck`, `lint`, `npm test`, `build`를 순서대로 실행한다. 브라우저 검사는 빌드 후 실행하며 루프백의 12573·12574 포트를 쓴다. Linux에서는 Playwright 설치 시 `--with-deps`를 사용한다. `UI_EVIDENCE=1`이면 기기별 검사용 캡처를 `test-results/screens`에 남긴다. `MOTION_EVIDENCE=1`은 동작 검수용 영상과 자세표를 갱신한다. 실제 화면 캡처 스크립트는 12609 포트에서 정적 빌드를 읽는다. 마지막 `build:web`은 배포용 디렉터리에서 단일 HTML을 제외한다. 오프라인 파일도 다시 만들려면 `npm run build`를 실행한다.
 
-[기기별 결과와 재현 기록](docs/verification/v0.1.0.md) · [모션 자세표와 영상](docs/verification/motion/README.md). Chromium과 WebKit의 PC·태블릿·휴대폰 크기를 에뮬레이션했다. 실제 기기 검수와 사람 대상 난이도 평가는 남아 있다.
+[기기별 결과와 재현 기록](docs/verification/v0.2-a/README.md) · [모션 자세표와 영상](docs/verification/v0.2-a/motion/README.md) · [등반 모의 실험](docs/verification/v0.2-a/simulation.md). Chromium과 WebKit의 PC·태블릿·휴대폰 크기를 에뮬레이션했다. 실제 기기 검수와 사람 대상 난이도 평가는 남아 있다.
 
 ## 다음 개발자에게
 
@@ -69,4 +72,6 @@ npm run simulate -- --seeds 1000
 
 [v0.2 첫 수강부터 20교시 시험까지](docs/next-v0.2.md)에 다음 구현 순서와 플레이테스트 가설을 정리했다.
 
-현재 규칙은 `lab-0.1.0`, 저장 버전은 1이다. 전투실은 수강 로직의 불변식을 독립적으로 검증한다. 지도, 실제 수강과 보상, 융합 프로젝트, 심화와 영구 해금, 100교시 완주, 음향과 정식 출시는 후속 범위다. 전투실에서는 연구점을 지급하지 않는다. 기획 변경 시 판정 설명과 테스트를 함께 갱신한다. 원작 실행 파일, 실명, 접속 설정과 외부 음원을 추가하지 않는다.
+전투실은 `daesongAscent.lab.v1`과 `lab-0.1.0`, 첫 등반은 `daesongAscent.run.v1`과 `run-0.2-a.1`을 쓴다. 실습 완료는 `daesongAscent.tutorial.v1`에 별도로 남긴다. 기기에서 저장이 차단되면 현재 창에서 진행하고 JSON을 내보낸다. 다른 탭이 먼저 진행하면 최신 기록을 다시 읽는다.
+
+과학·기술·체육 수강, 분기 지도, 융합·심화·영구 해금과 졸업 시험은 후속 범위다. 실명과 접속 설정, 외부 음원을 저장소에 추가하지 않는다.
