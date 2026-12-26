@@ -1,3 +1,7 @@
+import { english } from './art/English'
+import { science } from './art/Science'
+import { gym } from './art/Gym'
+import { workshop } from './art/Workshop'
 import { FusionArt } from './FusionArt'
 // Original prop illustrations. The card frame supplies the subject background.
 const ink = '#182441'
@@ -786,7 +790,9 @@ export function SubjectArt({ subject }: { subject: keyof typeof starters }) {
     </svg>
   )
 }
+const courseArt: Record<string, React.ReactNode> = { ...workshop, ...english, ...science, ...gym }
 export function CardArt({ id, upgrade = 0 }: { id: string; upgrade?: number }) {
+  const illustration = courseArt[id]
   return (
     <svg
       viewBox="0 0 120 68"
@@ -800,7 +806,18 @@ export function CardArt({ id, upgrade = 0 }: { id: string; upgrade?: number }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {art[id as keyof typeof art] ?? <FusionArt id={id} />}
+      {illustration ? (
+        <g data-object={id}>{illustration}</g>
+      ) : (
+        (art[id as keyof typeof art] ?? <FusionArt id={id} />)
+      )}
+      {upgrade > 0 && illustration && (
+        <g data-glint={id}>
+          <Spark x={102} y={12} />
+          <Spark x={91} y={7} size={0.56} />
+          <Spark x={19} y={55} size={0.7} />
+        </g>
+      )}
       {upgrade > 0 && id in glints && (
         <g data-glint={id}>
           <path d={glints[id as keyof typeof art]} stroke="#fff466" strokeWidth="7" opacity=".76" />

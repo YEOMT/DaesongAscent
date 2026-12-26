@@ -133,5 +133,6 @@ const cards: Record<string, ReactNode> = {
 }
 
 export function FusionArt({ id }: { id: string }) {
+  if (import.meta.env.DEV && !cards[id]) throw new Error('카드 그림 누락 ' + id)
   return <g data-special={id}>{cards[id]}</g>
 }
