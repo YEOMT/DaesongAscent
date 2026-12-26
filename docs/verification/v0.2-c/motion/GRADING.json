@@ -1,0 +1,107 @@
+{
+  "config": {
+    "deck": "EN",
+    "encounter": "GRADING",
+    "seed": 0
+  },
+  "commands": [
+    {
+      "kind": "PLAY",
+      "rev": 0,
+      "uid": "c07",
+      "target": "e2"
+    },
+    {
+      "kind": "PLAY",
+      "rev": 1,
+      "uid": "c05"
+    },
+    {
+      "kind": "PLAY",
+      "rev": 2,
+      "uid": "c01",
+      "target": "e1"
+    },
+    {
+      "kind": "END_TURN",
+      "rev": 3
+    }
+  ],
+  "studentHP": 80,
+  "handCount": 5,
+  "enemies": [
+    {
+      "id": "e1",
+      "hp": 20
+    },
+    {
+      "id": "e2",
+      "hp": 20
+    }
+  ],
+  "cues": [
+    {
+      "cue": "launch.case",
+      "id": "1/1/3/student/e2/1/launch.case",
+      "offset": 0,
+      "at": 1.2506666666666666,
+      "frame": 3097.89999999851
+    },
+    {
+      "cue": "hit.hp",
+      "id": "1/1/3/student/e2/1/hit.hp",
+      "offset": 0,
+      "at": 1.32,
+      "frame": 3191
+    },
+    {
+      "cue": "guard.gain",
+      "id": "2/2/3/student/student/0/guard.gain",
+      "offset": 0,
+      "at": 2.36,
+      "frame": 4208.5
+    },
+    {
+      "cue": "launch.pen",
+      "id": "3/3/5/student/e1/1/launch.pen",
+      "offset": 0,
+      "at": 3.530666666666667,
+      "frame": 5374.5
+    },
+    {
+      "cue": "hit.hp",
+      "id": "3/3/5/student/e1/1/hit.hp",
+      "offset": 0,
+      "at": 3.5813333333333333,
+      "frame": 5418.89999999851
+    },
+    {
+      "cue": "launch.paper",
+      "id": "4/4/4/e1/student/1/launch.paper",
+      "offset": 0,
+      "at": 4.501333333333333,
+      "frame": 6364.39999999851
+    },
+    {
+      "cue": "guard.full",
+      "id": "4/4/4/e1/student/1/guard.full",
+      "offset": 0,
+      "at": 4.530666666666667,
+      "frame": 6385.39999999851
+    },
+    {
+      "cue": "launch.chalk",
+      "id": "4/4/7/e2/student/1/launch.chalk",
+      "offset": 0,
+      "at": 4.72,
+      "frame": 6571.20000000298
+    },
+    {
+      "cue": "guard.full",
+      "id": "4/4/7/e2/student/1/guard.full",
+      "offset": 0,
+      "at": 4.770666666666667,
+      "frame": 6615
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "config": {
+    "deck": "EN",
+    "encounter": "M07",
+    "seed": 0
+  },
+  "commands": [
+    {
+      "kind": "END_TURN",
+      "rev": 0
+    },
+    {
+      "kind": "END_TURN",
+      "rev": 1
+    }
+  ],
+  "studentHP": 66,
+  "handCount": 5,
+  "enemies": [
+    {
+      "id": "e1",
+      "hp": 29
+    }
+  ],
+  "cues": [
+    {
+      "cue": "clip.close",
+      "id": "1/1/1/student/student/0/clip.close",
+      "offset": 0,
+      "at": 1.1706666666666667,
+      "frame": 2977.2000000029802
+    },
+    {
+      "cue": "launch.paper",
+      "id": "1/1/7/e1/student/1/launch.paper",
+      "offset": 0,
+      "at": 1.24,
+      "frame": 3041.7000000029802
+    },
+    {
+      "cue": "hit.hp",
+      "id": "1/1/7/e1/student/1/hit.hp",
+      "offset": 0,
+      "at": 1.3013333333333332,
+      "frame": 3104.10000000149
+    },
+    {
+      "cue": "clip.open",
+      "id": "2/2/0/student/student/0/clip.open",
+      "offset": 0,
+      "at": 2.1413333333333333,
+      "frame": 3940.60000000149
+    },
+    {
+      "cue": "launch.paper",
+      "id": "2/2/7/e1/student/1/launch.paper",
+      "offset": 0,
+      "at": 2.4106666666666667,
+      "frame": 4200.39999999851
+    },
+    {
+      "cue": "hit.hp",
+      "id": "2/2/7/e1/student/1/hit.hp",
+      "offset": 0,
+      "at": 2.432,
+      "frame": 4217.60000000149
+    }
+  ]
+}

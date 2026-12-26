@@ -1,0 +1,52 @@
+[
+  {
+    "scene": "register",
+    "controls": 8,
+    "issues": []
+  },
+  {
+    "scene": "starter",
+    "controls": 9,
+    "issues": []
+  },
+  {
+    "scene": "single",
+    "controls": 15,
+    "issues": []
+  },
+  {
+    "scene": "cost",
+    "controls": 17,
+    "issues": []
+  },
+  {
+    "scene": "reward",
+    "controls": 10,
+    "issues": []
+  },
+  {
+    "scene": "routes",
+    "controls": 5,
+    "issues": []
+  },
+  {
+    "scene": "elite",
+    "controls": 16,
+    "issues": []
+  },
+  {
+    "scene": "powder",
+    "controls": 16,
+    "issues": []
+  },
+  {
+    "scene": "exam",
+    "controls": 5,
+    "issues": []
+  },
+  {
+    "scene": "multi",
+    "controls": 14,
+    "issues": []
+  }
+]

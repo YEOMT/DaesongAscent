@@ -1,0 +1,86 @@
+{
+  "config": {
+    "deck": "SC",
+    "encounter": "M02",
+    "seed": 1
+  },
+  "commands": [
+    {
+      "kind": "PLAY",
+      "rev": 0,
+      "uid": "c08",
+      "target": "e1"
+    },
+    {
+      "kind": "END_TURN",
+      "rev": 1
+    },
+    {
+      "kind": "END_TURN",
+      "rev": 2
+    }
+  ],
+  "studentHP": 69,
+  "handCount": 5,
+  "enemies": [
+    {
+      "id": "e2",
+      "hp": 4
+    },
+    {
+      "id": "e3",
+      "hp": 5
+    }
+  ],
+  "cues": [
+    {
+      "cue": "launch.SC",
+      "id": "1/1/5/student/e1/1/launch.SC",
+      "offset": 0,
+      "at": 1.36,
+      "frame": 2961.39999999851
+    },
+    {
+      "cue": "hit.hp",
+      "id": "1/1/5/student/e1/1/hit.hp",
+      "offset": 0,
+      "at": 1.4506666666666668,
+      "frame": 3049
+    },
+    {
+      "cue": "split.pop",
+      "id": "1/1/7/e1/e1/0/split.pop",
+      "offset": 0,
+      "at": 1.6106666666666667,
+      "frame": 3212.10000000149
+    },
+    {
+      "cue": "launch.fizz",
+      "id": "3/3/6/e2/student/1/launch.fizz",
+      "offset": 0,
+      "at": 3.792,
+      "frame": 5386.70000000298
+    },
+    {
+      "cue": "hit.hp",
+      "id": "3/3/6/e2/student/1/hit.hp",
+      "offset": 0,
+      "at": 3.832,
+      "frame": 5421.39999999851
+    },
+    {
+      "cue": "launch.fizz",
+      "id": "3/3/8/e3/student/1/launch.fizz",
+      "offset": 0,
+      "at": 4.032,
+      "frame": 5617.39999999851
+    },
+    {
+      "cue": "hit.hp",
+      "id": "3/3/8/e3/student/1/hit.hp",
+      "offset": 0,
+      "at": 4.08,
+      "frame": 5665.39999999851
+    }
+  ]
+}
