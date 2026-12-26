@@ -8,7 +8,11 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:12573', trace: 'retain-on-failure', locale: 'ko-KR' },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium' } },
-    { name: 'webkit', use: { browserName: 'webkit' }, testMatch: '**/device.spec.ts' },
+    {
+      name: 'webkit',
+      use: { browserName: 'webkit' },
+      testMatch: ['**/device.spec.ts', '**/touch.spec.ts', '**/ascent.spec.ts', '**/storage.spec.ts'],
+    },
   ],
   globalSetup: './tests/servers.ts',
 })

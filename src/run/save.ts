@@ -1,0 +1,112 @@
+import { runRuleset } from '../core'
+import { applyRun, createRun } from './engine'
+import type { RunState } from './types'
+
+export const RUN_KEY = 'daesongAscent.run.v1'
+export type RunSlot = {
+  state: RunState | null
+  raw: string | null
+  error: string | null
+  unavailable: boolean
+}
+
+/** The identifier is independent of the seed. A retry is a new writer. */
+export function newRunId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join(
+    '',
+  )
+}
+
+export function exportRun(state: RunState): string {
+  // The current log is fully derived. All other fields are independently
+  // checked against the reconstructed snapshot before the UI can resume.
+  return JSON.stringify({ ...state, events: undefined })
+}
+
+function object(x: unknown): x is Record<string, unknown> {
+  return typeof x === 'object' && x !== null && !Array.isArray(x)
+}
+
+function matches(x: unknown, expected: unknown): boolean {
+  if (x === expected) return true
+  if (Array.isArray(expected))
+    return Array.isArray(x) && x.length === expected.length && expected.every((v, i) => matches(x[i], v))
+  if (!object(x) || !object(expected)) return false
+  const keys = Object.keys(expected)
+  return (
+    Object.keys(x).length === keys.length &&
+    keys.every((k) => Object.hasOwn(x, k) && matches(x[k], expected[k]))
+  )
+}
+
+export function replayRun(raw: string): RunState {
+  let data: unknown
+  try {
+    data = JSON.parse(raw)
+  } catch {
+    throw new Error('등반 기록의 JSON 형식이 잘못됐습니다.')
+  }
+  if (!object(data) || data.schemaVersion !== 1 || data.ruleset !== runRuleset)
+    throw new Error('지원하지 않는 등반 저장 버전 또는 규칙판입니다.')
+  if (
+    typeof data.seed !== 'number' ||
+    typeof data.runId !== 'string' ||
+    !Array.isArray(data.commands) ||
+    data.rev !== data.commands.length
+  )
+    throw new Error('등반 시작 정보나 명령 수가 잘못됐습니다.')
+  let s = createRun(data.seed, data.runId)
+  for (const command of data.commands) {
+    const step = applyRun(s, command)
+    if (!step.ok) throw new Error(`등반 명령 ${s.rev + 1}번을 재현할 수 없습니다. ${step.error}`)
+    s = step.state
+  }
+  if (!matches(data, JSON.parse(exportRun(s)))) throw new Error('등반 상태가 명령 재현 결과와 다릅니다.')
+  return s
+}
+
+export function loadRun(): RunSlot {
+  let raw
+  try {
+    raw = localStorage.getItem(RUN_KEY)
+  } catch {
+    return { state: null, raw: null, unavailable: true, error: null }
+  }
+  try {
+    return { state: raw === null ? null : replayRun(raw), raw, unavailable: false, error: null }
+  } catch (error) {
+    return {
+      state: null,
+      raw,
+      unavailable: false,
+      error: error instanceof Error ? error.message : '등반 기록을 복구할 수 없습니다.',
+    }
+  }
+}
+
+/** Call only on accepted input or an explicitly confirmed new run.
+ * Compare the entire original value (including runId, rev and corrupt bytes)
+ * inside the lock. null means another tab won and the UI must stop. */
+export async function commitRun(slot: RunSlot, next: RunState): Promise<RunSlot | null> {
+  if (slot.state?.runId === next.runId && next.rev !== slot.state.rev + 1) return null
+  const memory: RunSlot = { state: next, raw: slot.raw, error: null, unavailable: true }
+  const raw = exportRun(next)
+  const write = (): RunSlot | null => {
+    try {
+      if (slot.unavailable && slot.raw === null) return memory
+      const current = localStorage.getItem(RUN_KEY)
+      if (current !== slot.raw) return null
+      localStorage.setItem(RUN_KEY, raw)
+      return { state: next, raw, error: null, unavailable: false }
+    } catch {
+      return memory
+    }
+  }
+  try {
+    if (typeof navigator !== 'undefined' && navigator.locks)
+      return await navigator.locks.request(RUN_KEY, { mode: 'exclusive' }, write)
+  } catch {
+    /* Some private or file contexts prohibit Web Locks. */
+  }
+  return write()
+}

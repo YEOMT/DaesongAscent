@@ -19,6 +19,8 @@ export function rig(svg: SVGSVGElement) {
   const emit = marker('emit'),
     hurt = marker('hurt')
   const guard = marker('guard') ?? hurt
+  const note = marker('note') ?? hurt
+  const body = svg.querySelector<SVGGElement>('[data-body]')!
   function at(point: SVGCircleElement) {
     const mat = point.getScreenCTM()!
     return new DOMPoint(point.cx.baseVal.value, point.cy.baseVal.value).matrixTransform(mat)
@@ -36,8 +38,21 @@ export function rig(svg: SVGSVGElement) {
       p.style.removeProperty('opacity')
     }
     drawShadow.forEach((p) => p.removeAttribute('transform'))
+    body.removeAttribute('transform')
+    body.style.removeProperty('filter')
     svg.style.opacity = originalOpacity
     delete svg.dataset.pose
+  }
+
+  function dodge(ms: number, reduced: boolean) {
+    svg.dataset.pose = 'dodge'
+    const sidestep = ease((ms + 50) / 50) * (1 - ease(ms / 128))
+    if (reduced) return
+    body.setAttribute('transform', `translate(${-28 * sidestep} ${-4 * Math.sin(sidestep * Math.PI)})`)
+    body.style.filter = `drop-shadow(${17 * sidestep}px 0 #55dfff99) drop-shadow(${9 * sidestep}px 0 #dbfbff88)`
+    set('torso', 110, 163, 0, 0, -12 * sidestep)
+    set('backFoot', 92, 178, 0, -6 * sidestep, -17 * sidestep)
+    set('bag', 82, 135, 11 * sidestep, 0, -15 * sidestep)
   }
 
   /** 55/105/125/240 ms for a basic attack. 65 ms of contact for a heavy one. */
@@ -56,6 +71,14 @@ export function rig(svg: SVGSVGElement) {
       a = p - wind * 0.62,
       travel = heavy ? 1.15 : 1
     switch (kind) {
+      case 'teacher':
+        set('teacherBody', 139, 163, -12 * a, 4 * wind, -8 * a)
+        set('teacherHead', 122, 102, 0, 4 * wind, 5 * a)
+        set('penArm', 109, 128, -12 * push(11) + 15 * wind, 0, 6 * p + 8 * wind)
+        set('redPen', 65, 119, 0, 0, -52 * push(16) + 24 * wind)
+        set('notebook', 199, 161, 10 * a, -3 * wind, 12 * a)
+        set('rightPage', 167, 148, 0, 0, 0, 1 - 0.13 * a)
+        break
       case 'student': {
         set('torso', 110, 163, a * 14, wind * 7, 11 * a * travel)
         set('head', 112, 122, 6 * a, wind * 6, -6 * a)
@@ -106,7 +129,36 @@ export function rig(svg: SVGSVGElement) {
     const lag = ease((ms - 24) / 35) * (1 - ease((ms - 59) / 83)) * depth
     const bounce = Math.sin(d * Math.PI)
     svg.dataset.pose = exitTime > 0 ? 'death' : 'hit'
+    // Crossing 50% inversion erases the entire outline. Use a short negative
+    // frame and fade the highlight while retaining the original line work.
+    if (!reduced && ms < 53)
+      body.style.filter = ms < 17 ? 'invert(.81) brightness(1.13)' : `brightness(${1 + (53 - ms) / 105})`
     switch (kind) {
+      case 'teacher':
+        set('teacherBody', 144, 162, 9 * h - 6 * d, 3 * h + 17 * d, 9 * h - 9 * d)
+        set('teacherHead', 137, 112, 6 * h, 5 * d, 9 * h - 22 * d)
+        set('glasses', 127, 81, 0, 5 * lag + 3 * d, -4 * lag)
+        set('penArm', 109, 128, 6 * h, 6 * d, -9 * h - 42 * d)
+        set('redPen', 65, 119, 0, 0, 16 * h - 39 * d)
+        set('notebook', 203, 159, -13 * h, 4 * h + 9 * d, -15 * h + 9 * d)
+        set('leftPage', 166, 146, 0, 0, 7 * h, 1 - 0.87 * h - 0.85 * d)
+        set('rightPage', 166, 146, 0, 0, -18 * h, 1 - 0.25 * h - 0.27 * d)
+        set('stance', 144, 226, 0, 0, 0, 1, 1 - 0.32 * d)
+        for (let i = 0; i < 3; i++) {
+          const leaf = 'sheet' + (i + 1)
+          const phase = clamp((exitTime - 28 * i) / 315)
+          parts[leaf].style.opacity = String(reduced ? 0 : ease(phase * 5))
+          set(
+            leaf,
+            174,
+            154,
+            (i * 74 - 100) * phase,
+            30 * phase - (176 - 39 * i) * Math.sin(phase * Math.PI),
+            (i % 2 ? 111 : -123) * phase,
+          )
+        }
+        if (!reduced) svg.style.opacity = String(1 - 0.88 * ease((exitTime - 291) / 100))
+        break
       case 'student':
         set('backFoot', 91, 174, -11 * h, 0, 14 * h - 36 * d)
         set('knees', 124, 224, 0, 0, 0, 1, 1 - 0.55 * d)
@@ -147,7 +199,20 @@ export function rig(svg: SVGSVGElement) {
     }
     if (fatal && reduced) svg.style.opacity = String(1 - 0.75 * ease(exitTime / EXIT))
   }
-  return { attack, hit, reset, kind, emit: () => at(emit), hurt: () => at(hurt), guard: () => at(guard) }
+  return {
+    attack,
+    hit,
+    dodge,
+    reset,
+    kind,
+    retire: () => {
+      svg.style.opacity = '0'
+    },
+    emit: () => at(emit),
+    hurt: () => at(hurt),
+    guard: () => at(guard),
+    note: () => at(note),
+  }
 }
 
 export type Rig = ReturnType<typeof rig>

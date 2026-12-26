@@ -1,0 +1,503 @@
+{
+  "purpose": "개발·인수 테스트용 기대값. 런타임 설정이나 완료 보고가 아님.",
+  "reference": {
+    "repository": "YEOMT/DaesongAscent",
+    "main": "2ecd2d8ed68b4503f0a612717deb38e72e963137",
+    "baseVersion": "0.1.1",
+    "labRuleset": "lab-0.1.0",
+    "labCasesTested": 13
+  },
+  "visual": {
+    "handRuleLines": 0,
+    "autoTooltipCount": 0,
+    "defaultConfirmationCount": 0,
+    "enemyIntentGroupsPerLivingActor": 1,
+    "forbiddenVisibleInDefaultBattle": [
+      "정신력 5→3",
+      "턴 종료 시 피해",
+      "종료 시 체력",
+      "읽기 7",
+      "피해 5",
+      "원피해",
+      "전체 사용"
+    ],
+    "viewportCssPx": [
+      [
+        1366,
+        768
+      ],
+      [
+        1024,
+        768
+      ],
+      [
+        800,
+        1280
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        360,
+        740
+      ],
+      [
+        844,
+        390
+      ]
+    ]
+  },
+  "input": {
+    "doubleUpMs": {
+      "mouse": 300,
+      "touch": 320,
+      "pen": 320
+    },
+    "doubleRadiusCssPx": {
+      "mouse": 12,
+      "touch": 24,
+      "pen": 24
+    },
+    "startDragCssPx": 10,
+    "holdInspectMs": 420,
+    "minHitBoxCssPx": 44,
+    "oneTargetDouble": "auto_if_one_alive_else_aim",
+    "multipleSpend": "explicit_only",
+    "soleZeroSpend": "send_0",
+    "emptyChoices": "omit_spend",
+    "modeDouble": "choose_actor",
+    "maxCommandsPerGesture": 1
+  },
+  "cards": [
+    {
+      "id": "BA01",
+      "name": "펜 찌르기",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "blade"
+    },
+    {
+      "id": "BA02",
+      "name": "교과서 방어",
+      "cost": 2,
+      "kind": "BLOCK",
+      "target": "self",
+      "effectKey": "guard"
+    },
+    {
+      "id": "BA03",
+      "name": "필통 후려치기",
+      "cost": 1,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "blade+disrupt"
+    },
+    {
+      "id": "EN01",
+      "name": "지각동사",
+      "cost": 1,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "blade+draw"
+    },
+    {
+      "id": "EN02",
+      "name": "수동태",
+      "cost": 2,
+      "kind": "SKILL",
+      "target": "self",
+      "effectKey": "amplify"
+    },
+    {
+      "id": "EN03",
+      "name": "본문 해석",
+      "cost": 1,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "release"
+    },
+    {
+      "id": "EN04",
+      "name": "간접 의문문",
+      "cost": 2,
+      "kind": "BLOCK",
+      "target": "self",
+      "effectKey": "guard+dodge"
+    },
+    {
+      "id": "TE01",
+      "name": "책상 다리 수평 맞추기",
+      "cost": 1,
+      "kind": "BLOCK",
+      "target": "self",
+      "effectKey": "guard+parts"
+    },
+    {
+      "id": "TE02",
+      "name": "급조한 투석기",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "launch+parts"
+    },
+    {
+      "id": "TE03",
+      "name": "아치 구조",
+      "cost": 2,
+      "kind": "BLOCK",
+      "target": "self",
+      "effectKey": "guard"
+    },
+    {
+      "id": "TE04",
+      "name": "나노 로봇",
+      "cost": 1,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "blade+parts"
+    },
+    {
+      "id": "SC01",
+      "name": "핵분열",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "hp_cost+blade"
+    },
+    {
+      "id": "SC02",
+      "name": "화산 모형 발표",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "all",
+      "effectKey": "eruption"
+    },
+    {
+      "id": "SC03",
+      "name": "수도꼭지 잠갔니",
+      "cost": 1,
+      "kind": "BLOCK",
+      "target": "self",
+      "effectKey": "guard+cool"
+    },
+    {
+      "id": "SC04",
+      "name": "작용 반작용",
+      "cost": 1,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "hp_cost+blade"
+    },
+    {
+      "id": "PE01",
+      "name": "셔틀런",
+      "cost": 0,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "blade+draw_once"
+    },
+    {
+      "id": "PE02",
+      "name": "근육 펌핑",
+      "cost": 1,
+      "kind": "SKILL",
+      "target": "self",
+      "effectKey": "prime"
+    },
+    {
+      "id": "PE03",
+      "name": "강 스파이크",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "spike"
+    },
+    {
+      "id": "PE04",
+      "name": "매트 착지",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "land"
+    },
+    {
+      "id": "EN05",
+      "name": "주어 찾기",
+      "cost": 1,
+      "kind": "ATTACK",
+      "target": "one",
+      "effectKey": "blade+guard_if_attack"
+    },
+    {
+      "id": "EN06",
+      "name": "목적어 자리 바꾸기",
+      "cost": 1,
+      "kind": "BY_MODE",
+      "target": "student-or-one",
+      "effectKey": "guard_or_convert"
+    },
+    {
+      "id": "EN07",
+      "name": "빈칸 추론",
+      "cost": 1,
+      "kind": "SKILL",
+      "target": "self",
+      "effectKey": "counter"
+    },
+    {
+      "id": "EN08",
+      "name": "시험 범위 밖 숙어",
+      "cost": 2,
+      "kind": "BLOCK",
+      "target": "one",
+      "effectKey": "guard+delayed_release"
+    }
+  ],
+  "screen": {
+    "setup": {
+      "seed": 20261226,
+      "encounter": "BOOK",
+      "deck": "SC"
+    },
+    "initialHand": [
+      "BA01",
+      "SC02",
+      "BA03",
+      "BA02",
+      "BA01"
+    ],
+    "intentHits": [
+      7
+    ],
+    "start": {
+      "student": 80,
+      "enemy": 32,
+      "energy": 5,
+      "heat": 0,
+      "draw": 6,
+      "discard": 0
+    },
+    "aim": {
+      "card": "SC02",
+      "hatchedFraction": [
+        5,
+        32
+      ],
+      "commands": 0
+    },
+    "afterPlay": {
+      "student": 80,
+      "enemy": 27,
+      "energy": 3,
+      "draw": 6,
+      "discard": 1,
+      "commands": 1
+    },
+    "afterEnd": {
+      "student": 73,
+      "enemy": 27,
+      "nextIntentBlock": 10
+    }
+  },
+  "tutorial": {
+    "saveKey": "daesongAscent.tutorial.v1",
+    "setupRef": "screen.setup",
+    "steps": [
+      {
+        "card": "BA02",
+        "block": 8,
+        "energy": 3
+      },
+      {
+        "card": "BA01",
+        "target": "e1",
+        "enemyHp": 23,
+        "energy": 1
+      },
+      {
+        "kind": "END_TURN",
+        "blocked": 7,
+        "studentHp": 80
+      }
+    ],
+    "changesRealRun": false
+  },
+  "proposedRun": {
+    "ruleset": "run-0.2-a.1",
+    "saveKey": "daesongAscent.run.v1",
+    "subject": "EN",
+    "stops": [
+      1,
+      4,
+      7,
+      10,
+      13,
+      17,
+      20
+    ],
+    "pathBattles": 4,
+    "startHp": 80,
+    "startDeck": [
+      "BA01",
+      "BA01",
+      "BA01",
+      "BA02",
+      "BA02",
+      "BA02",
+      "BA03",
+      "EN06"
+    ],
+    "firstHandSize": 5,
+    "reservedUidOf": "EN06",
+    "rewardStops": [
+      1,
+      4,
+      7
+    ],
+    "firstOffer": [
+      "EN03",
+      "EN07",
+      "EN01"
+    ],
+    "allowSkip": true,
+    "route7": [
+      "NOISE",
+      "BROADCAST"
+    ],
+    "eliteExtraUpgrade": 1,
+    "commonMaintenanceCharges": 1,
+    "lunchHeal": 12,
+    "maintenanceFallbackHeal": 8,
+    "upgradeById": {
+      "BA01": {
+        "stat": "hit",
+        "from": 9,
+        "to": 12
+      },
+      "BA02": {
+        "stat": "block",
+        "from": 8,
+        "to": 11
+      },
+      "BA03": {
+        "stat": "hit",
+        "from": 4,
+        "to": 6
+      },
+      "EN01": {
+        "stat": "hit",
+        "from": 6,
+        "to": 8
+      },
+      "EN02": {
+        "stat": "cost",
+        "from": 2,
+        "to": 1
+      },
+      "EN03": {
+        "stat": "bonus",
+        "from": 0,
+        "to": 4
+      },
+      "EN04": {
+        "stat": "block",
+        "from": 5,
+        "to": 8
+      },
+      "EN05": {
+        "stat": "hit",
+        "from": 5,
+        "to": 7
+      },
+      "EN06": {
+        "stat": "convertHit",
+        "from": 8,
+        "to": 11
+      },
+      "EN07": {
+        "stat": "counter",
+        "from": 10,
+        "to": 14
+      },
+      "EN08": {
+        "stat": "cap",
+        "from": 8,
+        "to": 12
+      }
+    },
+    "representativeOnly": [
+      {
+        "mode": "keep",
+        "block": 6,
+        "dealt": 0,
+        "hpAfterEnd": 79
+      },
+      {
+        "mode": "convert",
+        "target": "e1",
+        "block": 1,
+        "dealt": 8,
+        "hpAfterEnd": 74
+      }
+    ],
+    "exam": {
+      "hp": 96,
+      "cycle": [
+        "example",
+        "return",
+        "writing"
+      ],
+      "example": 8,
+      "writingBase": 14,
+      "cases": [
+        {
+          "actualBlocked": 0,
+          "returned": false,
+          "writing": 14
+        },
+        {
+          "actualBlocked": 4,
+          "returned": false,
+          "writing": 18
+        },
+        {
+          "actualBlocked": 4,
+          "returned": true,
+          "writing": 14
+        },
+        {
+          "actualBlocked": 5,
+          "returned": false,
+          "writing": 19
+        },
+        {
+          "actualBlocked": 5,
+          "returned": true,
+          "writing": 14
+        },
+        {
+          "actualBlocked": 8,
+          "returned": false,
+          "writing": 22
+        },
+        {
+          "actualBlocked": 8,
+          "returned": true,
+          "writing": 14
+        }
+      ],
+      "fullBlockAndPen": {
+        "pen": 9,
+        "return": 8,
+        "teacherHp": 79,
+        "writing": 14
+      }
+    },
+    "firstHandCounts": {
+      "total": 35,
+      "containsBA02": 34
+    }
+  }
+}

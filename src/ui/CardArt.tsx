@@ -182,6 +182,87 @@ const art = {
       <Spark x={29} y={47} />
     </g>
   ),
+  EN05: (
+    <g>
+      <g transform="rotate(-9 60 34)">
+        <rect x="22" y="11" width="78" height="49" rx="5" fill="#3579c9" />
+        <rect x="20" y="7" width="78" height="49" rx="5" fill={cream} />
+        <path d="M67 22h21m-21 9h13m-13 9h18" stroke="#8197a6" strokeWidth="3.5" />
+        <path fill="#ffdf56" d="M66 10h16V5H66z" />
+      </g>
+      <circle fill="#bcf6ff" cx="44" cy="34" r="20" />
+      <path fill={blue} d="M31 45q13-24 26 0-12 12-26 0Z" />
+      <circle cx="44" cy="28" r="8" fill={gold} />
+      <path d="M44 8v9m0 35v8M17 34h9m36 0h9" stroke={ink} strokeWidth="4" />
+      <path fill={orange} d="M49 38 72 3l10 2 1 7-26 29-12 5Z" />
+      <path fill="#fff4b7" d="m49 38 8 3-12 5Z" />
+      <path stroke="#fdf6ea" d="M68 20l7-10" />
+      <Spark x={99} y={47} />
+      <Spark x={20} y={18} size={0.76} />
+    </g>
+  ),
+  EN06: (
+    <g>
+      <path fill="#987345" d="M41 14Q60-1 80 16l6-6 4 16-19-2 5-5q-13-11-35-5z" />
+      <path fill={gold} d="M40 14Q60-4 80 13l6-6 4 16-19-2 5-5q-13-11-36-2z" />
+      <path fill={cream} d="M79 53Q60 72 39 56l-5 5-5-17 19 3-5 5q11 12 36 1z" />
+      <g transform="rotate(-13 35 29)">
+        <rect x="17" y="13" width="36" height="34" rx="5" fill="#336fc2" />
+        <rect x="16" y="9" width="36" height="34" rx="5" fill="#92e7ff" />
+        <path fill={blue} d="M34 15q4 3 11 3 0 14-11 20-11-5-11-20 6 0 11-3Z" />
+        <path fill="#fcfffb" stroke="none" d="m26 21 7-2v14q-6-4-7-12" />
+      </g>
+      <g transform="rotate(13 84 40)">
+        <rect x="67" y="27" width="36" height="34" rx="5" fill="#b84439" />
+        <rect x="66" y="23" width="36" height="34" rx="5" fill={orange} />
+        <path fill={cream} d="m77 46 11-16 8-1-1 8-14 12z" />
+        <path stroke={ink} strokeWidth="3.8" d="m76 41 8 9m-4-5-5 6" />
+      </g>
+      <Spark x={12} y={50} size={0.62} />
+      <Spark x={106} y={13} size={0.7} />
+    </g>
+  ),
+  EN07: (
+    <g>
+      <path fill="#2b70cd" d="M24 17q8-6 30-4l23 3-8 44-46-2q-10-1-5-12z" />
+      <path fill={cream} d="M24 9q25-6 52 4l-7 42q-29-8-51-3z" />
+      <path stroke="#4c89b8" d="M33 15h18m-20 7h27m-31 22h14" />
+      <path fill="#244b7a" strokeDasharray="3 4" d="m28 28 35 1-2 11-35-2Z" />
+      <g transform="rotate(16 81 34)">
+        <path
+          fill="#2073b7"
+          d="M66 14h11q-5-10 5-10t5 10h12v14q10-6 10 5t-10 4v14H86q6-10-4-10t-6 10H63V38q-8 6-8-5t8-5V14Z"
+        />
+        <path fill={blue} stroke="none" d="M65 16h15q-4-10 2-10 6 0 3 10h12v8L66 40z" />
+        <path d="m71 26 8 8 12-15" stroke="white" strokeWidth="4" />
+      </g>
+      <path fill={gold} d="m61 46 8 18-9-6-9 6z" />
+      <Spark x={14} y={21} size={0.75} />
+      <Spark x={104} y={53} size={0.87} />
+    </g>
+  ),
+  EN08: (
+    <g>
+      <g transform="rotate(-14 58 34)">
+        <path fill="#21468e" d="M24 12h56v48H24q-9-5-5-13V19q0-7 5-7z" />
+        <path fill={cream} d="M25 39h53v17H25q-11-4 0-17z" />
+        <path fill={blue} d="M19 47V14q0-8 7-8h54v38H25q-5-1-6 3Z" />
+        <path fill="#437bcd" d="M31 6h8v38h-8z" />
+        <path fill="#fff3c9" d="m43 14 30 1v15H43z" />
+        <path d="M49 21h17" />
+        <path fill={orange} d="M37 48h15v17l-7-5-8 5z" />
+      </g>
+      <g transform="rotate(12 81 39)">
+        <path fill={gold} d="M77 10h10v11H77Z" />
+        <circle cx="82" cy="40" r="21" fill={gold} />
+        <circle cx="82" cy="40" r="16" fill={cream} />
+        <path d="M82 29v11l9 4" strokeWidth="3.6" />
+        <circle cx="82" cy="40" r="2.2" fill={orange} strokeWidth="1.6" />
+      </g>
+      <Spark x={103} y={18} size={0.78} />
+      <Spark x={14} y={35} size={0.94} />
+    </g>
+  ),
   TE01: (
     <g>
       <Gear x={86} y={20} />

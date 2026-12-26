@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { cards, enemies, type CombatEvent, type CombatState, type Move } from '../core'
+import { cards, enemies, intentInfo, type CombatEvent, type CombatState, type Move } from '../core'
 import { exportJSON, type BattleRecord } from '../persistence'
 import { ChallengeLink } from './ChallengeLink'
-import { DeckList, Export, Icon, Modal, Patterns } from './common'
-const moves: Record<Move, string> = {
+import { exportRun, type RunState } from '../run'
+import { CardInfo, Exam } from './CardInfo'
+import { label, deckNames, Export, Icon, Modal, Patterns } from './common'
+export const moves: Record<Move, string> = {
   read: '읽기',
   flip: '페이지 넘기기',
   close: '표지 덮기',
@@ -13,6 +15,9 @@ const moves: Record<Move, string> = {
   fall: '넘어짐',
   follow: '뒤꿈치',
   echo: '복제',
+  example: '예문',
+  return: '고쳐쓰기',
+  writing: '영작',
   noise: '잡음',
 }
 const resources = {
@@ -35,9 +40,22 @@ function logLine(e: CombatEvent, state: CombatState) {
     case 'CARD_PLAYED':
       return (
         <b>
-          {cards[e.cardId].name} {e.spend !== undefined ? ' · 소비 ' + e.spend : ''}
+          {cards[e.cardId].name}
+          {e.upgrade ? '+' : ''}
+          {e.mode === 'convert' ? ' · 공격 전환' : e.mode === 'keep' ? ' · 방어 유지' : ''}{' '}
+          {e.spend !== undefined ? ' · 소비 ' + e.spend : ''}
         </b>
       )
+    case 'NOTE_CHANGED':
+      return e.cycle + '주기 · 기록 ' + e.before + ' → ' + e.after
+    case 'PREPARED':
+      return cards[e.cardId].name + ' 준비 · ' + e.amount
+    case 'TRIGGERED':
+      return e.cause === 'return'
+        ? e.cycle + '주기 · 기록 반환'
+        : e.cause === 'counter'
+          ? '빈칸 추론 · 반격'
+          : '시험 범위 밖 숙어 · 예약 발동'
     case 'DAMAGE':
       return (
         <span>
@@ -95,60 +113,95 @@ function Piles({ s }: { s: CombatState }) {
           </button>
         ))}
       </div>
-      {current === 'deck' ? (
-        <DeckList deck={s.config.deck} />
-      ) : (
-        <>
-          <p>
-            {current === 'draw'
-              ? '이름순으로 표시합니다. 뽑는 순서는 비공개입니다.'
-              : '첫 장부터 실제 순서대로 표시합니다.'}
-          </p>
-          {!s[current].length ? (
-            <p>비어 있습니다.</p>
-          ) : (
-            <ul className="list">
-              {(current === 'draw'
-                ? [...s.draw].sort((a, b) =>
-                    cards[s.cards[a].id].name.localeCompare(cards[s.cards[b].id].name, 'ko'),
-                  )
-                : s[current]
-              ).map((uid) => {
-                const card = cards[s.cards[uid].id]
-                return (
-                  <li key={uid}>
-                    <b>{card.name}</b> · 정신력 {card.cost} · {uid}
-                    <div>{card.text}</div>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </>
-      )}
+      <p>
+        {current === 'draw'
+          ? '이름순으로 표시합니다. 뽑는 순서는 비공개입니다.'
+          : current === 'deck'
+            ? '전투 시작 시 구성입니다.'
+            : '첫 장부터 실제 순서대로 표시합니다.'}
+      </p>
+      <ul className="list">
+        {(current === 'deck'
+          ? Object.keys(s.cards)
+          : current === 'draw'
+            ? [...s.draw].sort((a, b) =>
+                cards[s.cards[a].id].name.localeCompare(cards[s.cards[b].id].name, 'ko'),
+              )
+            : s[current]
+        ).map((uid) => {
+          const { id, upgrade } = s.cards[uid]
+          return (
+            <li key={uid}>
+              <details>
+                <summary>
+                  {cards[id].name}
+                  {upgrade ? '+' : ''} · {uid}
+                </summary>
+                <CardInfo {...{ id, s, uid, upgrade }} />
+              </details>
+            </li>
+          )
+        })}
+        {current !== 'deck' && !s[current].length && <li>비어 있습니다.</li>}
+      </ul>
     </>
   )
 }
-export type Detail = 'piles' | 'log' | 'enemy'
-export function Details({ kind, record, close }: { kind: Detail; record: BattleRecord; close: () => void }) {
+export type Detail = 'piles' | 'log' | 'enemy' | { uid: string }
+export function Details({
+  kind,
+  s,
+  record,
+  run,
+  close,
+}: {
+  kind: Detail
+  s: CombatState
+  record?: BattleRecord
+  run?: RunState
+  close: () => void
+}) {
+  if (typeof kind !== 'string') {
+    const { id, upgrade } = s.cards[kind.uid]
+    return (
+      <Modal title={cards[id].name + (upgrade ? ' +' : '')} close={close}>
+        <CardInfo id={id} upgrade={upgrade} uid={kind.uid} s={s} />
+      </Modal>
+    )
+  }
   const titles = { piles: '카드 더미', log: '전투 기록', enemy: '적의 행동 순서' }
   return (
     <Modal title={titles[kind]} close={close}>
       {kind === 'enemy' ? (
-        <Patterns encounter={record.config.encounter} />
+        <>
+          {s.enemies
+            .filter((e) => e.hp)
+            .map((e) => (
+              <p key={e.instanceId}>
+                <b>{enemies[e.id].name}</b> · 이번 행동 {intentInfo(s, e).label}
+              </p>
+            ))}
+          {s.config.encounter === 'EXAM' ? <Exam /> : <Patterns encounter={s.config.encounter} />}
+        </>
       ) : kind === 'piles' ? (
-        <Piles s={record.state} />
+        <Piles s={s} />
       ) : (
         <>
           <p>
-            시드 {record.config.seed} · {record.commands.length}회 행동
+            {label} · {deckNames[s.config.deck]} 덱 · 시드 {run?.seed ?? s.config.seed} · {s.rev}회 행동
           </p>
-          <ChallengeLink config={record.config} />
-          <Export data={exportJSON(record)} />
+          <p>학생 / {s.enemies.map((e) => enemies[e.id].name).join(' · ')}</p>
+          {record && (
+            <>
+              <ChallengeLink config={record.config} />
+              <Export data={exportJSON(record)} />
+            </>
+          )}
+          {run && <Export data={exportRun(run)} run />}
           <div className="history">
             <h3>1턴</h3>
-            {record.events.map((e, i) => {
-              const line = logLine(e, record.state)
+            {(record?.events ?? run?.events ?? []).map((e, i) => {
+              const line = logLine(e, s)
               return line ? <div key={i}>{line}</div> : null
             })}
           </div>

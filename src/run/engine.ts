@@ -1,0 +1,319 @@
+import {
+  applyCommand,
+  cards,
+  createRunBattle,
+  runRuleset,
+  type CombatState,
+  type Command,
+  type RunBattleConfig,
+  type RunCard,
+} from '../core'
+import { appendDecision } from '../curriculum'
+import { periodSeed, rewardFor } from './rewards'
+import type { RunAction, RunCommand, RunState, RunStep } from './types'
+
+const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03', 'EN06']
+
+export function createRun(seed: number, runId: string): RunState {
+  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('등반 시드가 잘못됐습니다.')
+  if (typeof runId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(runId))
+    throw new Error('등반 ID가 잘못됐습니다.')
+  return {
+    schemaVersion: 1,
+    ruleset: runRuleset,
+    runId,
+    seed,
+    rev: 0,
+    phase: 'ENROLL',
+    period: 1,
+    decisions: [],
+    hp: 80,
+    deck: [],
+    nextUid: 1,
+    reservedUid: null,
+    route: null,
+    bonus: 'none',
+    maintenance: 'available',
+    offer: null,
+    rewards: [],
+    rewardRng: { state: periodSeed(seed, 1, 'reward'), calls: 0 },
+    battle: null,
+    commands: [],
+    events: [],
+    result: null,
+    stats: { battles: 0, turns: 0, damageTaken: 0, cardsPlayed: 0, maxHit: 0 },
+  }
+}
+
+export function commandFor(s: RunState, action: RunAction): RunCommand {
+  return { ...action, runId: s.runId, rev: s.rev, phase: s.phase }
+}
+
+export function advanceRun(s: RunState, action: RunAction): RunStep {
+  return applyRun(s, commandFor(s, action))
+}
+
+export function canUpgrade(s: RunState, uid: string): boolean {
+  return s.deck.some((card) => card.uid === uid && card.upgrade === 0)
+}
+
+export function canRemove(s: RunState, uid: string): boolean {
+  return (
+    s.deck.length > 5 &&
+    s.deck.some((card) => card.uid === uid) &&
+    s.deck.some((card) => card.uid !== uid && ['ATTACK', 'BY_MODE'].includes(cards[card.id].kind))
+  )
+}
+
+// All mutations below are restricted to the fresh draft of one accepted step.
+function add(s: RunState, id: string, upgrade: RunCard['upgrade'] = 0) {
+  const uid = 'r' + String(s.nextUid++).padStart(3, '0')
+  s.deck = [...s.deck, { uid, id, upgrade }]
+  return uid
+}
+
+function enterBattle(s: RunState, period: 1 | 4 | 7 | 20, encounter: RunBattleConfig['encounter']) {
+  s.battle = createRunBattle({
+    seed: periodSeed(s.seed, period, 'combat'),
+    encounter,
+    hp: s.hp,
+    deck: s.deck,
+    ...(s.reservedUid ? { reservedUid: s.reservedUid } : {}),
+  })
+  s.period = period
+  s.phase = 'BATTLE'
+  s.events = []
+  s.reservedUid = null
+  s.stats.battles++
+  s.stats.turns++
+}
+
+function startCounsel(s: RunState) {
+  s.period = 10
+  s.phase = 'COUNSEL'
+}
+
+function afterOffer(s: RunState) {
+  if (s.period === 1) enterBattle(s, 4, 'RUSH')
+  else if (s.period === 4) {
+    s.period = 7
+    s.phase = 'ROUTE'
+  } else if (s.route === 'BROADCAST') {
+    s.bonus = s.deck.some((c) => canUpgrade(s, c.uid)) ? 'pending' : 'impossible'
+    s.phase = 'BONUS'
+  } else startCounsel(s)
+}
+
+function finishBattle(s: RunState, battle: CombatState) {
+  if (battle.phase === 'LOST') {
+    const hit = s.events.findLast((e) => e.type === 'DAMAGE' && e.target === 'student' && e.hpAfter === 0)
+    const killer = battle.enemies.find((enemy) => enemy.instanceId === hit?.source)
+    if (!killer || hit?.type !== 'DAMAGE' || !hit.move) throw new Error('마지막 타격의 원인이 없습니다.')
+    s.result = { won: false, source: killer.id, move: hit.move }
+    s.phase = 'RESULT'
+  } else if (s.period === 20) {
+    s.result = { won: true }
+    s.phase = 'RESULT'
+  } else {
+    if (s.period !== 1 && s.period !== 4 && s.period !== 7) throw new Error('보상을 받을 수 없는 교시입니다.')
+    const { cards, rng } = rewardFor(s.seed, s.period)
+    s.rewardRng = rng
+    s.offer = { id: s.runId + '-' + s.period, period: s.period, cards }
+    s.battle = null
+    s.phase = 'REWARD'
+  }
+}
+
+function play(s: RunState, command: Command): RunStep {
+  if (!s.battle) throw new Error('전투가 없습니다.')
+  const result = applyCommand(s.battle, command)
+  if (!result.ok) return { ok: false, state: s, error: result.error, events: [] }
+  const { state: battle, events } = result
+  s.stats.turns += battle.turn - s.battle.turn
+  s.battle = battle
+  s.hp = battle.student.hp
+  s.events = [...s.events, ...events]
+  for (const event of events) {
+    if (event.type === 'CARD_PLAYED') s.stats.cardsPlayed++
+    if (event.type === 'DAMAGE') {
+      if (event.source === 'student') s.stats.maxHit = Math.max(s.stats.maxHit, event.raw)
+      else if (event.target === 'student') s.stats.damageTaken += event.damage
+    }
+  }
+  if (battle.phase === 'WON' || battle.phase === 'LOST') finishBattle(s, battle)
+  return { ok: true, state: s, events, combat: battle }
+}
+
+// The command whitelist is also the persistence boundary. Never retain opaque
+// metadata, positional card indices, or silently corrected choices on replay.
+function commandShape(c: RunCommand): boolean {
+  const only = (...keys: string[]) =>
+    Object.keys(c).every((k) => ['runId', 'rev', 'phase', 'kind', ...keys].includes(k))
+  switch (c.kind) {
+    case 'ENROLL':
+      return only('tutorial') && typeof c.tutorial === 'boolean'
+    case 'COMBAT': {
+      const v = c.command
+      if (!only('command') || !v || typeof v !== 'object' || !Number.isInteger(v.rev)) return false
+      if (v.kind === 'END_TURN') return Object.keys(v).length === 2
+      return (
+        v.kind === 'PLAY' &&
+        typeof v.uid === 'string' &&
+        (!('mode' in v) || v.mode === 'keep' || v.mode === 'convert') &&
+        (!('target' in v) || typeof v.target === 'string') &&
+        (!('spend' in v) || Number.isInteger(v.spend)) &&
+        Object.keys(v).every((key) => ['kind', 'rev', 'uid', 'target', 'spend', 'mode'].includes(key))
+      )
+    }
+    case 'ROUTE':
+      return only('route') && (c.route === 'NOISE' || c.route === 'BROADCAST')
+    case 'REWARD':
+      return (
+        only('offerId', 'card') &&
+        typeof c.offerId === 'string' &&
+        (c.card === null || typeof c.card === 'string')
+      )
+    case 'UPGRADE':
+    case 'REMOVE':
+    case 'COPY':
+    case 'RESERVE':
+      return only('uid') && typeof c.uid === 'string'
+    case 'READY':
+    case 'SKIP_BONUS':
+    case 'DEFER':
+    case 'LEAVE':
+    case 'HEAL':
+    case 'FALLBACK':
+    case 'EXAM':
+      return only()
+    default:
+      return false
+  }
+}
+
+export function applyRun(previous: RunState, c: RunCommand): RunStep {
+  const fail = (error = '단계에 맞지 않는 선택입니다.'): RunStep => ({
+    ok: false,
+    error,
+    state: previous,
+    events: [],
+  })
+  if (!c || c.runId !== previous.runId || c.rev !== previous.rev || c.phase !== previous.phase)
+    return fail('이전 등반이나 이미 처리된 선택입니다.')
+  if (!commandShape(c)) return fail('잘못된 등반 명령입니다.')
+  const captured = c.kind === 'COMBAT' ? { ...c, command: { ...c.command } } : { ...c }
+  const s: RunState = {
+    ...previous,
+    rev: previous.rev + 1,
+    stats: { ...previous.stats },
+    commands: [...previous.commands, captured],
+  }
+  const card = 'uid' in c ? s.deck.find((x) => x.uid === c.uid) : undefined
+  switch (c.kind) {
+    case 'ENROLL': {
+      if (s.phase !== 'ENROLL') return fail()
+      const enrollment = { newSubjects: ['EN' as const] }
+      appendDecision(s.decisions, enrollment)
+      s.decisions = [...s.decisions, enrollment]
+      for (const id of firstDeck) {
+        const uid = add(s, id)
+        if (id === 'EN06') s.reservedUid = uid
+      }
+      if (c.tutorial) s.phase = 'TUTORIAL'
+      else enterBattle(s, 1, 'BOOK')
+      break
+    }
+    case 'READY':
+      if (s.phase !== 'TUTORIAL') return fail()
+      enterBattle(s, 1, 'BOOK')
+      break
+    case 'COMBAT': {
+      if (s.phase !== 'BATTLE') return fail()
+      const result = play(s, c.command)
+      return result.ok ? result : fail(result.error)
+    }
+    case 'REWARD':
+      if (
+        s.phase !== 'REWARD' ||
+        !s.offer ||
+        s.offer.id !== c.offerId ||
+        s.offer.period !== s.period ||
+        (c.card !== null && !s.offer.cards.includes(c.card))
+      )
+        return fail('유효하지 않은 수업 보상입니다.')
+      if (c.card !== null) add(s, c.card)
+      s.rewards = [...s.rewards, { ...s.offer, chosen: c.card }]
+      s.offer = null
+      afterOffer(s)
+      break
+    case 'ROUTE':
+      if (s.phase !== 'ROUTE') return fail()
+      s.route = c.route
+      enterBattle(s, 7, c.route)
+      break
+    case 'SKIP_BONUS':
+      if (s.phase !== 'BONUS' || s.bonus !== 'impossible') return fail()
+      s.phase = 'EARLY'
+      break
+    case 'DEFER':
+      if (s.phase !== 'EARLY') return fail()
+      startCounsel(s)
+      break
+    case 'COPY':
+    case 'LEAVE':
+    case 'REMOVE':
+    case 'UPGRADE':
+    case 'FALLBACK': {
+      const counseling = s.phase === 'COUNSEL'
+      const bonus = s.phase === 'BONUS' && s.bonus === 'pending'
+      const service = (s.phase === 'STUDY' || s.phase === 'EARLY') && s.maintenance === 'available'
+      if (c.kind === 'COPY') {
+        if (!counseling || !card) return fail()
+        add(s, card.id, card.upgrade)
+      } else if (c.kind === 'LEAVE') {
+        if (!counseling) return fail()
+      } else if (c.kind === 'UPGRADE') {
+        if (!(bonus || service) || !canUpgrade(s, c.uid)) return fail()
+        s.deck = s.deck.map((x) => (x.uid === c.uid ? { ...x, upgrade: 1 } : x))
+      } else if (c.kind === 'REMOVE') {
+        if (!(counseling || service) || !canRemove(s, c.uid)) return fail()
+        s.deck = s.deck.filter((x) => x.uid !== c.uid)
+        if (c.uid === s.reservedUid) {
+          s.reservedUid = null
+          s.phase = 'RESELECT'
+        }
+      } else {
+        if (!service || s.deck.some((x) => canRemove(s, x.uid) || canUpgrade(s, x.uid))) return fail()
+        s.hp = Math.min(80, s.hp + 8)
+      }
+      if (bonus) {
+        s.bonus = 'used'
+        s.phase = 'EARLY'
+      } else if (counseling) {
+        s.period = 13
+        s.phase = 'LUNCH'
+      } else {
+        s.maintenance = 'used'
+        if (s.phase === 'EARLY') startCounsel(s)
+      }
+      break
+    }
+    case 'RESERVE':
+    case 'HEAL':
+      if (c.kind === 'RESERVE') {
+        if (!(s.phase === 'LUNCH' || s.phase === 'RESELECT') || !card) return fail()
+        s.reservedUid = c.uid
+      } else {
+        if (s.phase !== 'LUNCH') return fail()
+        s.hp = Math.min(80, s.hp + 12)
+      }
+      s.period = 17
+      s.phase = 'STUDY'
+      break
+    case 'EXAM':
+      if (s.phase !== 'STUDY' || s.maintenance !== 'used') return fail()
+      enterBattle(s, 20, 'EXAM')
+      break
+  }
+  return { ok: true, state: s, events: [] }
+}

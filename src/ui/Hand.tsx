@@ -1,141 +1,185 @@
-import { useEffect, useRef, useState, type PointerEvent as PE } from 'react'
-import { cards, type CombatState } from '../core'
-import { subjects } from './common'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { cardFace, type CombatState } from '../core'
 import { CardArt } from './CardArt'
-const kinds = { ATTACK: '공격', BLOCK: '방어', SKILL: '보조' }
-type Drag = {
-  uid: string
-  x: number
-  y: number
-  left: number
-  pointer: number
-  mode: 'tap' | 'scroll' | 'play'
-}
-type Props = {
-  state: CombatState
+import { Glyph, symbolText } from './Glyph'
+import type { Controls } from './useAim'
+import { resolveGesture } from './gesture'
+
+export function Hand({
+  s,
+  c,
+  busy,
+  practice,
+}: {
+  s: CombatState
+  c: Controls
   busy: boolean
-  selected: string
-  select: (uid: string) => void
-  hover: (uid: string) => void
-  drop: (uid: string, where: string) => void
-}
-export function Hand({ state: s, busy, selected, select, hover, drop }: Props) {
-  const ref = useRef<HTMLDivElement>(null)
-  const pointer = useRef<Drag | null>(null)
-  const suppress = useRef(false)
-  const [ghost, moveGhost] = useState<{ x: number; y: number; uid: string }>()
-  function reset() {
-    pointer.current = null
-    moveGhost(undefined)
-  }
-  useEffect(() => {
-    function abort() {
-      reset()
-      select('')
+  practice?: string
+}) {
+  const { aim, opts, problem, ghost } = c
+  const [left, anchor] = useState(0)
+  const hand = useRef<HTMLDivElement>(null)
+  const floating = problem?.uid || aim.uid
+  useLayoutEffect(() => {
+    if (!busy && practice) {
+      hand.current?.querySelector<HTMLElement>('[data-lit=true]')?.scrollIntoView({
+        inline: 'center',
+        block: 'nearest',
+      })
     }
-    window.addEventListener('resize', abort)
-    window.addEventListener('blur', abort)
-    return () => {
-      window.removeEventListener('resize', abort)
-      window.removeEventListener('blur', abort)
+  }, [practice, busy])
+  useLayoutEffect(() => {
+    const panel = hand.current!
+    const el = panel.querySelector<HTMLElement>('[data-uid="' + floating + '"]')
+    if (!el) return
+    const align = () => {
+      const r = el.getBoundingClientRect()
+      anchor(Math.max(100, Math.min(innerWidth - 100, r.x + r.width / 2)))
     }
-  }, [select])
-  useEffect(() => {
-    if (busy) reset()
-  }, [busy])
-  function down(e: PE<HTMLButtonElement>, uid: string) {
-    if (busy || !e.isPrimary || e.button !== 0) return
-    suppress.current = false
-    e.currentTarget.setPointerCapture(e.pointerId)
-    pointer.current = {
-      uid,
-      pointer: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      left: ref.current!.scrollLeft,
-      mode: 'tap',
-    }
-  }
-  function move(e: PE<HTMLButtonElement>) {
-    const d = pointer.current
-    if (!d || d.pointer !== e.pointerId) return
-    const x = e.clientX - d.x,
-      y = e.clientY - d.y
-    if (d.mode === 'tap' && Math.hypot(x, y) >= 10) {
-      d.mode = Math.abs(x) > Math.abs(y) ? 'scroll' : 'play'
-      suppress.current = true
-      if (d.mode !== 'play' || selected !== d.uid) select(d.mode === 'play' ? d.uid : '')
-    }
-    if (d.mode === 'scroll') ref.current!.scrollLeft = d.left - x
-    if (d.mode === 'play') moveGhost({ uid: d.uid, x: e.clientX, y: e.clientY })
-  }
-  function up(e: PE<HTMLButtonElement>) {
-    const d = pointer.current
-    if (!d || d.pointer !== e.pointerId) return
-    move(e)
-    if (d.mode === 'play') {
-      const zone = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-drop]')
-        ?.dataset.drop
-      if (zone) drop(d.uid, zone)
-      else select('')
-    }
-    reset()
-  }
+    align()
+    panel.addEventListener('scroll', align)
+    return () => panel.removeEventListener('scroll', align)
+  }, [floating])
+  const branch = aim.uid && s.cards[aim.uid].id === 'EN06' ? cardFace(s, aim.uid).effects : null
+  const drop = ghost && resolveGesture(s, aim, aim.over ?? '')
+  const valid = !!(drop?.command || drop?.aim.confirmed)
   return (
-    <div className="hand" ref={ref} onMouseLeave={() => hover('')}>
-      {s.hand.map((uid, i) => {
-        const c = cards[s.cards[uid].id]
-        return (
-          <button
-            key={uid}
-            type="button"
-            className="card"
-            data-testid={'card-' + i}
-            data-subject={c.id.slice(0, 2)}
-            data-kind={c.kind}
-            data-poor={s.student.energy < c.cost}
-            aria-label={i + 1 + '번 ' + c.name + ' · 정신력 ' + c.cost + ' · ' + c.text}
-            aria-pressed={uid === selected}
-            disabled={busy}
-            onPointerDown={(e) => down(e, uid)}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={() => {
-              suppress.current = true
-              reset()
-              select('')
-            }}
-            onLostPointerCapture={() => {
-              if (pointer.current) {
-                reset()
-                select('')
+    <>
+      <div className="hand" ref={hand}>
+        {s.hand.map((uid, i) => {
+          const selected = aim.uid === uid
+          const { card, effects, locked } = cardFace(
+            s,
+            uid,
+            selected ? aim.spend : undefined,
+            selected ? aim.confirmed || aim.over : undefined,
+          )
+          const up = !!s.cards[uid].upgrade
+          const active = card.id === practice
+          const summary = effects
+            .map((e) => symbolText(e.icon) + ' ' + e.value + (e.muted ? ' 조건 미충족' : ''))
+            .join(', ')
+          const constraint =
+            locked === 'ENERGY'
+              ? '정신력 부족'
+              : locked === 'HP_COST'
+                ? '체력 부족'
+                : locked
+                  ? '조건 미충족'
+                  : ''
+          return (
+            <button
+              key={uid}
+              {...c.bind(uid)}
+              type="button"
+              className="card"
+              data-testid={'card-' + i}
+              data-uid={uid}
+              data-id={card.id}
+              data-subject={card.id.slice(0, 2)}
+              data-lit={active}
+              data-poor={!!locked}
+              aria-label={
+                i +
+                1 +
+                '번 ' +
+                card.name +
+                (up ? ' 강화' : '') +
+                ', 정신력 ' +
+                card.cost +
+                ', ' +
+                summary +
+                ' ' +
+                constraint +
+                '. ' +
+                card.text
               }
-            }}
-            onPointerEnter={(e) => {
-              if (!busy && e.pointerType === 'mouse' && !pointer.current) hover(uid)
-            }}
-            onClick={(e) => {
-              if (!e.detail || !suppress.current) select(selected === uid ? '' : uid)
-            }}
-          >
-            <span className="art">
-              <CardArt id={c.id} />
-            </span>
-            <span className="cost">{c.cost}</span>
-            <kbd>{i + 1}</kbd>
-            <strong>{c.name}</strong>
-            <span className="category">
-              {subjects[c.id.slice(0, 2)]} · {kinds[c.kind]}
-            </span>
-            <span className="rule">{c.text}</span>
-          </button>
-        )
-      })}
-      {ghost && (
-        <div className="ghost" style={{ left: ghost.x, top: ghost.y }}>
-          <CardArt id={s.cards[ghost.uid].id} />
+              aria-pressed={selected}
+              disabled={busy}
+            >
+              <span className="face">
+                <span className="art">
+                  <CardArt id={card.id} />
+                </span>
+                <span className="cost">{card.cost}</span>
+                {up && <b className="plus">+</b>}
+                <strong>{card.name}</strong>
+                <span className="effects" data-long={effects.reduce((a, b) => a + b.value.length, 0) > 4}>
+                  {effects.map(({ icon, value, muted }) => (
+                    <span key={icon} data-muted={muted} data-effect={icon}>
+                      <Glyph icon={icon} empty={muted} />
+                      {value}
+                    </span>
+                  ))}
+                </span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {!!opts.length && (
+        <div className="chips" style={{ left }}>
+          <Glyph icon={s.cards[aim.uid].id === 'TE02' ? 'parts' : 'heat'} />
+          {opts.map((n) => (
+            <button
+              data-testid={'spend-' + n}
+              key={n}
+              aria-label={(s.cards[aim.uid].id === 'TE02' ? '부품 ' : '열 ') + n + ' 소비'}
+              onClick={(e) => c.choose(n, !e.detail)}
+            >
+              {n}
+            </button>
+          ))}
         </div>
       )}
-    </div>
+      {branch && (
+        <div className="branch" style={{ left }}>
+          <span>
+            <Glyph icon="guard" />+{branch[0].value}
+          </span>
+          <svg width="24" height="25" aria-hidden="true">
+            <path d="M12 25V12L2 3M12 12 22 3" fill="none" stroke="currentColor" strokeWidth="3" />
+          </svg>
+          <span>
+            <Glyph icon="convert" />
+            {branch[1].value}
+          </span>
+        </div>
+      )}
+      {problem && (
+        <span className="hint" style={{ left }} role="status">
+          {problem.text}
+        </span>
+      )}
+      {ghost && (
+        <>
+          <svg className="line" aria-hidden="true">
+            <path
+              d={
+                'M' +
+                ghost.from +
+                ' ' +
+                (ghost.top - 15) +
+                ' Q' +
+                (ghost.from + ghost.x) / 2 +
+                ' ' +
+                (ghost.y - 140) +
+                ' ' +
+                ghost.x +
+                ' ' +
+                (ghost.y - 72)
+              }
+              stroke={valid ? '#ffed83' : 'white'}
+              fill="none"
+              strokeWidth="5"
+              strokeDasharray="9 7"
+            />
+          </svg>
+          <div className="ghost" data-valid={valid} style={{ left: ghost.x, top: ghost.y }}>
+            <CardArt id={s.cards[ghost.uid].id} />
+          </div>
+        </>
+      )}
+    </>
   )
 }
