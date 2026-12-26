@@ -31,7 +31,12 @@ export function usePrefs() {
 }
 export type SettingsProps = ReturnType<typeof usePrefs>
 export const speedLabel = ['즉시', '1×', '2×']
-export function Settings({ prefs, change, close }: { close: () => void } & SettingsProps) {
+export function Settings({
+  prefs,
+  change,
+  close,
+  practice,
+}: { close: () => void; practice: () => void } & SettingsProps) {
   return (
     <Modal title="설정" close={close}>
       <h3>연출 속도</h3>
@@ -65,9 +70,16 @@ export function Settings({ prefs, change, close }: { close: () => void } & Setti
       </label>
       <h3>조작 방법</h3>
       <p>
-        손패에서 카드를 고르고 적이나 사용 버튼을 누르세요. 카드에서 목표까지 끌어도 됩니다. 빈 곳이나 같은
-        카드를 누르면 선택이 풀립니다.
+        카드를 목표로 끌거나 카드와 대상을 차례로 누르세요. 빠르게 두 번 누르면 대상이 하나일 때 바로 씁니다.
+        방어는 학생을, 전체 공격은 적 하나를 누르세요. 빈 곳이나 느린 재탭으로 취소합니다.
       </p>
+      <p>
+        칩으로 소비량을 정합니다. 목적어 자리 바꾸기는 학생을 누르면 방어를 유지하고, 적을 누르면 방어를 써서
+        공격합니다. 길게 누르거나 우클릭 또는 I로 상세를 여세요.
+      </p>
+      <button data-testid="practice" className="primary" onClick={practice}>
+        조작 연습
+      </button>
       <p>
         숫자 1~9로 카드를 고르고, 방향키나 Tab으로 이동하세요. Enter 또는 Space로 확정하고 Esc로 취소합니다.
       </p>

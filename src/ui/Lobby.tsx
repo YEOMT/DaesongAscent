@@ -18,9 +18,11 @@ const decks = {
 }
 export function Lobby({
   children,
+  ascent,
   gear,
   start,
 }: {
+  ascent: ReactNode
   children: ReactNode
   gear: ReactNode
   start: (config: BattleConfig) => void
@@ -72,130 +74,134 @@ export function Lobby({
             </div>
           </div>
         </div>
-        <section className="book">
-          <div className="tabs">
-            <button aria-pressed={!lab} onClick={() => setLab(false)}>
-              <Icon name="blades" />새 전투
-            </button>
-            <button data-testid="experiments" aria-pressed={lab} onClick={() => setLab(true)}>
-              <Icon name="flask" />
-              고정 실험
-            </button>
-          </div>
-          <div className="sheet">
-            {children}
-            {lab ? (
-              <div className="labs">
-                {(Object.keys(labs) as Array<keyof typeof labs>).map((id, i) => (
-                  <div className="lab" key={id}>
-                    <button
-                      className={id === invitedLab ? 'invited' : undefined}
-                      data-testid={id}
-                      onClick={() => start(labConfig(id, hp))}
-                    >
-                      <b>0{i + 1}</b>
-                      <span>
-                        <strong>
-                          {id === invitedLab && '도전 · '}
-                          {labs[id][0]}
-                        </strong>
-                        <small>{labs[id][1]}</small>
-                      </span>
-                      <Icon name="right" />
-                    </button>
-                    {id === 'THRESHOLD' && (
-                      <div className="row">
-                        <b>시작 체력</b>
-                        {[45, 46].map((n) => (
-                          <button
-                            data-testid={'hp' + n}
-                            key={n}
-                            aria-pressed={n === hp}
-                            onClick={() => setHp(n)}
-                          >
-                            {n}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (valid) start({ deck, encounter, seed: Number(seed) })
-                }}
-              >
-                <div className="formlabel">
-                  <label htmlFor="deck">
-                    <Icon name="cards" />
-                    실험 덱
-                  </label>
-                  <button type="button" onClick={() => show('deck')}>
-                    구성 보기 <Icon name="right" size={14} />
-                  </button>
-                </div>
-                <select id="deck" value={deck} onChange={(e) => setDeck(e.target.value as DeckId)}>
-                  {Object.entries(deckNames).map(([id, name]) => (
-                    <option value={id} key={id}>
-                      {name} 덱
-                    </option>
+        <div className="bookshelf">
+          {ascent}
+          <section className="book">
+            <div className="tabs">
+              <button aria-pressed={!lab} onClick={() => setLab(false)}>
+                <Icon name="blades" />
+                전투실
+              </button>
+              <button data-testid="experiments" aria-pressed={lab} onClick={() => setLab(true)}>
+                <Icon name="flask" />
+                고정 실험
+              </button>
+            </div>
+            <div className="sheet">
+              {children}
+              {lab ? (
+                <div className="labs">
+                  {(Object.keys(labs) as Array<keyof typeof labs>).map((id, i) => (
+                    <div className="lab" key={id}>
+                      <button
+                        className={id === invitedLab ? 'invited' : undefined}
+                        data-testid={id}
+                        onClick={() => start(labConfig(id, hp))}
+                      >
+                        <b>0{i + 1}</b>
+                        <span>
+                          <strong>
+                            {id === invitedLab && '도전 · '}
+                            {labs[id][0]}
+                          </strong>
+                          <small>{labs[id][1]}</small>
+                        </span>
+                        <Icon name="right" />
+                      </button>
+                      {id === 'THRESHOLD' && (
+                        <div className="row">
+                          <b>시작 체력</b>
+                          {[45, 46].map((n) => (
+                            <button
+                              data-testid={'hp' + n}
+                              key={n}
+                              aria-pressed={n === hp}
+                              onClick={() => setHp(n)}
+                            >
+                              {n}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   ))}
-                </select>
-                <small>{decks[deck]}</small>
-                <div className="formlabel">
-                  <label htmlFor="enemy">
-                    <Icon name="target" />적 편성
-                  </label>
-                  <button type="button" onClick={() => show('enemy')}>
-                    패턴 보기 <Icon name="right" size={14} />
-                  </button>
                 </div>
-                <select
-                  id="enemy"
-                  value={encounter}
-                  onChange={(e) => setEnemy(e.target.value as EncounterId)}
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (valid) start({ deck, encounter, seed: Number(seed) })
+                  }}
                 >
-                  {Object.entries(encounterNames).map(([id, name]) => (
-                    <option value={id} key={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-                <div className="seed">
-                  <label htmlFor="seed">시드</label>
-                  <input
-                    id="seed"
-                    value={seed}
-                    autoComplete="off"
-                    inputMode="numeric"
-                    aria-invalid={!valid}
-                    onChange={(e) => setSeed(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    aria-label="무작위 시드"
-                    className="square"
-                    onClick={() => setSeed(String(crypto.getRandomValues(new Uint32Array(1))[0]))}
+                  <div className="formlabel">
+                    <label htmlFor="deck">
+                      <Icon name="cards" />
+                      실험 덱
+                    </label>
+                    <button type="button" onClick={() => show('deck')}>
+                      구성 보기 <Icon name="right" size={14} />
+                    </button>
+                  </div>
+                  <select id="deck" value={deck} onChange={(e) => setDeck(e.target.value as DeckId)}>
+                    {Object.entries(deckNames).map(([id, name]) => (
+                      <option value={id} key={id}>
+                        {name} 덱
+                      </option>
+                    ))}
+                  </select>
+                  <small>{decks[deck]}</small>
+                  <div className="formlabel">
+                    <label htmlFor="enemy">
+                      <Icon name="target" />적 편성
+                    </label>
+                    <button type="button" onClick={() => show('enemy')}>
+                      패턴 보기 <Icon name="right" size={14} />
+                    </button>
+                  </div>
+                  <select
+                    id="enemy"
+                    value={encounter}
+                    onChange={(e) => setEnemy(e.target.value as EncounterId)}
                   >
-                    <Icon name="dice" />
+                    {Object.entries(encounterNames).map(([id, name]) => (
+                      <option value={id} key={id}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="seed">
+                    <label htmlFor="seed">시드</label>
+                    <input
+                      id="seed"
+                      value={seed}
+                      autoComplete="off"
+                      inputMode="numeric"
+                      aria-invalid={!valid}
+                      onChange={(e) => setSeed(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      aria-label="무작위 시드"
+                      className="square"
+                      onClick={() => setSeed(String(crypto.getRandomValues(new Uint32Array(1))[0]))}
+                    >
+                      <Icon name="dice" />
+                    </button>
+                  </div>
+                  {!valid && (
+                    <p role="alert" className="bad">
+                      시드는 0~4294967295 사이의 정수를 입력하세요.
+                    </p>
+                  )}
+                  <button disabled={!valid} data-testid="start" className="primary start">
+                    {invitedBattle ? '도전 시작' : '전투 시작'}
+                    <Icon name="next" size={26} />
                   </button>
-                </div>
-                {!valid && (
-                  <p role="alert" className="bad">
-                    시드는 0~4294967295 사이의 정수를 입력하세요.
-                  </p>
-                )}
-                <button disabled={!valid} data-testid="start" className="primary start">
-                  {invitedBattle ? '도전 시작' : '전투 시작'}
-                  <Icon name="next" size={26} />
-                </button>
-              </form>
-            )}
-          </div>
-        </section>
+                </form>
+              )}
+            </div>
+          </section>
+        </div>
       </main>
       {info && (
         <Modal

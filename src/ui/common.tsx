@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { CardInfo } from './CardInfo'
 import { version } from '../../package.json'
 import { cards, decks, encounters, enemies, type DeckId, type EncounterId } from '../core'
-export const label = '대송 등반 · 전투실 ' + version
+export const label = '대송 등반 · ' + (version === '0.2.0-alpha.1' ? 'v0.2-A' : 'v' + version)
 export const deckNames = {
   EN: '영어',
   TE: '기술',
@@ -72,8 +73,12 @@ export function Modal({ title, children, close }: { title: string; children: Rea
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current!
+    const origin = document.activeElement as HTMLElement | null
     el.showModal()
-    return () => el.close()
+    return () => {
+      el.close()
+      origin?.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog
@@ -99,14 +104,14 @@ export function Modal({ title, children, close }: { title: string; children: Rea
     </dialog>
   )
 }
-export function Export({ data }: { data: string }) {
+export function Export({ data, run = false }: { data: string; run?: boolean }) {
   return (
     <button
       data-testid="export"
       onClick={() => {
         const a = document.createElement('a')
         a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
-        a.download = 'daesong-battle.json'
+        a.download = run ? 'daesong-run.json' : 'daesong-battle.json'
         a.click()
         setTimeout(() => URL.revokeObjectURL(a.href), 5000)
       }}
@@ -125,7 +130,7 @@ export function DeckList({ deck }: { deck: DeckId }) {
             {cards[id].name} × {decks[deck].filter((x) => x === id).length}
           </strong>{' '}
           · 정신력 {cards[id].cost}
-          <div>{cards[id].text}</div>
+          <CardInfo id={id} />
         </li>
       ))}
     </ul>

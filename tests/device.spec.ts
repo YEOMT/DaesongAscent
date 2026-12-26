@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
-const out = 'docs/verification/screens'
+const out = 'test-results/screens'
 const capture = async (page: Page, name: string) => {
   if (process.env.UI_EVIDENCE !== '1') return
   await mkdir(out, { recursive: true })
@@ -16,7 +16,7 @@ async function checkLayout(page: Page) {
     const rect = (el: Element) => el.getBoundingClientRect()
     const items = Array.from(
       document.querySelectorAll(
-        '.vital,.foe .intent,.forecast,.danger,[data-testid=end],.player .intent:not(:empty)',
+        '.vital,.foe .intent,.chips,[data-testid=end],.resources:not(:empty),.left-tools',
       ),
     ).filter((el) => rect(el).height)
     for (const [i, el] of items.entries()) {
@@ -32,6 +32,15 @@ async function checkLayout(page: Page) {
           list.push('겹침 ' + el.textContent + ' / ' + other.textContent)
       }
     }
+    if (document.querySelector('.battle') && document.documentElement.scrollHeight > innerHeight + 1)
+      list.push('전투 페이지 스크롤')
+    document.querySelectorAll('.intent svg').forEach((el) => {
+      if (rect(el).width < 17 || rect(el).height < 17) list.push('의도 아이콘')
+    })
+    document.querySelectorAll('.face strong,.effects,.life').forEach((el) => {
+      if (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2)
+        list.push('잘림 ' + el.textContent)
+    })
     document.querySelectorAll('button:not(:disabled),select,input').forEach((el) => {
       const r = rect(el)
       if (r.width < 43.9 || r.height < 43.9) list.push('작은 버튼 ' + el.textContent)
@@ -71,20 +80,21 @@ for (const [width, height] of sizes) {
       await checkLayout(page)
       if (width === 1366) await capture(page, name + '-wall')
       await tap('card-3')
-      await expect(target('cancel')).toBeInViewport({ ratio: 0.98 })
+      await expect(target('card-3')).toHaveAttribute('aria-pressed', 'true')
       await expect(target('end')).toBeInViewport({ ratio: 0.98 })
       await checkLayout(page)
       await capture(page, name)
       await tap('e2')
       await expect(page.locator('[data-busy=true]')).toHaveCount(0)
-      await expect(target('e2')).toContainText('15 / 24')
+      await expect(target('e2')).toContainText('15/24')
       await tap('home')
       await tap('experiments')
       await tap('PARTS')
       await tap('overwrite')
       await tap('card-0')
+      await checkLayout(page)
       await tap('spend-2')
-      await expect(target('forecast')).toContainText('19')
+      await expect(target('card-0').locator('.effects')).toContainText('19')
       await checkLayout(page)
       if (width === 390) await capture(page, name + '-parts')
       await tap('e1')
@@ -93,13 +103,13 @@ for (const [width, height] of sizes) {
       await page.goto('/tests/hand.html')
       await expect(page.locator('.card')).toHaveCount(9)
       await tap('card-0')
-      await expect(target('forecast')).toContainText('책상 다리 수평 맞추기')
+      await expect(target('card-0')).toContainText('책상 다리 수평 맞추기')
       await checkLayout(page)
-      await tap('cancel')
+      await page.keyboard.press('Escape')
       await tap('card-1')
       await tap('spend-2')
       await checkLayout(page)
-      await tap('cancel')
+      await page.keyboard.press('Escape')
       await page.keyboard.press('9')
       await expect(target('card-8')).toHaveAttribute('aria-pressed', 'true')
       await target('card-8').scrollIntoViewIfNeeded()

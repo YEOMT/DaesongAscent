@@ -1,6 +1,6 @@
 {
   "name": "daesong-ascent",
-  "version": "0.1.1",
+  "version": "0.2.0-alpha.1",
   "private": true,
   "type": "module",
   "packageManager": "npm@11.9.0",
@@ -18,6 +18,8 @@
     "test:golden": "esbuild tests/adapter.ts --platform=node --format=esm --bundle --outfile=.cache/adapter.mjs && node docs/brief/tools/check-engine.mjs .cache/adapter.mjs",
     "test:e2e": "playwright test",
     "simulate": "tsx scripts/simulate.ts",
+    "simulate:run": "tsx scripts/simulate-run.ts",
+    "replay:run": "tsx scripts/replay-run.ts",
     "replay": "tsx scripts/replay.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },

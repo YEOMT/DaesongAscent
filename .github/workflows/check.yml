@@ -16,10 +16,12 @@ jobs:
       - run: node docs/brief/tools/check-pack.mjs
       - run: npm ci
       - run: npm run check
+      - run: node --import tsx docs/brief/v0.2-a/tools/check-lab.mjs
       - run: npm run test:golden
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
       - run: npm run simulate -- --seeds 1000
+      - run: npm run simulate:run -- --seeds 20 --secondary 5
       - uses: actions/upload-artifact@v4
         if: always()
         with:
