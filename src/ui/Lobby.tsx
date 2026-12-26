@@ -167,6 +167,7 @@ export function Lobby({
                     {(
                       [
                         ['기본 수업', ['BOOK', 'RUSH', 'NOISE', 'BROADCAST']],
+                        ['정규 수업 · 새 상대', ['M02', 'M05', 'M07', 'GRADING']],
                         ['방과 후 · 교실', visitorGroups.classroom],
                         ['방과 후 · 교내', visitorGroups.campus],
                         ['방과 후 · 교외 정예', visitorGroups.street],

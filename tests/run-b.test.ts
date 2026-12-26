@@ -50,7 +50,7 @@ describe('L02 A에서 만든 진행 파일과 원래 명령 이력', () => {
 })
 
 it('수강 누락·대표 불일치·구판 명령 혼합은 무변경', () => {
-  const b = createRun(0, 'new'),
+  const b = createRun(0, 'new', rulesB),
     a = createRun(0, 'old', rulesA)
   const old: RunAction = { kind: 'ENROLL', tutorial: false }
   const next: RunAction = { kind: 'ENROLL', tutorial: false, subject: 'EN', starterId: 'EN06' }
@@ -63,7 +63,7 @@ it('수강 누락·대표 불일치·구판 명령 혼합은 무변경', () => {
 
 describe('수강 신청 뒤 선생님의 첫 세 장', () => {
   it('구판·다른 과목·제안 외 카드·순서 변조·중복 선택은 승인하지 않는다', () => {
-    const start = createRun(0, 'register')
+    const start = createRun(0, 'register', rulesB)
     const legacy = createRun(0, 'old', rulesA)
     const registration = { kind: 'REGISTER', subject: 'EN' } as const
     const selection = { kind: 'PICK_STARTER', id: 'EN08', tutorial: false } as const
@@ -96,7 +96,7 @@ describe('수강 신청 뒤 선생님의 첫 세 장', () => {
     it.each([false, true])(
       '%s 방과 후 · ' + subject + ' 수강과 선택 사이에 저장하고 모든 선택을 재현한다',
       (after) => {
-        const start = createRun(0, 'teacher')
+        const start = createRun(0, 'teacher', rulesB)
         const offer = apply(start, {
           kind: 'REGISTER',
           subject,
@@ -140,7 +140,7 @@ describe('수강 신청 뒤 선생님의 첫 세 장', () => {
 
 for (const subject of subjects) {
   it.each(drafts[subject].starters)('D01 %s 예약 및 실습 저장 복구', (starterId) => {
-    const start = createRun(13, 'lesson')
+    const start = createRun(13, 'lesson', rulesB)
     const enrollment = { kind: 'ENROLL' as const, subject, starterId, tutorial: true }
     const waiting = apply(start, enrollment)
     const s = apply(replayRun(exportRun(waiting)), { kind: 'READY' })
@@ -198,7 +198,11 @@ for (const subject of subjects) {
 
 it('최종 공격 수단과 생산자 제거 경고. 경고는 영구 편집을 막지 않는다', () => {
   function deck(ids: string[], hp = 80): RunState {
-    return { ...createRun(14, 'case'), hp, deck: ids.map((id, i) => ({ id, upgrade: 0, uid: String(i) })) }
+    return {
+      ...createRun(14, 'case', rulesB),
+      hp,
+      deck: ids.map((id, i) => ({ id, upgrade: 0, uid: String(i) })),
+    }
   }
   const heat = deck(['SC04', 'SC06', 'SC07', 'SC08', 'BA02', 'BA01'])
   expect(removalWarnings(heat, '0')).toEqual(['SC06', 'SC07', 'SC08'])
@@ -211,7 +215,7 @@ it('최종 공격 수단과 생산자 제거 경고. 경고는 영구 편집을 
 
 function trace(game: Game, n = 0) {
   const { state } = run(n, game)
-  let current = createRun(n, 'proof')
+  let current = createRun(n, 'proof', rulesB)
   const steps = [current]
   for (const command of state.commands) {
     const start = current
@@ -343,7 +347,7 @@ it('T01 영구 실물과 일시적 가공, 대상 UID·모드 불일치를 분�
 })
 
 it('B의 수강·실물 출처·전투 난수 변조는 복구할 수 없다', () => {
-  const s = apply(createRun(9, 'stamp'), {
+  const s = apply(createRun(9, 'stamp', rulesB), {
     kind: 'ENROLL',
     subject: 'TE',
     starterId: 'TE02',

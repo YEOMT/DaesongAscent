@@ -222,7 +222,7 @@ export type Risk = {
   decision: Decision
 }
 export function run(seed: number, game: Game, commonHp?: number, budget = 32) {
-  let state = createRun(seed, 'proof')
+  let state = createRun(seed, 'proof', 'run-0.2-b.1')
   const m = stats()
   const risks: Risk[] = []
   const starter = drafts[game.subject].paths[game.path][0]

@@ -1,10 +1,11 @@
 import { countCard, countContact, prepareVisitors } from './visitors'
 import { isVisitorMove } from '../content/visitors'
-import { base, primeFactor, runRulesetB } from '../content'
+import { base, primeFactor, isCourseRuleset, isRegularEncounter } from '../content'
+import { cardPlayed, clearLine, preparePaper, setDust } from './regular'
 import { battleCard, validate } from './command'
 import { isRush, nextMove, plan, threatens, loopOf, pressure } from './intent'
 import { createBattle, createRunBattle, draw, move, newEnemy } from './setup'
-import { powerOf, rawPower, comeback } from './power'
+import { powerOf, rawPower, comeback, paymentHeat } from './power'
 import type {
   Cause,
   Device,
@@ -38,6 +39,7 @@ function fork(s: CombatState): CombatState {
     resolving: [...s.resolving],
     exhaust: [...s.exhaust],
     played: [...s.played],
+    ...(s.confiscated ? { confiscated: [...s.confiscated] } : {}),
   }
 }
 
@@ -61,8 +63,8 @@ class Resolution {
     this.s.rev++
   }
 
-  private get b() {
-    return this.s.ruleset === runRulesetB
+  private get course() {
+    return isCourseRuleset(this.s.ruleset)
   }
 
   private change<K extends Resource>(resource: K, after: Required<Student>[K]) {
@@ -200,7 +202,7 @@ class Resolution {
       bonus,
       condition,
       multiplier,
-      ...(this.b
+      ...(this.course
         ? {
             direct,
             beforeOpening,
@@ -232,9 +234,12 @@ class Resolution {
           this.removeStand(hpBefore)
           if (s.enemies[0]?.hp) this.automatic(s.enemies[0], 8, 'stand')
         } else {
+          if (enemy.id === 'candy') this.split(enemy, loss - damage)
+          if (enemy.id === 'paper') clearLine(s, this.events, enemy)
+          if (enemy.id === 'chalk' && enemy.dust === 'pending') setDust(this.events, enemy, 'cancelled')
           if (enemy.id === 'technology') this.removeStand()
           if (s.enemies.every((e) => !e.hp)) s.phase = 'WON'
-          else if (this.b && enemy.id === 'scooter' && s.phase === 'RESOLVING') {
+          else if (this.course && enemy.id === 'scooter' && s.phase === 'RESOLVING') {
             const listener = s.enemies.find((e) => e.hp && e.intent === 'echo')
             if (listener)
               this.events.push({
@@ -246,10 +251,34 @@ class Resolution {
           }
         }
       }
-    } else if (this.b && !move && s.phase === 'RESOLVING' && enemy.intent === 'charge' && damage) {
+    } else if (this.course && !move && s.phase === 'RESOLVING' && enemy.intent === 'charge' && damage) {
       this.charge(enemy, (enemy.chargeLoss ?? 0) + damage)
     }
     return { damage, blocked, dodged }
+  }
+
+  private split(candy: Enemy, overkill: number) {
+    let remaining = overkill
+    const pieces = ['e2', 'e3'].map((id) => {
+      const piece = newEnemy(this.s, 'piece', id)
+      const carry = Math.min(piece.hp, remaining)
+      piece.hp -= carry
+      remaining -= carry
+      piece.intent = null
+      if (piece.hp) piece.sleeping = true
+      return piece
+    })
+    // Replace the roster, never append to an in-flight AoE/attack iterator.
+    // Carry is already final damage. It is neither a second hit nor a fresh
+    // target for the original attack or a reserved shot.
+    this.s.enemies = pieces
+    this.events.push({
+      type: 'SPLIT',
+      source: candy.instanceId,
+      target: candy.instanceId,
+      overkill,
+      pieces: pieces.map((e) => ({ ...e })),
+    })
   }
 
   private spendBlock(amount: number) {
@@ -399,7 +428,7 @@ class Resolution {
     const startingHeat = p.heat
     const spent = c.spend ?? 0
     const target = c.target ?? (card.target === 'all' ? 'all' : 'student')
-    this.origin = { source: 'student', uid, cardId, ...(this.b && c.mode ? { mode: c.mode } : {}) }
+    this.origin = { source: 'student', uid, cardId, ...(this.course && c.mode ? { mode: c.mode } : {}) }
     s.phase = 'RESOLVING'
     if (s.cards[uid].held) this.hold(uid, false)
     move(s, events, 'hand', 'resolving', s.hand.indexOf(uid))
@@ -415,19 +444,21 @@ class Resolution {
       ...(upgrade !== undefined ? { upgrade } : {}),
       ...(c.spend !== undefined ? { spend: spent } : {}),
     })
-    if (this.b) {
+    if (this.course) {
       p.plays = (p.plays ?? 0) + 1
       if (card.kind === 'ATTACK') p.attacks = (p.attacks ?? 0) + 1
     }
     this.change('energy', p.energy - card.cost)
     const bookmark = countCard(s, uid, card.kind === 'ATTACK', card.cost)
+    if (isRegularEncounter(s.config.encounter)) cardPlayed(s, events, uid)
     const multiplier = p.primed && card.kind === 'ATTACK' ? primeFactor : 1
     if (multiplier !== 1) this.change('primed', false)
 
-    const selected = s.enemies.find((e) => e.instanceId === target)
+    const targets = s.enemies
+    const selected = targets.find((e) => e.instanceId === target)
     const guarded = cardId === 'EN05' && selected && threatens(s, selected)
     const attack = (amount: number, bonus = 0, condition = 1, count = 1) => {
-      for (const e of s.enemies) {
+      for (const e of targets) {
         if (selected !== e && target !== 'all') continue
         for (let i = 1; i <= count && e.hp > 0 && s.phase === 'RESOLVING'; i++) {
           this.strike(e, i, amount, { bonus, condition, multiplier, processed })
@@ -501,7 +532,7 @@ class Resolution {
           break
         case 'pay':
           this.change('hp', p.hp - a)
-          this.change('heat', Math.min(3, p.heat + 1))
+          this.change('heat', p.heat + paymentHeat(tuple, p.heat))
           if (p.report) {
             this.change('nextBlock', a + p.report)
             this.change('report', 0)
@@ -523,6 +554,7 @@ class Resolution {
           break
         case 'discard':
           if (s.cards[c.targetUid!].held) this.hold(c.targetUid!, false)
+          for (const e of s.enemies) if (e.id === 'paper' && e.marked === c.targetUid) clearLine(s, events, e)
           move(s, events, 'hand', 'discard', s.hand.indexOf(c.targetUid!))
           break
         case 'chair':
@@ -559,10 +591,10 @@ class Resolution {
     }
     if (s.phase === 'RESOLVING' && bookmark) draw(s, events, 1)
     if (processed) this.process(uid, 0)
-    if (this.b && s.phase === 'RESOLVING' && s.config.encounter === 'EXAM')
+    if (this.course && s.phase === 'RESOLVING' && s.config.encounter === 'EXAM')
       this.gradeCard(card.id, card.kind === 'ATTACK')
     if (
-      !this.b &&
+      !this.course &&
       s.phase === 'RESOLVING' &&
       card.kind === 'ATTACK' &&
       selected?.intent === 'return' &&
@@ -575,7 +607,7 @@ class Resolution {
     if (s.phase === 'RESOLVING') {
       if (
         card.kind === 'ATTACK' &&
-        (!this.b || s.config.deck === 'PE') &&
+        (!this.course || s.config.deck === 'PE') &&
         !card.ops.some(([op]) => op === 'land' || op === 'finish')
       ) {
         this.change('momentum', Math.min(3, p.momentum + 1))
@@ -619,11 +651,28 @@ class Resolution {
     }
   }
 
+  private confiscate() {
+    const { s, events } = this
+    // Release last turn's card at this cleanup, after all extra draws of the
+    // skipped turn, and before shuffling for the next student turn.
+    if (s.confiscated?.length) move(s, events, 'confiscated', 'discard')
+    const paper = s.enemies.find((e) => e.id === 'paper' && e.marked)
+    if (!paper?.marked) return
+    const uid = paper.marked
+    const index = s.hand.indexOf(uid)
+    clearLine(s, events, paper)
+    if (index < 0) return
+    if (s.cards[uid].held) this.hold(uid, false)
+    move(s, events, 'hand', paper.hp && paper.intent === 'redLine' ? 'confiscated' : 'discard', index)
+  }
+
   endTurn() {
     const { s, events } = this
     // Read hand size and armour while the public intent is still on screen.
     const announced = s.enemies.map((e) => (isVisitorMove(e.intent) ? plan(s, e) : undefined))
     s.phase = 'ENEMY'
+    let drawPenalty = 0
+    if (s.confiscated) this.confiscate()
     const hpBefore = s.student.hp
     let shield = !!s.student.chair
     for (const e of s.enemies) if (e.openingTurns) this.opening(e, e.openingTurns - 1)
@@ -659,7 +708,17 @@ class Resolution {
         move: e.intent,
         cancelled: action.cancelled,
       })
-      if (action.cancelled) continue
+      if (action.cancelled) {
+        if (e.intent === 'redLine' && s.confiscated?.length) move(s, events, 'confiscated', 'discard')
+        if (e.dust === 'pending') setDust(events, e, 'cancelled')
+        continue
+      }
+      // Dust becomes final at the start of the actual attack. Dodge, full
+      // block and a later counterkill do not undo it.
+      if (e.intent === 'powder' && e.dust === 'pending') {
+        setDust(events, e, 'applied')
+        drawPenalty = 1
+      }
       if (action.block) this.block(action.block, false, e)
       for (const [i, power] of action.base.entries()) {
         if (shield && action.hits[i] > 0) {
@@ -692,7 +751,7 @@ class Resolution {
           this.automatic(e, launcher.amount, 'launcher', launcher.uid)
           if (s.phase !== 'ENEMY') return
         }
-        if (this.b && isRush(intent) && (!e.hp || !damage)) {
+        if (this.course && isRush(intent) && (!e.hp || !damage)) {
           const listener = s.enemies.find((x) => x.hp && x.intent === 'echo')
           if (listener)
             events.push({
@@ -711,17 +770,24 @@ class Resolution {
     }
     this.releaseReserve()
     if (s.phase !== 'ENEMY') return
-    if (this.b && s.config.encounter === 'EXAM') {
+    if (this.course && s.config.encounter === 'EXAM') {
       this.origin = { source: s.enemies[0].instanceId }
       this.examTransition(s.enemies[0])
     }
     // Advance left to right. A listening speaker sees next turn's scooter.
     for (const e of s.enemies) {
+      if (e.dust) delete e.dust
+      if (e.hp && e.sleeping) {
+        delete e.sleeping
+        this.origin = { source: e.instanceId }
+        this.intent(e, 'fizz')
+        continue
+      }
       if (!e.hp || !e.intent) continue
       this.origin = { source: e.instanceId }
       const next = nextMove(s, e)
       e.index = (e.index + 1) % loopOf(s, e).length
-      if (this.b) {
+      if (this.course) {
         if (next === 'charge') this.charge(e, 0)
         if (next === 'echo') e.linked = s.enemies[0].instanceId
         else delete e.linked
@@ -730,7 +796,7 @@ class Resolution {
       this.intent(e, next)
     }
     this.origin = { source: 'student' }
-    if (this.b) {
+    if (this.course) {
       this.tickDevice('chair')
       this.tickDevice('launcher')
       this.change('report', 0)
@@ -746,7 +812,7 @@ class Resolution {
     this.change('runDrawUsed', false)
     const overheat = s.student.heat === 3
     if (overheat) this.change('heat', 0)
-    if (this.b) this.change('lastLoss', hpBefore - s.student.hp)
+    if (this.course) this.change('lastLoss', hpBefore - s.student.hp)
     this.change('energy', base.energy - (overheat ? 1 : 0))
     s.played = []
     s.turn++
@@ -761,16 +827,17 @@ class Resolution {
       this.block(s.student.nextBlock, false)
       this.change('nextBlock', 0)
     }
-    draw(s, events, base.draw)
+    if (!s.review || s.turn <= 2) draw(s, events, base.draw - drawPenalty)
     s.phase = 'PLAYER'
     prepareVisitors(s)
+    preparePaper(s, events)
   }
 
   result(): Result {
     const { s: state, events, origin } = this
     const phase = state.phase
     if (phase === 'LOST' || phase === 'WON') {
-      if (this.b) {
+      if (this.course) {
         for (const e of state.enemies) if (e.openingTurns) this.opening(e, 0)
         for (const uid of Object.keys(state.cards)) {
           if (state.cards[uid].held) this.hold(uid, false)
@@ -862,10 +929,11 @@ export function projectPlay(s: CombatState, c: Command) {
     ok: true,
     hits: strikes(result.events, true),
     blockSpent,
-    ...(s.ruleset === runRulesetB
+    ...(isCourseRuleset(s.ruleset) || isRegularEncounter(s.config.encounter)
       ? {
           enemies: result.state.enemies,
           student: result.state.student,
+          heatDelta: result.state.student.heat - s.student.heat,
           handCount: result.state.hand.length,
           playedCount: result.state.played.length,
         }

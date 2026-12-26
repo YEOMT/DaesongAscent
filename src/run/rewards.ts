@@ -1,5 +1,6 @@
 import drafts from '../../docs/brief/v0.2-b/data/drafts.json'
-import { isB, type Period, type RunState, type Subject } from './types'
+import { isB, isC, isCourseRun, type Period, type RunState, type Subject } from './types'
+import { offer } from './offers'
 export { drafts }
 
 // These work with the seven common cards alone and never repeat the first win offer.
@@ -61,7 +62,7 @@ export function draftPools(subject: Subject, starter: string, first: string | nu
 // Explain dependencies without vetoing the user's edit. Count distinct
 // producers for drafting, and copies when removing the last physical one.
 export function removalWarnings(s: RunState, uid: string): string[] {
-  if (!isB(s)) return []
+  if (!isCourseRun(s)) return []
   const before = new Set(s.deck.map((c) => c.id))
   const after = new Set(s.deck.filter((c) => c.uid !== uid).map((c) => c.id))
   return [...after].filter((id) => {
@@ -80,6 +81,20 @@ export function removalWarnings(s: RunState, uid: string): string[] {
 
 export function rewardFor(seed: number, period: 1 | 4 | 7, state?: RunState) {
   const rng = { state: periodSeed(seed, period, 'reward'), calls: 0 }
+  if (state && isC(state)) {
+    if (!state.subject || !state.starterId) throw new Error('수강 전에는 보상을 받을 수 없습니다.')
+    return {
+      cards: offer({
+        subject: state.subject,
+        starter: state.starterId,
+        owned: state.deck.map((c) => c.id),
+        previous: state.rewards.at(-1)?.cards,
+        seed,
+        period,
+      }),
+      rng,
+    }
+  }
   if (state && isB(state)) {
     const { subject, starterId } = state
     if (!subject || !starterId) throw new Error('수강 전에는 보상을 받을 수 없습니다.')

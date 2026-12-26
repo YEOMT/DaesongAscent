@@ -1,3 +1,4 @@
+import { regularNames } from '../core'
 import { labels } from '../core/intent'
 import { visitorNames, isVisitorId } from '../content/visitors'
 import { visitorSequence } from '../core/visitors'
@@ -5,7 +6,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { CardInfo } from './CardInfo'
 import { version } from '../../package.json'
 import { cards, decks, encounters, enemies, type DeckId, type EncounterId } from '../core'
-export const label = '대송 등반 · ' + (version === '0.2.0-alpha.2' ? 'v0.2-B' : 'v' + version)
+export const label = '대송 등반 · ' + (version === '0.2.0-alpha.3' ? 'v0.2-C' : 'v' + version)
 export const deckNames = {
   EN: '영어',
   TE: '기술',
@@ -20,6 +21,7 @@ export const encounterNames = {
   RUSH: '지옥의 킥보드',
   NOISE: '고장난 스피커',
   BROADCAST: '방송 사고 · 2인전',
+  ...regularNames,
   ...visitorNames,
 }
 const icons = {
@@ -166,6 +168,23 @@ export function Patterns({ encounter, compact = false }: { encounter: EncounterI
                   </li>
                 ))}
               </ol>
+            ) : id === 'candy' ? (
+              <p>
+                {labels.sticky} {n('sticky')} 피해 → {labels.balloon} {n('balloon')} 피해. 쓰러지면 체력 5
+                조각 둘로 분열해요. 마지막 타격의 초과 피해는 왼쪽부터 이어집니다. 조각은 다음 턴부터 각자{' '}
+                {labels.fizz} 3 피해를 줘요.
+              </p>
+            ) : id === 'paper' ? (
+              <p>
+                {labels.redLine} {n('redLine')} 피해 → {labels.grade} {n('grade')} 피해. 빨간 줄 카드를 남기면
+                한 턴 압수돼요. 사용하거나 버리면 해제되고 보류로는 피할 수 없어요.
+              </p>
+            ) : id === 'chalk' ? (
+              <p>
+                {labels.powder} {n('powder')} 피해 → {labels.toss} {n('toss')} 피해. 가루를 날리기 전에 세 장
+                이상 쓰면 다음 턴에 한 장 덜 뽑아요. 두 장까지만 쓰거나 먼저 처치하세요.{' '}
+                {encounter === 'GRADING' && '빨간 줄 카드를 세 번째로 내면 먼지만 취소돼요.'}
+              </p>
             ) : id === 'textbook' ? (
               <p>
                 {labels.read} {n('read')} 피해 → {labels.close} 방어 {n('close')} → {labels.flip} {n('flip')}

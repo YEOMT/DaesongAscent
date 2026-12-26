@@ -1,4 +1,4 @@
-import { rulesA, rulesB } from './types'
+import { rulesA, rulesB, rulesC } from './types'
 import { applyRun, createRun } from './engine'
 import type { RunState } from './types'
 
@@ -46,7 +46,11 @@ export function replayRun(raw: string): RunState {
   } catch {
     throw new Error('등반 기록의 JSON 형식이 잘못됐습니다.')
   }
-  if (!object(data) || data.schemaVersion !== 1 || (data.ruleset !== rulesA && data.ruleset !== rulesB))
+  if (
+    !object(data) ||
+    data.schemaVersion !== 1 ||
+    (data.ruleset !== rulesA && data.ruleset !== rulesB && data.ruleset !== rulesC)
+  )
     throw new Error('지원하지 않는 등반 저장 버전 또는 규칙판입니다.')
   if (
     typeof data.seed !== 'number' ||

@@ -62,7 +62,13 @@ function checkState(state: CombatState, uids: string[]) {
   ) {
     throw new Error('비정상 전투 단계')
   }
-  const piles = [...state.hand, ...state.draw, ...state.discard, ...state.exhaust].sort()
+  const piles = [
+    ...state.hand,
+    ...state.draw,
+    ...state.discard,
+    ...state.exhaust,
+    ...(state.confiscated ?? []),
+  ].sort()
   if (
     state.resolving.length ||
     state.hand.length > 9 ||

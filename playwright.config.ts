@@ -17,6 +17,7 @@ export default defineConfig({
         '**/ascent.spec.ts',
         '**/storage.spec.ts',
         '**/course.spec.ts',
+        '**/growth.spec.ts',
         '**/visitors.spec.ts',
       ],
     },

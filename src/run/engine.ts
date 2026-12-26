@@ -8,13 +8,16 @@ import {
   type RunBattleConfig,
   type RunCard,
 } from '../core'
-import { afterSchool } from './afterSchool'
+import { regularEncounters, routeChoices, lesson } from './encounters'
 import { appendDecision } from '../curriculum'
 import { periodSeed, rewardFor, drafts, starterOptions } from './rewards'
 import {
   rulesA,
   rulesB,
-  isB,
+  rulesC,
+  isC,
+  isCourseRun,
+  type RunRuleset,
   subjects,
   type RunAction,
   type RunCommand,
@@ -24,12 +27,9 @@ import {
 
 const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
 
-export function createRun(
-  seed: number,
-  runId: string,
-  ruleset: typeof rulesA | typeof rulesB = rulesB,
-): RunState {
-  if (ruleset !== rulesA && ruleset !== rulesB) throw new Error('지원하지 않는 등반 규칙판입니다.')
+export function createRun(seed: number, runId: string, ruleset: RunRuleset = rulesC): RunState {
+  if (ruleset !== rulesA && ruleset !== rulesB && ruleset !== rulesC)
+    throw new Error('지원하지 않는 등반 규칙판입니다.')
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('등반 시드가 잘못됐습니다.')
   if (typeof runId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(runId))
     throw new Error('등반 ID가 잘못됐습니다.')
@@ -73,7 +73,7 @@ export function canUpgrade(s: RunState, uid: string): boolean {
 }
 
 export function canRemove(s: RunState, uid: string): boolean {
-  if (isB(s)) {
+  if (isCourseRun(s)) {
     const remaining = s.deck.filter((card) => card.uid !== uid)
     if (remaining.length < 5 || remaining.length === s.deck.length) return false
     return remaining.some(({ id, upgrade }) => {
@@ -104,7 +104,7 @@ function add(s: RunState, id: string, upgrade: RunCard['upgrade'] = 0) {
           : s.period === 7
             ? 7
             : 10
-  s.deck = [...s.deck, { uid, id, upgrade, ...(isB(s) ? { source } : {}) }]
+  s.deck = [...s.deck, { uid, id, upgrade, ...(isCourseRun(s) ? { source } : {}) }]
   return uid
 }
 
@@ -114,7 +114,7 @@ function enterBattle(s: RunState, period: 1 | 4 | 7 | 20, encounter: RunBattleCo
     encounter,
     hp: s.hp,
     deck: s.deck,
-    ...(isB(s) ? { subject: s.subject!, period, ruleset: rulesB } : {}),
+    ...(isCourseRun(s) ? { subject: s.subject!, period, ruleset: s.ruleset } : {}),
     ...(s.reservedUid ? { reservedUid: s.reservedUid } : {}),
   })
   s.period = period
@@ -126,11 +126,15 @@ function enterBattle(s: RunState, period: 1 | 4 | 7 | 20, encounter: RunBattleCo
 }
 
 function firstLesson(s: RunState) {
-  enterBattle(s, 1, s.course ? afterSchool(s.seed).one : 'BOOK')
+  enterBattle(s, 1, lesson(s, 1))
 }
 
 function acceptStarter(s: RunState, id: string, tutorial: boolean) {
-  if (isB(s)) s.starterId = id
+  if (isCourseRun(s)) s.starterId = id
+  if (isC(s)) {
+    s.tutorial = tutorial
+    if (!s.course) s.encounters = regularEncounters(s.seed, tutorial)
+  }
   delete s.starterChoices
   s.reservedUid = add(s, id)
   if (tutorial) s.phase = 'TUTORIAL'
@@ -143,11 +147,11 @@ function startCounsel(s: RunState) {
 }
 
 function afterOffer(s: RunState) {
-  if (s.period === 1) enterBattle(s, 4, s.course ? afterSchool(s.seed).four : 'RUSH')
+  if (s.period === 1) enterBattle(s, 4, lesson(s, 4))
   else if (s.period === 4) {
     s.period = 7
     s.phase = 'ROUTE'
-  } else if (s.route === 'BROADCAST' || s.route === 'STREET') {
+  } else if (s.route === 'BROADCAST' || s.route === 'GRADING' || s.route === 'STREET') {
     s.bonus = s.deck.some((c) => canUpgrade(s, c.uid)) ? 'pending' : 'impossible'
     s.phase = 'BONUS'
   } else startCounsel(s)
@@ -240,7 +244,11 @@ function commandShape(c: RunCommand, b: boolean): boolean {
     case 'ROUTE':
       return (
         only('route') &&
-        (c.route === 'NOISE' || c.route === 'BROADCAST' || c.route === 'CAMPUS' || c.route === 'STREET')
+        (c.route === 'NOISE' ||
+          c.route === 'BROADCAST' ||
+          c.route === 'GRADING' ||
+          c.route === 'CAMPUS' ||
+          c.route === 'STREET')
       )
     case 'REWARD':
       return (
@@ -275,7 +283,8 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
   })
   if (!c || c.runId !== previous.runId || c.rev !== previous.rev || c.phase !== previous.phase)
     return fail('이전 등반이나 이미 처리된 선택입니다.')
-  if (!commandShape(c, isB(previous))) return fail('잘못된 등반 명령입니다.')
+  if ((isC(previous) && c.kind === 'ENROLL') || !commandShape(c, isCourseRun(previous)))
+    return fail('잘못된 등반 명령입니다.')
   const captured = c.kind === 'COMBAT' ? { ...c, command: { ...c.command } } : { ...c }
   const s: RunState = {
     ...previous,
@@ -330,20 +339,17 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
         (c.card !== null && !s.offer.cards.includes(c.card))
       )
         return fail('유효하지 않은 수업 보상입니다.')
-      if (c.card !== null) add(s, c.card)
+      if (c.card !== null) {
+        const uid = add(s, c.card)
+        if (isC(s) && s.period === 1) s.reservedUid = uid
+      }
       s.rewards = [...s.rewards, { ...s.offer, chosen: c.card }]
       s.offer = null
       afterOffer(s)
       break
     case 'ROUTE':
-      if (s.phase !== 'ROUTE') return fail()
-      if (c.route === 'CAMPUS' || c.route === 'STREET') {
-        if (!s.course) return fail()
-        enterBattle(s, 7, afterSchool(s.seed)[c.route])
-      } else {
-        if (s.course) return fail()
-        enterBattle(s, 7, c.route)
-      }
+      if (s.phase !== 'ROUTE' || !routeChoices(s).includes(c.route)) return fail()
+      enterBattle(s, 7, lesson(s, 7, c.route))
       s.route = c.route
       break
     case 'SKIP_BONUS':

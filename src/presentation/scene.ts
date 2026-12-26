@@ -26,7 +26,7 @@ export function scene(
   onFrame: (s: CombatState) => void,
   play?: (cue: Cue) => void,
 ) {
-  const { cuts, duration, frames, cues } = storyboard(before, events)
+  const { cuts, duration, frames, cues, transfers } = storyboard(before, events)
   const actors: Record<string, Rig> = {}
   for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[data-actor]'))
     actors[svg.dataset.actor!] = rig(svg)
@@ -37,6 +37,18 @@ export function scene(
     const r = stage.querySelector(selector)?.getBoundingClientRect()
     return r?.width && r.height ? new DOMPoint(r.x + r.width / 2, r.y + r.height / 2) : fallback
   }
+  // The hand is emptied as soon as turn cleanup starts. Capture the
+  // original physical card before React unmounts its button.
+  const center = (selector: string) => {
+    const r = page?.querySelector(selector)?.getBoundingClientRect()
+    return r?.width && r.height ? new DOMPoint(r.x + r.width / 2, r.y + r.height / 2) : undefined
+  }
+  const motions = transfers.map((move) => ({
+    ...move,
+    from:
+      center(move.release ? '[data-confiscated]' : `.hand .card[data-uid="${move.uid}"]`) ??
+      actors.student.foot(),
+  }))
   const defeated = cuts.flatMap((c) =>
     c.hits.filter((h) => !h.hpAfter).map((h) => ({ id: h.target, end: c.end })),
   )
@@ -66,6 +78,13 @@ export function scene(
     const cut = cuts.find((c) => ms >= c.start && ms < c.end)
     if (!cut) {
       paint.start()
+      const transfer = motions.find((m) => ms >= m.start && ms < m.end)
+      if (transfer) {
+        const { start, end, from, uid, release } = transfer
+        const target =
+          (release ? center('[data-pile="discard"]') : center('[data-confiscated]')) ?? actors.student.hurt()
+        paint.transfer(from, target, uid, release, (ms - start) / (end - start), reduced)
+      }
       paint.finish()
       return
     }
@@ -131,6 +150,10 @@ export function scene(
     }
 
     paint.start(cheap)
+    if (cut.dust && cut.dust.status !== 'applied') {
+      const slot = center('[data-dust-slot]') ?? actors[cut.dust.source]?.note()
+      if (slot) paint.dust(slot, cut.dust.status === 'cancelled', t, reduced)
+    }
     const origin = source.hurt(),
       hand = source.emit(),
       guard = source.guard(),
@@ -247,8 +270,14 @@ export function scene(
           )
         } else paint.prop('opening', dest, elapsed, reduced)
       }
+      if (cut.split && !hit.hpAfter)
+        paint.split(actor.foot(), actor.unit(), cut.split.pieces, elapsed - 145, reduced)
       if (hit.dodged) paint.number(shift(actor.foot(), -25, -12), actor.label(hit.hit), hit, elapsed, reduced)
-      else paint.number(target, actor.label(hit.hit), hit, elapsed, reduced)
+      else {
+        const label = actor.label(hit.hit)
+        if (cut.split) label.x -= stage.clientWidth * 0.12
+        paint.number(target, label, hit, elapsed, reduced)
+      }
     }
     paint.finish()
   }

@@ -1,4 +1,4 @@
-import { runRulesetB, intentHelp, type Subject } from '../core'
+import { isCourseRuleset, actionName, amounts, regularNames, intentHelp, type Subject } from '../core'
 import { useState } from 'react'
 import { cards, enemies, type CombatEvent, type CombatState } from '../core'
 import { exportJSON, type BattleRecord } from '../persistence'
@@ -28,11 +28,40 @@ const resources = {
   runDrawUsed: '셔틀런 뽑기 사용',
   maxHp: '최대 체력',
 }
-function logLine(e: CombatEvent, state: CombatState) {
-  const modern = state.ruleset === runRulesetB
+function strikeText(events: readonly CombatEvent[], from: number) {
+  const hits: number[] = []
+  for (const e of events.slice(from + 1)) {
+    if (e.type === 'ENEMY_ACTED' || e.type === 'TURN_CHANGED') break
+    if (e.type === 'DAMAGE' && e.target === 'student' && e.move) hits.push(e.raw)
+  }
+  return hits.length ? ' · ' + amounts(hits) + ' 피해' : ''
+}
+export function lastBlow(events: readonly CombatEvent[]) {
+  const index = events.findLastIndex((e) => e.type === 'ENEMY_ACTED')
+  return index < 0 ? '' : strikeText(events, index)
+}
+function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEvent[], index: number) {
+  const modern = isCourseRuleset(state.ruleset)
   const name = (id: string) =>
-    id === 'student' ? '학생' : enemies[state.enemies.find((x) => x.instanceId === id)?.id ?? 'stand'].name
+    id === 'student'
+      ? '학생'
+      : enemies[
+          state.enemies.find((x) => x.instanceId === id)?.id ??
+            (state.config.encounter === 'M02' && id === 'e1' ? 'candy' : 'stand')
+        ].name
   switch (e.type) {
+    case 'CARD_MOVED':
+      if (e.to === 'confiscated' || e.from === 'confiscated')
+        return (
+          cards[state.cards[e.uid].id].name + (e.to === 'confiscated' ? ' · 압수 1턴' : ' · 버림 더미로 반환')
+        )
+      break
+    case 'RED_LINE':
+      return cards[state.cards[e.uid].id].name + (e.active ? ' · 빨간 줄' : ' · 빨간 줄 해제')
+    case 'SPLIT':
+      return '두 조각으로 분열 · 초과 피해 ' + e.overkill
+    case 'DUST':
+      return e.status === 'cancelled' ? '먼지 취소' : e.status === 'applied' ? '이번 뽑기 −1' : '먼지 예약'
     case 'OPENING_CHANGED':
       return name(e.target) + ' 빈틈 ' + e.before + ' → ' + e.after + '턴'
     case 'REVISION':
@@ -107,14 +136,15 @@ function logLine(e: CombatEvent, state: CombatState) {
     case 'ENEMY_ACTED':
       return (
         <b>
-          {name(e.source)} · 「{moves[e.move]}」{e.cancelled ? ' 취소' : ''}
+          {name(e.source)} · 「{actionName(state.ruleset, e.move)}」
+          {e.cancelled ? ' 취소' : strikeText(events, index)}
         </b>
       )
     case 'INTENT_CHANGED':
       return (
         name(e.target) +
         ' · ' +
-        (e.after ? '「' + moves[e.after] + '」' : '행동 종료') +
+        (e.after ? '「' + actionName(state.ruleset, e.after) + '」' : '행동 종료') +
         (e.disrupted ? ' 방해됨' : '')
       )
     case 'BLOCK_GAINED':
@@ -158,6 +188,9 @@ function Piles({ s }: { s: CombatState }) {
             ? '전투 시작 시 구성입니다.'
             : '첫 장부터 실제 순서대로 표시합니다.'}
       </p>
+      {s.confiscated?.map((uid) => (
+        <p key={uid}>{cards[s.cards[uid].id].name} · 압수 1턴</p>
+      ))}
       <ul className="list">
         {(current === 'deck'
           ? Object.keys(s.cards)
@@ -173,7 +206,8 @@ function Piles({ s }: { s: CombatState }) {
               <details>
                 <summary>
                   {cards[id].name}
-                  {upgrade ? '+' : ''} · {uid}
+                  {upgrade ? '+' : ''} {s.cards[uid].processed ? ' · 가공' : ''}
+                  {s.enemies.some((e) => e.id === 'paper' && e.marked === uid) ? ' · 빨간 줄' : ''}
                 </summary>
                 <CardInfo {...{ id, s, uid, upgrade }} />
               </details>
@@ -188,11 +222,13 @@ function Piles({ s }: { s: CombatState }) {
 export type Detail = 'piles' | 'log' | 'enemy' | { uid: string }
 export function Details({
   kind,
+  review,
   s,
   record,
   run,
   close,
 }: {
+  review?: boolean
   kind: Detail
   s: CombatState
   record?: BattleRecord
@@ -219,6 +255,7 @@ export function Details({
               return (
                 <section key={e.instanceId}>
                   <h3>{enemies[e.id].name}</h3>
+                  {h.nextHelp && <small>{h.nextHelp}</small>}
                   <p>
                     이번 행동 <b>「{h.action}」</b> {h.effect}
                   </p>
@@ -231,8 +268,11 @@ export function Details({
               )
             })}
           {s.config.encounter === 'EXAM' ? (
-            <Exam course={s.ruleset === runRulesetB ? (s.config.deck as Subject) : undefined} />
-          ) : s.ruleset !== runRulesetB || s.config.encounter === 'BOOK' || isVisitorId(s.enemies[0].id) ? (
+            <Exam course={isCourseRuleset(s.ruleset) ? (s.config.deck as Subject) : undefined} />
+          ) : !isCourseRuleset(s.ruleset) ||
+            s.config.encounter in regularNames ||
+            s.config.encounter === 'BOOK' ||
+            isVisitorId(s.enemies[0].id) ? (
             <Patterns encounter={s.config.encounter} compact />
           ) : s.config.encounter === 'NOISE' ? (
             <p>
@@ -256,7 +296,7 @@ export function Details({
             {label} · {deckNames[s.config.deck]} 덱 · 시드 {run?.seed ?? s.config.seed} · {s.rev}회 행동
           </p>
           <p>학생 / {s.enemies.map((e) => enemies[e.id].name).join(' · ')}</p>
-          {record && (
+          {record && !review && (
             <>
               <ChallengeLink config={record.config} />
               <Export data={exportJSON(record)} />
@@ -265,8 +305,8 @@ export function Details({
           {run && <Export data={exportRun(run)} run />}
           <div className="history">
             <h3>1턴</h3>
-            {(record?.events ?? run?.events ?? []).map((e, i) => {
-              const line = logLine(e, s)
+            {(record?.events ?? run?.events ?? []).map((e, i, events) => {
+              const line = logLine(e, s, events, i)
               return line ? <div key={i}>{line}</div> : null
             })}
           </div>
@@ -294,6 +334,7 @@ export function Result({
         <h1>{won ? '전투 승리' : '전투 패배'}</h1>
         <p>
           {record.state.turn}턴 · 시드 {record.config.seed}
+          {!won && lastBlow(record.events)}
         </p>
         <div className="stats">
           {[

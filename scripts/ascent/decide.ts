@@ -88,6 +88,9 @@ function remember<T>(
     if (s.played.length) return evaluate(s, basic)
     const key = JSON.stringify([
       basic,
+      s.ruleset,
+      s.confiscated?.length,
+      s.enemies.map((e) => (e.marked ? s.hand.indexOf(e.marked) : -1)),
       s.config.deck,
       s.config.encounter,
       s.runConfig?.balance,

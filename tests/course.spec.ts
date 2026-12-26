@@ -245,3 +245,29 @@ test.describe('H03 H04', () => {
     await expect(page.locator('.foe .life')).toHaveText('32/32')
   })
 })
+
+test('C · 시드 3의 과학 지불 두 분기와 열 상한', async ({ page }) => {
+  for (const [id, hp, enemy] of [
+    ['SC04', '77/80', '23/50'],
+    ['SC05', '78/80', '30/50'],
+  ]) {
+    await fixture(page, 'growth&scene=rush&course=SC&ids=' + id + '+SC08+BA01+BA02+BA03&seed=3')
+    await page.getByTestId('card-0').dblclick()
+    if (id === 'SC05') {
+      await expect(page.getByTestId('free')).toHaveAccessibleName('6 피해')
+      await expect(page.getByTestId('paid')).toHaveAccessibleName('체력 −2 · 11 피해 · 열 +1')
+      await page.getByTestId('paid').click()
+    }
+    await idle(page)
+    await page.locator('.card[data-id=SC08]').dblclick()
+    await idle(page)
+    await expect(page.locator('.player .life')).toHaveText(hp)
+    await expect(page.locator('.foe .life')).toHaveText(enemy)
+    await expect(page.locator('.now')).toHaveText('›10')
+  }
+  await fixture(page, 'growth&scene=hand&course=SC&ids=SC05+BA01+BA02&heat=3')
+  await page.getByTestId('card-0').click()
+  await expect(page.getByTestId('paid')).toHaveAccessibleName('체력 −2 · 11 피해')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.player .life')).toHaveText('80/80')
+})

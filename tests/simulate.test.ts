@@ -31,12 +31,12 @@ it('동률이면 손패 왼쪽, 적 슬롯, 적은 소비 순이며 합법 수�
   expect(choose(parts)).toMatchObject({ spend: 0 })
 })
 
-it('시드 0의 84개 설정이 모두 끝나고, 같은 설정은 명령열과 통계를 재현한다', () => {
+it('시드 0의 108개 설정이 모두 끝나고, 같은 설정은 명령열과 통계를 재현한다', () => {
   const first = simulate(1)
   expect(first).toEqual(simulate(1))
   expect(first.failures).toEqual([])
-  expect(first.report).toMatchObject({ battles: 84, passed: 84, errors: 0, timeouts: 0 })
-  expect(Object.values(first.report.turns).reduce((a, b) => a + b)).toBe(84)
+  expect(first.report).toMatchObject({ battles: 108, passed: 108, errors: 0, timeouts: 0 })
+  expect(Object.values(first.report.turns).reduce((a, b) => a + b)).toBe(108)
   const config = { deck: 'TE', encounter: 'BROADCAST', seed: 0 } as const
   const commands: Command[] = []
   const other: Command[] = []

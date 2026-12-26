@@ -25,7 +25,7 @@ const unmatched: string[] = []
 const openingRisks = new Set<string>()
 function inspect(s: RunState) {
   const commands = s.commands
-  let state = createRun(s.seed, s.runId)
+  let state = createRun(s.seed, s.runId, 'run-0.2-b.1')
   let previous: CombatState | undefined
   let first = true
   for (const input of commands) {
@@ -136,7 +136,7 @@ for (const row of data.rows.filter((s) => !s.common)) {
   const control = row.rows['G4-sequence']
   for (const [kind, r] of Object.entries(control.risks)) {
     const { seed, period, turn, hp, hand, decision, previous } = r as Risk & { seed: number }
-    let state = createRun(seed, 'proof')
+    let state = createRun(seed, 'proof', 'run-0.2-b.1')
     const { state: result } = run(seed, control.game)
     let prior: CombatState | undefined
     for (const input of result.commands) {

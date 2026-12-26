@@ -3,6 +3,10 @@ import type { Mode } from '../core/types'
 import type { Card, Op } from './index'
 
 export const runRulesetB = 'run-0.2-b.1'
+export const runRulesetC = 'run-0.2-c.1'
+export function isCourseRuleset(value?: string): value is typeof runRulesetB | typeof runRulesetC {
+  return value === runRulesetB || value === runRulesetC
+}
 const kinds: Record<string, Card['kind']> = { 공격: 'ATTACK', 방어: 'BLOCK', 보조: 'SKILL', 분기: 'BY_MODE' }
 const targets: Record<string, Card['target']> = {
   단일: 'one',
@@ -129,6 +133,8 @@ function describe([op, a, b, c]: Op) {
     case 'reserve':
       return `모든 적 행동 뒤 남은 방어를 최대 ${a}까지 써서 같은 양의 고정 피해를 준다. 표적이 쓰러지면 취소한다. 중첩 불가.`
     case 'pay':
+      if (b)
+        return `체력 ${a} 지불. 지불 직전 열이 0이면 열 +${b}, 그 외에는 열 +1. 열 상한 3. 체력이 1 이상 남아야 한다.`
       return `체력 ${a} 지불 시 열 +1. 체력이 1 이상 남아야 한다.`
     case 'heated':
       return `피해 ${a}. 사용 직전 열 ${c} 이상이면 ${a} + ${b} = ${a + b}. 열 소모 없음.`
@@ -217,3 +223,10 @@ function register(level: 0 | 1) {
 }
 export const cardsB = register(0)
 export const upgradesB = register(1)
+
+// Only the first payment of this card at zero heat changes in C. The two
+// upgrade levels retain the previous cost, payment and damage operations.
+export const reactionC = [cardsB.SC04, upgradesB.SC04].map((card) => {
+  const ops: Op[] = [['pay', card.ops[0][1], 2], card.ops[1]]
+  return { ...card, ops, text: ops.map(describe).join(' ') }
+})

@@ -1,4 +1,4 @@
-import { effectiveCard, runRulesetB } from '../content'
+import { effectiveCard, isCourseRuleset } from '../content'
 import type { CombatState, Command, ErrorCode, Mode, PlayCommand } from './types'
 
 export function battleCard(s: CombatState, uid: string, mode?: Mode) {
@@ -24,7 +24,7 @@ export function choices(s: CombatState, uid: string): number[] {
 }
 
 export function canHold(s: CombatState, uid: string) {
-  if (s.ruleset !== runRulesetB || s.phase !== 'PLAYER' || !s.hand.includes(uid) || s.cards[uid].holdUsed)
+  if (!isCourseRuleset(s.ruleset) || s.phase !== 'PLAYER' || !s.hand.includes(uid) || s.cards[uid].holdUsed)
     return false
   const [op, , cost] = battleCard(s, uid).ops[0]
   return (op === 'chair' || op === 'launcher') && s.student.parts < cost
@@ -37,7 +37,7 @@ function canTargetCard(s: CombatState, uid: string, other: string, process: bool
 }
 
 export function validate(s: CombatState, c: Command): ErrorCode | undefined {
-  if (s.phase !== 'PLAYER') return 'PHASE'
+  if (s.phase !== 'PLAYER' || (s.review && s.turn > 2)) return 'PHASE'
   if (c.rev !== s.rev) return 'STALE'
   if (c.kind === 'END_TURN') return Object.keys(c).length === 2 ? undefined : 'CHOICE'
   if (!s.hand.includes(c.uid)) return 'NOT_IN_HAND'

@@ -1,6 +1,10 @@
-import { isB, removalWarnings } from '../run'
-import { type Card, type Subject } from '../core'
+import { isCourseRun, isC, removalWarnings } from '../run'
+import { actionName, type Subject } from '../core'
 import { SubjectArt } from './CardArt'
+import { Offers, Branches } from './Offers'
+import { Review, Pair, copyLabel } from './Review'
+import type { SettingsProps } from '../app/preferences'
+import './growth.css'
 import { Glyph } from './Glyph'
 const title = { EN: '영어', SC: '과학', TE: '기술', PE: '체육' }
 const question = {
@@ -19,42 +23,9 @@ import { visitorSlots, visitors } from '../content/visitors'
 import { Classroom } from './Classroom'
 import { CardArt } from './CardArt'
 import { CardInfo, Exam } from './CardInfo'
-import { moves } from './Details'
+import { lastBlow } from './Details'
 import { Export, Modal, Icon } from './common'
 
-// Show the trade-off here. The full rules and upgrades stay in CardInfo.
-function starterSummary({ id, ops, text }: Card) {
-  const [[, a, b, c], second] = ops
-  const [, x, y] = second ?? []
-  switch (id) {
-    case 'EN05':
-      return `${a} 피해. 공격을 예고한 적이면 방어 +${x}.`
-    case 'EN06':
-      return `방어 ${a}. 적을 고르면 방어 ${x}를 써서 ${y} 피해.`
-    case 'EN08':
-      return `방어 ${a}. 적 행동 뒤 남은 방어로 최대 ${x} 피해.`
-    case 'SC03':
-      return `방어 ${a}. 열 1을 쓰면 방어 +${b}.`
-    case 'SC05':
-      return `${x} 피해. 체력 ${a}를 내면 ${x + y} 피해와 열 +1.`
-    case 'SC08':
-      return `${a} 피해. 열 ${c} 이상이면 소모 없이 ${a + b} 피해.`
-    case 'TE01':
-      return `방어 ${a} · 부품 +${x}`
-    case 'TE02':
-      return `${a} 피해. 부품 한 개당 +${b}, 최대 ${c}개.`
-    case 'TE03':
-      return `방어 ${a}. 부품 1개를 쓰면 방어 +${b}.`
-    case 'PE05':
-      return `${a} 피해. 이번 턴 첫 직접 공격이면 기세 +${x} 추가.`
-    case 'PE06':
-      return `${a} 피해. 역전 중이면 방어 +${x}.`
-    case 'PE04':
-      return `${a}×${c} 피해. 기세를 모두 써서 기세 1당 타격마다 +${b}.`
-    default:
-      return text
-  }
-}
 const names = { 1: '첫 수업', 4: '복도 질주', 7: '실습', 10: '상담', 13: '급식', 17: '자습', 20: '영어 시험' }
 const subjects = {
   ENROLL: '영어 수강 신청',
@@ -74,20 +45,34 @@ const subjects = {
 const edits = { UPGRADE: '강화', REMOVE: '제거', COPY: '복사', RESERVE: '첫 손 예약' }
 type Edit = keyof typeof edits
 function Book({ deck, reserved, ruleset }: { ruleset: string; deck: RunCard[]; reserved: string | null }) {
+  const groups = new Map<string, RunCard[]>()
+  for (const c of deck) {
+    const key = [c.id, c.upgrade, c.uid === reserved].join(':')
+    const row = groups.get(key) ?? []
+    row.push(c)
+    groups.set(key, row)
+  }
   return (
-    <ul className="list">
-      {deck.map((c) => (
-        <li key={c.uid}>
-          <details>
-            <summary>
-              {cards[c.id].name}
-              {c.upgrade ? '+' : ''} · {c.uid}
-              {reserved === c.uid ? ' · 예약' : ''}
-            </summary>
-            <CardInfo ruleset={ruleset} {...c} />
-          </details>
-        </li>
-      ))}
+    <ul className="list bookshelf-list">
+      {[...groups.values()].map((copies) => {
+        const c = copies[0]
+        return (
+          <li key={c.uid}>
+            <details>
+              <summary>
+                <span className="book-icon">
+                  <CardArt id={c.id} upgrade={c.upgrade} />
+                </span>
+                {cards[c.id].name}
+                {c.upgrade ? ' +' : ''}
+                {reserved === c.uid ? ' · 예약' : ''}
+                <strong>×{copies.length}</strong>
+              </summary>
+              <CardInfo ruleset={ruleset} {...c} />
+            </details>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -109,6 +94,7 @@ function Teacher({ course }: { course?: Subject }) {
 }
 export function Ascent({
   run: s,
+  preferences,
   onAction,
   gear,
   home,
@@ -116,6 +102,7 @@ export function Ascent({
   retry,
 }: {
   run: RunState
+  preferences: SettingsProps
   onAction: (action: RunAction) => void
   gear: ReactNode
   home: () => void
@@ -126,10 +113,25 @@ export function Ascent({
   const [edit, choose] = useState<Edit>()
   const [selected, pick] = useState<RunCard>()
   const phase = s.phase
-  const b = isB(s)
+  const b = isCourseRun(s)
   const [course, select] = useState<Subject>('EN')
   const track = afterSchool(s.seed)
-  const [inspect, setInspect] = useState<string>()
+  const [pairing, pair] = useState(false)
+  const [review, reviewWith] = useState<[string, string?]>()
+  const basics = s.deck.filter((c) => c.id.startsWith('BA')).length
+  const canReview = isC(s) && [10, 13, 17].includes(s.period) && s.phase !== 'RESULT'
+  if (review)
+    return (
+      <Review
+        selection={review}
+        run={s}
+        preferences={preferences}
+        back={() => {
+          reviewWith(undefined)
+          pair(false)
+        }}
+      />
+    )
   const subjectName = title[s.subject ?? 'EN']
   const warnings = selected && edit === 'REMOVE' && b ? removalWarnings(s, selected.uid) : []
   const send = (kind: 'DEFER' | 'LEAVE' | 'HEAL' | 'EXAM' | 'SKIP_BONUS' | 'FALLBACK', label: string) => (
@@ -207,15 +209,25 @@ export function Ascent({
                 <Teacher />
               </div>
             )}
+            {b && <h3 className="registration-label">{title[course]} 수강 신청</h3>}
             <div className="register-options">
               <button data-testid="enroll" className="primary" onClick={() => register(false)}>
-                {title[course]} · 정규 수업 <Icon name="next" />
+                <span className="opponent">
+                  <Actor id="regular-preview" kind="textbook" />
+                </span>
+                <span>
+                  정규 수업<small>{enemies.textbook.name}</small>
+                </span>{' '}
+                <Icon name="next" />
               </button>
               <button data-testid="enroll-after" className="extraClass" onClick={() => register(true)}>
-                <span>
+                <span className="opponent">
                   <Actor id="after-preview" kind={visitorSlots[track.one][0]} />
                 </span>
-                방과 후 코스 <Icon name="next" />
+                <span>
+                  방과 후 코스<small>{visitors[visitorSlots[track.one][0]].name}</small>
+                </span>{' '}
+                <Icon name="next" />
               </button>
             </div>
             {b && (
@@ -227,74 +239,20 @@ export function Ascent({
           </div>
         )
       }
-      case 'STARTER': {
-        const subject = s.subject!
+      case 'STARTER':
         return (
-          <div className="teacher-offer" data-course={subject}>
-            <div className="first-draft">
-              {s.starterChoices!.map((id) => {
-                const card = effectiveCard(id, 0, undefined, s.ruleset)
-                return (
-                  <article key={id}>
-                    <button className="draft-pick" data-testid={'starter-' + id} onClick={() => enroll(id)}>
-                      <span className="sample-art">
-                        <CardArt id={id} />
-                        <span className="cost">{card.cost}</span>
-                      </span>
-                      <span className="draft-description">
-                        <b>{card.name}</b>
-                        <span>{starterSummary(card)}</span>
-                        {(id === 'TE02' || id === 'SC03') && (
-                          <em>첫 전투 · {id === 'TE02' ? '부품' : '열'} +1</em>
-                        )}
-                      </span>
-                    </button>
-                    <button
-                      className="inspect-starter"
-                      aria-label={card.name + ' 상세 보기'}
-                      onClick={() => setInspect(id)}
-                    >
-                      상세 보기 <Icon name="right" size={14} />
-                    </button>
-                  </article>
-                )
-              })}
-            </div>
-            {inspect && (
-              <Modal title={cards[inspect].name} close={() => setInspect(undefined)}>
-                <CardInfo id={inspect} ruleset={s.ruleset} />
-              </Modal>
-            )}
-          </div>
+          <Offers
+            run={s}
+            select={(id) => {
+              if (id) enroll(id)
+            }}
+          />
         )
-      }
       case 'REWARD':
-        return (
-          <>
-            <div className="offers">
-              {s.offer!.cards.map((id) => (
-                <article key={id}>
-                  <h3>{cards[id].name}</h3>
-                  <CardInfo ruleset={s.ruleset} id={id} />
-                  <button
-                    className="primary"
-                    data-testid={'reward-' + id}
-                    onClick={() => onAction({ kind: 'REWARD', offerId: s.offer!.id, card: id })}
-                  >
-                    {cards[id].name} 받기
-                  </button>
-                </article>
-              ))}
-            </div>
-            <button
-              data-testid="decline"
-              onClick={() => onAction({ kind: 'REWARD', offerId: s.offer!.id, card: null })}
-            >
-              받지 않기 · {s.deck.length}장 유지
-            </button>
-          </>
-        )
+        return <Offers run={s} select={(card) => onAction({ kind: 'REWARD', offerId: s.offer!.id, card })} />
       case 'ROUTE':
+        if (isC(s)) return <Branches run={s} select={(route) => onAction({ kind: 'ROUTE', route })} />
+
         if (s.course)
           return (
             <div className="pairing">
@@ -442,7 +400,12 @@ export function Ascent({
               시드 {s.seed} · {s.period}교시{' '}
               {s.result?.won
                 ? subjectName + ' 시험 합격'
-                : s.result && enemies[s.result.source].name + ' · 「' + moves[s.result.move] + '」에 패배'}
+                : s.result &&
+                  enemies[s.result.source].name +
+                    ' · 「' +
+                    actionName(s.ruleset, s.result.move) +
+                    '」에 패배' +
+                    lastBlow(s.events)}
             </p>
             <div className="row wrap">
               <button data-testid="retry-run" className="primary" onClick={retry}>
@@ -487,7 +450,7 @@ export function Ascent({
         </div>
         <div>
           {s.deck.length > 0 && (
-            <button onClick={() => show(true)}>
+            <button data-testid="run-deck" onClick={() => show(true)}>
               <Icon name="cards" />덱 {s.deck.length}
             </button>
           )}
@@ -505,7 +468,9 @@ export function Ascent({
                   : '시험'
                 : s.course && n === 4
                   ? '교내 탐색'
-                  : names[n]}
+                  : isC(s) && n === 4
+                    ? '두 번째 수업'
+                    : names[n]}
             </li>
           ))}
         </ol>
@@ -521,7 +486,9 @@ export function Ascent({
               <span className="faculty">
                 <Actor id="advisor" kind={staff[s.subject!]} />
               </span>
-              {subjectName} 카드 한 장을 골라 봐!
+              <span>
+                <small>{subjectName} 선생님</small>첫 카드 한 장을 골라 봐!
+              </span>
             </span>
           ) : phase === 'ENROLL' ? (
             b ? (
@@ -536,7 +503,7 @@ export function Ascent({
               '등반 실패'
             )
           ) : phase === 'REWARD' ? (
-            '어떤 카드를 가져갈까?'
+            '한 장 가져갈까?'
           ) : (
             subjects[phase]
           )}
@@ -544,15 +511,32 @@ export function Ascent({
         {!b && phase === 'ENROLL' && <h3>대표 카드 · {cards.EN06.name}</h3>}
         {panel()}
         {s.reservedUid && (
-          <p>
-            시험 첫 손 예약 · {cards[s.deck.find((c) => c.uid === s.reservedUid)!.id].name} ({s.reservedUid})
-          </p>
+          <p>시험 첫 손 예약 · {cards[s.deck.find((c) => c.uid === s.reservedUid)!.id].name}</p>
         )}
       </section>
       {deck && (
-        <Modal close={() => show(false)} title={subjectName + ' · ' + s.deck.length + '장'}>
-          <Book ruleset={s.ruleset} deck={s.deck} reserved={s.reservedUid} />
-          <Export run data={exportRun(s)} />
+        <Modal
+          close={() => {
+            show(false)
+            pair(false)
+          }}
+          title={
+            pairing ? '두 턴 복습' : '기본기 ' + basics + ' · ' + subjectName + ' ' + (s.deck.length - basics)
+          }
+        >
+          {pairing ? (
+            <Pair run={s} start={(a, b) => reviewWith([a, b])} />
+          ) : (
+            <>
+              {canReview && (
+                <button data-testid="review" className="primary" onClick={() => pair(true)}>
+                  <Icon name="retry" />두 턴 복습
+                </button>
+              )}
+              <Book ruleset={s.ruleset} deck={s.deck} reserved={s.reservedUid} />
+              <Export run data={exportRun(s)} />
+            </>
+          )}
         </Modal>
       )}
       {edit && (
@@ -565,10 +549,7 @@ export function Ascent({
         >
           {selected ? (
             <>
-              <h3>
-                {cards[selected.id].name}
-                {selected.upgrade ? '+' : ''} · {selected.uid}
-              </h3>
+              <h3>{copyLabel(s.deck, selected)}</h3>
               <CardInfo ruleset={s.ruleset} {...selected} />
               {warnings.length > 0 && (
                 <p className="bad">
@@ -601,8 +582,7 @@ export function Ascent({
                     <CardArt upgrade={c.upgrade} id={c.id} />
                   </span>
                   <span>
-                    {cards[c.id].name}
-                    {c.upgrade ? '+' : ''} · {c.uid}
+                    {copyLabel(s.deck, c)}
                     {s.reservedUid === c.uid ? ' · 예약' : ''}
                     <small>{effectiveCard(c.id, c.upgrade, undefined, s.ruleset).text}</small>
                     {b && edit === 'REMOVE' && removalWarnings(s, c.uid).length > 0 && (

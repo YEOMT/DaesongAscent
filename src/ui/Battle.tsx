@@ -1,8 +1,9 @@
 import { isVisitorId, visitorGroups } from '../content/visitors'
 import { SchoolGate } from './SchoolGate'
-import { runRulesetB, plan, battleCard } from '../core'
+import { isRegularEncounter, isReviewDone, isCourseRuleset, actionName, plan, battleCard } from '../core'
 import { useHelp } from './Help'
 import './readability.css'
+import './growth.css'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   cards,
@@ -33,6 +34,7 @@ type Props = SettingsProps & { home: () => void; gear: ReactNode } & (
         record: BattleRecord
         save: (next: BattleRecord) => void
         retry: () => void
+        review?: boolean
         practice?: (skipped: boolean) => void
         run?: never
       }
@@ -41,21 +43,24 @@ type Props = SettingsProps & { home: () => void; gear: ReactNode } & (
         execute: (cmd: Command) => Promise<Step | undefined>
         record?: never
         practice?: never
+        review?: never
       }
   )
-function narration(events: readonly CombatEvent[]) {
+function narration(rules: string, events: readonly CombatEvent[]) {
   return events
     .map((e) =>
-      e.type === 'DAMAGE'
-        ? (e.target === 'student' ? '학생' : '적') +
-          (e.dodged ? ' 회피' : ' 피해 ' + e.damage + ' 막음 ' + e.blocked)
-        : e.type === 'BLOCK_GAINED'
-          ? '방어 ' + e.amount
-          : e.type === 'CARD_PLAYED'
-            ? cards[e.cardId].name
-            : e.type === 'TURN_CHANGED'
-              ? e.after + '턴'
-              : '',
+      e.type === 'ENEMY_ACTED'
+        ? actionName(rules, e.move) + (e.cancelled ? ' 취소' : '')
+        : e.type === 'DAMAGE'
+          ? (e.target === 'student' ? '학생' : '적') +
+            (e.dodged ? ' 회피' : ' 피해 ' + e.damage + ' 막음 ' + e.blocked)
+          : e.type === 'BLOCK_GAINED'
+            ? '방어 ' + e.amount
+            : e.type === 'CARD_PLAYED'
+              ? cards[e.cardId].name
+              : e.type === 'TURN_CHANGED'
+                ? e.after + '턴'
+                : '',
     )
     .filter(Boolean)
     .join(', ')
@@ -73,8 +78,9 @@ export function Battle(props: Props) {
     page = useRef<HTMLElement>(null)
   const oldDead = useRef<string[]>([])
   const gate = useRef({ rev: s.rev, end: -Infinity, busy: false, alive: true })
-  const ended = !busy && s.phase !== 'PLAYER'
-  const b = s.ruleset === runRulesetB
+  const ended = !busy && (props.review ? isReviewDone(s) : s.phase !== 'PLAYER')
+  const b = isCourseRuleset(s.ruleset)
+  const previewIntent = b || isRegularEncounter(s.config.encounter)
   const help = useHelp(page, s.rev, busy || ended || !!detail, (uid) => show(uid ? { uid } : 'enemy'))
   const lesson = practice
     ? b
@@ -164,6 +170,12 @@ export function Battle(props: Props) {
         step.finish?.()
         return
       }
+      if (
+        practice &&
+        firstGuard.current === null &&
+        step.events.some((e) => e.type === 'BLOCK_GAINED' && e.target === 'student')
+      )
+        firstGuard.current = step.after.rev
       g.rev = step.after.rev
       const running = animateBattle(stage.current!, s, step.after, step.events, prefs, display)
       playback.current = running
@@ -182,7 +194,7 @@ export function Battle(props: Props) {
         lock(false)
         if (step) {
           display(step.after)
-          speak(narration(step.events))
+          speak(narration(s.ruleset, step.events))
           step.finish?.()
           if (hadFocus)
             requestAnimationFrame(() => {
@@ -217,10 +229,11 @@ export function Battle(props: Props) {
   }
   const p = s.student
   const outdoors = visitorGroups.street.some((id) => id === s.config.encounter)
+  const firstGuard = useRef<number | null>(null)
   const tutorial =
     practice && b && !lesson && s.rev === 0
       ? '칼날을 눌러 보고 방패로 막아 봐.'
-      : practice && b && !lesson && p.block > 0
+      : practice && b && !lesson && p.block > 0 && s.rev === firstGuard.current
         ? '남은 방어는 다음 턴에 사라져.'
         : lesson === 'BA02'
           ? input === 'key'
@@ -252,7 +265,22 @@ export function Battle(props: Props) {
         {spoken}
       </span>
       {help.layer}
-      {ended && record && !props.run && !practice ? (
+      {ended && props.review ? (
+        <div className="result" data-testid="review-result">
+          <section className="paper">
+            <h1>복습 끝!</h1>
+            <p>등반의 체력과 덱은 그대로예요.</p>
+            <div className="row wrap">
+              <button data-testid="again" onClick={props.retry}>
+                다시 연습
+              </button>
+              <button className="primary" data-testid="back-review" onClick={home}>
+                돌아가기
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : ended && record && !props.run && !practice ? (
         <>
           {outdoors ? <SchoolGate /> : <Classroom />}
           <Result record={record} retry={props.retry} home={home} log={() => show('log')} />
@@ -261,7 +289,12 @@ export function Battle(props: Props) {
         <>
           <header className="top">
             <div>
-              {practice ? (
+              {props.review ? (
+                <button data-testid="exit-review" onClick={home}>
+                  <Icon name="left" size={16} />
+                  돌아가기
+                </button>
+              ) : practice ? (
                 <button data-testid="skip-practice" onClick={() => practice(true)}>
                   건너뛰기
                 </button>
@@ -271,7 +304,7 @@ export function Battle(props: Props) {
                 </button>
               )}
               <strong className="turn">
-                {practice ? '실습 · ' : run ? run.period + '교시 · ' : ''}
+                {props.review ? '복습 · ' : practice ? '실습 · ' : run ? run.period + '교시 · ' : ''}
                 {s.turn}턴
               </strong>
             </div>
@@ -357,7 +390,7 @@ export function Battle(props: Props) {
               {s.enemies.map((e, i) => {
                 const id = e.instanceId
                 const hits = projection?.hits.filter((h) => h.target === id) ?? []
-                const hidden = !e.hp && (!busy || oldDead.current.includes(id))
+                const hidden = !e.hp && (e.id === 'piece' || !busy || oldDead.current.includes(id))
                 const name = enemies[e.id].name
                 const next = intentInfo(s, e)
                 return (
@@ -372,9 +405,9 @@ export function Battle(props: Props) {
                       s={s}
                       e={e}
                       lit={lesson === 'BA02' || !!(practice && b && s.rev === 0)}
-                      counts={b ? projection : undefined}
+                      counts={previewIntent ? projection : undefined}
                       preview={
-                        projection?.enemies && projection.student && b
+                        projection?.enemies && projection.student && previewIntent
                           ? { ...s, student: projection.student, enemies: projection.enemies }
                           : undefined
                       }
@@ -393,7 +426,7 @@ export function Battle(props: Props) {
                         e.hp +
                         ', 방어 ' +
                         e.block +
-                        ', 다음 ' +
+                        ', 이번 행동 ' +
                         (next.hits.length ? '공격 ' : '') +
                         next.label +
                         (target === 'student-or-one' ? ', 공격 전환' : '')
@@ -412,7 +445,9 @@ export function Battle(props: Props) {
                         loss={hits.reduce((a, b) => a + b.damage, 0)}
                         spent={hits.reduce((a, b) => a + b.blocked, 0)}
                       />
-                      {intro && !e.openingTurns && <small className="intro">{name}</small>}
+                      {intro && !e.openingTurns && e.id !== 'candy' && (
+                        <small className="intro">{name}</small>
+                      )}
                     </button>
                   </div>
                 )
@@ -443,6 +478,7 @@ export function Battle(props: Props) {
               </div>
               <button
                 data-testid="piles"
+                data-pile="discard"
                 aria-label={'카드 더미 · 뽑기 ' + s.draw.length + '장, 버림 ' + s.discard.length + '장'}
                 disabled={busy}
                 onClick={() => {
@@ -472,7 +508,16 @@ export function Battle(props: Props) {
           </footer>
         </>
       )}
-      {detail && <Details kind={detail} s={s} record={record} run={run} close={() => show(undefined)} />}
+      {detail && (
+        <Details
+          kind={detail}
+          review={props.review}
+          s={s}
+          record={record}
+          run={run}
+          close={() => show(undefined)}
+        />
+      )}
     </main>
   )
 }

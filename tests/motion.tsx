@@ -13,6 +13,7 @@ import {
 import { CardArt } from '../src/ui/CardArt'
 import { animateBattle, Actor, type ActorKind } from '../src/presentation'
 import { isVisitorId } from '../src/content/visitors'
+import { isClassmate } from '../src/presentation/regularMotion'
 import { scene } from '../src/presentation/scene'
 
 const actors: ActorKind[] = [
@@ -26,6 +27,10 @@ const actors: ActorKind[] = [
   'pe',
 ]
 const names = {
+  candy: '융합된 담라 캔디',
+  piece: '담라 캔디 조각',
+  chalk: '분필가루의 악마',
+  paper: '조작된 시험지',
   student: '학생',
   textbook: '뒤틀린 교과서',
   scooter: '지옥의 킥보드',
@@ -71,6 +76,10 @@ type TestAction =
 const opts = { speed: 1 as const, reduced: false, shake: false }
 const sample = (subject: ActorKind, mode: TestAction) => {
   const encounters: Record<ActorKind, EncounterId | 'EXAM'> = {
+    candy: 'M02',
+    piece: 'M02',
+    chalk: 'M05',
+    paper: 'M07',
     student: 'BOOK',
     textbook: 'BOOK',
     scooter: 'RUSH',
@@ -101,7 +110,7 @@ const sample = (subject: ActorKind, mode: TestAction) => {
     uid: 'c0' + (i + 1),
     upgrade: 0 as const,
   }))
-  const s = b
+  let s = b
     ? createRunBattle({
         deck,
         encounter,
@@ -127,6 +136,17 @@ const sample = (subject: ActorKind, mode: TestAction) => {
     }
     throw new Error(subject + ' 공격 주기 확인')
   }
+  if (subject === 'piece') {
+    // These are the actual two children, after one harmless enemy phase.
+    s.enemies[0].hp = 9
+    const uid = s.hand[0]
+    s.cards[uid] = { id: 'BA01' }
+    const split = applyCommand(s, { kind: 'PLAY', uid, target: 'e1', rev: s.rev })
+    if (!split.ok) throw Error(split.error)
+    const wake = applyCommand(split.state, { kind: 'END_TURN', rev: split.state.rev })
+    if (!wake.ok) throw Error(wake.error)
+    s = wake.state
+  }
   const e = s.enemies[0]
   if (isVisitorId(subject) && mode === 'hit') e.block = 0
   const power = mode === 'attack' || mode === 'death' || mode === 'hit'
@@ -146,7 +166,7 @@ const sample = (subject: ActorKind, mode: TestAction) => {
   if (mode === 'death') {
     if (subject === 'student') s.student.hp = 1
     else {
-      e.hp = 1
+      e.hp = subject === 'candy' ? 9 : 1
       e.block = 0
     }
   }
@@ -183,16 +203,17 @@ const sample = (subject: ActorKind, mode: TestAction) => {
   }
   const uid = s.hand[0]
   if (outgoing) s.cards[uid] = { id: cardId }
+  if (subject === 'piece' && mode === 'hit') s.cards[uid] = { id: 'PE01' }
   const cmd: Command = outgoing
     ? {
         kind: 'PLAY',
         uid,
-        rev: 0,
-        ...(mode === 'all' || mode === 'guard' ? {} : { target: 'e1' }),
+        rev: s.rev,
+        ...(mode === 'all' || mode === 'guard' ? {} : { target: e.instanceId }),
         ...(mode === 'EN06' ? { mode: 'convert' } : {}),
         ...(mode === 'TE02' ? { spend: 2 } : {}),
       }
-    : { kind: 'END_TURN', rev: 0 }
+    : { kind: 'END_TURN', rev: s.rev }
   const result = applyCommand(s, cmd)
   if (!result.ok) throw new Error(result.error)
   return { before: s, after: result.state, events: result.events }
@@ -422,12 +443,13 @@ if (
           : action === 'hit'
             ? [0, 105, 150, 239]
             : [0, 150, 360, 544]
-      times.forEach((time) => panels.push({ actor, action, tag: poses[action], time }))
+      const claim = actor === 'paper' && action === 'attack' ? 180 : 0
+      times.forEach((time) => panels.push({ actor, action, tag: poses[action], time: time + claim }))
     }
   }
   for (const { stage, before, events, time } of display(
     '대송 등반 · ' + title,
-    'v0.2-B    /    1×',
+    isClassmate(sheet) ? 'v0.2-C    /    1×' : 'v0.2-B    /    1×',
     panels,
   )) {
     scene(stage, before, events, () => {}).render(time, opts)

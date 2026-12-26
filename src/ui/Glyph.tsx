@@ -2,6 +2,44 @@
 const shield = 'M16 3 29 7 27 19Q25 25 16 30 7 25 5 19L3 7Z'
 const sword = 'M3 29 6 19 19 6 26 13 13 26Z'
 const atlas: Record<string, [string, React.ReactNode]> = {
+  split: [
+    '분열',
+    <>
+      <path d="M8 14 1 9l1 12 7-2m14 0 7 4 1-13-8 4" fill="#ffcf49" />
+      <path d="M15 5Q5 5 5 16t7 11l5-7-5-4 5-11Z" fill="#ff7189" />
+      <path d="M21 6q7 4 6 12-2 9-10 9l5-8-6-5Z" fill="#54e6ca" />
+      <path d="m8 13 2-3m12 13 2-3" fill="none" stroke="white" />
+    </>,
+  ],
+  dust: [
+    '분필가루',
+    <>
+      <path d="M9 23C-2 24 0 10 7 11Q12-3 22 7Q25 6 26 13C34 14 30 24 24 23Z" fill="#c6e9ff" />
+      <path d="M8 15Q6 17 9 19m2-9q3-5 8-2" stroke="#fff" fill="none" />
+      <path d="m4 28 1-1m18 1 1-1M12 28h1m6-9h1" strokeWidth="3" />
+      <path d="m11 15-1 2m6-5-1 2" stroke="#8e62d6" />
+    </>,
+  ],
+  redLine: [
+    '빨간 줄',
+    <>
+      <path d="M2 26 26 2l4 4L6 30Z" fill="#ff464f" />
+      <path d="M11 14Q4 10 7 5c4-5 8 1 10 4M7 9q-4 7 6 8" fill="none" strokeWidth="3" />
+      <path d="M6 15 17 4l7 8-10 10Z" fill="#ff5357" />
+      <path d="m15 23 10-10" strokeWidth="3.8" />
+      <path d="m11 14 4-4" stroke="white" strokeWidth="2" />
+    </>,
+  ],
+  confiscated: [
+    '압수',
+    <>
+      <path d="M4 10h24v19H4Z" fill="#fff4d9" />
+      <path d="M12 10C4 0 28 0 20 10" fill="none" />
+      <path d="M7 9h18l-2 8H9Z" fill="#f94752" />
+      <path d="M8 17h16M10 23h12" fill="none" strokeWidth="3" />
+      <path d="M11 12h6" stroke="#fee6d6" strokeWidth="2" />
+    </>,
+  ],
   blade: [
     '칼날',
     <>

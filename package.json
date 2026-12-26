@@ -1,6 +1,6 @@
 {
   "name": "daesong-ascent",
-  "version": "0.2.0-alpha.2",
+  "version": "0.2.0-alpha.3",
   "private": true,
   "type": "module",
   "packageManager": "npm@11.9.0",
@@ -23,6 +23,7 @@
     "replay": "tsx scripts/replay.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "simulate:b": "tsx scripts/simulate-b.ts",
+    "simulate:c": "tsx scripts/simulate-c.ts",
     "evidence": "tsx scripts/evidence.ts",
     "check:audio": "tsx scripts/check-audio.ts"
   },

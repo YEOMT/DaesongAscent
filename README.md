@@ -1,8 +1,14 @@
 # 대송 등반 · 100교시의 전설
 
-**v0.2-B · 네 과목, 여덟 가지 풀이**에서 먼저 영어·과학·기술·체육 중 한 과목을 신청한다. 선생님이 제시한 세 장에서 한 장을 골라 기본기 7장에 더한다. 선택한 카드는 첫 실전 손패에 들어온다. 1·4·7·10·13·17·20교시를 오른다. 보상을 거절하거나 중간에 다른 풀이로 바꿔도 된다. 정예를 통과하면 추가 강화와 정비 선사용 기회가 생긴다. 마지막에는 수강 과목의 선생님이 기다린다.
+**v0.2-C · 첫 카드와 두 턴 복습**에서 먼저 영어·과학·기술·체육 중 한 과목을 신청한다. 선생님이 제시한 세 장에서 한 장을 골라 기본기 7장에 더한다. 선택한 카드는 첫 실전 손패에 들어온다. 1·4·7·10·13·17·20교시를 오른다. 보상을 거절하거나 중간에 다른 풀이로 바꿔도 된다. 정예를 통과하면 추가 강화와 정비 선사용 기회가 생긴다. 마지막에는 수강 과목의 선생님이 기다린다.
 
-![과학 선생님의 세 가지 제안](docs/verification/v0.2-b-integration/starter.png)
+![7교시 정예 채점 오류](docs/verification/v0.2-c/screens/elite-1366.png)
+
+[과학 선생님의 첫 제안](docs/verification/v0.2-c/screens/starter-1366.png) · [검증 보고](docs/verification/v0.2-c/README.md) · [12가지 시작 카드별 결과](docs/verification/v0.2-c/simulation/README.md)
+
+1교시 승리 후 받은 한 장은 4교시 첫 손에 들어온다. 4·7교시에는 직전에 거절한 제안도 기억한다. 10·13·17교시에는 **덱 → 두 턴 복습**에서 함께 쓸 두 장을 골라 본다. 연습의 체력과 손패는 등반에 남지 않는다.
+
+정규 수업에서 첫 실습을 거치면 4교시에 킥보드를 만난다. 이후 새 판에서는 킥보드, 캔디, 분필가루, 시험지 중 하나를 만난다. 시드 0에서 실습을 이미 마친 상태라면 분필가루의 악마와 7교시 정예 후보인 채점 오류를 확인할 수 있다. 정예에서 빨간 줄 카드를 세 번째로 쓰면 다음 턴 뽑기 감소가 취소된다. 두 공격은 그대로 들어온다.
 
 ## 방과 후
 
@@ -19,7 +25,7 @@ npm ci
 npm run dev
 ```
 
-터미널에 나온 로컬 주소를 연다. `npm run build` 뒤 `npm run preview`로 정적 빌드를 확인할 수 있다. **오프라인 검토**는 빌드 후 `dist/DaesongAscent-v0.2.0-alpha.2.html` 파일 하나를 브라우저에서 열면 된다. 빌드에는 로컬 글꼴과 고지가 포함된다. 파일로 열 때의 저장 허용 여부와 위치는 브라우저마다 다르다. 개발 서버, 미리보기 서버, 로컬 파일의 저장 공간은 서로 분리될 수 있다.
+터미널에 나온 로컬 주소를 연다. `npm run build` 뒤 `npm run preview`로 정적 빌드를 확인할 수 있다. **오프라인 검토**는 빌드 후 `dist/DaesongAscent-v0.2.0-alpha.3.html` 파일 하나를 브라우저에서 열면 된다. 빌드에는 로컬 글꼴과 고지가 포함된다. 파일로 열 때의 저장 허용 여부와 위치는 브라우저마다 다르다. 개발 서버, 미리보기 서버, 로컬 파일의 저장 공간은 서로 분리될 수 있다.
 
 ## 공개 플레이테스트
 
@@ -38,7 +44,9 @@ npm run dev
 
 ![첫 수업에서 필통 뒤에 강해진 펜](docs/verification/v0.2-b/screens/opening.png)
 
-## 전투실 · 이전 규칙
+## 전투실
+
+적 편성에서 캔디, 분필가루, 시험지와 채점 오류를 바로 고를 수 있다. 원래 전투실 덱과 기본 실험의 판정은 유지한다.
 
 | 고정 실험 | 비교할 선택 |
 |---|---|
@@ -64,6 +72,7 @@ node docs/brief/tools/check-pack.mjs
 node --import tsx docs/brief/v0.2-a/tools/check-lab.mjs
 node docs/brief/v0.2-b/tools/check-design.mjs
 node docs/brief/v0.2-b/tools/check-feedback.mjs
+node docs/brief/v0.2-c/model/check-offers.mjs
 npm run check:audio
 npm run check
 npm run test:golden
@@ -71,6 +80,7 @@ npx playwright install chromium webkit
 npm run test:e2e
 npm run simulate -- --seeds 1000
 npm run simulate:run -- --seeds 1000 --secondary 50
+npm run simulate:c -- --seeds 100 --workers 2 --out .cache/c-recheck
 npm run simulate:b -- --seeds 1000 --workers 4 --out docs/verification/v0.2-b/simulation
 npm run evidence
 npm run build:web
@@ -100,6 +110,6 @@ npm run build:web
 
 [v0.2 첫 수강부터 20교시 시험까지](docs/next-v0.2.md)에 다음 구현 순서와 플레이테스트 가설을 정리했다.
 
-전투실은 `daesongAscent.lab.v1`과 `lab-0.1.0`, 등반은 `daesongAscent.run.v1`을 쓴다. 진행 중인 A는 `run-0.2-a.1`로 재현하고 새 등반은 `run-0.2-b.1`로 시작한다. 실습 완료는 `daesongAscent.tutorial.v1`에 별도로 남긴다. 기기에서 저장이 차단되면 현재 창에서 진행하고 JSON을 내보낸다. 다른 탭이 먼저 진행하면 최신 기록을 다시 읽는다.
+전투실은 `daesongAscent.lab.v1`과 `lab-0.1.0`, 등반은 `daesongAscent.run.v1`을 쓴다. 진행 중인 A는 `run-0.2-a.1`로 재현하고 B는 `run-0.2-b.1`, 새 등반은 `run-0.2-c.1`로 시작한다. 실습 완료는 `daesongAscent.tutorial.v1`에 별도로 남긴다. 기기에서 저장이 차단되면 현재 창에서 진행하고 JSON을 내보낸다. 다른 탭이 먼저 진행하면 최신 기록을 다시 읽는다.
 
-일반 적 3종과 두 번째 정예, 분기 지도, 융합·심화·영구 해금과 졸업 시험은 후속 범위다. 실명과 접속 설정, 외부 음원을 저장소에 추가하지 않는다.
+두 번째 수강과 분기 지도, 융합·심화·영구 해금과 졸업 시험은 후속 범위다. 실명과 접속 설정, 외부 음원을 저장소에 추가하지 않는다.

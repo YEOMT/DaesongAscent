@@ -25,6 +25,10 @@ function launch(action: Action, before: CombatState): SoundKey | undefined {
     if (!enemy) return
     return (
       {
+        candy: 'launch.candy',
+        piece: 'launch.fizz',
+        chalk: 'launch.chalk',
+        paper: 'launch.paper',
         textbook: 'launch.book',
         scooter: 'launch.scooter',
         speaker: 'launch.speaker',
@@ -68,7 +72,12 @@ function split(events: readonly CombatEvent[]) {
     }
     if (event.type === 'TRIGGERED' && ['counter', 'launcher', 'chair'].includes(event.cause)) {
       interrupted = true
-      if (event.cause === 'chair' && order.at(-1) === enemy) order.pop()
+      if (event.cause === 'chair' && enemy) {
+        // Confirmation of a draw penalty can sit between the action and
+        // chair. Keep that status but defer the only wind-up until the hit.
+        const at = order.lastIndexOf(enemy)
+        if (at >= 0 && order.slice(at + 1).every((e) => e.type === 'DUST')) order.splice(at, 1)
+      }
     }
     if (
       interrupted &&
@@ -105,6 +114,8 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
   const opening = entries.find((e) => e.type === 'OPENING_CHANGED' && e.after && e.cardId === 'BA03')
   const beaker = entries.find((e) => e.type === 'BEAKER_CHANGED' && e.before > e.after && e.cardId)
   const stand = entries.find((e) => e.type === 'STAND_CHANGED')
+  const split = entries.find((e) => e.type === 'SPLIT')
+  const dust = entries.findLast((e) => e.type === 'DUST' && e.status !== 'applied')
   const id =
     action.type === 'CARD_PLAYED'
       ? action.cardId
@@ -139,6 +150,8 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
   return {
     action,
     id,
+    split,
+    dust: dust?.type === 'DUST' ? dust : undefined,
     start,
     end: start + duration,
     impact,
@@ -165,11 +178,13 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
   const events = split(input)
   const cuts: Cut[] = []
   const cues: Cue[] = []
+  const transfers: { uid: string; start: number; end: number; release: boolean }[] = []
   const display = structuredClone(before)
   const frames = new Map<number, CombatState>()
   let cut: Cut | undefined
   let duration = 0,
     at = 0,
+    rosterAt = 0,
     nextHit = 1
   const cue = (event: CombatEvent, key: SoundKey, at: number, scale = 0.85, breakGuard = false) => {
     const id = [
@@ -205,12 +220,37 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
           }
       }
       if (event.type === 'CARD_PLAYED') {
+        display.played.push(event.uid)
         if (display.student.plays !== undefined) display.student.plays++
         if (display.student.attacks !== undefined && cut.hits.length) display.student.attacks++
       }
     }
     const impact = cut ? cut.start + cut.impact : at
     switch (event.type) {
+      case 'SPLIT':
+        // The body owns its exit pose until the two live targets replace it.
+        // Carry is part of the original hit and never gets a second contact.
+        cue(event, 'split.pop', at + 145)
+        at = duration
+        rosterAt = at
+        display.enemies = structuredClone(event.pieces)
+        break
+      case 'DUST': {
+        const chalk = display.enemies.find((e) => e.instanceId === event.source)
+        if (chalk) {
+          if (event.status === 'applied') delete chalk.dust
+          else chalk.dust = event.status
+        }
+        break
+      }
+      case 'RED_LINE': {
+        const paper = display.enemies.find((e) => e.instanceId === event.source)
+        if (paper) {
+          if (event.active) paper.marked = event.uid
+          else delete paper.marked
+        }
+        break
+      }
       case 'OPENING_CHANGED':
         if (enemy) enemy.openingTurns = event.after
         if (event.after > 0 && event.cardId === 'BA03') cue(event, 'status.opening', at)
@@ -305,7 +345,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
         const key = verdict(event)
         const scale = cut?.hits.some((h) => h.target !== event.target) ? 0.62 : cut?.heavy ? 1 : 0.85
         if (key) cue(event, key, at, scale, !event.blockAfter)
-        if (!event.hpAfter && event.damage) cue(event, 'ko', at + 45, scale)
+        if (!event.hpAfter && event.damage && enemy?.id !== 'candy') cue(event, 'ko', at + 45, scale)
         break
       }
       case 'INTENT_CHANGED':
@@ -317,24 +357,37 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
         break
       case 'CARD_MOVED': {
         if (event.to === 'hand' && cut?.action.type === 'CARD_PLAYED') at = Math.max(at, impact)
-        const pile = display[event.from],
+        if (event.to === 'confiscated' || event.from === 'confiscated') {
+          const release = event.from === 'confiscated'
+          display.confiscated ??= []
+          at = duration
+          duration += 180
+          transfers.push({ uid: event.uid, start: at, end: duration, release })
+          cue(event, release ? 'clip.open' : 'clip.close', release ? at : duration - 28)
+        }
+        const pile = display[event.from]!,
           index = pile.indexOf(event.uid)
         if (index >= 0) pile.splice(index, 1)
-        display[event.to].push(event.uid)
+        display[event.to]!.push(event.uid)
         break
       }
       case 'TURN_CHANGED':
         at = duration
         display.turn = event.after
+        display.played = []
+        if (display.student.plays !== undefined) display.student.plays = 0
         break
       default:
         continue
     }
-    frames.set(at, structuredClone(display))
+    // Cleanup and resource events can share an earlier impact timestamp.
+    // Never unmount a fatal target retroactively when that happens.
+    frames.set(Math.max(rosterAt, at), structuredClone(display))
   }
   return {
     cuts,
     duration,
+    transfers,
     cues: cues.sort((a, b) => a.at - b.at),
     frames: [...frames.entries()].sort(([a], [b]) => a - b),
   }
