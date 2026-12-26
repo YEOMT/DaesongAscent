@@ -1,4 +1,5 @@
 import { isVisitorId } from '../content/visitors'
+import { isClassmate, regularMotion } from './regularMotion'
 import { visitorMotion } from './visitorMotion'
 import type { ActorKind } from './Actor'
 
@@ -40,6 +41,7 @@ export function rig(svg: SVGSVGElement) {
     touched.add(parts[name])
     parts[name].style.opacity = String(opacity)
   }
+  const regular = isClassmate(kind) ? regularMotion(kind, set, alpha) : undefined
   function at(anchor: string) {
     const node = anchors[anchor] ?? anchors.hurt
     return point(node.cx.baseVal.value, node.cy.baseVal.value).matrixTransform(node.getScreenCTM()!)
@@ -162,6 +164,21 @@ export function rig(svg: SVGSVGElement) {
       a = p - 0.62 * wind
     const recoil = ease((ms - release) / 45) * (1 - ease((ms - release - 45) / 60))
     const foot = ease(ms / pull) * (1 - ease((ms - release) / (total - release)))
+    if (regular) {
+      regular.attack(id, p, wind, push(17))
+      if ((kind === 'paper' || kind === 'candy') && reach && p > 0) {
+        // Solve against the folded tip or stretched wrapper, not the idle pose.
+        const inverse = svg.getScreenCTM()!.inverse()
+        const dest = reach.matrixTransform(inverse)
+        const tip = at('emit').matrixTransform(inverse)
+        const dx = (dest.x - tip.x) * p
+        const lift = id === 'balloon' ? 69 : id === 'grade' ? 42 : 10
+        const dy = (dest.y - tip.y) * p - lift * Math.sin(Math.PI * p)
+        set('body', 0, 0, dx, dy)
+        shadows.forEach((el) => transform(el, `translate(${dx} 0)`))
+      }
+      return
+    }
     if (visitor) {
       const sweep = Math.sin(ms * 0.09) * Math.min(1, p + wind)
       const skid = id === 'skid'
@@ -334,26 +351,28 @@ export function rig(svg: SVGSVGElement) {
     const squeeze = depth * (1 - ease((ms - (fatal ? 45 : release)) / 45))
     const squash = (name: string, x: number, y: number, dx: number, dy: number, angle: number) =>
       set(name, x, y, dx, dy, angle, 1 - squeeze, 1 + squeeze * 0.75)
-    const zone = isVisitorId(kind)
-      ? 'core'
-      : {
-          student: 'arm',
-          textbook: 'back',
-          speaker: 'cone',
-          scooter: 'deck',
-          teacher: 'penArm',
-          science: 'penArm',
-          pe: 'penArm',
-          technology: 'penArm',
-          stand: 'leftBeam',
-        }[kind]
+    const zone =
+      isVisitorId(kind) || isClassmate(kind)
+        ? 'core'
+        : {
+            student: 'arm',
+            textbook: 'back',
+            speaker: 'cone',
+            scooter: 'deck',
+            teacher: 'penArm',
+            science: 'penArm',
+            pe: 'penArm',
+            technology: 'penArm',
+            stand: 'leftBeam',
+          }[kind]
     if (first && ms < 44) {
       const part = parts[zone]
       touched.add(part)
       part.style.filter = `brightness(${1 + 0.45 * (1 - ms / 44)}) sepia(.25)`
     }
-    if (visitor) {
-      visitor.hit(h, lag, d, rebound)
+    const scripted = regular ?? visitor
+    if (scripted) {
+      scripted.hit(h, lag, d, rebound)
       if (fatal) svg.style.opacity = String(1 - ease((exitTime - 251) / 144))
       return
     }

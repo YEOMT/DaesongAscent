@@ -2,11 +2,16 @@ import { plan, type CombatState } from '../core'
 import { Science, Technology, PE, Stand } from './Exams'
 import { Pollock, Cleat, TornBook, Broom, Comic } from './Campus'
 import { Sign, Hornet, Senior, Taxi, Hustler } from './Street'
+import { Candy, Piece, Chalk, Paper } from './Classmates'
 import { Student } from './Student'
 import { Teacher } from './Teacher'
 import { Textbook, Scooter, Speaker } from './Monsters'
 
 const drawings = {
+  candy: Candy,
+  piece: Piece,
+  chalk: Chalk,
+  paper: Paper,
   student: Student,
   textbook: Textbook,
   scooter: Scooter,
@@ -53,8 +58,8 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
       height="100%"
       style={{ display: 'block', overflow: 'visible', pointerEvents: 'none' }}
     >
-      <ellipse cx="122" cy="227" rx="94" ry="10" fill="#162d47" opacity=".19" />
-      <ellipse cx="122" cy="227" rx="59" ry="7" fill="#162d47" opacity=".18" />
+      <ellipse cx="122" cy="227" rx={kind === 'piece' ? 55 : 94} ry="10" fill="#162d47" opacity=".19" />
+      <ellipse cx="122" cy="227" rx={kind === 'piece' ? 34 : 59} ry="7" fill="#162d47" opacity=".18" />
       <circle data-anchor="top" cx="122" cy="10" r="0" />
       <circle data-anchor="foot" cx="122" cy="227" r="0" />
       <g
@@ -66,6 +71,7 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
         fill="#161e38"
       >
         <Drawing
+          mint={id === 'e3'}
           level={enemy?.beaker}
           health={enemy?.hp}
           ready={ready}

@@ -4,6 +4,10 @@ import { clamp } from './rig'
 const ink = '#182441',
   paper = '#fff6d4'
 const palette: Record<string, string> = {
+  candy: '#ff608f',
+  piece: '#ffb738',
+  chalk: '#adbbff',
+  paper: '#e93743',
   BA: ink,
   BA03: '#ff6740',
   EN: '#58C7FF',
@@ -210,6 +214,88 @@ export function painter(stage: HTMLElement) {
       return
     }
     switch (material) {
+      case 'candy':
+      case 'paper': {
+        // The physical nib/wrapper moves to the live target. The short
+        // streak follows the moving tip and never crosses the receiver.
+        const amount = q * 5 * progress
+        const nib = material === 'paper'
+        const tail = { ...base, transform: `translate(${from.x} ${from.y}) scale(${scale})` }
+        for (const z of [-1, 1]) {
+          shape('path', {
+            ...tail,
+            d: `M4 ${z * 10}Q${amount} ${z * 46} ${amount * 2} ${z * 14}Q${amount} ${z * 23} 4 ${z * 10}`,
+            fill: nib ? color : '#ffe57e',
+            'stroke-width': 2,
+          })
+          if (!nib) shape('circle', { ...tail, cx: amount, cy: z * 44, r: 7, fill: color, 'stroke-width': 2 })
+        }
+        break
+      }
+      case 'piece': {
+        for (let j = 0; j < 8; j++) {
+          const f = 1 - j * 0.12
+          const x = end * f,
+            y = (j % 2 ? -1 : 1) * j * q * 0.33
+          shape('circle', {
+            ...base,
+            cx: x,
+            cy: y,
+            r: q * f * 0.9,
+            fill: j % 2 ? '#4be5c0' : color,
+            'stroke-width': 2,
+          })
+          shape('circle', {
+            ...base,
+            cx: x + q * f * 0.21,
+            cy: y + q * f * 0.3,
+            r: q * f * 0.23,
+            fill: paper,
+            stroke: 'none',
+          })
+        }
+        break
+      }
+      case 'chalk': {
+        const throwStick = id === 'toss'
+        const count = cheap ? 5 : 11
+        for (let i = 0; i < count; i++) {
+          const x = end * (1 - i / count)
+          const y = throwStick
+            ? q * 3 * Math.sin((x / length) * Math.PI)
+            : ((q * Math.cos(i * 5) * x) / Math.max(length, 1)) * 2
+          shape('circle', {
+            ...base,
+            cx: x,
+            cy: y,
+            r: q * (throwStick ? 0.29 : 0.65 + (i % 3) * 0.18),
+            fill: i % 2 ? color : '#fff',
+            stroke: '#6679ac',
+            'stroke-width': 1.5,
+          })
+          if (i % 2)
+            shape('circle', {
+              ...base,
+              cx: x + q,
+              cy: y + q,
+              r: q * 0.22,
+              fill: 'white',
+              stroke: ink,
+              'stroke-width': 1,
+            })
+        }
+        if (throwStick) {
+          const stick = {
+            ...base,
+            transform:
+              base.transform +
+              ` translate(${end} ${q * 3 * Math.sin(progress * Math.PI)}) scale(${scale}) rotate(${330 * progress})`,
+          }
+          shape('path', { ...stick, d: 'M-24 -7H24V7H-24Z', fill: '#fff' })
+          shape('ellipse', { ...stick, cx: -24, cy: 0, rx: 3.5, ry: 7, fill: color })
+        }
+        break
+      }
       case 'EN':
       case 'teacher': {
         const tint = material === 'EN' ? '#1b76db' : '#db3131'
@@ -835,9 +921,129 @@ export function painter(stage: HTMLElement) {
     })
     shape('circle', { cx, cy, r: 7 * scale, fill: color, stroke: ink, 'stroke-width': 2 })
   }
+  function transfer(
+    from: DOMPoint,
+    to: DOMPoint,
+    uid: string,
+    release: boolean,
+    t: number,
+    reduced: boolean,
+  ) {
+    const a = point(from),
+      b = point(to)
+    const n = reduced ? 1 : t * t * (3 - 2 * t)
+    const arc = Math.sin(n * Math.PI)
+    const x = a.x + (b.x - a.x) * n,
+      y = a.y + (b.y - a.y) * n - 35 * scale * arc
+    const turn = (release ? 24 : -19) * arc
+    const attrs = {
+      transform: `translate(${x} ${y}) rotate(${turn}) scale(${scale * (0.72 + 0.51 * arc)})`,
+      'data-transfer': uid,
+      'data-direction': release ? 'release' : 'claim',
+      stroke: ink,
+      'stroke-width': 3,
+    }
+    if (!reduced)
+      shape('path', {
+        d: `M${a.x} ${a.y} Q${(a.x + x) / 2} ${y - 15} ${x} ${y}`,
+        fill: 'none',
+        stroke: '#f56455',
+        'stroke-width': 3,
+        'stroke-dasharray': '4 7',
+      })
+    shape('path', { ...attrs, d: 'M-20-29H13L21-21V28H-20Z', fill: paper })
+    shape('path', { ...attrs, d: 'M-12-9H11M-12 1H6M-12 12H9', fill: 'none', stroke: '#7a82a4' })
+    if (!release || n < 0.58) {
+      shape('path', { ...attrs, d: 'M-18 22 17-17', stroke: '#e83646', 'stroke-width': 6 })
+      const clip = {
+        ...attrs,
+        transform: attrs.transform + ` translate(0 ${release ? -35 * n : -25 * (1 - n)})`,
+      }
+      shape('path', { ...clip, d: 'M-5-24C-22-48 22-48 5-24', fill: 'none', 'stroke-width': 4 })
+      shape('path', { ...clip, d: 'M-14-29H14L10-16H-10Z', fill: '#f83c53' })
+    }
+  }
+
+  function dust(screen: DOMPoint, cancel: boolean, age: number, reduced: boolean) {
+    if (age < 0 || age > 192) return
+    const { x, y } = point(screen)
+    const n = reduced ? 0.5 : age / 192
+    const base = {
+      transform: `translate(${x} ${y}) scale(${scale})`,
+      opacity: clamp(2 - 2 * n),
+      'data-dust': cancel ? 'cancel' : 'pending',
+      stroke: ink,
+      'stroke-width': 2,
+    }
+    for (let i = 0; i < 6; i++) {
+      const dx = ((i % 3) - 1) * (cancel ? 10 + 32 * n : 10)
+      const dy = (i % 2 ? 4 : -4) - (cancel ? 19 * n : 22 * (1 - n))
+      shape('circle', { ...base, cx: dx, cy: dy, r: 4 + (i % 4), fill: i % 2 ? '#c1caf6' : 'white' })
+    }
+    if (cancel)
+      shape('path', { ...base, d: 'M-16 16 16-16', fill: 'none', stroke: '#ea3441', 'stroke-width': 6 })
+  }
+
+  function split(
+    screen: DOMPoint,
+    unit: number,
+    pieces: { hp: number; instanceId: string }[],
+    age: number,
+    reduced: boolean,
+  ) {
+    if (age < 0) return
+    const foot = point(screen)
+    const n = reduced ? 0.64 : clamp(age / 295)
+    const arc = Math.sin(Math.PI * n)
+    for (const [i, piece] of pieces.entries()) {
+      const sign = i === 0 ? -1 : 1
+      const x = foot.x + sign * unit * 29 + stage.clientWidth * (i === 0 ? -0.16 : 0.065) * n
+      const y = foot.y - unit * (94 - 40 * n + 68 * arc)
+      const fade = piece.hp ? 1 : clamp(1.9 - 2.1 * n)
+      const attrs = {
+        transform: `translate(${x} ${y}) scale(${unit * (0.81 + 0.15 * arc)}) rotate(${sign * (arc * 45 + 8)})`,
+        opacity: fade,
+        'data-split': piece.instanceId,
+        'data-hp': piece.hp,
+        stroke: ink,
+        'stroke-width': 6,
+      }
+      shape('path', { ...attrs, d: 'M-15-35-33-68-8-64 1-86 17-42Z', fill: '#ffc431' })
+      shape('path', {
+        ...attrs,
+        d: 'M-54-20Q-55-41-27-45L-11-53 31-43 51-25 57 21Q56 49 30 52L-27 55Q-52 52-55 32Z',
+        fill: i ? '#34e8be' : '#ff5479',
+      })
+      shape('path', { ...attrs, d: 'M-40-27-23-38M-26-37-18-40', stroke: 'white', fill: 'none' })
+      shape('path', {
+        ...attrs,
+        d: piece.hp
+          ? 'M-32-14-22-7-32 0M18-14 8-7 18 0M-14 15Q-6 24 3 15'
+          : 'M-36-13-21 1M-21-13-36 1M7-13 22 1M22-13 7 1M-14 18Q-6 9 3 18',
+        fill: 'none',
+      })
+      if (!piece.hp) shape('path', { ...attrs, d: 'M-8-47-19-23-4-11-6 3 16 11 9 49', fill: 'none' })
+      for (let j = 0; j < 4; j++) {
+        const a = (j * 1.57 + 0.2) * sign,
+          r = 65 + (j % 2 ? 49 : 21) * n
+        shape('circle', {
+          ...attrs,
+          cx: Math.cos(a) * r,
+          cy: Math.sin(a) * r,
+          r: 5 + arc * 4,
+          fill: j % 2 ? '#ffdd6d' : 'white',
+          'stroke-width': 3,
+          opacity: fade * (1 - n),
+        })
+      }
+    }
+  }
   return {
     start,
     finish,
+    transfer,
+    dust,
+    split,
     trail,
     splash,
     label,

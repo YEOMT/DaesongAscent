@@ -9,6 +9,13 @@ export const lengths = {
   evade: 110,
   'status.opening': 75,
   ko: 180,
+  'split.pop': 104,
+  'clip.close': 86,
+  'clip.open': 123,
+  'launch.candy': 112,
+  'launch.fizz': 98,
+  'launch.chalk': 133,
+  'launch.paper': 117,
   'launch.pen': 85,
   'launch.case': 111,
   'launch.EN': 109,
@@ -82,6 +89,28 @@ export function render(key: Cue, rate: number) {
         break
       case 'ko':
         v = rubber * 0.65 + fall(28, 103) * (0.65 * ring(107) + low * 1.1) + mid * fall(9, 105)
+        break
+      case 'split.pop':
+        v = fall(17) * (ring(536, -268) + high * 0.44) + fall(14, 25) * (ring(704, 438) * 0.65 + mid)
+        break
+      case 'clip.close':
+        v = high * fall(6) + fall(11, 13) * (0.5 * ring(885) + mid + ring(2870) * 0.35) + fall(8, 29) * low
+        break
+      case 'clip.open':
+        v =
+          fall(22) * (0.33 * ring(2601, -1314) + 0.28 * ring(3720) + high * 0.46) + (mid + high * 0.24) * rush
+        break
+      case 'launch.candy':
+        v = (rubber + ring(320, 170) * rush) * 0.43 + chatter(78) * high * fall(44)
+        break
+      case 'launch.fizz':
+        v = (mid + high * 0.38 + ring(908, 648) * 0.25) * rush * (0.46 + chatter(118))
+        break
+      case 'launch.chalk':
+        v = fall(41) * (chatter(94) * high + ring(2750, -201) * 0.16) + (high * 0.34 + mid) * rush * 0.67
+        break
+      case 'launch.paper':
+        v = (mid * 0.86 + high * 0.28) * rush * (0.52 + chatter(66)) + high * fall(6, 44)
         break
       case 'launch.pen':
         v = rush * (high * 0.35 + mid * 0.34 + 0.1 * ring(1450, -371))
