@@ -18,6 +18,7 @@ const css = entry('.css').replace(
   (_, file, kind) => 'url(' + asset(join('dist/assets', file), 'font/' + kind) + ')',
 )
 const code = entry('.js')
+ .replace(/\.\/audio\/bgm\/[\w-]+\.mp3/g, file=>asset(join('dist',file),'audio/mpeg'))
   .replaceAll('./badge.svg', badge)
   .replace(/<\/script/gi, '<\\/script')
 const licenses = readdirSync('dist/licenses')
