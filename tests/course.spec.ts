@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { legacyTerm } from './legacy-term'
 import { readFileSync } from 'node:fs'
 import type { RunState } from '../src/run'
 const run = 'daesongAscent.run.v1'
@@ -178,7 +179,8 @@ for (const [subject, choices] of Object.entries(openingChoices)) {
     const buttons = page.locator('[data-testid^="starter-"]')
     for (const id of choices) {
       await page.goto('/')
-      for (const key of ['new-run', 'create-run', 'course-' + subject]) await page.getByTestId(key).click()
+      await legacyTerm(page)
+      await page.getByTestId('course-' + subject).click()
       await expect(buttons).toHaveCount(0)
       await page.getByTestId('enroll').click()
       await expect(buttons).toHaveCount(3)

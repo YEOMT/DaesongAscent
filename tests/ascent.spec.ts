@@ -7,6 +7,22 @@ const button = (page: Page, id: string) => page.getByTestId(id)
 const read = (page: Page): Promise<Omit<RunState, 'events'>> =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key)
 const idle = (page: Page) => expect(page.locator('[data-busy=true]')).toHaveCount(0)
+async function regular(page: Page): Promise<RunState> {
+  return page.evaluate(
+    () =>
+      new Promise<RunState>((resolve, reject) => {
+        const request = indexedDB.open('daesongAscent', 1)
+        request.onsuccess = () => {
+          const db = request.result
+          const active = db.transaction('activeRun').objectStore('activeRun').get('current')
+          active.onsuccess = () => resolve(JSON.parse(active.result.raw))
+          active.onerror = () => reject(active.error)
+          db.close()
+        }
+        request.onerror = () => reject(request.error)
+      }),
+  )
+}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -40,7 +56,7 @@ async function click(page: Page, id: string) {
 
 async function open(page: Page) {
   await page.goto('/')
-  // A fixture recorded before choosing a representative. New starts use C.
+  // A fixture recorded before choosing a representative.
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(legacy)])
   await page.reload()
   await button(page, 'resume-run').click()
@@ -204,13 +220,15 @@ test('R05 패인과 결과 복구, 같은 시드·새 등반 ID로 재도전', a
   expect(next.result).toEqual({ won: false, source: 'textbook', move: 'read' })
   await reload(page)
   await button(page, 'retry-run').click()
-  await expect.poll(async () => (await read(page)).runId).not.toBe(initial.runId)
   await button(page, 'course-EN').click()
-  expect((await click(page, 'enroll')).phase).toBe('STARTER')
-  await click(page, 'starter-EN06')
-  const fresh = await read(page)
+  expect((await regular(page)).runId).not.toBe(initial.runId)
+  await button(page, 'enroll').click()
+  await expect.poll(async () => (await regular(page)).phase).toBe('STARTER')
+  await button(page, 'starter-EN06').click()
+  await expect(button(page, 'end')).toBeVisible()
+  const fresh = await regular(page)
   expect(fresh.seed).toBe(initial.seed)
-  expect(fresh.ruleset).toBe('run-0.3.0')
+  expect(fresh.ruleset).toBe('run-0.4.0')
   expect(initial.ruleset).toBe('run-0.2-a.1')
   expect(fresh.battle?.student.hp).toBe(80)
   expect(fresh.stats).toEqual(initial.stats)
@@ -245,20 +263,25 @@ test('R05 손상 저장은 새 등반을 확정하기 전까지 보존한다', a
   expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe('{')
   await button(page, 'create-run').click()
   await expect(button(page, 'enroll')).toBeVisible()
-  expect((await read(page)).phase).toBe('ENROLL')
+  expect((await regular(page)).phase).toBe('ENROLL')
+  await page.reload()
+  await expect(button(page, 'run-error')).toHaveCount(0)
+  await button(page, 'resume-run').click()
+  await expect(button(page, 'enroll')).toBeVisible()
 })
 
 test('R05 등반 저장 실패를 알리고 메모리에서 계속한다', async ({ page }) => {
-  await page.addInitScript((k) => {
-    const write = Storage.prototype.setItem
-    Storage.prototype.setItem = function (name, value) {
-      if (name === k) throw new DOMException('용량 부족', 'QuotaExceededError')
-      write.call(this, name, value)
+  await page.addInitScript(() => {
+    const write = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (this.name === 'activeRun') throw new DOMException('용량 부족', 'QuotaExceededError')
+      return write.call(this, value, key)
     }
-  }, key)
+  })
   await page.goto('/')
   await button(page, 'new-run').click()
   await button(page, 'create-run').click()
+  await button(page, 'memory-run').click()
   await button(page, 'course-EN').click()
   await button(page, 'enroll').click()
   await button(page, 'starter-EN06').click()

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { legacyTerm } from './legacy-term'
 import { execFileSync } from 'node:child_process'
 import type { Run03 } from '../src/run'
 function saved(path: 'second' | 'study' | 'first' | 'shop'): Run03 {
@@ -50,9 +51,8 @@ test.beforeEach(async ({ page }) => {
 })
 test('0.3 전투 · 첫 등반에서 7 피해 예고와 완전 방어', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await click(page, 'new-run')
-  await page.locator('#run-seed').fill('3')
-  for (const id of ['create-run', 'course-EN', 'enroll', 'starter-EN06', 'intent-e1']) await click(page, id)
+  await legacyTerm(page, 3)
+  for (const id of ['course-EN', 'enroll', 'starter-EN06', 'intent-e1']) await click(page, id)
   await expect(page.getByRole('tooltip').locator('[data-tone="hit"]').first()).toContainText('7 피해')
   await look(page, 'term-battle')
   await click(page, 'intent-e1')
