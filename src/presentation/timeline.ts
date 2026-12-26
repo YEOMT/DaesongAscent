@@ -1,0 +1,220 @@
+import type { CombatEvent, CombatState, Strike } from '../core'
+import type { SoundKey } from '../audio/sound'
+import { EXIT } from './rig'
+
+type EventOf<T extends CombatEvent['type']>=Extract<CombatEvent,{type:T}>
+type Action=EventOf<'CARD_PLAYED'|'ENEMY_ACTED'|'TRIGGERED'|'BLOCK_GAINED'>
+type Hit=EventOf<'DAMAGE'>
+export type Cue={at:number;key:SoundKey;id:string;scale:number;breakGuard:boolean}
+export const gap=90
+
+/** DODGED is a log entry. The matching DAMAGE is the sole source of a
+ * physical contact, both for a dodge and for the other three outcomes. */
+export function verdict(hit:Strike):SoundKey|undefined{
+ if(hit.dodged)return 'evade'
+ if(hit.blocked)return hit.damage?'guard.partial':'guard.full'
+ if(hit.damage)return 'hit.hp'
+}
+
+function launch(action:Action,before:CombatState):SoundKey|undefined{
+ if(action.type==='BLOCK_GAINED')return
+ if(action.type==='TRIGGERED')
+  return ['stand','chair','launcher'].includes(action.cause)?'launch.device':'launch.EN'
+ if(action.type==='ENEMY_ACTED'){
+  const enemy=before.enemies.find(e=>e.instanceId===action.source)
+  if(!enemy)return
+  return ({textbook:'launch.book',scooter:'launch.scooter',speaker:'launch.speaker',
+    teacher:'launch.teacherEN',science:'launch.teacherSC',technology:'launch.teacherTE',pe:'launch.teacherPE',stand:'launch.device'} as const)[enemy.id]
+ }
+ const id=action.cardId
+ if(id==='BA01')return 'launch.pen'
+ if(id==='BA03')return 'launch.case'
+ if((id==='SC03'&&action.spend)||id==='SC07')return 'launch.cool'
+ return ({EN:'launch.EN',SC:'launch.SC',TE:'launch.TE',PE:'launch.PE'} as Record<string,SoundKey>)[id.slice(0,2)]
+}
+
+/** A chair fires before the first incoming attack. Both counters may
+ * interrupt a double hit. Resume only if an actual later DAMAGE exists. */
+function split(events:readonly CombatEvent[]){
+ const order:CombatEvent[]=[]
+ let enemy:EventOf<'ENEMY_ACTED'>|undefined
+ let interrupted=false
+ for(const event of events){
+  if(event.type==='ENEMY_ACTED'){enemy=event;interrupted=false}
+  if(event.type==='TRIGGERED'&&['counter','launcher','chair'].includes(event.cause)){
+    interrupted=true
+    if(event.cause==='chair'&&order.at(-1)===enemy)order.pop()
+  }
+  if(interrupted&&enemy&&((event.type==='DAMAGE'&&event.source===enemy.source)||
+      (event.type==='RESOURCE_CHANGED'&&event.source===enemy.source&&event.target==='student'))){
+    order.push({...enemy});interrupted=false
+  }
+  order.push(event)
+ }
+ return order
+}
+
+function starts(event:CombatEvent,i:number,events:readonly CombatEvent[]):event is Action {
+ return event.type==='CARD_PLAYED'||event.type==='ENEMY_ACTED'||event.type==='TRIGGERED'||
+   (event.type==='BLOCK_GAINED'&&events[i-1]?.type==='TURN_CHANGED')
+}
+
+function cutOf(events:readonly CombatEvent[],i:number,action:Action,start:number){
+ let last=i+1
+ while(last<events.length&&!starts(events[last],last,events))last++
+ const entries=events.slice(i,last)
+ const hits=entries.filter((e):e is Hit=>e.type==='DAMAGE')
+ const block=entries.find(e=>e.type==='BLOCK_GAINED')
+ const note=entries.find(e=>e.type==='NOTE_CHANGED'&&e.after>0)
+ const heat=entries.find(e=>e.type==='RESOURCE_CHANGED'&&e.resource==='heat')
+ const cost=entries.find(e=>e.type==='RESOURCE_CHANGED'&&e.resource==='hp')
+ const opening=entries.find(e=>e.type==='OPENING_CHANGED'&&e.after&&e.cardId==='BA03')
+ const beaker=entries.find(e=>e.type==='BEAKER_CHANGED'&&e.before>e.after&&e.cardId)
+ const stand=entries.find(e=>e.type==='STAND_CHANGED')
+ const id=action.type==='CARD_PLAYED'?action.cardId:action.type==='ENEMY_ACTED'?action.move:action.type==='TRIGGERED'?action.cause:'nextBlock'
+ const firstHit=hits[0]?.hit??1
+ const heavy=hits.some(e=>e.raw>0&&(e.raw>=25||e.condition>1||id==='rush'||id==='spike'||id==='weakRush'||(e.raw>=20&&['writing','explosion','drop','land'].includes(id))))
+ const impact=heavy?190:105
+ const pause=heavy?65:id==='BA03'?28:20
+ const delay=gap*Math.max(0,...hits.map(h=>h.hit-firstHit))
+ const duration=action.type==='ENEMY_ACTED'&&action.cancelled?0:Math.max((heavy?520:240)+delay,
+   ...hits.filter(h=>h.hpAfter===0).map(h=>impact+(h.hit-firstHit)*gap+45+EXIT))
+ const strongest=hits.reduce<Hit|undefined>((a,b)=>!a||a.damage<b.damage?b:a,undefined)
+ return {action,id,start,end:start+duration,impact,pause,heavy,hits,firstHit,
+   shakeAt:strongest&&strongest.damage>=15?(strongest.hit-firstHit)*gap:-Infinity,
+   heat:heat?.type==='RESOURCE_CHANGED'?Number(heat.after)-Number(heat.before):0,
+   cost:cost?.type==='RESOURCE_CHANGED'?Number(cost.before)-Number(cost.after):0,
+   opening:opening?.target,note:note?.type==='NOTE_CHANGED'?note.after:undefined,beaker:beaker?.target,
+   stand:stand?.type==='STAND_CHANGED'?stand:undefined,
+   block,guardAt:action.type==='CARD_PLAYED'&&action.mode==='convert'?20:impact}
+}
+export type Cut=ReturnType<typeof cutOf>
+
+/** Schedule display snapshots and sound from already confirmed events only.
+ * The clock can seek ahead without re-running combat or consuming RNG. */
+export function storyboard(before:CombatState,input:readonly CombatEvent[]){
+ const events=split(input)
+ const cuts:Cut[]=[]
+ const cues:Cue[]=[]
+ const display=structuredClone(before)
+ const frames=new Map<number,CombatState>()
+ let cut:Cut|undefined
+ let duration=0,at=0,nextHit=1
+ const cue=(event:CombatEvent,key:SoundKey,at:number,scale=.85,breakGuard=false)=>{
+   const id=[before.rev+1,input.indexOf(event),event.source,event.target,'hit' in event?event.hit:0,key].join('/')
+   cues.push({at,key,id,scale,breakGuard})
+ }
+ for(const [i,event] of events.entries()){
+  const actor=event.target==='student'?display.student:display.enemies.find(e=>e.instanceId===event.target)
+  const enemy=actor&&'instanceId' in actor?actor:undefined
+  if(starts(event,i,events)){
+    at=duration
+    cut=cutOf(events,i,event,at)
+    duration=cut.end
+    cuts.push(cut)
+    nextHit=cut.firstHit
+    const key=launch(event,before)
+    if(key&&(event.type!=='ENEMY_ACTED'||cut.hits.some(h=>h.raw>h.disrupted))){
+      cue(cut.hits[0]??event,key,at+(cut.heavy?90:55))
+      const repeats=new Set<number>([cut.firstHit])
+      for(const hit of cut.hits)if(!repeats.has(hit.hit)){
+       repeats.add(hit.hit)
+       cue(hit,key,at+cut.impact+(hit.hit-cut.firstHit)*gap-36)
+      }
+    }
+    if(event.type==='CARD_PLAYED'){
+      if(display.student.plays!==undefined)display.student.plays++
+      if(display.student.attacks!==undefined&&cut.hits.length)display.student.attacks++
+    }
+  }
+  const impact=cut?cut.start+cut.impact:at
+  switch(event.type){
+   case 'OPENING_CHANGED':
+    if(enemy)enemy.openingTurns=event.after
+    if(event.after>0&&event.cardId==='BA03')cue(event,'status.opening',at)
+    break
+   case 'CHARGE_CHANGED':
+    if(enemy){enemy.chargeLoss=event.after;enemy.weak=event.after>=event.threshold}
+    break
+   case 'LANDING':if(enemy)enemy.landing=event.amount;break
+   case 'REVISION':if(enemy)enemy.revision=event.success;break
+   case 'BEAKER_CHANGED':
+    if(enemy){
+      enemy.beaker=event.after
+      if(event.cardId)enemy.stamps=[...(enemy.stamps??[]),event.cardId]
+    }
+    break
+   case 'PROCESSED':
+    if(event.amount>0)at=impact
+    display.cards[event.uid].processed=event.amount
+    break
+   case 'HELD':
+    display.cards[event.uid].held=event.active
+    break
+   case 'DEVICE_CHANGED':
+    if(!event.after)delete display.student[event.cause]
+    else if(event.cause==='chair'&&display.student.chair)display.student.chair.stages=event.after
+    break
+   case 'STAND_CHANGED':
+    if(event.after&&!enemy)display.enemies.push({id:'stand',instanceId:event.target,hp:event.after,maxHp:event.after,block:0,index:0,intent:null,fallen:false,disrupted:false})
+    break
+   case 'NOTE_CHANGED':
+    if(cut?.action.type==='CARD_PLAYED'&&!event.after)at=cut.end
+    if(enemy)enemy.note=event.after
+    break
+   case 'PREPARED':
+    if(cut&&event.amount>0)at=impact
+    if(!event.amount)delete display.student[event.cause]
+    else if(event.cause==='reserve')display.student.reserve={uid:event.uid,target:event.target,cap:event.amount}
+    else if(event.cause==='chair')display.student.chair={uid:event.uid,amount:event.amount,stages:2}
+    else display.student[event.cause]={uid:event.uid,amount:event.amount}
+    break
+   case 'RESOURCE_CHANGED':
+    if(cut&&event.source!=='student'&&event.target==='student')at=impact+(nextHit-cut.firstHit)*gap
+    if(cut?.action.type==='CARD_PLAYED'){
+      if(cut.action.mode==='convert'&&event.resource==='block')at=cut.start+55
+      if((event.resource==='primed'&&event.after)||event.resource==='momentum'||event.resource==='parts')at=impact
+    }
+    if(actor)Object.assign(actor,{[event.resource]:event.after})
+    break
+   case 'BLOCK_GAINED':
+    if(cut)at=cut.start+cut.guardAt
+    if(event.amount>0)cue(event,'guard.gain',at)
+    if(actor)actor.block=event.after
+    break
+   case 'DAMAGE':{
+    if(cut)at=impact+(event.hit-cut.firstHit)*gap
+    nextHit=event.hit+1
+    if(actor){actor.hp=event.hpAfter;actor.block=event.blockAfter}
+    if(enemy&&!enemy.hp)enemy.intent=null
+    if(event.move==='rush'||event.move==='weakRush'){
+      const scooter=display.enemies.find(e=>e.instanceId===event.source)
+      if(scooter)scooter.fallen=!event.damage
+    }
+    const key=verdict(event)
+    const scale=cut?.hits.some(h=>h.target!==event.target)?.62:cut?.heavy?1:.85
+    if(key)cue(event,key,at,scale,!event.blockAfter)
+    if(!event.hpAfter&&event.damage)cue(event,'ko',at+45,scale)
+    break
+   }
+   case 'INTENT_CHANGED':
+    if(!event.cardId)at=duration
+    if(enemy){enemy.intent=event.after;enemy.disrupted=event.disrupted}
+    break
+   case 'CARD_MOVED':{
+    if(event.to==='hand'&&cut?.action.type==='CARD_PLAYED')at=Math.max(at,impact)
+    const pile=display[event.from],index=pile.indexOf(event.uid)
+    if(index>=0)pile.splice(index,1)
+    display[event.to].push(event.uid)
+    break
+   }
+   case 'TURN_CHANGED':
+    at=duration
+    display.turn=event.after
+    break
+   default:continue
+  }
+  frames.set(at,structuredClone(display))
+ }
+ return {cuts,duration,cues:cues.sort((a,b)=>a.at-b.at),frames:[...frames.entries()].sort(([a],[b])=>a-b)}
+}

@@ -1,25 +1,107 @@
-/** Layers run from the desk and back leg to the nib closest to the camera. */
-export function Student() {
-  return (
-    <>
-      <g data-part="knees">
-        <g data-part="backFoot">
-          <path fill="#34426b" d="m94 164-17 23-17 20 22 9 25-19 20-10-4-22z" />
-          <path fill="#192745" stroke="none" d="m83 184 17-2-26 22 6 7 33-20-5-17z" />
-          <path fill="white" d="m67 196 21 11-6 10-24-6z" />
-          <path fill="#f76748" d="m60 202 22 11c9 0 12 4 11 11-1 4-6 5-13 4l-32-11q3-10 12-15Z" />
-          <path stroke="white" strokeWidth="3" d="m69 215 5-5" />
-          <path fill="#fff7d9" strokeWidth="3" d="m49 213 45 10-2 6-13 1-33-9z" />
-        </g>
-        <path fill="#3b5076" d="m94 162 44 1q13 12 15 25l5 23-27 3-9-22-16-6-13 5-13-11z" />
-        <path fill="#1c2745" stroke="none" d="m92 179 47-6 5 11-14 5 9 18-6 1-10-20z" />
-        <path fill="#edf7ff" d="M130 203h27v13h-27z" />
-        <path fill="#f25d42" d="m128 210 27-3 9 7q18-2 19 13h-56z" />
-        <path fill="#fff7d9" d="m157 224 10-10q15-1 16 12m-56-4 56 1-1 7-55-1z" />
-        <path stroke="white" strokeWidth="3" d="m147 210-1 5m8-5-1 5" />
-      </g>
-      <g data-part="torso">
-        <g data-part="bag">
+import {Face} from './Face'
+
+/** Sleeve joints have circular ends under the opposing sleeve. The grip is
+ * outside both bones, so that changing the elbow never stretches a hand. */
+function Sleeve(){
+  const coat='#ffbf28'
+  return <>
+    <g data-part="arm"><g transform="translate(95 142) rotate(51)">
+      <path fill={coat} d="M1-12Q-11-10-10 0T0 13l27 1q14-1 14-14t-13-13Z"/>
+      <path fill={'#ffe351'} stroke="none" d="M-7-3Q-3-13 5-10l25 1-7 7L3 2Z"/>
+      <path fill="none" strokeWidth="2.8" d="M18 9l6-8"/>
+    </g>
+    </g><g data-part="forearm"><g transform="translate(114 165) rotate(-22)">
+      <path fill={coat} d="M-5-11Q-13-6-8 9l8 4 31-3V-12L8-13"/>
+      <path fill={'#ffdd38'} stroke="none" d="M-4-9 21-10l-6 6L-3 4Z"/>
+      <path fill="#fffaeb" d="M21-13h12V11H21Z"/>
+      <path d="M28-11V9" stroke="#e99f48" strokeWidth="2.5"/>
+    </g></g>
+  </>
+}
+function FountainPen(){
+  return <g>
+    <path fill="#274477" d="M-27-9H61V9H-27L-31 0Z" />
+    <path fill="#5399df" d="M9-9h43V9H9z"/>
+    <path stroke="#b7f4ff" strokeWidth="3" d="M14-4h31"/>
+    <path fill="#f1a626" d="M60-8 77-13 107 0 77 14 60 8Z"/>
+    <path fill="#ffed7c" stroke="none" d="M64-6 77-10 98-1 65 2Z"/>
+    <path strokeWidth="3" d="M78 0h27"/>
+    <circle cx="77" r="2.5"/>
+    <path fill="#ffc724" d="M51-13h10v26H51Z"/>
+    <path fill="#ff7452" d="M-32-10h8v20h-8Z"/>
+    <circle data-anchor="emit" cx="107" cy="0" r="0"/>
+  </g>
+}
+function PencilCase(){
+ return <g data-part="case" opacity="0">
+   <path fill="#c6383b" d="M-22-10h23V9h-23q-11-12 0-19Z"/>
+   <rect fill="#a22c41" x="6" y="-22" width="92" height="48" rx="12"/>
+   <rect fill="#ff6040" x="6" y="-22" width="83" height="43" rx="12"/>
+   <path fill="#ff9561" stroke="none" d="M10-7q0-12 11-12h57q7 1 6 9L15 10Z"/>
+   <path fill="#ffc52a" strokeWidth="3" d="M7-13h81v8H7z"/>
+   <path stroke="#fff4cb" strokeWidth="3" strokeDasharray="3 6" d="M15-9h63"/>
+   <path fill="#fff4cb" strokeWidth="3" d="M67-5h8l2 13H64ZM27 2h24v11H27Z"/>
+   <path strokeWidth="2.6" d="M33 7h12"/>
+   <circle data-anchor="case" cx="96" cy="16" r="0"/>
+ </g>
+}
+function GuardBook(){
+ return <g data-part="book" opacity="0">
+   <path fill="#3865a4" d="M-7-14 9-20 36-9 65-20 75-13 70 47 35 54-3 45Z"/>
+   <path fill="#fff1c4" d="M-4-19Q8-29 36-15q21-13 36-7v59L36 50-2 37Z" />
+   <g data-part="cover">
+    <path fill="#63c9ff" d="M-6-15Q9-21 36-10v63L-4 42Z"/>
+    <path fill="#3273c0" stroke="none" d="M-3 34 33-7V49L-2 40Z"/>
+    <path fill="#fed54c" d="M16-6Q23 0 31 0q-1 23-14 30Q4 22 3-1Z"/>
+    <path fill="#ffffdf" strokeWidth="2.8" d="m17 3 6 9-6 8-6-8Z"/>
+   </g>
+   <path fill="#368cdc" d="M36-10q19-12 39-8l-4 60-35 11Z"/>
+   <path fill="#67d4ff" stroke="none" d="M40-8 69-16 44 29Z"/>
+   <path fill="#ff5c3b" strokeWidth="3" d="M42 39h9v25l-5-6-5 5Z"/>
+   <path fill="#ffd59e" d="M72 9q11-3 11 8l-3 10q-5 9-13 3l-5-10Q59 8 72 9Z"/>
+   <path strokeWidth="2.5" d="m63 18 9-3m-7 10 7-3"/>
+ </g>
+}
+function Sneaker({rear=false}:{rear?:boolean}){
+ return <g>
+  <path fill="#ecfaff" d="M-13-10h22v12h-22z" />
+  <path fill={rear?'#da483b':'#ff6341'} d="M-15-5H6l12 6q16-2 19 13h-53z"/>
+  <path fill="#ab3240" stroke="none" d="M-12 0H3l-6 7 20 2-2 4h-28z"/>
+  <path strokeWidth="3.4" fill="#ffedbd" d="M19 12q2-11 12-8l6 9Z"/>
+  <path fill="#fffceb" strokeWidth="3.5" d="M-17 10q40 3 54-1l1 8q-6 3-54 1Z"/>
+  <path stroke="white" strokeWidth="3" d="M5-2 1 3m11-2L8 6"/>
+ </g>
+}
+
+export function Student(){
+ return <>
+ <g data-part="desk" opacity="0">
+  <path fill="#597993" d="M96 184h12v44H96zm125 0h12v44h-12z"/>
+  <path fill="#ab6348" d="M91 181h145v22H91Z"/>
+  <path fill="#ffc56a" d="M79 176 101 157h115l26 19v11H79Z"/>
+  <path stroke="#fff7b2" d="M86 179h149"/>
+ </g>
+ <g data-part="knees">
+   <g data-part="backThigh">
+     <path fill="#33436e" d="M85 164h36l-30 32-21-3Z" />
+     <g data-part="backShin">
+      <path fill="#303e65" d="M74 181q14-6 19 12l-14 20-23-11Z"/>
+      <path fill="#172443" stroke="none" d="M75 185l14 4-14 16-11-3 12-8Z"/>
+      <g data-part="backFoot"><g transform="translate(63 205) rotate(15)"><Sneaker rear/></g></g>
+     </g>
+   </g>
+   <g data-part="pelvis">
+    <path fill="#3f5074" d="m84 158 52 3 14 19-19 14-22-9-14 5-15-15Z"/>
+    <path fill="#202844" stroke="none" d="M86 170 133 176 115 181 96 186Z"/>
+   </g>
+   <g data-part="shin">
+    <path fill="#354974" d="M125 182q13-15 24-5l10 30-26 3-7-16-8-6"/>
+    <path fill="#233051" stroke="none" d="M142 186l-8 4 11 14-9 2-8-18Z"/>
+    <g data-part="heel"><g transform="translate(146 210)"><Sneaker/></g></g>
+   </g>
+ </g>
+ <g data-part="torso">
+<g data-part="bag">
           <path fill="#4e86b7" d="M49 113 38 99l7-5 16 12z" />
           <path fill="#152441" d="M40 125q6-28 26-20l33 9-15 68q-6 7-21 4l-42-13z" />
           <path fill="#265284" d="M37 119q3-17 21-16l23 7q10 4 6 21l-15 49q-4 6-13 4l-35-11q-9-3-5-15z" />
@@ -30,94 +112,73 @@ export function Student() {
           <path stroke="#91cced" strokeWidth="3" d="m30 133 20 7m-7-27 5-3" />
           <path fill="#f6b538" strokeWidth="3" d="m70 133 6 2-4 11-6-2z" />
         </g>
-        <g data-part="rearArm">
-          <path fill="#ffd07e" d="m140 136 18 6q-2-15 9-11l9 6q7 7-2 16l-12 6-22-9z" />
-          <path fill="#e79b21" d="m126 125 30 13-6 22-32-12z" />
-          <path fill="#ffdf6e" d="m152 134 10 3-6 23h-9z" />
-        </g>
-        <path fill="#f8af1b" d="M80 119q-18 22 4 31l-2 21 58 5-2-36q-5-16-21-18z" />
-        <path fill="#ffe85e" stroke="none" d="m87 129 29-5 17 16-10 10-26-4-6 16z" />
-        <path fill="#fff4cc" d="m104 126 31 9 6 36-20-3z" />
-        <path fill="#33659b" strokeWidth="3" d="m120 135 11-2-1 9 10 16-2 9-9-6-4-18z" />
-        <path fill="#263963" d="m84 165 55 4 3 10-61-5zM88 119l12 6-12 42-11-6z" />
-        <path fill="#ffcd29" d="M75 141q-21-16-6-31 6-8 24 3l22 21-11 15z" />
-        <path fill="none" stroke="#fff288" d="M72 124q-1-7 3-9l9 3" />
-        <g data-part="head">
-          <path
-            fill="#192341"
-            d="M47 82q-10-12-8-31l14 6Q61 22 104 23L86 10q29-1 44 15l15-15-2 16q23-3 39 18l-16-3 19 36-22 24-47 23-38 9-18-13-11 3-1-14-17-17 15 1-15-20z"
-          />
-          <path
-            fill="#ffcf9a"
-            d="M70 71q14-32 63-26l32 10q6 9 4 26l5 19q0 23-21 29l-32 2q-23-2-30-19-18 8-26-11-3-14 12-15z"
-          />
-          <path
-            fill="#f09864"
-            stroke="none"
-            d="m82 76 29 14-7-16 29 10-5-14 34 3 8 15-2-27-39-14-40 9-16 24zM90 101q9 21 34 26l26 2h-30q-21-1-30-19z"
-          />
-          <path fill="#ffb982" strokeWidth="3" d="M81 99q-8-8-10-1" />
-          <path
-            fill="#fffce5"
-            stroke="none"
-            d="M106 95q5-12 22-5l5 11q-15 9-27-6m45-6 10-7q5 4 5 14l-14 4z"
-          />
-          <g data-part="eyes">
-            <ellipse cx="125" cy="96" rx="6.5" ry="10" fill="#26305a" />
-            <ellipse cx="160" cy="92" rx="5" ry="9" fill="#26305a" />
-            <path strokeWidth="5" fill="none" d="m105 79 27 10m19-3 12-9" />
-            <path stroke="#fff" d="M127 92h.5m34-4h.5" />
-          </g>
-          <g data-part="asleep" opacity="0">
-            <path fill="none" strokeWidth="5" d="M110 94q11 9 23 2m21-2q5 2 10-7" />
-          </g>
-          <path fill="none" strokeWidth="3.5" d="M134 115q8 2 16-6" />
-          <path stroke="#ec8056" strokeWidth="3" d="m104 104-2 5m9-4-2 4m56-8-1 3" />
-          <path
-            fill="#202a4b"
-            d="M53 92Q34 59 73 37q20-14 42-10 35-3 51 14l17 12-8 2q9 13 6 23l-25-16 2 10q-15-1-31-18l-1 20q-19-2-26-14l-4 25-10-6 2 19-11-12-16 5z"
-          />
-          <path
-            fill="#354671"
-            stroke="none"
-            d="M53 68q6-32 47-35l19 5-9-9q32 2 46 15l-18-5 9 9-27-7-22 8-3-7-20 17-1-7zM47 84l14 10-1 10 12 9-12 1z"
-          />
-          <path fill="#6681aa" stroke="none" d="m59 59 11-12 6 3-11 10zm19-14 17-7-9 11zm51-11 14 4-7 2z" />
-          <path fill="#ffd34a" strokeWidth="3" d="m63 69 14-9-1 8 10-2-17 13 2-9z" />
-          <path fill="#fff6c2" strokeWidth="3" d="m116 111 6 4-6 6-5-5z" />
-        </g>
-        <g data-part="arm">
-          <path fill="#f6aa16" d="M96 133q-12-2-16 15-3 8 8 16l23 4 5-19-10-12z" />
-          <path fill="#ffd33b" stroke="none" d="M89 139q8-10 15 3l1 10-19 3q-3-6 3-16" />
-          <path stroke="#fff0a2" d="m88 146 3-6" />
-          <g data-part="forearm">
-            <path fill="#ffcb29" d="m100 145 32-7 9 20-32 10-15-8" />
-            <path fill="#fff5cf" d="m122 139 13-4 9 23-13 5z" />
-            <g data-part="pen">
-              <path fill="#1e315a" d="m125 171 69-65 14 15-72 61-13 1z" />
-              <path fill="#5494df" d="m145 151 43-39 13 13-46 38z" />
-              <path stroke="#d8fbff" strokeWidth="3" d="m157 147 30-28" />
-              <path fill="#f4a520" d="m196 107 13-18 34-14-17 33-18 11z" />
-              <path fill="#ffec7d" stroke="none" d="m201 106 12-15 24-12-31 31z" />
-              <path strokeWidth="3" d="m214 102 28-26" />
-              <circle cx="214" cy="102" r="3" />
-              <path fill="#ffcf36" d="m184 109 9-8 20 19-9 10z" />
-              <path fill="#ff8751" d="m119 171 7-8 18 18-10 7z" />
-              <circle data-anchor="emit" cx="243" cy="75" r="0" />
-            </g>
-            <path fill="#ffbd85" d="M136 145q-5-12 3-15 6-1 8 6l6-3q8 0 8 8 6 3 2 10-3 8-13 11-11-1-14-17z" />
-            <path fill="none" strokeWidth="2.5" d="m160 141-7 5m-6-11-4 6" />
-          </g>
-        </g>
+   <g data-part="rearArm">
+     <g transform="translate(130 137)">
+       <g transform="rotate(36)"><g data-part="farShoulder"><path fill="#ee9322" d="M0-12H28q10 5 6 22L0 12Z"/></g></g>
+       <g data-part="farWrist">
+       <path fill="#ffbc83" d="M34-6q4-10 14-6l6 8q7 11-8 17-9 2-18-8Z"/>
+       <path fill="#faa51f" d="M20 3 33-7l11 18-17 16-14-6"/>
+       <path strokeWidth="3" fill="#fff7d3" d="M28-4 35-9l12 18-6 5Z"/>
+       <path d="m43-6 2-3m3 6 2-2" strokeWidth="2"/>
+       </g>
+     </g>
+   </g>
+   <path fill="#ffbf23" d="M76 127q12-17 38-9 22 5 27 29l-1 23-59 5-6-9Z"/>
+   <path fill="#dc761f" stroke="none" d="m81 140 53-4-29 15 24 5-45 6Z"/>
+   <path fill="#ffbe85" d="M103 109h24l-1 19-7 6-17-11Z"/>
+   <path fill="#fff9e4" d="m102 122 16 10 11-8 11 44-21 2Z"/>
+   <path fill="#33619a" strokeWidth="3" d="m114 133 12-2 3 8-2 3 11 15-2 9-9-3-5-19-6-4Z"/>
+   <path fill="#25345c" d="m79 165 60-3 4 10-62 3zM83 118l15 4-13 45-11-7z"/>
+   <path fill="#ffd641" d="M72 141q-22-16-7-31 11-7 28 2l19 20-9 16Z"/>
+   <path fill="none" stroke="#fff58e" d="M67 122q-1-8 6-9l10 3"/>
+   <g data-part="head">
+    <path fill="#1c294b" d="M45 83 27 63l20 4-11-28 16 8Q65 20 103 19L93 7q25 0 40 18l18-12-3 14q21 5 32 23l-12-2 12 29-13 16-76 28-19-7-14 5 1-12-21-6 13-4-24-15Z"/>
+    <path fill="#ffd1a1" d="M80 54q34-27 81-4l11 42q4 24-24 28l-26 1q-22 0-30-17-18 7-24-11-2-14 16-10Z"/>
+    <path fill="#ed9665" stroke="none" d="M82 77 104 83 101 66l25 10-2-12 19 10-2-12 25 10-6-21-39-13-38 20ZM94 98q6 13 31 19l22 1-26 1q-16 0-27-17Z"/>
+    <path fill="none" stroke="#ba5b50" strokeWidth="3" d="M84 93q-7-9-10-1m10 1-3 4"/>
+    <g transform="translate(133 88)"><Face student/></g>
+    <path fill="#fff3c8" strokeWidth="2.7" d="m101 103 11-5 4 7-11 5Z"/>
+    <path fill="none" stroke="#ec875d" strokeWidth="2.7" d="m107 95-3 2m10-3-2 2m49-1-1 2"/>
+    <g data-part="fringe">
+      <path fill="#202c50" d="M56 70Q69 21 117 28q30-3 59 21l-7 1 12 24-22-14 2 9-26-15 2 14q-17-5-27-17l-6 24-10-9-2 21-12-9-13 3"/>
+      <path fill="#354b79" stroke="none" d="M52 61q7-29 51-36l10 6-3-9q28 0 48 18l-18-4 8 9-29-9-12 6-3-6-21 15 2-9Z"/>
+      <path fill="#657fa6" stroke="none" d="m60 51 12-12 7 2-11 10zm19-14 18-6-8 9zm46-7 12 3-4 3z"/>
+      <path fill="#ffd34a" strokeWidth="3" d="m60 63 14-9-2 9 11-2-18 14 3-10Z"/>
+    </g>
+   </g>
+   <g data-part="nearArm">
+    <Sleeve/>
+    <g data-part="wrist">
+     <g transform="translate(149 151)">
+      <path fill="#e7925f" d="M-14-9q9-10 20-4L16-4 8 10-11 8Z"/>
+      <g data-part="pen"><g transform="rotate(-28)"><FountainPen/></g></g>
+      <PencilCase/>
+      <GuardBook/>
+      <g data-part="grip">
+       <path fill="#ffbe87" d="M-11-4q-5-12 2-14 4-2 8 6 9-7 14 2l4 7q3 16-20 15-10-3-8-16Z"/>
+       <path fill="#ffd69e" stroke="none" d="M-7-11q0-5 6 4 10-8 14 3L0 1Z"/>
+       <path fill="none" strokeWidth="2.8" d="M-1-12q7 7 1 9l-6-2M13-9l-6 4m10 2-8 5"/>
       </g>
-      <g data-part="desk" opacity="0">
-        <path fill="#668199" d="M139 189h12v40h-12zm77 0h12v40h-12z" />
-        <path fill="#926044" d="M137 188h94v17h-94z" />
-        <rect fill="#eca154" x="129" y="179" width="112" height="15" rx="4" />
-        <path stroke="#ffe0a1" d="M135 184h99" />
+      <g data-part="palm" opacity="0">
+       <path fill="#ffc48e" d="M-12-7Q-5-20 6-18l10 4 1 10-6 12-9 6-12-7Z"/>
+       <path fill="#ffdaae" strokeWidth="3" d="M-8-4Q-1-15 8-9q6 5-4 8L-6 6"/>
+       <path d="m9-2 7 2M6 4l7 3" strokeWidth="2.5"/>
       </g>
-      <circle data-anchor="hurt" cx="118" cy="119" r="0" />
-      <circle data-anchor="guard" cx="166" cy="139" r="0" />
-    </>
-  )
+      <circle data-anchor="guard" cx="56" cy="10" r="0"/>
+      <circle data-anchor="fist" cx="14" cy="0" r="0"/>
+     </g>
+    </g>
+   </g>
+   <circle data-anchor="hurt" cx="121" cy="149" r="0"/>
+ </g>
+ <g data-part="slump" opacity="0">
+  <path fill="#e67a29" d="M82 185h161v7H82Z"/>
+  <path fill="#ffca26" d="M96 170q9-17 42-9l22 15 26-16q40-1 38 19l-20 7h-93q-20 0-15-16Z"/>
+  <path fill="#fffde2" d="m146 169 6-7 15 16-4 6Zm24-1 8-6 13 16-9 5Z"/>
+  <path fill="#ffcb91" d="m157 164 12-4 9 12-8 6Z"/>
+ </g>
+ <g data-part="dropped" opacity="0">
+   <g transform="translate(116 211) scale(.85)"><FountainPen/></g>
+ </g>
+ </>
 }

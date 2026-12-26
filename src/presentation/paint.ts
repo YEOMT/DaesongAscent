@@ -4,7 +4,7 @@ import { clamp } from './rig'
 const ink = '#182441',
   paper = '#fff6d4'
 const palette: Record<string, string> = {
-  BA: ink,
+  BA: ink, BA03:'#ff6740',
   EN: '#58C7FF',
   TE: '#FFB340',
   SC: '#ff832b',
@@ -13,6 +13,7 @@ const palette: Record<string, string> = {
   scooter: '#ff9746',
   textbook: paper,
   teacher: '#ff5449',
+  science:'#ff9340',technology:'#f9bd55',pe:'#ff734c',stand:'#fed34f',
 }
 const ns = 'http://www.w3.org/2000/svg'
 type Attrs = Record<string, number | string>
@@ -49,8 +50,10 @@ export function painter(stage: HTMLElement) {
   }
   let matrix: DOMMatrix
   let scale = 1
+  let cheap=false
   const point = (screen: DOMPoint) => screen.matrixTransform(matrix)
-  function start() {
+  function start(light=false) {
+    cheap=light
     cursor = 0
     matrix = overlay.getScreenCTM()!.inverse()
     scale = Math.max(0.58, Math.min(1, stage.clientWidth / 750, stage.clientHeight / 300))
@@ -98,6 +101,8 @@ export function painter(stage: HTMLElement) {
     elapsed: number,
     impactTime: number,
     spend = 0,
+    id = "",
+    second=false,
   ) {
     const age = elapsed - impactTime
     const progress = clamp(1 + age / (impactTime === 190 ? 100 : 50))
@@ -116,10 +121,45 @@ export function painter(stage: HTMLElement) {
       stroke: ink,
       'stroke-width': 3,
     }
-    const color = palette[material.slice(0, 2)] ?? palette[material]
+    const color = palette[material] ?? palette[material.slice(0, 2)]
     const q = scale * 14
     const stroke = (d: string, shade: string, width: number) =>
       shape('path', { ...base, d, stroke: shade, 'stroke-width': width, fill: 'none' })
+    if(id==='TE02'){
+      const height=q*(3+spend)
+      const y=-height*4*progress*(1-progress)
+      const d=`M0 0 Q${end/2} ${-2*height*progress} ${end} ${y}`
+      shape('path',{...base,d,fill:'none',stroke:ink,'stroke-width':4,'stroke-dasharray':'6 8'})
+      shape('path',{...base,d:"M-10 -14H7L16-2 8 13H-9L-17 0Z",fill:'#ffc033',transform:base.transform+` translate(${end} ${y}) rotate(${progress*180}) scale(${scale*(1+.25*spend)})`})
+      shape('circle',{...base,cx:end,cy:y,r:q*.55,fill:paper})
+      return
+    }
+    if(id==='SC02'){
+      const h=(1-progress)*4*q
+      const flame={...base, transform:`translate(${to.x} ${to.y+h}) scale(${scale} ${scale*(.2+progress)})`}
+      shape('path',{...flame,d:'M-48 79Q-26 45-39-7L-19 18-6-34 14 5 38-19Q20 32 56 79Z',fill:'#f44329'})
+      shape('path',{...flame,d:'M-24 75Q-18 49-24 28L-8 41 0-4 14 42 23 16 29 75Z',fill:'#ffdd59',stroke:'none'})
+      return
+    }
+    if(id==='PE04'){
+      const y=second?5:-5
+      const mat={...base,transform:`translate(${to.x} ${to.y+22*scale+y}) scale(${scale} ${scale*(1-(second?.38:.65)*progress)})`}
+      shape('path',{...mat,d:'M-53 8 56 11 52 35-53 33Z',fill:'#1f8bd4'})
+      shape('path',{...mat,d:second?'M-52-5Q0-53 56-7V11Q0-34-53 8Z':'M-53-26Q0 17 56-21V11Q0 38-53 8Z',fill:'#ff6a53'})
+      stroke(`M0 0Q${end/2} ${second?50:-50} ${end} 0`,paper,5)
+      return
+    }
+    if(id==='PE01'||id==='PE05'){
+      stroke(`M0 0L${end} 0 L${end*.28} ${q}`,paper,5)
+      for(let i=1;i<=3*progress;i++)shape('path',{...base,d:'M-6-9H5V4H-6ZM-5 8H5V14H-5Z',transform:base.transform+` translate(${length*i/3} ${i%2?q:-q}) rotate(75) scale(${scale})`,fill:color})
+      return
+    }
+    if(id==='SC05'){
+      stroke(`M0 0Q${end/2} ${-4*q} ${end} 0`,paper,5)
+      shape('circle',{...base,cx:end,cy:0,r:q*1.2,fill:'#52dfa5'})
+      for(const x of [-1,1])for(const y of [-1,1])shape('circle',{...base,cx:end+x*q*.31,cy:y*q*.31,r:q*.12,fill:ink})
+      return
+    }
     switch (material) {
       case 'EN':
       case 'teacher': {
@@ -134,6 +174,7 @@ export function painter(stage: HTMLElement) {
         shape('circle', { ...base, cx: end, cy: 0, r: q * 0.76, fill: color })
         break
       }
+      case 'technology':
       case 'TE': {
         const n = spend + 2
         let d = 'M0 0'
@@ -155,7 +196,23 @@ export function painter(stage: HTMLElement) {
         }
         break
       }
+      case 'science':
       case 'SC': {
+        if(id==='SC01'){
+          for(const sign of [-1,1]){
+            const y=q*2*sign*Math.sin(Math.PI*progress)
+            stroke(`M0 0Q${end/2} ${y*1.6} ${end} ${y}`,sign===1?'#ff6622':'#ffdb41',q*.64)
+            shape('circle',{...base,cx:end,cy:y,r:q*.92,fill:sign===1?'#ff8a21':'#ffed7c'})
+          }
+          return
+        }
+        if(id==='SC04'){
+          for(const sign of [-1,1])for(const k of [0,.25]){
+            const x=Math.max(0,end-length*k)*(sign===1?1:-.28)
+            stroke(`M${x} ${-2*q}q${sign*q*2} ${2*q} 0 ${4*q}`,color,q*.62)
+          }
+          return
+        }
         const glass = {
           ...base,
           transform: `${base.transform} translate(${end} 0) scale(${scale}) rotate(55)`,
@@ -182,6 +239,7 @@ export function painter(stage: HTMLElement) {
         shape('path', { ...base, d: `M${end - 6} -6 l6 -3`, stroke: 'white', fill: 'none' })
         break
       }
+      case 'pe':
       case 'PE': {
         const arc = q * 3 * Math.sin(progress * Math.PI)
         stroke(`M0 0 Q${end / 2} ${-arc * 2} ${end} ${-arc}`, paper, q * 0.8)
@@ -217,9 +275,11 @@ export function painter(stage: HTMLElement) {
       case 'scooter':
         stroke(`M0 -8 h-45 m20 12h-28 M0 10 h-55`, color, 4)
         break
-      case 'textbook':
-        shape('path', { ...base, d: `M0 0 ${end * 0.74} ${-q} ${end} 0 ${end * 0.7} ${q}Z`, fill: paper })
+      case 'textbook':{
+        const curl=second?3*q:-3*q
+        shape('path',{...base,d:`M0 0Q${end*.55} ${curl} ${end} 0Q${end*.45} ${curl+q*2} 0 0Z`,fill:paper})
         break
+      }
       case 'BA03':
         stroke(`M0 0 Q${end * 0.57} ${-q * 9 * progress} ${end} 0`, ink, 7)
         shape('rect', { ...base, x: end - q, y: -q / 2, width: q * 2, height: q, rx: 4, fill: '#fc623b' })
@@ -240,7 +300,7 @@ export function painter(stage: HTMLElement) {
     if (time < 0 || time > 145) return
     const { x, y } = point(screen)
     const k = reduced ? 0.24 : clamp(time / 145)
-    const color = palette[material.slice(0, 2)] ?? palette[material] ?? paper
+    const color = palette[material] ?? palette[material.slice(0, 2)] ?? paper
     const base = {
       'data-contact': target,
       'data-material': material,
@@ -270,7 +330,7 @@ export function painter(stage: HTMLElement) {
       fill: color === ink ? paper : color,
     })
     if (reduced) return
-    const count = heavy ? 12 : 6
+    const count = cheap ? 3 : heavy ? 12 : 6
     for (let j = 0; j < count; j++) {
       const r = 25 + ((j % 3) + 3) * 13 * k
       const part = {
@@ -296,20 +356,25 @@ export function painter(stage: HTMLElement) {
     if (age < 0 || age >= 230) return
     const { x, y } = point(screen)
     const size = scale * (reduced ? 1 : 0.78 + 0.22 * clamp(age / 28))
+    const blocking = tags['data-effect']==='block'
+    const broken = tags['data-verdict']==='partial'
+    const empty = tags['data-verdict']==='spent'
+    const squeeze=reduced||!blocking?1:(1-.12*(1-clamp((age-20)/58)))*(empty?1-.93*clamp((age-50)/65):1)
     const base = {
-      transform: `translate(${x} ${y}) scale(${size})`,
+      transform: `translate(${x} ${y}) scale(${size*squeeze} ${size})`,
       stroke: ink,
       'stroke-width': 3,
       fill: '#429bed',
-      opacity: clamp((230 - age) / 80),
+      opacity: empty ? clamp((120-age)/48) : clamp((230 - age) / 80),
       'data-icon': icon,
       ...tags,
     }
     switch (icon) {
       case 'shield':
         shape('path', { ...base, d: 'M0 -44 38 -29Q38 21 0 46Q-38 21-38 -29Z' })
-        shape('path', { ...base, fill: '#78ddff', d: 'M0 -35 30 -23Q30 14 0 36Q-30 14-30 -23Z' })
-        if (tags['data-effect'] === 'block') {
+        shape('path', { ...base, fill: !reduced&&blocking&&age<48?'#ecffff':'#78ddff', d: 'M0 -35 30 -23Q30 14 0 36Q-30 14-30 -23Z' })
+        shape('path',{...base, d:'M-24-17 -5-25 M-20 8q4 8 12 14',stroke:'white',fill:'none'})
+        if (broken) {
           shape('path', {
             ...base,
             fill: ink,
@@ -384,7 +449,7 @@ export function painter(stage: HTMLElement) {
       shape('path', { ...base, stroke: ink, 'stroke-width': 10 * scale })
       shape('path', { ...base, stroke: returning ? '#ff734c' : '#5ce5ff', 'stroke-width': 6 * scale })
     }
-    const pos = reduced ? from : new DOMPoint(x, y).matrixTransform(matrix.inverse())
+    const pos = reduced? from : new DOMPoint(x, y).matrixTransform(matrix.inverse())
     if (age < 0) {
       if (returning)
         label(pos, String(amount), '#ffef97', 0, 8, false, true, { ...tags, 'data-effect': 'note' })
@@ -392,8 +457,7 @@ export function painter(stage: HTMLElement) {
     }
   }
 
-  function number(screen: DOMPoint, hit: Strike, age: number, reduced: boolean) {
-    const pos = new DOMPoint(screen.x, screen.y + (hit.hit - 1) * 42 * scale)
+  function number(pos:DOMPoint,loss:DOMPoint, hit: Strike, age: number, reduced: boolean) {
     const tags = {
       'data-source': hit.source,
       'data-target': hit.target,
@@ -403,16 +467,16 @@ export function painter(stage: HTMLElement) {
     if (hit.dodged) mark(pos, 'dodge', age, reduced, { ...tags, 'data-effect': 'dodge' })
     else {
       if (hit.blocked > 0) {
-        mark(pos, 'shield', age, reduced, { ...tags, 'data-effect': 'block', 'data-contact': hit.target })
+        mark(pos, 'shield', age, reduced, { ...tags, 'data-effect': 'block', 'data-contact': hit.target, 'data-verdict':hit.damage?'partial':hit.blockAfter?'full':'spent' })
         label(pos, String(hit.blocked), '#d5fbff', age, 10, true, true, { ...tags, 'data-effect': 'blocked' })
       }
       if (hit.damage > 0) {
         label(
-          pos,
+          loss,
           `−${hit.damage}`,
           '#ff936e',
           age - (hit.blocked ? 26 : 0),
-          hit.blocked ? -42 : -24,
+          0,
           false,
           reduced,
           { ...tags, 'data-effect': 'damage' },
@@ -422,5 +486,106 @@ export function painter(stage: HTMLElement) {
         mark(pos, 'split', age, reduced, { ...tags, 'data-effect': 'disrupted' })
     }
   }
-  return { start, finish, trail, splash, label, number, mark, rebound, remove: () => overlay.remove() }
+  /** Short secondary motions on the actual gameplay contact surface. */
+  function prop(id:string,screen:DOMPoint,t:number,reduced:boolean,steps=0){
+    const {x,y}=point(screen)
+    const n=reduced?1:clamp(1+t/105)
+    const k=reduced?0:clamp(t/130)
+    const base={
+      transform:`translate(${x} ${y}) scale(${scale})`,
+      'data-prop':id,stroke:ink,'stroke-width':3,fill:'#ffbf31'
+    }
+    function line(d:string,fill='none',offset='',stroke=ink,width=3){
+      shape('path',{...base,transform:base.transform+' '+offset,d,fill,stroke,'stroke-width':width})
+    }
+    function dot(cx:number,cy:number,r:number,fill:string){shape('circle',{...base,cx,cy,r,fill})}
+    switch(id){
+     case 'EN01':
+       line('M-32 0Q0-34 32 0Q0 34-32 0Z',paper)
+       dot(n*9,0,12,'#62dbff')
+       dot(n*9,0,5,ink)
+       break
+     case 'EN02':
+       line('M-19-23L0-32 19-23Q19 8 0 23Q-19 8-19-23Z','#4e8aff',`translate(${-24+17*n} 0)`)
+       break
+     case 'SC03':
+       line('M-32-8H23Q35-8 35 4V15H19V6H-32Z','#c8e6ec')
+       line('M-7-19H4V0H-7Z','#648ba3')
+       line('M-24-26H23V-16H-24Z','#66f1aa',`rotate(${(1-n)*45} 0 -21)`)
+       break
+     case 'SC06':case 'nextBlock':
+       line('M-23-30H10L25-15V30H-23Z',paper)
+       line('M10-30V-15H25M-12-10H7M-12 0H9')
+       dot(13,16,17,'#95eeff')
+       line('M13 7V17L20 22')
+       break
+     case 'steam':
+       for(const sign of [-1,0,1]){
+         line('M0 0Q12-10 0-21T0-44','none',`translate(${sign*17} ${-sign*8-24*k})`,'#358caa',8)
+         line('M0 0Q12-10 0-21T0-44','none',`translate(${sign*17} ${-sign*8-24*k})`,'#ccffff',4)
+       }
+       break
+     case 'SC08':
+       line('M-16-22H16V28H-16Z','#a3e2ff')
+       line('M-10-20H10V19H-10Z','#ff812b')
+       line('M-20-31H20V-18H-20Z','#42d9b5',`translate(0 ${-17*(1-n)})`)
+       break
+     case 'TE01':
+       line('M-37-7H37V8H-37Z','#ffd447')
+       dot((1-n)*29,0,6,'#96fff1')
+       break
+     case 'TE03':
+       for(let i=-2;i<3;i++)line('M-12-39H11L6-17H-7Z',i?'#ffb92e':'#f46b35',`rotate(${35*i}) translate(0 ${(n-1)*33})`)
+       break
+     case 'TE04':
+       line('M-9-15H10V-6H4V12L0 17-5 11V-6H-9Z','#9cbed5',`rotate(${n*147})`)
+       break
+     case 'TE05':
+       line('M-21-11H18L28-4 18 4H-6L-10 19H-25Z','#ffb848')
+       dot(28,5+n*7,6,'#7affed')
+       break
+     case 'TE07':
+       dot(0,0,13,'#99d7ed')
+       line('M-4-10Q-31-23-14-31T3-11Z M1 8Q25 11 14 29T-5 9Z','#fff8b7',`rotate(${n*115})`)
+       line('M0 0Q-4-22 17-13L12 7Z','#9cebff',`translate(${12+25*n} ${-17*n}) rotate(${n*40})`)
+       break
+     case 'TE06':case 'chair':
+       line('M-20 3h42v6h-42Z','#50679a')
+       line('M0 0q-23-5 0-9t0-8 2-9','none',`scale(1 ${.45+.6*n})`,ink,7)
+       line('M-16-14V-38H-5V-22H18V-14Z','#ff9d35',`translate(0 ${6-16*n})`)
+       break
+     case 'TE08':case 'launcher':
+       line('M-34 0h68v8h-68Z','#d9762b')
+       line('M-22-2l7-32h7L-16-2ZM5-2l7-32h7L13-2Z','#ffdb66')
+       line(`M-10-34L${-29+41*n}-21 17-33`,'none','','#e14622',5)
+       dot(-29+41*n,-21,7,'#98b7e5')
+       break
+     case 'PE07':
+       line('M-38 2H35V11H-38Z','#5493dc')
+       dot(20*n,-9,19,'#ff7659')
+       line('M-13-5Q1-27 11-12T0 0Q-7-5 0-10','none',`translate(${20*n} 0) rotate(${n*160})`,paper)
+       break
+     case 'PE08':
+       line('M-20 2H20V8H-20Z',ink)
+       line('M-15 2Q-14-33 0-26Q16-29 15 2Z','#ff553d')
+       line('M-9-9V-15L-4-19','none','',paper)
+       break
+     case 'steps':
+       for(let i=0;i<steps;i++)line('M-7-15H8V1H-7ZM-6 5H7V12H-6Z',paper,`translate(${(i-1)*25*(1-k)} ${i===1?-14:0}) rotate(48)`)
+       break
+     case 'opening':{
+       const g=(1.13-.54*(1-n))*(1-k*.36)
+       line('M-2-22Q-20-18-22 0Q-21 17-7 21L-2 8-10 3Z','#ff5c4c',`scale(${g})`)
+       line('M9-20Q22-14 22 0Q20 20 0 22L9 1 2-3Z','#ff5c4c',`scale(${g})`)
+       break
+     }
+    }
+  }
+  function thread(from:DOMPoint,to:DOMPoint,n:number,color:string){
+    const start=point(from),end=point(to)
+    const cx=start.x+(end.x-start.x)*n,cy=start.y+(end.y-start.y)*n
+    shape('path',{d:`M${start.x} ${start.y}Q${cx} ${cy-26*scale} ${cx} ${cy}`,fill:'none',stroke:color,'stroke-width':3,'stroke-dasharray':'5 7'})
+    shape('circle',{cx,cy,r:7*scale,fill:color,stroke:ink,'stroke-width':2})
+  }
+  return { start, finish, trail, splash, label, number, mark, rebound, prop,thread, remove: () => overlay.remove() }
 }
