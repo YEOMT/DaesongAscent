@@ -1,10 +1,10 @@
-// Re-run the same starter-deck policy for each route. Keep reward RNG and seeds paired.
+// Preserve the A.1 baseline. Re-run the same starter-deck policy for each route. Keep reward RNG and seeds paired.
 import { isDeepStrictEqual } from 'node:util'
-import { advanceRun, createRun, exportRun, replayRun } from '../src/run'
+import { advanceRun, createRun, exportRun, replayRun, rulesA } from '../src/run'
 import { policyAction } from './simulate-run'
 
 function sample(seed: number, route: 'CAMPUS' | 'STREET') {
-  const start = advanceRun(createRun(seed, 'after-school'), {
+  const start = advanceRun(createRun(seed, 'after-school', rulesA), {
     kind: 'ENROLL',
     tutorial: false,
     course: 'afterSchool',

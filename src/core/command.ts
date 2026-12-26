@@ -1,70 +1,114 @@
-import { effectiveCard } from '../content'
-import type { CombatState, Command, ErrorCode } from './types'
+import { effectiveCard, runRulesetB } from '../content'
+import type { CombatState, Command, ErrorCode, Mode, PlayCommand } from './types'
+
+export function battleCard(s: CombatState, uid: string, mode?: Mode) {
+  const { id, upgrade } = s.cards[uid]
+  const card = effectiveCard(id, upgrade, mode, s.ruleset)
+  const balance = s.runConfig?.balance
+  if (!balance || upgrade) return card
+  if (id === 'BA01' && balance.pen === 8) return { ...card, ops: [['hit', 8]] as typeof card.ops }
+  if (id === 'BA03' && balance.opening === 2)
+    return { ...card, ops: [card.ops[0], ['opening', 2]] as typeof card.ops }
+  if (id === 'EN06' && balance.convert === 6 && mode !== 'keep')
+    return { ...card, ops: [card.ops[0], ['convert', 5, 6]] as typeof card.ops }
+  return card
+}
 
 // An empty list means that spend must be absent. [0] requires explicit zero.
 export function choices(s: CombatState, uid: string): number[] {
-  const { id, upgrade } = s.cards[uid]
-  const [op, , , cap] = effectiveCard(id, upgrade).ops[0]
+  const [op, , , cap] = battleCard(s, uid).ops[0]
   if (op === 'launch') return [0, 1, 2].slice(0, Math.min(cap, s.student.parts) + 1)
   if (op === 'cool') return s.student.heat ? [0, 1] : [0]
+  if (op === 'arch') return s.student.parts ? [0, 1] : [0]
   return []
+}
+
+export function canHold(s: CombatState, uid: string) {
+  if (s.ruleset !== runRulesetB || s.phase !== 'PLAYER' || !s.hand.includes(uid) || s.cards[uid].holdUsed)
+    return false
+  const [op, , cost] = battleCard(s, uid).ops[0]
+  return (op === 'chair' || op === 'launcher') && s.student.parts < cost
+}
+
+function canTargetCard(s: CombatState, uid: string, other: string, process: boolean) {
+  if (other === uid || !s.hand.includes(other)) return false
+  const card = s.cards[other]
+  return !process || (card.id.startsWith('BA') && !card.processed)
 }
 
 export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   if (s.phase !== 'PLAYER') return 'PHASE'
   if (c.rev !== s.rev) return 'STALE'
-  if (c.kind === 'END_TURN') return
-  if (c.kind !== 'PLAY' || !s.hand.includes(c.uid)) return 'NOT_IN_HAND'
-  const { id, upgrade } = s.cards[c.uid]
-  if (effectiveCard(id, upgrade).kind === 'BY_MODE') {
+  if (c.kind === 'END_TURN') return Object.keys(c).length === 2 ? undefined : 'CHOICE'
+  if (!s.hand.includes(c.uid)) return 'NOT_IN_HAND'
+  if (c.kind === 'HOLD') return Object.keys(c).length === 3 && canHold(s, c.uid) ? undefined : 'CONDITION'
+  if (c.kind !== 'PLAY') return 'CHOICE'
+  const { id } = s.cards[c.uid]
+  if (id === 'EN06') {
     if (c.mode !== 'keep' && c.mode !== 'convert') return 'CHOICE'
+  } else if (id === 'SC05') {
+    if (c.mode !== 'paid' && c.mode !== 'free') return 'CHOICE'
+  } else if (id === 'TE05') {
+    if (c.mode !== 'store' && c.mode !== 'process') return 'CHOICE'
   } else if ('mode' in c) return 'CHOICE'
-  const card = effectiveCard(id, upgrade, c.mode)
+  const card = battleCard(s, c.uid, c.mode)
   if (card.target === 'one') {
     if (!s.enemies.some((e) => e.instanceId === c.target && e.hp > 0)) return 'TARGET'
   } else if ('target' in c) return 'TARGET'
+  if (card.target === 'card') {
+    if (!c.targetUid || !canTargetCard(s, c.uid, c.targetUid, c.mode === 'process')) return 'TARGET'
+  } else if ('targetUid' in c) return 'TARGET'
   const valid = choices(s, c.uid)
   if (valid.length ? c.spend === undefined || !valid.includes(c.spend) : 'spend' in c) return 'CHOICE'
   const p = s.student
   if (card.cost > p.energy) return 'ENERGY'
-  if (card.ops.some(([op, value]) => op === 'pay' && p.hp <= value)) return 'HP_COST'
-  for (const [op] of card.ops) {
+  if (p.attackLocked && card.kind === 'ATTACK') return 'CONDITION'
+  for (const [op, a, b] of card.ops) {
+    if (op === 'pay' && p.hp <= a) return 'HP_COST'
     if (
       (op === 'release' && !p.block) ||
       (op === 'amplify' && !p.amplifiable) ||
       (op === 'prime' && p.primed) ||
       (op === 'counter' && p.counter) ||
-      (op === 'reserve' && p.reserve)
+      (op === 'reserve' && p.reserve) ||
+      (op === 'report' && (p.report || p.nextBlock)) ||
+      (op === 'chill' && p.heat < a) ||
+      ((op === 'chair' || op === 'launcher') && (p[op] || p.parts < b))
     )
       return 'CONDITION'
   }
 }
 
-// Enumerate candidates in hand, slot, spend order. The same validator handles
-// UI commands and generated commands, including affordability and conditions.
-export function playOptions(s: CombatState, onlyUid?: string): Command[] {
-  const result: Command[] = []
+// Keep unaffordable candidates for the UI to identify why they are locked.
+// Every consumer must run validate or applyCommand before actually playing one.
+export function playOptions(s: CombatState, onlyUid?: string): PlayCommand[] {
+  const result: PlayCommand[] = []
   for (const uid of s.hand) {
     if (onlyUid !== undefined && uid !== onlyUid) continue
-    const physical = s.cards[uid]
-    const card = effectiveCard(physical.id, physical.upgrade)
-    if (card.kind === 'BY_MODE') {
-      result.push({ kind: 'PLAY', rev: s.rev, uid, mode: 'keep' })
-      for (const enemy of s.enemies) {
-        if (enemy.hp)
-          result.push({ kind: 'PLAY', rev: s.rev, uid, mode: 'convert', target: enemy.instanceId })
+    const card = battleCard(s, uid)
+    const c: PlayCommand = { kind: 'PLAY', rev: s.rev, uid }
+    if (card.target === 'card' || card.target === 'student-or-card') {
+      const process = card.target === 'student-or-card'
+      if (process) result.push({ ...c, mode: 'store' })
+      for (const targetUid of s.hand) {
+        if (canTargetCard(s, uid, targetUid, process))
+          result.push(process ? { ...c, targetUid, mode: 'process' } : { ...c, targetUid })
       }
       continue
     }
-    const targets =
-      card.target === 'one' ? s.enemies.filter((e) => e.hp).map((e) => e.instanceId) : [undefined]
+    if (card.kind === 'BY_MODE') result.push({ ...c, mode: 'keep' })
     const spending = choices(s, uid)
-    for (const target of targets) {
-      const c: Command = { kind: 'PLAY', rev: s.rev, uid, ...(target ? { target } : {}) }
-      if (spending.length) {
-        for (const spend of spending) result.push({ ...c, spend })
-      } else result.push(c)
-    }
+    if (card.target === 'one' || card.kind === 'BY_MODE') {
+      for (const enemy of s.enemies) {
+        if (!enemy.hp) continue
+        const target = enemy.instanceId
+        if (card.id === 'SC05') result.push({ ...c, target, mode: 'free' }, { ...c, target, mode: 'paid' })
+        else if (card.kind === 'BY_MODE') result.push({ ...c, target, mode: 'convert' })
+        else if (spending.length) for (const spend of spending) result.push({ ...c, target, spend })
+        else result.push({ ...c, target })
+      }
+    } else if (spending.length) for (const spend of spending) result.push({ ...c, spend })
+    else result.push(c)
   }
   return result
 }

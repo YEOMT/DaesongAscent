@@ -1,0 +1,136 @@
+{
+  "ruleset": "run-0.2-b.1",
+  "examplesOnly": true,
+  "rows": [
+    {
+      "key": "book.read",
+      "currentKo": "읽기 · 7 피해 한 번",
+      "conditionNextKo": "다음은 표지 덮기. 교과서가 방어 10을 얻는다"
+    },
+    {
+      "key": "book.close",
+      "currentKo": "표지 덮기 · 자신에게 방어 10",
+      "conditionNextKo": "다음은 페이지 넘기기. 4씩 두 번 공격한다"
+    },
+    {
+      "key": "book.flip",
+      "currentKo": "페이지 넘기기 · 4 피해 두 번",
+      "conditionNextKo": "다음은 읽기. 7로 한 번 공격한다"
+    },
+    {
+      "key": "scooter.charge",
+      "currentKo": "가속 · 지금은 공격하지 않는다",
+      "conditionNextKo": "이번 턴 킥보드 HP를 14 깎으면 다음 돌진 20이 10이 된다. 정예는 18. 현재 진행도 표시"
+    },
+    {
+      "key": "scooter.rush",
+      "currentKo": "돌진 · 20 피해 한 번",
+      "conditionNextKo": "전부 막거나 피하면 다음 뒤꿈치 8이 취소된다. 연결 중이면 복제 10도 취소"
+    },
+    {
+      "key": "scooter.weakRush",
+      "currentKo": "흔들린 돌진 · 10 피해 한 번",
+      "conditionNextKo": "전부 막거나 피하면 뒤꿈치가 취소된다. 연결 중이면 복제 5도 취소"
+    },
+    {
+      "key": "scooter.follow",
+      "currentKo": "뒤꿈치 · 8 피해 한 번",
+      "conditionNextKo": "다음에는 다시 가속한다"
+    },
+    {
+      "key": "scooter.fall",
+      "currentKo": "넘어짐 · 이번 공격 취소",
+      "conditionNextKo": "직전 돌진으로 체력을 잃지 않았다. 다음은 가속"
+    },
+    {
+      "key": "speaker.beat",
+      "currentKo": "잡음 · 6 피해 한 번",
+      "conditionNextKo": "다음은 울림. 6씩 두 번 공격한다"
+    },
+    {
+      "key": "speaker.double",
+      "currentKo": "울림 · 6 피해 두 번",
+      "conditionNextKo": "회피 한 번으로 첫 타만 피한다. 다음은 16 한 번"
+    },
+    {
+      "key": "speaker.blast",
+      "currentKo": "과출력 · 16 피해 한 번",
+      "conditionNextKo": "다음은 잡음. 6으로 한 번 공격한다"
+    },
+    {
+      "key": "elite.noise",
+      "currentKo": "잡음 · 5 피해 한 번",
+      "conditionNextKo": "다음에 킥보드가 돌진을 준비하면 연결된다. 그 외에는 잡음 5"
+    },
+    {
+      "key": "elite.echo",
+      "currentKo": "돌진 복제 · 조건부 추가 10",
+      "conditionNextKo": "돌진으로 체력을 1이라도 잃으면 공격한다. 전부 막거나 피하면 취소. 다음은 잡음 5"
+    },
+    {
+      "key": "elite.cancel",
+      "currentKo": "연결 끊김 · 복제 취소",
+      "conditionNextKo": "돌진이 취소되거나 막혔다. 이번에는 잡음도 없다. 다음은 잡음 5"
+    },
+    {
+      "key": "EN.example",
+      "currentKo": "예문 · 8 피해 한 번",
+      "conditionNextKo": "방어로 막은 만큼 최대 8을 기록한다. 다음은 고쳐쓰기 5씩 두 번"
+    },
+    {
+      "key": "EN.return",
+      "currentKo": "고쳐쓰기 · 5 피해 두 번",
+      "conditionNextKo": "이번 턴 두 번째 카드가 공격이면 기록 8을 돌려준다. 다음 영작은 성공 16, 실패 32"
+    },
+    {
+      "key": "EN.writing",
+      "currentKo": "영작 · 확정된 값으로 한 번",
+      "conditionNextKo": "기록을 돌려줬다면 뺀 값, 놓쳤다면 더한 값이다. 다음은 예문"
+    },
+    {
+      "key": "SC.preheat",
+      "currentKo": "예열 · 9 피해 한 번",
+      "conditionNextKo": "교사 비커에 두 칸이 찬다. 다음은 종류 바꾸기 14"
+    },
+    {
+      "key": "SC.change",
+      "currentKo": "종류 바꾸기 · 14 피해 한 번",
+      "conditionNextKo": "이번 턴 서로 다른 공격 카드마다 한 칸씩 식는다. 다음 폭발은 남은 칸에 따라 14·22·30"
+    },
+    {
+      "key": "SC.blast",
+      "currentKo": "폭발 · 14에 남은 칸당 8을 더해 한 번",
+      "conditionNextKo": "내 열과 별개다. 다음은 예열"
+    },
+    {
+      "key": "TE.build",
+      "currentKo": "조립 · 6 피해 한 번",
+      "conditionNextKo": "내구 11 지지대를 세운다. 다음은 용접 10"
+    },
+    {
+      "key": "TE.weld",
+      "currentKo": "용접 · 10 피해 한 번",
+      "conditionNextKo": "남긴 내구만큼 다음 낙하 14가 세진다. 지지대를 부수면 교사도 8 피해"
+    },
+    {
+      "key": "TE.drop",
+      "currentKo": "낙하 · 남긴 내구를 반영해 한 번",
+      "conditionNextKo": "지지대는 사라졌다. 다음은 조립"
+    },
+    {
+      "key": "PE.run",
+      "currentKo": "도움닫기 · 6 피해 한 번",
+      "conditionNextKo": "다음은 스파이크 18. 맞은 정도에 따라 착지가 달라진다"
+    },
+    {
+      "key": "PE.spike",
+      "currentKo": "스파이크 · 18 피해 한 번",
+      "conditionNextKo": "이번 공격에 잃은 체력이 0이면 다음 착지 취소, 1~4면 6, 5 이상이면 18"
+    },
+    {
+      "key": "PE.land",
+      "currentKo": "착지 · 취소 또는 확정 위력 한 번",
+      "conditionNextKo": "직전 스파이크에 잃은 체력으로 정해졌다. 다음은 도움닫기"
+    }
+  ]
+}

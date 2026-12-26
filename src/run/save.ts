@@ -1,4 +1,4 @@
-import { runRuleset } from '../core'
+import { rulesA, rulesB } from './types'
 import { applyRun, createRun } from './engine'
 import type { RunState } from './types'
 
@@ -46,7 +46,7 @@ export function replayRun(raw: string): RunState {
   } catch {
     throw new Error('등반 기록의 JSON 형식이 잘못됐습니다.')
   }
-  if (!object(data) || data.schemaVersion !== 1 || data.ruleset !== runRuleset)
+  if (!object(data) || data.schemaVersion !== 1 || (data.ruleset !== rulesA && data.ruleset !== rulesB))
     throw new Error('지원하지 않는 등반 저장 버전 또는 규칙판입니다.')
   if (
     typeof data.seed !== 'number' ||
@@ -55,7 +55,7 @@ export function replayRun(raw: string): RunState {
     data.rev !== data.commands.length
   )
     throw new Error('등반 시작 정보나 명령 수가 잘못됐습니다.')
-  let s = createRun(data.seed, data.runId)
+  let s = createRun(data.seed, data.runId, data.ruleset)
   for (const command of data.commands) {
     const step = applyRun(s, command)
     if (!step.ok) throw new Error(`등반 명령 ${s.rev + 1}번을 재현할 수 없습니다. ${step.error}`)

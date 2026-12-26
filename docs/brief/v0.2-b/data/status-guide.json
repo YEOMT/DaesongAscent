@@ -1,0 +1,134 @@
+[
+  {
+    "key": "opening",
+    "nameKo": "빈틈",
+    "valueKo": "과녁 속 남은 학생 턴 수",
+    "explainKo": "해당 적에게 직접 공격 피해가 50% 늘어난다. 1은 이번 턴, 2는 다음 턴까지."
+  },
+  {
+    "key": "guard",
+    "nameKo": "방어",
+    "valueKo": "실제 남은 양",
+    "explainKo": "적 공격을 이만큼 막는다. 적 단계가 끝나면 남은 방어가 사라진다."
+  },
+  {
+    "key": "dodge",
+    "nameKo": "회피",
+    "valueKo": "피할 타격 수",
+    "explainKo": "피해가 있는 타격 한 번을 피한다. 방어는 남는다."
+  },
+  {
+    "key": "amplify",
+    "nameKo": "증폭 가능",
+    "valueKo": "직접 얻고 남은 양",
+    "explainKo": "수동태로 한 번 더 얻을 수 있는 방어다. 이미 늘어난 양은 제외한다."
+  },
+  {
+    "key": "counter",
+    "nameKo": "빈칸 추론",
+    "valueKo": "반격 피해",
+    "explainKo": "첫 타를 방어로 전부 막으면 반격한다. 회피나 부분 방어면 기회가 끝난다."
+  },
+  {
+    "key": "reserve",
+    "nameKo": "예약 공격",
+    "valueKo": "소모 상한과 표적",
+    "explainKo": "적 행동 뒤 남은 방어를 써서 표시한 적을 공격한다."
+  },
+  {
+    "key": "heat",
+    "nameKo": "열",
+    "valueKo": "현재 열과 상한 3",
+    "explainKo": "스스로 체력을 지불할 때 1씩 오른다. 3을 들고 턴을 마치면 과열된다."
+  },
+  {
+    "key": "overheat",
+    "nameKo": "과열",
+    "valueKo": "다음 정신력 4",
+    "explainKo": "열을 쓰지 않고 3으로 끝내면 열이 사라지고 다음 정신력이 1 줄어든다."
+  },
+  {
+    "key": "insurance",
+    "nameKo": "재실험 준비",
+    "valueKo": "지불 전 또는 예약량",
+    "explainKo": "이번 턴 다음 체력 지불을 기다린다. 성공하면 다음 턴 처음에 방어를 얻는다."
+  },
+  {
+    "key": "parts",
+    "nameKo": "부품",
+    "valueKo": "현재 수와 상한 4",
+    "explainKo": "가공·장치에 사용한다. 다음 턴에도 남는다."
+  },
+  {
+    "key": "process",
+    "nameKo": "가공",
+    "valueKo": "해당 실물의 가산량",
+    "explainKo": "이 한 장을 다음에 쓸 때만 공격 또는 방어가 오른다. 버려도 유지된다."
+  },
+  {
+    "key": "device",
+    "nameKo": "자동 복귀",
+    "valueKo": "남은 적 단계",
+    "explainKo": "첫 공격 전에 방어를 얻는다. 적이 쉬어도 한 단계가 지난다."
+  },
+  {
+    "key": "launcher",
+    "nameKo": "발사대",
+    "valueKo": "반격 피해",
+    "explainKo": "이번 적 단계에서 처음 완전히 막은 타격에 반격한다. 회피와 부분 방어는 건너뛴다."
+  },
+  {
+    "key": "hold",
+    "nameKo": "보류",
+    "valueKo": "해당 UID의 남은 기회",
+    "explainKo": "부품이 모자랄 때 이번 전투에 한 번 다음 손까지 들고 간다."
+  },
+  {
+    "key": "exhaust",
+    "nameKo": "소멸",
+    "valueKo": "이번 전투에서 제외됨",
+    "explainKo": "사용하면 이번 전투의 덱에서 빠진다. 다음 전투에는 돌아온다."
+  },
+  {
+    "key": "momentum",
+    "nameKo": "기세",
+    "valueKo": "현재 수와 상한 3",
+    "explainKo": "직접 공격으로 쌓고 착지에 쓴다. 이번 턴이 끝나면 사라진다."
+  },
+  {
+    "key": "prime",
+    "nameKo": "펌핑",
+    "valueKo": "배율 ×2",
+    "explainKo": "이번 턴 다음 직접 공격 카드 한 장의 모든 타격이 두 배다."
+  },
+  {
+    "key": "comeback",
+    "nameKo": "역전",
+    "valueKo": "활성 이유",
+    "explainKo": "체력이 절반 이하거나 직전 적 단계에서 체력을 8 이상 잃었다. 두 조건이 겹쳐도 한 번만 적용된다."
+  },
+  {
+    "key": "finish",
+    "nameKo": "공격 종료",
+    "valueKo": "이번 턴",
+    "explainKo": "이번 턴에는 방어와 보조만 쓸 수 있다."
+  },
+  {
+    "key": "note",
+    "nameKo": "영어 기록",
+    "valueKo": "실제로 막아 기록한 양",
+    "explainKo": "고쳐쓰기에서 두 번째 카드를 공격으로 내면 기록을 되돌린다."
+  },
+  {
+    "key": "beaker",
+    "nameKo": "교사 비커",
+    "valueKo": "남은 눈금 수",
+    "explainKo": "종류 바꾸기에서 서로 다른 공격 카드를 낼 때마다 한 칸씩 줄어든다."
+  },
+  {
+    "key": "deadline",
+    "nameKo": "시간 압박",
+    "valueKo": "이번 주기 가산량",
+    "explainKo": "교사 행동마다 첫 타만 강해진다. 타격 한 번의 상한은 32다."
+  }
+]

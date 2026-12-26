@@ -7,6 +7,7 @@ import {
   exportRun,
   replayRun,
   rewardFor,
+  rulesA,
   type Route,
   type RunAction,
   type RunState,
@@ -20,7 +21,7 @@ function act(s: RunState, action: RunAction) {
 }
 
 function enroll(seed: number, tutorial = false) {
-  return act(createRun(seed, 'after'), { kind: 'ENROLL', course: 'afterSchool', tutorial })
+  return act(createRun(seed, 'after', rulesA), { kind: 'ENROLL', course: 'afterSchool', tutorial })
 }
 
 function restore(s: RunState) {
@@ -70,13 +71,13 @@ describe('방과 후 코스', () => {
     const direct = enroll(seed)
     const tutorial = restore(enroll(seed, true))
     expect(act(tutorial, { kind: 'READY' }).battle).toStrictEqual(direct.battle)
-    const regular = act(createRun(seed, 'regular'), { kind: 'ENROLL', tutorial: false })
+    const regular = act(createRun(seed, 'regular', rulesA), { kind: 'ENROLL', tutorial: false })
     expect(direct.battle?.hand).toEqual(regular.battle?.hand)
     expect(direct.rewardRng).toEqual(regular.rewardRng)
   })
 
   it('수강한 코스와 다른 경로는 명령과 저장 기록 모두 거부한다', () => {
-    const regular = act(createRun(0, 'regular'), { kind: 'ENROLL', tutorial: false })
+    const regular = act(createRun(0, 'regular', rulesA), { kind: 'ENROLL', tutorial: false })
     for (const [s, valid, invalid] of [
       [regular, 'NOISE', ['STREET', 'CAMPUS']],
       [enroll(0), 'CAMPUS', ['NOISE', 'BROADCAST']],

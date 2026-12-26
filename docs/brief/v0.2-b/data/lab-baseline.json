@@ -1,0 +1,819 @@
+{
+  "ruleset": "lab-0.1.0",
+  "seedRange": [
+    0,
+    999
+  ],
+  "presets": [
+    "EN",
+    "TE",
+    "SC",
+    "PE",
+    "BRIDGE",
+    "LIMIT"
+  ],
+  "encounters": [
+    "BOOK",
+    "RUSH",
+    "NOISE",
+    "BROADCAST"
+  ],
+  "scope": "전투실에서 매번 체력 80, 11장으로 단일 전투를 시작한다. 사용 불가한 카드도 뽑고 버린다. 체력 이월, 보상, 교사 시험은 없다.",
+  "definitions": "meanHpLost는 적에게 잃은 체력과 카드 비용의 합이다. Phase는 실제 END_TURN 한 건이며 중첩 타격을 합산한다. fractionBattlesWithPhaseAtLeast20 분모는 전투 수다. p95는 nearest-rank다.",
+  "policies": {
+    "basic": {
+      "description": "BA01~03만 허용. 즉시 실피해 최대, 동률 시 이번 적 행동에서 잃을 체력 최소, 동률 시 앞 후보.",
+      "allSix": {
+        "battles": 24000,
+        "wins": 24000,
+        "meanTurns": 3.8655,
+        "meanHpLost": 9.7565,
+        "meanIncoming": 9.7565,
+        "meanHpCost": 0,
+        "p95HpLost": 33,
+        "maxHpLost": 52,
+        "battlesHpAtMost40": 624,
+        "maxEnemyPhaseDamage": 24,
+        "exampleMaxPhase": {
+          "deck": "EN",
+          "encounter": "BROADCAST",
+          "seed": 2,
+          "turn": 2
+        },
+        "battlesWithPhaseAtLeast20": 2004,
+        "fractionBattlesWithPhaseAtLeast20": 0.0835,
+        "enemyPhases": 68772,
+        "phasesAtLeast20": 2046,
+        "battlesUsingSubject": 0,
+        "battlesUsingEN02": 0,
+        "battlesUsingPE03AtLowHp": 0
+      },
+      "onePerSeedEncounter": {
+        "battles": 4000,
+        "wins": 4000,
+        "meanTurns": 3.8655,
+        "meanHpLost": 9.7565,
+        "meanIncoming": 9.7565,
+        "meanHpCost": 0,
+        "p95HpLost": 33,
+        "maxHpLost": 52,
+        "battlesHpAtMost40": 104,
+        "maxEnemyPhaseDamage": 24,
+        "exampleMaxPhase": {
+          "deck": "EN",
+          "encounter": "BROADCAST",
+          "seed": 2,
+          "turn": 2
+        },
+        "battlesWithPhaseAtLeast20": 334,
+        "fractionBattlesWithPhaseAtLeast20": 0.0835,
+        "enemyPhases": 11462,
+        "phasesAtLeast20": 341,
+        "battlesUsingSubject": 0,
+        "battlesUsingEN02": 0,
+        "battlesUsingPE03AtLowHp": 0
+      },
+      "byEncounter": {
+        "BOOK": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 3.889,
+          "meanHpLost": 3.097,
+          "meanIncoming": 3.097,
+          "meanHpCost": 0,
+          "p95HpLost": 7,
+          "maxHpLost": 11,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 8,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "BOOK",
+            "seed": 6,
+            "turn": 3
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 2889,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "RUSH": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 3.631,
+          "meanHpLost": 7.735,
+          "meanIncoming": 7.735,
+          "meanHpCost": 0,
+          "p95HpLost": 16,
+          "maxHpLost": 17,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 16,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "RUSH",
+            "seed": 799,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 2631,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "NOISE": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 2.244,
+          "meanHpLost": 1.652,
+          "meanIncoming": 1.652,
+          "meanHpCost": 0,
+          "p95HpLost": 4,
+          "maxHpLost": 4,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 4,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "NOISE",
+            "seed": 2,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 1244,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "BROADCAST": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 5.698,
+          "meanHpLost": 26.542,
+          "meanIncoming": 26.542,
+          "meanHpCost": 0,
+          "p95HpLost": 43,
+          "maxHpLost": 52,
+          "battlesHpAtMost40": 104,
+          "maxEnemyPhaseDamage": 24,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "BROADCAST",
+            "seed": 2,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 334,
+          "fractionBattlesWithPhaseAtLeast20": 0.334,
+          "enemyPhases": 4698,
+          "phasesAtLeast20": 341,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        }
+      }
+    },
+    "all": {
+      "description": "scripts/simulate.ts의 choose. 모든 카드 허용, 기본기 정책과 같은 우선순위.",
+      "allSix": {
+        "battles": 24000,
+        "wins": 24000,
+        "meanTurns": 2.379375,
+        "meanHpLost": 7.566875,
+        "meanIncoming": 5.830167,
+        "meanHpCost": 1.736708,
+        "p95HpLost": 26,
+        "maxHpLost": 46,
+        "battlesHpAtMost40": 4,
+        "maxEnemyPhaseDamage": 24,
+        "exampleMaxPhase": {
+          "deck": "PE",
+          "encounter": "BROADCAST",
+          "seed": 0,
+          "turn": 2
+        },
+        "battlesWithPhaseAtLeast20": 1719,
+        "fractionBattlesWithPhaseAtLeast20": 0.071625,
+        "enemyPhases": 33105,
+        "phasesAtLeast20": 1719,
+        "battlesUsingSubject": 22928,
+        "battlesUsingEN02": 237,
+        "battlesUsingPE03AtLowHp": 0
+      },
+      "byDeck": {
+        "EN": {
+          "battles": 4000,
+          "wins": 4000,
+          "meanTurns": 2.74425,
+          "meanHpLost": 8.45825,
+          "meanIncoming": 8.45825,
+          "meanHpCost": 0,
+          "p95HpLost": 28,
+          "maxHpLost": 37,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 24,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "BROADCAST",
+            "seed": 1,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 349,
+          "fractionBattlesWithPhaseAtLeast20": 0.08725,
+          "enemyPhases": 6977,
+          "phasesAtLeast20": 349,
+          "battlesUsingSubject": 3856,
+          "battlesUsingEN02": 59,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "TE": {
+          "battles": 4000,
+          "wins": 4000,
+          "meanTurns": 2.44425,
+          "meanHpLost": 6.571,
+          "meanIncoming": 6.571,
+          "meanHpCost": 0,
+          "p95HpLost": 24,
+          "maxHpLost": 33,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 24,
+          "exampleMaxPhase": {
+            "deck": "TE",
+            "encounter": "BROADCAST",
+            "seed": 6,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 468,
+          "fractionBattlesWithPhaseAtLeast20": 0.117,
+          "enemyPhases": 5777,
+          "phasesAtLeast20": 468,
+          "battlesUsingSubject": 3967,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "SC": {
+          "battles": 4000,
+          "wins": 4000,
+          "meanTurns": 1.7215,
+          "meanHpLost": 7.7245,
+          "meanIncoming": 1.64425,
+          "meanHpCost": 6.08025,
+          "p95HpLost": 15,
+          "maxHpLost": 33,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 20,
+          "exampleMaxPhase": {
+            "deck": "SC",
+            "encounter": "BROADCAST",
+            "seed": 71,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 5,
+          "fractionBattlesWithPhaseAtLeast20": 0.00125,
+          "enemyPhases": 2886,
+          "phasesAtLeast20": 5,
+          "battlesUsingSubject": 3974,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "PE": {
+          "battles": 4000,
+          "wins": 4000,
+          "meanTurns": 2.12575,
+          "meanHpLost": 6.9745,
+          "meanIncoming": 6.9745,
+          "meanHpCost": 0,
+          "p95HpLost": 24,
+          "maxHpLost": 33,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 24,
+          "exampleMaxPhase": {
+            "deck": "PE",
+            "encounter": "BROADCAST",
+            "seed": 0,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 492,
+          "fractionBattlesWithPhaseAtLeast20": 0.123,
+          "enemyPhases": 4503,
+          "phasesAtLeast20": 492,
+          "battlesUsingSubject": 3991,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "BRIDGE": {
+          "battles": 4000,
+          "wins": 4000,
+          "meanTurns": 3.348,
+          "meanHpLost": 7.54575,
+          "meanIncoming": 7.54575,
+          "meanHpCost": 0,
+          "p95HpLost": 28,
+          "maxHpLost": 46,
+          "battlesHpAtMost40": 4,
+          "maxEnemyPhaseDamage": 24,
+          "exampleMaxPhase": {
+            "deck": "BRIDGE",
+            "encounter": "BROADCAST",
+            "seed": 2,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 358,
+          "fractionBattlesWithPhaseAtLeast20": 0.0895,
+          "enemyPhases": 9392,
+          "phasesAtLeast20": 358,
+          "battlesUsingSubject": 3150,
+          "battlesUsingEN02": 178,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "LIMIT": {
+          "battles": 4000,
+          "wins": 4000,
+          "meanTurns": 1.8925,
+          "meanHpLost": 8.12725,
+          "meanIncoming": 3.78725,
+          "meanHpCost": 4.34,
+          "p95HpLost": 25,
+          "maxHpLost": 38,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 24,
+          "exampleMaxPhase": {
+            "deck": "LIMIT",
+            "encounter": "BROADCAST",
+            "seed": 6,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 47,
+          "fractionBattlesWithPhaseAtLeast20": 0.01175,
+          "enemyPhases": 3570,
+          "phasesAtLeast20": 47,
+          "battlesUsingSubject": 3990,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        }
+      },
+      "byEncounter": {
+        "BOOK": {
+          "battles": 6000,
+          "wins": 6000,
+          "meanTurns": 2.034667,
+          "meanHpLost": 5.1545,
+          "meanIncoming": 3.645,
+          "meanHpCost": 1.5095,
+          "p95HpLost": 10,
+          "maxHpLost": 15,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 8,
+          "exampleMaxPhase": {
+            "deck": "BRIDGE",
+            "encounter": "BOOK",
+            "seed": 30,
+            "turn": 3
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 6208,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 5864,
+          "battlesUsingEN02": 98,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "RUSH": {
+          "battles": 6000,
+          "wins": 6000,
+          "meanTurns": 2.401667,
+          "meanHpLost": 4.657667,
+          "meanIncoming": 2.718,
+          "meanHpCost": 1.939667,
+          "p95HpLost": 12,
+          "maxHpLost": 17,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 16,
+          "exampleMaxPhase": {
+            "deck": "TE",
+            "encounter": "RUSH",
+            "seed": 9,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 8410,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 5839,
+          "battlesUsingEN02": 45,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "NOISE": {
+          "battles": 6000,
+          "wins": 6000,
+          "meanTurns": 1.510667,
+          "meanHpLost": 1.912667,
+          "meanIncoming": 0.777333,
+          "meanHpCost": 1.135333,
+          "p95HpLost": 5,
+          "maxHpLost": 9,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 4,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "NOISE",
+            "seed": 3,
+            "turn": 1
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 3064,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 5254,
+          "battlesUsingEN02": 25,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "BROADCAST": {
+          "battles": 6000,
+          "wins": 6000,
+          "meanTurns": 3.5705,
+          "meanHpLost": 18.542667,
+          "meanIncoming": 16.180333,
+          "meanHpCost": 2.362333,
+          "p95HpLost": 31,
+          "maxHpLost": 46,
+          "battlesHpAtMost40": 4,
+          "maxEnemyPhaseDamage": 24,
+          "exampleMaxPhase": {
+            "deck": "PE",
+            "encounter": "BROADCAST",
+            "seed": 0,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 1719,
+          "fractionBattlesWithPhaseAtLeast20": 0.2865,
+          "enemyPhases": 15423,
+          "phasesAtLeast20": 1719,
+          "battlesUsingSubject": 5971,
+          "battlesUsingEN02": 69,
+          "battlesUsingPE03AtLowHp": 0
+        }
+      }
+    },
+    "attackOnly": {
+      "description": "방어·예측 없이 왼쪽부터 쓸 수 있는 BA01과 BA03만 사용. 항상 첫 생존 적을 지목하므로 필통의 교란은 우연히 발동 가능.",
+      "allSix": {
+        "battles": 24000,
+        "wins": 24000,
+        "meanTurns": 3.8055,
+        "meanHpLost": 14.394,
+        "meanIncoming": 14.394,
+        "meanHpCost": 0,
+        "p95HpLost": 36,
+        "maxHpLost": 45,
+        "battlesHpAtMost40": 618,
+        "maxEnemyPhaseDamage": 24,
+        "exampleMaxPhase": {
+          "deck": "EN",
+          "encounter": "BROADCAST",
+          "seed": 799,
+          "turn": 2
+        },
+        "battlesWithPhaseAtLeast20": 1206,
+        "fractionBattlesWithPhaseAtLeast20": 0.05025,
+        "enemyPhases": 67332,
+        "phasesAtLeast20": 1206,
+        "battlesUsingSubject": 0,
+        "battlesUsingEN02": 0,
+        "battlesUsingPE03AtLowHp": 0
+      },
+      "onePerSeedEncounter": {
+        "battles": 4000,
+        "wins": 4000,
+        "meanTurns": 3.8055,
+        "meanHpLost": 14.394,
+        "meanIncoming": 14.394,
+        "meanHpCost": 0,
+        "p95HpLost": 36,
+        "maxHpLost": 45,
+        "battlesHpAtMost40": 103,
+        "maxEnemyPhaseDamage": 24,
+        "exampleMaxPhase": {
+          "deck": "EN",
+          "encounter": "BROADCAST",
+          "seed": 799,
+          "turn": 2
+        },
+        "battlesWithPhaseAtLeast20": 201,
+        "fractionBattlesWithPhaseAtLeast20": 0.05025,
+        "enemyPhases": 11222,
+        "phasesAtLeast20": 201,
+        "battlesUsingSubject": 0,
+        "battlesUsingEN02": 0,
+        "battlesUsingPE03AtLowHp": 0
+      },
+      "byEncounter": {
+        "BOOK": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 3.622,
+          "meanHpLost": 9.536,
+          "meanIncoming": 9.536,
+          "meanHpCost": 0,
+          "p95HpLost": 15,
+          "maxHpLost": 22,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 8,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "BOOK",
+            "seed": 1,
+            "turn": 3
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 2622,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "RUSH": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 3.63,
+          "meanHpLost": 13.426,
+          "meanIncoming": 13.426,
+          "meanHpCost": 0,
+          "p95HpLost": 17,
+          "maxHpLost": 17,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 16,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "RUSH",
+            "seed": 799,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 2630,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "NOISE": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 2.244,
+          "meanHpLost": 3.096,
+          "meanIncoming": 3.096,
+          "meanHpCost": 0,
+          "p95HpLost": 4,
+          "maxHpLost": 8,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 4,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "NOISE",
+            "seed": 0,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 1244,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "BROADCAST": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 5.726,
+          "meanHpLost": 31.518,
+          "meanIncoming": 31.518,
+          "meanHpCost": 0,
+          "p95HpLost": 41,
+          "maxHpLost": 45,
+          "battlesHpAtMost40": 103,
+          "maxEnemyPhaseDamage": 24,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "BROADCAST",
+            "seed": 799,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 201,
+          "fractionBattlesWithPhaseAtLeast20": 0.201,
+          "enemyPhases": 4726,
+          "phasesAtLeast20": 201,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        }
+      }
+    },
+    "penOnly": {
+      "description": "방어·교란·예측 없이 BA01만 첫 생존 적에게 사용. 극단 대조군.",
+      "allSix": {
+        "battles": 24000,
+        "wins": 24000,
+        "meanTurns": 4.03375,
+        "meanHpLost": 20.66575,
+        "meanIncoming": 20.66575,
+        "meanHpCost": 0,
+        "p95HpLost": 45,
+        "maxHpLost": 73,
+        "battlesHpAtMost40": 5706,
+        "maxEnemyPhaseDamage": 24,
+        "exampleMaxPhase": {
+          "deck": "EN",
+          "encounter": "BROADCAST",
+          "seed": 0,
+          "turn": 2
+        },
+        "battlesWithPhaseAtLeast20": 6000,
+        "fractionBattlesWithPhaseAtLeast20": 0.25,
+        "enemyPhases": 72810,
+        "phasesAtLeast20": 6024,
+        "battlesUsingSubject": 0,
+        "battlesUsingEN02": 0,
+        "battlesUsingPE03AtLowHp": 0
+      },
+      "onePerSeedEncounter": {
+        "battles": 4000,
+        "wins": 4000,
+        "meanTurns": 4.03375,
+        "meanHpLost": 20.66575,
+        "meanIncoming": 20.66575,
+        "meanHpCost": 0,
+        "p95HpLost": 45,
+        "maxHpLost": 73,
+        "battlesHpAtMost40": 951,
+        "maxEnemyPhaseDamage": 24,
+        "exampleMaxPhase": {
+          "deck": "EN",
+          "encounter": "BROADCAST",
+          "seed": 0,
+          "turn": 2
+        },
+        "battlesWithPhaseAtLeast20": 1000,
+        "fractionBattlesWithPhaseAtLeast20": 0.25,
+        "enemyPhases": 12135,
+        "phasesAtLeast20": 1004,
+        "battlesUsingSubject": 0,
+        "battlesUsingEN02": 0,
+        "battlesUsingPE03AtLowHp": 0
+      },
+      "byEncounter": {
+        "BOOK": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 3.831,
+          "meanHpLost": 13.559,
+          "meanIncoming": 13.559,
+          "meanHpCost": 0,
+          "p95HpLost": 22,
+          "maxHpLost": 22,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 8,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "BOOK",
+            "seed": 0,
+            "turn": 3
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 2831,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "RUSH": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 3.859,
+          "meanHpLost": 19.844,
+          "meanIncoming": 19.844,
+          "meanHpCost": 0,
+          "p95HpLost": 21,
+          "maxHpLost": 37,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 16,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "RUSH",
+            "seed": 0,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 2859,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "NOISE": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 2.257,
+          "meanHpLost": 5.028,
+          "meanIncoming": 5.028,
+          "meanHpCost": 0,
+          "p95HpLost": 8,
+          "maxHpLost": 12,
+          "battlesHpAtMost40": 0,
+          "maxEnemyPhaseDamage": 4,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "NOISE",
+            "seed": 0,
+            "turn": 1
+          },
+          "battlesWithPhaseAtLeast20": 0,
+          "fractionBattlesWithPhaseAtLeast20": 0,
+          "enemyPhases": 1257,
+          "phasesAtLeast20": 0,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        },
+        "BROADCAST": {
+          "battles": 1000,
+          "wins": 1000,
+          "meanTurns": 6.188,
+          "meanHpLost": 44.232,
+          "meanIncoming": 44.232,
+          "meanHpCost": 0,
+          "p95HpLost": 49,
+          "maxHpLost": 73,
+          "battlesHpAtMost40": 951,
+          "maxEnemyPhaseDamage": 24,
+          "exampleMaxPhase": {
+            "deck": "EN",
+            "encounter": "BROADCAST",
+            "seed": 0,
+            "turn": 2
+          },
+          "battlesWithPhaseAtLeast20": 1000,
+          "fractionBattlesWithPhaseAtLeast20": 1,
+          "enemyPhases": 5188,
+          "phasesAtLeast20": 1004,
+          "battlesUsingSubject": 0,
+          "battlesUsingEN02": 0,
+          "battlesUsingPE03AtLowHp": 0
+        }
+      }
+    }
+  },
+  "example813": {
+    "config": {
+      "deck": "EN",
+      "encounter": "BROADCAST",
+      "seed": 813
+    },
+    "turnOne": [
+      "BA01",
+      "BA02"
+    ],
+    "attackTarget": "e1",
+    "cases": [
+      {
+        "turnTwo": [
+          "BA01",
+          "BA01"
+        ],
+        "hpAfterTurnTwo": [
+          56,
+          15,
+          24
+        ]
+      },
+      {
+        "turnTwo": [
+          "BA02",
+          "BA02"
+        ],
+        "hpAfterTurnTwo": [
+          80,
+          33,
+          24
+        ]
+      },
+      {
+        "turnTwo": [
+          "BA01",
+          "EN04"
+        ],
+        "hpAfterTurnTwo": [
+          80,
+          24,
+          24
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+name: Paired ascent measurements
+on:
+  push:
+    branches: [codex/v0.2-b-four-subjects]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[balance]')
+    strategy:
+      fail-fast: false
+      matrix:
+        subject: [EN, SC, TE, PE, A]
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Run paired comparisons
+        if: matrix.subject != 'A'
+        run: npm run simulate:b -- --seeds 1000 --subject ${{ matrix.subject }} --workers 2 --out .cache/b/${{ matrix.subject }}
+      - name: Check legacy ascent
+        if: matrix.subject == 'A'
+        run: npm run simulate:run -- --seeds 1000
+      - uses: actions/upload-artifact@v4
+        if: matrix.subject != 'A'
+        with:
+          name: ${{ matrix.subject }}
+          path: .cache/b/${{ matrix.subject }}
+          if-no-files-found: error
+          retention-days: 7
+  aggregate:
+    needs: measure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          path: .cache/b
+      - run: npm run simulate:b -- --merge .cache/b --out docs/verification/v0.2-b/simulation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired
+          path: docs/verification/v0.2-b/simulation
+          retention-days: 7

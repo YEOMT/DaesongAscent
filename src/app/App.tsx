@@ -1,3 +1,7 @@
+import { createPracticeB } from '../core'
+import { isB } from '../run'
+import { scene } from '../audio/music'
+import { useSound } from '../audio/sound'
 import { useEffect, useRef, useState } from 'react'
 import { createRecord, loadRecord, saveRecord, type BattleRecord } from '../persistence'
 import {
@@ -27,9 +31,19 @@ function practiced() {
     return false
   }
 }
-function Practice({ finish }: { finish: (skip: boolean) => void }) {
-  const [record, save] = useState(() => createRecord({ deck: 'SC', encounter: 'BOOK', seed: 20261226 }))
-  const preferences = usePrefs()
+function Practice({
+  finish,
+  modern,
+  preferences,
+}: {
+  modern: boolean
+  preferences: ReturnType<typeof usePrefs>
+  finish: (skip: boolean) => void
+}) {
+  const [record, save] = useState(() => {
+    const base = createRecord({ deck: 'SC', encounter: 'BOOK', seed: 20261226 })
+    return modern ? { ...base, state: createPracticeB() } : base
+  })
   return (
     <Battle
       {...preferences}
@@ -59,6 +73,7 @@ export function App() {
   const latest = useRef(slot),
     pending = useRef(false),
     trained = useRef(practiced())
+  useSound(scene(view, rehearse, run), prefs.prefs)
   const inRun = view === 'run'
   function save(next: BattleRecord) {
     setStored({ record: next, unavailable: !saveRecord(next), error: null, raw: null })
@@ -160,13 +175,17 @@ export function App() {
       {run && (
         <button data-testid="resume-run" className="primary" onClick={() => go('run')}>
           <Icon name="play" fill="currentColor" />
-          {run.phase === 'RESULT' ? '결과 보기' : '이어하기'} · {run.period}교시
+          {run.phase === 'RESULT'
+            ? '결과 보기'
+            : run.phase === 'STARTER'
+              ? '첫 카드 선택'
+              : '이어하기'} · {run.period}교시
         </button>
       )}
       <button data-testid="new-run" className={run ? '' : 'primary'} onClick={() => propose('20261226')}>
         <Icon name="star" fill="#fff1b9" />
         {run ? '새 등반' : '첫 등반'}
-        {!run && <small>영어 · 정규 / 방과 후</small>} <Icon name="right" />
+        {!run && <small>네 과목 · 정규 / 방과 후</small>} <Icon name="right" />
       </button>
       {slot.error && (
         <div className="alert" data-testid="run-error">
@@ -192,7 +211,7 @@ export function App() {
           />
         ) : inRun && run ? (
           run.phase === 'TUTORIAL' ? (
-            <Practice finish={complete} />
+            <Practice modern={isB(run)} preferences={prefs} finish={complete} />
           ) : run.phase === 'BATTLE' ? (
             <Battle
               key={run.runId + '-' + run.period + '-' + session}
@@ -207,13 +226,14 @@ export function App() {
               key={run.runId + '-' + run.rev}
               {...{ run, gear, home }}
               onAction={(action) => void step(action)}
-              enroll={(course) =>
-                void step({
-                  kind: 'ENROLL',
-                  tutorial: !trained.current && !practiced(),
-                  ...(course ? { course } : {}),
-                })
-              }
+              enroll={(starterId?: string, course?: 'afterSchool') => {
+                const tutorial = !trained.current && !practiced()
+                void step(
+                  starterId
+                    ? { kind: 'PICK_STARTER', id: starterId, tutorial }
+                    : { kind: 'ENROLL', tutorial, ...(course ? { course } : {}) },
+                )
+              }}
               retry={() => void start(run.seed)}
             />
           )
@@ -253,8 +273,8 @@ export function App() {
               </Modal>
             )}
             {seed !== undefined && (
-              <Modal title="첫 등반 · 영어" close={() => propose(undefined)}>
-                <p>영어 수업부터 20교시 시험까지 한 구간을 오릅니다.</p>
+              <Modal title="첫 등반 · 1구간" close={() => propose(undefined)}>
+                <p>영어, 과학, 기술, 체육 중 하나를 골라 20교시 시험에 도전하세요.</p>
                 <label htmlFor="run-seed">등반 시드</label>{' '}
                 <input
                   id="run-seed"
@@ -284,7 +304,7 @@ export function App() {
           </div>
         )}
       </div>
-      {rehearse && <Practice finish={() => practice(false)} />}
+      {rehearse && <Practice modern preferences={prefs} finish={() => practice(false)} />}
       {issue && (
         <div role="alert" className="warning">
           {issue}

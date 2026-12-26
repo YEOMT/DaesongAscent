@@ -1,3 +1,5 @@
+import { runRulesetB, type Subject } from '../core'
+import guides from '../../docs/brief/v0.2-b/data/cards.json'
 import { cardDetails, cardFace, type CombatState } from '../core'
 import { CardArt } from './CardArt'
 import { Glyph } from './Glyph'
@@ -16,7 +18,7 @@ const tips: Record<string, string> = {
   EN08: '적 단계가 끝날 때까지 방어가 남아야 해요. 지정한 적이 쓰러지면 다른 적에게 옮겨가지 않아요.',
   TE01: '부품이 필요할 때 막으세요. 상한에 다다르면 부품을 먼저 쓰세요.',
   TE02: '마무리에 필요한 부품만 쓰세요. 다음 공격에 쓸 부품도 고려하세요.',
-  TE03: '큰 공격 직전이나 방어를 전환할 때 유리해요. 공격이 없으면 남은 방어는 사라져요.',
+  TE03: '큰 공격 직전이나 방어를 전환할 때 유리해요.',
   TE04: '부품과 공격이 함께 필요할 때 쓰세요. 부품이 가득 차면 투석기를 먼저 쓰세요.',
   SC01: '열과 결정타가 필요할 때 쓰세요. 지불 뒤 적의 공격을 견딜 수 있는지 보세요.',
   SC02: '적이 여럿일 때 모아 둔 열을 터뜨리세요. 냉각에 쓸 열도 사라집니다.',
@@ -28,30 +30,41 @@ const tips: Record<string, string> = {
   PE04: '기세를 모아 두 타에 쓰세요. 적 체력이 얼마 남지 않았다면 기세를 아껴 보세요.',
 }
 const kinds = { ATTACK: '공격', BLOCK: '방어', SKILL: '보조', BY_MODE: '방어 유지 / 공격 전환' }
-const targets = { self: '학생', all: '모든 적', one: '적 하나', 'student-or-one': '학생 또는 적 하나' }
+const targets = {
+  'student-or-card': '학생 또는 기본기 한 장',
+  card: '다른 손패 한 장',
+  self: '학생',
+  all: '모든 적',
+  one: '적 하나',
+  'student-or-one': '학생 또는 적 하나',
+}
 const subjects: Record<string, string> = { EN: '영어', BA: '기본', SC: '과학', TE: '기술', PE: '체육' }
 export function CardInfo({
   id,
   upgrade = 0,
   s,
   uid,
+  ruleset = s?.ruleset,
 }: {
   id: string
   upgrade?: 0 | 1
   s?: CombatState
+  ruleset?: string
   uid?: string
 }) {
-  const { card, formula, upgradeText } = s && uid ? cardFace(s, uid) : cardDetails(id, upgrade)
+  const { card, formula, upgradeText } = s && uid ? cardFace(s, uid) : cardDetails(id, upgrade, ruleset)
+  const b = ruleset === runRulesetB
+  const physical = uid ? s?.cards[uid] : undefined
   return (
     <div className="card-info">
       <div className="illustration">
-        <CardArt id={id} />
+        <CardArt upgrade={upgrade} id={id} />
       </div>
       <b>
         {subjects[id.slice(0, 2)]} · {kinds[card.kind]} · 정신력 {card.cost} · {targets[card.target]}
       </b>
       <p>
-        {id === 'SC02'
+        {!b && id === 'SC02'
           ? '열을 모두 써서 모든 적에게 ' +
             card.ops[0][1] +
             ' + 열 1당 ' +
@@ -65,15 +78,67 @@ export function CardInfo({
           <b>{upgrade ? '강화 적용' : '강화 시'}</b> · {upgradeText}
         </p>
       )}
-      {card.ops.some(([op]) => ['counter', 'reserve', 'block', 'amplify', 'dodge'].includes(op)) && (
-        <p>이번 적 단계가 끝나면 남은 방어와 준비 효과는 사라집니다.</p>
-      )}
       {s && uid && s.cards[uid].exhaust && <b>사용하면 이 전투에서 소멸</b>}
-      <p>{tips[id]}</p>
+      {!!physical?.processed && <p>가공 +{physical.processed} · 다음 사용 한 번. 버려도 유지됩니다.</p>}
+      {b && ['TE06', 'TE08'].includes(id) && (
+        <p>
+          사용하면 이번 전투에서 소멸합니다.{' '}
+          {physical?.holdUsed
+            ? '이미 보류했습니다.'
+            : '부품이 부족하면 한 번만 다음 손까지 보류할 수 있습니다.'}
+        </p>
+      )}
+      <p>{b ? guides.find((g) => g.id === id)?.decisionKo : tips[id]}</p>
     </div>
   )
 }
-export function Exam() {
+const exam = {
+  EN: [
+    '예문 8',
+    '고쳐쓰기 5×2',
+    '영작 16~32',
+    '예문에서 막은 양을 기록합니다. 고쳐쓰기 때 두 번째 카드로 공격하면 기록을 돌려주고 영작 24에서 뺍니다. 놓치면 더합니다.',
+  ],
+  SC: [
+    '예열 9',
+    '종류 바꾸기 14',
+    '폭발 14~30',
+    '두 눈금이 찬 비커를 확인하세요. 종류 바꾸기에서 다른 이름으로 공격할 때마다 한 칸씩 식습니다. 남은 한 칸당 폭발이 8 강해집니다.',
+  ],
+  TE: [
+    '조립 6',
+    '용접 10',
+    '낙하 14~25',
+    '용접 때만 내구 11 지지대를 공격할 수 있습니다. 부수면 교사가 피해 8을 받고 남기면 내구만큼 낙하가 강해집니다.',
+  ],
+  PE: [
+    '도움닫기 6',
+    '스파이크 18',
+    '착지 0·6·18',
+    '스파이크를 모두 막거나 피하면 착지가 취소됩니다. 체력을 1~4 잃으면 착지 6, 5 이상 잃으면 18입니다.',
+  ],
+}
+export function Exam({ course }: { course?: Subject }) {
+  if (course)
+    return (
+      <section className="exam">
+        <div className="steps">
+          {exam[course].slice(0, 3).map((label, i) => (
+            <b key={label}>
+              <span>
+                <Glyph
+                  icon={['note', 'beaker', 'device', 'momentum'][['EN', 'SC', 'TE', 'PE'].indexOf(course)]}
+                />
+                {i + 1}
+              </span>
+              {label}
+            </b>
+          ))}
+        </div>
+        <p>{exam[course][3]}</p>
+        <p>세 행동을 반복합니다. 7턴부터 첫 타에 +6, 10턴부터 +10. 한 타는 최대 32입니다.</p>
+      </section>
+    )
   return (
     <section className="exam">
       <div className="steps">

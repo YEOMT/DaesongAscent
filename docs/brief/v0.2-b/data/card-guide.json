@@ -1,0 +1,381 @@
+[
+  {
+    "id": "BA01",
+    "name": "펜 찌르기",
+    "symbols": [
+      "blade"
+    ],
+    "summaryKo": "피해 7을 준다.",
+    "contextKo": "빈틈이 있는 적에게는 10.",
+    "upgradeDeltaKo": "피해 10"
+  },
+  {
+    "id": "BA02",
+    "name": "교과서 방어",
+    "symbols": [
+      "guard"
+    ],
+    "summaryKo": "이번 적 단계에 방어 8을 얻는다.",
+    "contextKo": "방어 1은 피해 1을 막는다.",
+    "upgradeDeltaKo": "방어 11"
+  },
+  {
+    "id": "BA03",
+    "name": "필통 후려치기",
+    "symbols": [
+      "blade",
+      "opening"
+    ],
+    "summaryKo": "피해 4를 주고 빈틈을 만든다.",
+    "contextKo": "이번 턴 이 적에게 하는 직접 공격이 50% 강해진다.",
+    "upgradeDeltaKo": "피해 4 유지, 빈틈 2로 다음 턴까지 연장"
+  },
+  {
+    "id": "EN01",
+    "name": "지각동사",
+    "symbols": [
+      "blade",
+      "draw"
+    ],
+    "summaryKo": "피해 6을 주고 한 장 뽑는다.",
+    "contextKo": "손이 가득 차면 더 뽑지 못한다.",
+    "upgradeDeltaKo": "피해 8"
+  },
+  {
+    "id": "EN02",
+    "name": "수동태",
+    "symbols": [
+      "amplify"
+    ],
+    "summaryKo": "아직 증폭하지 않은 직접 방어만큼 방어를 더 얻는다.",
+    "contextKo": "증폭할 방어가 1 이상 필요하다.",
+    "upgradeDeltaKo": "증폭 시 추가 방어 3"
+  },
+  {
+    "id": "EN03",
+    "name": "본문 해석",
+    "symbols": [
+      "release"
+    ],
+    "summaryKo": "방어를 전부 써서 쓴 만큼 피해를 준다.",
+    "contextKo": "방어가 1 이상 필요하다.",
+    "upgradeDeltaKo": "피해 추가 4"
+  },
+  {
+    "id": "EN04",
+    "name": "간접 의문문",
+    "symbols": [
+      "guard",
+      "dodge"
+    ],
+    "summaryKo": "방어 5를 얻고 다음 공격 한 타를 피한다.",
+    "contextKo": "피한 타격에는 방어를 쓰지 않는다.",
+    "upgradeDeltaKo": "방어 8"
+  },
+  {
+    "id": "EN05",
+    "name": "주어 찾기",
+    "symbols": [
+      "blade",
+      "guard"
+    ],
+    "summaryKo": "피해 5를 준다. 공격을 예고한 적이면 방어 4도 얻는다.",
+    "contextKo": "지목하는 순간의 적 행동을 확인한다.",
+    "upgradeDeltaKo": "피해 7"
+  },
+  {
+    "id": "EN06",
+    "name": "목적어 자리 바꾸기",
+    "symbols": [
+      "guard",
+      "convert"
+    ],
+    "summaryKo": "방어 6을 얻는다. 적을 고르면 방어 5를 써서 피해 8을 준다.",
+    "contextKo": "학생을 고르면 방어를 전부 남긴다.",
+    "upgradeDeltaKo": "전환 피해 11"
+  },
+  {
+    "id": "EN07",
+    "name": "빈칸 추론",
+    "symbols": [
+      "counter"
+    ],
+    "summaryKo": "첫 공격을 방어로 모두 막으면 10으로 반격한다.",
+    "contextKo": "첫 타를 피하거나 일부만 막으면 반격하지 않는다.",
+    "upgradeDeltaKo": "반격 14"
+  },
+  {
+    "id": "EN08",
+    "name": "시험 범위 밖 숙어",
+    "symbols": [
+      "guard",
+      "reserve"
+    ],
+    "summaryKo": "방어 8을 얻고 적 행동이 끝나면 남은 방어로 공격한다.",
+    "contextKo": "최대 8을 쓴다. 표적이 쓰러지면 소모하지 않는다.",
+    "upgradeDeltaKo": "상한 12"
+  },
+  {
+    "id": "SC01",
+    "name": "핵분열",
+    "symbols": [
+      "blade",
+      "hp_cost"
+    ],
+    "summaryKo": "체력 5를 내고 피해 14를 준다.",
+    "contextKo": "내기 전 열이 있으면 20. 체력이 6 이상이어야 한다.",
+    "upgradeDeltaKo": "기본 피해 17"
+  },
+  {
+    "id": "SC02",
+    "name": "화산 모형 발표",
+    "symbols": [
+      "eruption",
+      "heat"
+    ],
+    "summaryKo": "열을 모두 써서 모든 적에게 5에 열당 4를 더한 피해를 준다.",
+    "contextKo": "열이 없어도 쓸 수 있다.",
+    "upgradeDeltaKo": "기본 피해 7"
+  },
+  {
+    "id": "SC03",
+    "name": "수도꼭지 잠갔니",
+    "symbols": [
+      "guard",
+      "cool"
+    ],
+    "summaryKo": "방어 6을 얻는다. 열 1을 쓰면 방어 11을 얻는다.",
+    "contextKo": "열을 아낄 수도 있다.",
+    "upgradeDeltaKo": "기본 방어 8"
+  },
+  {
+    "id": "SC04",
+    "name": "작용 반작용",
+    "symbols": [
+      "blade",
+      "hp_cost"
+    ],
+    "summaryKo": "체력 3을 내고 피해 10을 준다.",
+    "contextKo": "열이 1 오른다. 체력이 4 이상이어야 한다.",
+    "upgradeDeltaKo": "피해 13"
+  },
+  {
+    "id": "SC05",
+    "name": "실험복 단추 하나",
+    "symbols": [
+      "blade",
+      "hp_cost"
+    ],
+    "summaryKo": "피해 6을 준다. 체력 2를 내면 11을 준다.",
+    "contextKo": "체력이 2 이하면 지불하지 않는 쪽만 가능하다.",
+    "upgradeDeltaKo": "추가 피해 7"
+  },
+  {
+    "id": "SC06",
+    "name": "재실험 사유서",
+    "symbols": [
+      "draw",
+      "reserve_guard"
+    ],
+    "summaryKo": "한 장 뽑고 이번 턴 다음 체력 지불을 기다린다.",
+    "contextKo": "다음 턴에 지불량보다 3 많은 방어를 얻는다. 턴당 한 번.",
+    "upgradeDeltaKo": "예약 가산 6"
+  },
+  {
+    "id": "SC07",
+    "name": "얼음물 중탕",
+    "symbols": [
+      "cool",
+      "draw"
+    ],
+    "summaryKo": "열 1을 써서 두 장 뽑는다.",
+    "contextKo": "열이 1 이상 필요하다.",
+    "upgradeDeltaKo": "방어 3 추가"
+  },
+  {
+    "id": "SC08",
+    "name": "단열 용기",
+    "symbols": [
+      "blade",
+      "heat"
+    ],
+    "summaryKo": "피해 9를 준다. 열이 2 이상이면 17을 준다.",
+    "contextKo": "열을 쓰지 않는다.",
+    "upgradeDeltaKo": "추가 피해 12"
+  },
+  {
+    "id": "TE01",
+    "name": "책상 다리 수평 맞추기",
+    "symbols": [
+      "guard",
+      "parts"
+    ],
+    "summaryKo": "방어 6과 부품 1개를 얻는다.",
+    "contextKo": "부품은 4개까지 모을 수 있다.",
+    "upgradeDeltaKo": "방어 8"
+  },
+  {
+    "id": "TE02",
+    "name": "급조한 투석기",
+    "symbols": [
+      "blade",
+      "parts"
+    ],
+    "summaryKo": "피해 11에 사용한 부품 하나당 4를 더한다.",
+    "contextKo": "0~2개를 고른다.",
+    "upgradeDeltaKo": "부품당 5"
+  },
+  {
+    "id": "TE03",
+    "name": "아치 구조",
+    "symbols": [
+      "guard",
+      "parts"
+    ],
+    "summaryKo": "방어 11을 얻는다. 부품 1개를 쓰면 17을 얻는다.",
+    "contextKo": "부품을 아낄 수도 있다.",
+    "upgradeDeltaKo": "기본 방어 14"
+  },
+  {
+    "id": "TE04",
+    "name": "나노 로봇",
+    "symbols": [
+      "blade",
+      "parts"
+    ],
+    "summaryKo": "피해 6을 주고 부품 1개를 얻는다.",
+    "contextKo": "부품은 4개까지 모을 수 있다.",
+    "upgradeDeltaKo": "피해 9"
+  },
+  {
+    "id": "TE05",
+    "name": "글루건 예열",
+    "symbols": [
+      "parts",
+      "process"
+    ],
+    "summaryKo": "부품 1개를 얻는다. 1개를 써서 손의 기본기 한 장을 가공할 수 있다.",
+    "contextKo": "다음 한 번만 공격이나 방어가 6 오른다.",
+    "upgradeDeltaKo": "가공 +9"
+  },
+  {
+    "id": "TE06",
+    "name": "과학실 의자 자동 복귀",
+    "symbols": [
+      "parts",
+      "device"
+    ],
+    "summaryKo": "부품 3개로 이번과 다음 적 단계의 첫 공격 직전에 방어 12를 얻는다.",
+    "contextKo": "사용하면 소멸한다. 적이 쉬어도 한 단계가 지난다.",
+    "upgradeDeltaKo": "방어 16"
+  },
+  {
+    "id": "TE07",
+    "name": "고장 난 선풍기 분해",
+    "symbols": [
+      "discard",
+      "parts"
+    ],
+    "summaryKo": "손의 다른 카드 한 장을 버리고 부품 2개를 얻는다.",
+    "contextKo": "분해한 카드는 버린 더미로 간다.",
+    "upgradeDeltaKo": "방어 4 추가"
+  },
+  {
+    "id": "TE08",
+    "name": "고무줄 발사대",
+    "symbols": [
+      "parts",
+      "counter"
+    ],
+    "summaryKo": "부품 3개를 쓴다. 이번에 처음 완전히 막은 타격에 18로 반격한다.",
+    "contextKo": "회피와 부분 방어는 건너뛴다. 사용하면 소멸한다.",
+    "upgradeDeltaKo": "반격 24"
+  },
+  {
+    "id": "PE01",
+    "name": "셔틀런",
+    "symbols": [
+      "blade",
+      "draw"
+    ],
+    "summaryKo": "피해 3을 준다. 이번 턴 첫 셔틀런이면 한 장 뽑는다.",
+    "contextKo": "이름이 같은 카드는 뽑기 횟수를 공유한다.",
+    "upgradeDeltaKo": "피해 5"
+  },
+  {
+    "id": "PE02",
+    "name": "근육 펌핑",
+    "symbols": [
+      "prime"
+    ],
+    "summaryKo": "이번 턴 다음 공격 카드 한 장의 피해를 두 배로 만든다.",
+    "contextKo": "여러 번 때리는 카드도 모든 타격이 강해진다.",
+    "upgradeDeltaKo": "발동 때 1장 뽑기"
+  },
+  {
+    "id": "PE03",
+    "name": "강 스파이크",
+    "symbols": [
+      "blade",
+      "comeback"
+    ],
+    "summaryKo": "피해 13을 준다. 역전 중에는 두 배다.",
+    "contextKo": "체력 절반 이하 또는 직전 적 단계 체력 손실 8 이상.",
+    "upgradeDeltaKo": "기본 피해 16"
+  },
+  {
+    "id": "PE04",
+    "name": "매트 착지",
+    "symbols": [
+      "blade",
+      "momentum"
+    ],
+    "summaryKo": "기세를 모두 써서 4에 기세당 2를 더한 피해를 두 번 준다.",
+    "contextKo": "착지 뒤에도 공격할 수 있다.",
+    "upgradeDeltaKo": "타당 기본 5"
+  },
+  {
+    "id": "PE05",
+    "name": "세 걸음 도움닫기",
+    "symbols": [
+      "blade",
+      "momentum"
+    ],
+    "summaryKo": "피해 5를 준다. 이번 턴 첫 공격이면 기세를 1 더 얻는다.",
+    "contextKo": "먼저 방어해도 첫 공격 보너스를 받는다.",
+    "upgradeDeltaKo": "피해 8"
+  },
+  {
+    "id": "PE06",
+    "name": "넘어져도 득점",
+    "symbols": [
+      "blade",
+      "comeback"
+    ],
+    "summaryKo": "피해 11을 준다. 역전 중에는 방어 8도 얻는다.",
+    "contextKo": "체력 절반 이하 또는 직전 적 단계 체력 손실 8 이상.",
+    "upgradeDeltaKo": "피해 14"
+  },
+  {
+    "id": "PE07",
+    "name": "구르기로 마무리",
+    "symbols": [
+      "guard",
+      "momentum"
+    ],
+    "summaryKo": "기세를 모두 써서 방어 4에 기세당 3을 더한다.",
+    "contextKo": "기세가 없어도 방어 4를 얻는다.",
+    "upgradeDeltaKo": "기본 방어 6"
+  },
+  {
+    "id": "PE08",
+    "name": "버저비터",
+    "symbols": [
+      "blade",
+      "finish"
+    ],
+    "summaryKo": "기세를 모두 써서 피해 4에 기세당 7을 더한다.",
+    "contextKo": "이번 턴 더 공격할 수 없다. 방어와 보조는 가능하다.",
+    "upgradeDeltaKo": "기세당 8"
+  }
+]

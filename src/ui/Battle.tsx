@@ -1,3 +1,8 @@
+import { isVisitorId, visitorGroups } from '../content/visitors'
+import { SchoolGate } from './SchoolGate'
+import { runRulesetB, plan, battleCard } from '../core'
+import { useHelp } from './Help'
+import './readability.css'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   cards,
@@ -17,9 +22,7 @@ import { Icon } from './common'
 import { Classroom } from './Classroom'
 import { Details, Result, type Detail } from './Details'
 import { Hand } from './Hand'
-import { isVisitorId, visitorGroups } from '../content/visitors'
-import { SchoolGate } from './SchoolGate'
-import { Intent, Resources, Vital, VisitorIntent } from './Indicators'
+import { Intent, Resources, Vital, EnemyStatus, BlockHelp } from './Indicators'
 import { Glyph } from './Glyph'
 import { useAim } from './useAim'
 import { candidates, resolveGesture } from './gesture'
@@ -71,7 +74,15 @@ export function Battle(props: Props) {
   const oldDead = useRef<string[]>([])
   const gate = useRef({ rev: s.rev, end: -Infinity, busy: false, alive: true })
   const ended = !busy && s.phase !== 'PLAYER'
-  const lesson = practice ? ['BA02', 'BA01', 'end', 'done'][s.rev] : undefined
+  const b = s.ruleset === runRulesetB
+  const help = useHelp(page, s.rev, busy || ended || !!detail, (uid) => show(uid ? { uid } : 'enemy'))
+  const lesson = practice
+    ? b
+      ? s.turn > 1 || ended
+        ? 'done'
+        : undefined
+      : ['BA02', 'BA01', 'end', 'done'][s.rev]
+    : undefined
   const controls = useAim(
     s,
     page,
@@ -81,6 +92,7 @@ export function Battle(props: Props) {
       void submit(cmd)
     },
     lesson,
+    help,
   )
   const { aim, reset } = controls
   useEffect(() => {
@@ -103,7 +115,7 @@ export function Battle(props: Props) {
     }
   }, [practice, lesson, busy])
   const live = candidates(s, aim.uid)
-  const target = aim.uid ? cards[s.cards[aim.uid].id].target : null
+  const target = aim.uid ? battleCard(s, aim.uid).target : null
   const pointed = aim.confirmed || aim.over
   const destination =
     target === 'all' ? 'auto' : pointed && live.includes(pointed) ? pointed : live.length === 1 ? live[0] : ''
@@ -129,6 +141,7 @@ export function Battle(props: Props) {
       return
     if (lesson && (command.kind === 'PLAY' ? s.cards[command.uid].id : 'end') !== lesson) return
     if (command.kind === 'END_TURN' && prefs.speed === 0 && performance.now() - g.end < 310) return
+    help.close()
     g.busy = true
     if (command.kind === 'END_TURN') g.end = performance.now()
     const hadFocus = page.current?.contains(document.activeElement)
@@ -202,22 +215,26 @@ export function Battle(props: Props) {
       onBlur: () => controls.over(''),
     }
   }
-  const Backdrop = visitorGroups.street.some((key) => key === s.config.encounter) ? SchoolGate : Classroom
   const p = s.student
+  const outdoors = visitorGroups.street.some((id) => id === s.config.encounter)
   const tutorial =
-    lesson === 'BA02'
-      ? input === 'key'
-        ? '칼날 7. 4번 방패를 고르고 Enter.'
-        : input === 'mouse'
-          ? '칼날 7. 방패를 더블클릭해 봐.'
-          : '칼날 7. 방패를 두 번 눌러 봐.'
-      : lesson === 'BA01'
-        ? input === 'key'
-          ? '1번 펜을 고르고 Enter.'
-          : '펜을 교과서로 끌어 봐.'
-        : lesson === 'end'
-          ? '턴을 끝내 봐.'
-          : ''
+    practice && b && !lesson && s.rev === 0
+      ? '칼날을 눌러 보고 방패로 막아 봐.'
+      : practice && b && !lesson && p.block > 0
+        ? '남은 방어는 다음 턴에 사라져.'
+        : lesson === 'BA02'
+          ? input === 'key'
+            ? '칼날 7. 4번 방패를 고르고 Enter.'
+            : input === 'mouse'
+              ? '칼날 7. 방패를 더블클릭해 봐.'
+              : '칼날 7. 방패를 두 번 눌러 봐.'
+          : lesson === 'BA01'
+            ? input === 'key'
+              ? '1번 펜을 고르고 Enter.'
+              : '펜을 교과서로 끌어 봐.'
+            : lesson === 'end'
+              ? '턴을 끝내 봐.'
+              : ''
   return (
     <main
       className="battle"
@@ -234,9 +251,10 @@ export function Battle(props: Props) {
       <span className="sr" role="status">
         {spoken}
       </span>
-      {ended && record && !props.run ? (
+      {help.layer}
+      {ended && record && !props.run && !practice ? (
         <>
-          <Backdrop />
+          {outdoors ? <SchoolGate /> : <Classroom />}
           <Result record={record} retry={props.retry} home={home} log={() => show('log')} />
         </>
       ) : (
@@ -295,45 +313,77 @@ export function Battle(props: Props) {
               )}
             </div>
           </header>
-          <div className="field" data-drop="floor" data-duo={s.enemies.length === 2}>
-            <Backdrop />
+          <div
+            className="field"
+            data-visitor={isVisitorId(s.enemies[0].id)}
+            data-drop="floor"
+            data-duo={s.enemies.length === 2}
+          >
+            {outdoors ? <SchoolGate /> : <Classroom state={s} />}
             <div className="stage" ref={stage}>
-              <button
+              <div
                 className="fighter player"
-                {...fighter('student')}
-                disabled={busy}
-                aria-label={
-                  '학생, 체력 ' +
-                  p.maxHp +
-                  ' 중 ' +
-                  p.hp +
-                  ', 방어 ' +
-                  p.block +
-                  ', 정신력 ' +
-                  p.energy +
-                  (target === 'student-or-one' ? ', 방어 유지' : '')
-                }
+                data-aim={fighter('student')['data-aim']}
+                data-selectable={live.includes('student')}
               >
                 <Resources s={s} />
-                <span className="figure">
-                  <Actor id="student" kind="student" />
-                </span>
-                <Vital actor={p} spent={projection?.blockSpent} />
-                {intro && <small className="intro">학생</small>}
-              </button>
+                <BlockHelp s={s} />
+                <button
+                  className="target"
+                  {...fighter('student')}
+                  disabled={busy}
+                  aria-label={
+                    '학생, 체력 ' +
+                    p.maxHp +
+                    ' 중 ' +
+                    p.hp +
+                    ', 방어 ' +
+                    p.block +
+                    ', 정신력 ' +
+                    p.energy +
+                    (target === 'student-or-one' ? ', 방어 유지' : '')
+                  }
+                >
+                  <span className="figure">
+                    <Actor state={s} id="student" kind="student" />
+                  </span>
+                  <Vital actor={p} spent={projection?.blockSpent} />
+                  {intro && <small className="intro">학생</small>}
+                </button>
+              </div>
+              {s.enemies.some((e) => e.hp && e.intent === 'echo' && !plan(s, e).cancelled) && (
+                <div className="echo-link" aria-hidden="true" />
+              )}
               {s.enemies.map((e, i) => {
                 const id = e.instanceId
                 const hits = projection?.hits.filter((h) => h.target === id) ?? []
                 const hidden = !e.hp && (!busy || oldDead.current.includes(id))
                 const name = enemies[e.id].name
                 const next = intentInfo(s, e)
-                const visitor = isVisitorId(e.id)
                 return (
-                  <div key={id} className={visitor ? 'visitor-slot' : undefined}>
+                  <div
+                    key={id}
+                    className={'fighter foe slot' + i}
+                    data-selectable={live.includes(id)}
+                    data-aim={fighter(id)['data-aim']}
+                    style={{ visibility: hidden ? 'hidden' : undefined }}
+                  >
+                    <Intent
+                      s={s}
+                      e={e}
+                      lit={lesson === 'BA02' || !!(practice && b && s.rev === 0)}
+                      counts={b ? projection : undefined}
+                      preview={
+                        projection?.enemies && projection.student && b
+                          ? { ...s, student: projection.student, enemies: projection.enemies }
+                          : undefined
+                      }
+                    />
+                    <EnemyStatus s={s} e={e} />
+                    <BlockHelp s={s} e={e} />
                     <button
-                      className={'fighter foe slot' + i}
+                      className="target"
                       {...fighter(id)}
-                      style={{ visibility: hidden ? 'hidden' : undefined }}
                       disabled={busy || !e.hp}
                       aria-label={
                         name +
@@ -349,27 +399,35 @@ export function Battle(props: Props) {
                         (target === 'student-or-one' ? ', 공격 전환' : '')
                       }
                     >
-                      {!visitor && <Intent s={s} e={e} lit={lesson === 'BA02'} />}
                       {p.reserve?.target === id && (
                         <span className="marker">
                           <Glyph icon="bookmark" />
                         </span>
                       )}
                       <span className="figure">
-                        <Actor id={id} kind={e.id} />
+                        <Actor state={s} id={id} kind={e.id} />
                       </span>
                       <Vital
                         actor={e}
                         loss={hits.reduce((a, b) => a + b.damage, 0)}
                         spent={hits.reduce((a, b) => a + b.blocked, 0)}
                       />
-                      {intro && <small className="intro">{name}</small>}
+                      {intro && !e.openingTurns && <small className="intro">{name}</small>}
                     </button>
-                    {visitor && !!e.hp && <VisitorIntent key={s.rev} s={s} e={e} busy={busy} />}
                   </div>
                 )
               })}
             </div>
+            {practice && b && s.rev === 0 && (
+              <svg className="finger" viewBox="0 0 36 40" aria-hidden="true">
+                <path
+                  d="M13 36L4 21q-2-5 3-4l5 4V5q0-5 5-2v12q4-4 6 1 4-2 5 2l5 2-3 16Z"
+                  fill="#ffd88f"
+                  stroke="#182644"
+                  strokeWidth="2.4"
+                />
+              </svg>
+            )}
             {tutorial && <div className="coach">{tutorial}</div>}
             {lesson === 'BA01' && !prefs.reduced && (
               <svg className="demo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -400,7 +458,7 @@ export function Battle(props: Props) {
             <button
               data-testid="end"
               className="primary end"
-              data-lit={lesson === 'end'}
+              data-lit={lesson === 'end' || !!(practice && b && s.student.energy < 1)}
               disabled={busy}
               onClick={(e) => {
                 if (e.detail <= 1) {

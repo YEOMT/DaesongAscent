@@ -53,8 +53,7 @@
   position: absolute;
   inset: 0;
 }
-.fighter,
-.visitor-slot {
+.fighter {
   position: absolute;
   bottom: 17%;
   width: var(--fig);
@@ -90,9 +89,10 @@
 .fighter[data-aim='strong'] .figure {
   filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #ffc632);
 }
-.fighter[data-actionable='true']:before {
+.fighter[data-selectable='true']:before {
   content: '';
   position: absolute;
+  pointer-events: none;
   inset: 7% 0 5%;
   border: 3px dashed #fffbd299;
   border-radius: 45%;
@@ -662,8 +662,7 @@
   .foe.slot1 {
     left: 84%;
   }
-  .fighter,
-  .visitor-slot {
+  .fighter {
     bottom: 23%;
   }
   .tray {
@@ -731,8 +730,7 @@
     --intent: 21px;
     --vitals: clamp(85px, 13vw, 120px);
   }
-  .fighter,
-  .visitor-slot {
+  .fighter {
     bottom: 26%;
   }
   .life strong {
@@ -824,36 +822,7 @@
     padding: 1px;
   }
 }
-.visitor-slot {
-  left: var(--ep);
-}
-.visitor-slot .foe {
-  position: relative;
-  left: auto;
-  bottom: auto;
-  transform: none;
-  width: 100%;
-}
-.visitor-intent {
-  position: absolute;
-  left: 50%;
-  bottom: 99%;
-  transform: translateX(-50%);
-  padding: 3px 6px;
-  min-height: 44px;
-  min-width: 44px;
-  background: none;
-  border: none;
-  box-shadow: none;
-  cursor: help;
-  z-index: 3;
-}
-.visitor-intent .intent {
-  position: static;
-  transform: none;
-  font-size: min(var(--intent), 6.8vw);
-}
-.visitor-intent .next-block {
+.intent .next-block {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -861,35 +830,6 @@
   -webkit-text-stroke-color: #164f91;
   text-shadow: 0 3px #10284a;
   font-size: 0.82em;
-}
-.visitor-tip {
-  position: absolute;
-  right: 86%;
-  top: 0;
-  z-index: 4;
-  pointer-events: none;
-  display: grid;
-  gap: 6px;
-  text-align: left;
-  word-break: keep-all;
-  width: min(280px, 48vw);
-  border: 2px solid #ffe6ac;
-  border-radius: 14px;
-  box-shadow: 0 5px 10px #1a1c3344;
-  padding: 12px 15px;
-  background: #162643f7;
-  color: #fff9e8;
-  font-size: clamp(13px, 1.2vw, 17px);
-  line-height: 1.4;
-  letter-spacing: -0.025em;
-}
-.visitor-tip strong {
-  color: #ffda6a;
-  font-weight: 900;
-}
-.visitor-tip small {
-  color: #a9dafa;
-  font-size: 0.88em;
 }
 .lost-page {
   position: absolute;
@@ -905,46 +845,33 @@
     0 0 0 3px #ff5e71,
     0 0 12px #ff9a8e;
 }
-@media (max-height: 540px) and (orientation: landscape) {
-  .visitor-tip {
-    right: 105%;
-    width: 42vw;
-    padding: 6px 9px;
-    gap: 3px;
-  }
-}
-/* The intent needs its own touch target above the actor, even on short screens. */
-.field:has(.visitor-slot) {
+
+.field[data-visitor='true'] {
   container-type: size;
 }
-.stage:has(.visitor-slot) {
+.field[data-visitor='true'] .stage {
   --room-for-actor: calc(83cqh - max(44px, 1.25 * var(--intent) + 6px) - 32px);
 }
-.stage:has(.visitor-slot) > .player,
-.visitor-slot {
+.field[data-visitor='true'] .fighter {
   width: min(var(--fig), var(--room-for-actor));
 }
+.field[data-visitor='true'] .intent {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: min(var(--intent), 6.8vw);
+}
 @media (max-width: 720px), (max-aspect-ratio: 4/5) {
-  .stage:has(.visitor-slot) {
+  .field[data-visitor='true'] .stage {
     --room-for-actor: calc(77cqh - max(44px, 1.25 * var(--intent) + 6px) - 32px);
   }
-  .stage:has(.visitor-slot) .vital {
+  .field[data-visitor='true'] .vital {
     left: 50%;
     transform: translateX(-50%);
     margin-left: 0;
   }
 }
-@media (max-width: 720px) and (orientation: portrait) {
-  .visitor-tip {
-    top: calc(100% - 77cqh + 7px);
-    left: calc(50% - 73vw);
-    width: 56vw;
-    gap: 3px;
-    padding: 9px;
-  }
-}
 @media (max-height: 540px) and (orientation: landscape) {
-  .stage:has(.visitor-slot) {
+  .field[data-visitor='true'] .stage {
     --room-for-actor: calc(74cqh - 67px);
   }
 }

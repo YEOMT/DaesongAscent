@@ -1,0 +1,42 @@
+{
+  "help0": {
+    "samples": 155520,
+    "peak": 0.4797881245613098,
+    "rate": 48000,
+    "active": 30891,
+    "firstSample": 12508,
+    "seconds": 3.24
+  },
+  "order0": {
+    "samples": 129600,
+    "peak": 0.44133445620536804,
+    "rate": 48000,
+    "active": 19227,
+    "firstSample": 2908,
+    "seconds": 2.7
+  },
+  "order1": {
+    "samples": 129600,
+    "peak": 0.4386623203754425,
+    "rate": 48000,
+    "active": 19328,
+    "firstSample": 939,
+    "seconds": 2.7
+  },
+  "guard0": {
+    "samples": 132480,
+    "peak": 0.43976134061813354,
+    "rate": 48000,
+    "active": 14021,
+    "firstSample": 2339,
+    "seconds": 2.76
+  },
+  "guard1": {
+    "samples": 135360,
+    "peak": 0.6374619007110596,
+    "rate": 48000,
+    "active": 27133,
+    "firstSample": 4259,
+    "seconds": 2.82
+  }
+}

@@ -1,13 +1,21 @@
+import { runRulesetB, intentHelp, type Subject } from '../core'
 import { useState } from 'react'
-import { cards, enemies, intentInfo, type CombatEvent, type CombatState } from '../core'
+import { cards, enemies, type CombatEvent, type CombatState } from '../core'
 import { exportJSON, type BattleRecord } from '../persistence'
 import { ChallengeLink } from './ChallengeLink'
 import { exportRun, type RunState } from '../run'
 import { CardInfo, Exam } from './CardInfo'
 import { label, deckNames, Export, Icon, Modal, Patterns } from './common'
 import { labels as moves } from '../core/intent'
+import { isVisitorId } from '../content/visitors'
 export { moves }
 const resources = {
+  plays: '직접 사용',
+  attacks: '공격 횟수',
+  lastLoss: '직전 손실',
+  report: '재실험 준비',
+  nextBlock: '예약 방어',
+  attackLocked: '공격 종료',
   hp: '체력',
   energy: '정신력',
   block: '방어',
@@ -21,15 +29,48 @@ const resources = {
   maxHp: '최대 체력',
 }
 function logLine(e: CombatEvent, state: CombatState) {
+  const modern = state.ruleset === runRulesetB
   const name = (id: string) =>
-    id === 'student' ? '학생' : enemies[state.enemies.find((x) => x.instanceId === id)!.id].name
+    id === 'student' ? '학생' : enemies[state.enemies.find((x) => x.instanceId === id)?.id ?? 'stand'].name
   switch (e.type) {
+    case 'OPENING_CHANGED':
+      return name(e.target) + ' 빈틈 ' + e.before + ' → ' + e.after + '턴'
+    case 'REVISION':
+      return '기록 ' + e.amount + (e.success ? ' 반환 성공' : ' 반환 실패')
+    case 'HELD':
+      return cards[state.cards[e.uid].id].name + (e.active ? ' 보류' : ' 보류 종료')
+    case 'PROCESSED':
+      return cards[state.cards[e.uid].id].name + ' 가공 +' + e.amount
+    case 'BELL':
+      return '시간 압박 +' + e.amount
+    case 'LINK_CANCELLED':
+      return '복제 취소 · ' + (e.reason === 'stopped' ? '돌진 차단' : '원본 쓰러짐')
+    case 'LANDING':
+      return e.amount ? '착지 ' + e.amount : '착지 취소'
+    case 'STAND_CHANGED':
+      return '지지대 내구 ' + e.before + ' → ' + e.after
+    case 'DEVICE_CHANGED':
+      return '장치 ' + e.before + ' → ' + e.after
+    case 'BEAKER_CHANGED':
+      return '교사 비커 ' + e.before + ' → ' + e.after
+    case 'CHARGE_CHANGED':
+      return '가속 ' + e.after + '/' + e.threshold
     case 'CARD_PLAYED':
       return (
         <b>
           {cards[e.cardId].name}
           {e.upgrade ? '+' : ''}
           {e.mode === 'convert' ? ' · 공격 전환' : e.mode === 'keep' ? ' · 방어 유지' : ''}{' '}
+          {e.mode === 'paid'
+            ? '지불'
+            : e.mode === 'free'
+              ? '무료'
+              : e.mode === 'process'
+                ? '가공'
+                : e.mode === 'store'
+                  ? '저장'
+                  : ''}
+          {e.targetUid && ' · ' + cards[state.cards[e.targetUid].id].name}
           {e.spend !== undefined ? ' · 소비 ' + e.spend : ''}
         </b>
       )
@@ -42,13 +83,21 @@ function logLine(e: CombatEvent, state: CombatState) {
         ? e.cycle + '주기 · 기록 반환'
         : e.cause === 'counter'
           ? '빈칸 추론 · 반격'
-          : '시험 범위 밖 숙어 · 예약 발동'
+          : e.cardId
+            ? cards[e.cardId].name + ' · 자동 발동'
+            : '시험 범위 밖 숙어 · 예약 발동'
     case 'DAMAGE':
       return (
         <span>
           {name(e.target)} {e.hit}타 · 원피해 {e.raw} ({e.base}+{e.bonus}) × 조건 {e.condition} × 펌핑{' '}
-          {e.multiplier} · 방해 −{e.disrupted} · {e.dodged ? '회피' : '막음 ' + e.blocked} · 실제 {e.damage} ·
-          과잉 {e.overkill} · 체력 {e.hpBefore} → {e.hpAfter}
+          {e.multiplier} ·{' '}
+          {modern
+            ? e.direct
+              ? '빈틈 전 ' + e.beforeOpening + ' → ' + e.raw
+              : '자동 또는 적 행동'
+            : '방해 −' + e.disrupted}{' '}
+          · {e.dodged ? '회피' : '막음 ' + e.blocked} · 실제 {e.damage} · 과잉 {e.overkill} · 체력{' '}
+          {e.hpBefore} → {e.hpAfter}
         </span>
       )
     case 'ACTOR_DEFEATED':
@@ -58,13 +107,15 @@ function logLine(e: CombatEvent, state: CombatState) {
     case 'ENEMY_ACTED':
       return (
         <b>
-          {name(e.source)} · {moves[e.move]}
-          {e.cancelled ? ' 취소' : ''}
+          {name(e.source)} · 「{moves[e.move]}」{e.cancelled ? ' 취소' : ''}
         </b>
       )
     case 'INTENT_CHANGED':
       return (
-        name(e.target) + ' · ' + (e.after ? moves[e.after] : '행동 종료') + (e.disrupted ? ' 방해됨' : '')
+        name(e.target) +
+        ' · ' +
+        (e.after ? '「' + moves[e.after] + '」' : '행동 종료') +
+        (e.disrupted ? ' 방해됨' : '')
       )
     case 'BLOCK_GAINED':
       return name(e.target) + ' 방어 +' + e.amount
@@ -163,12 +214,39 @@ export function Details({
         <>
           {s.enemies
             .filter((e) => e.hp)
-            .map((e) => (
-              <p key={e.instanceId}>
-                <b>{enemies[e.id].name}</b> · 이번 행동 {intentInfo(s, e).label}
-              </p>
-            ))}
-          {s.config.encounter === 'EXAM' ? <Exam /> : <Patterns encounter={s.config.encounter} />}
+            .map((e) => {
+              const h = intentHelp(s, e)
+              return (
+                <section key={e.instanceId}>
+                  <h3>{enemies[e.id].name}</h3>
+                  <p>
+                    이번 행동 <b>「{h.action}」</b> {h.effect}
+                  </p>
+                  {(h.text || h.detail) && (
+                    <p>
+                      {h.text} {h.detail}
+                    </p>
+                  )}
+                </section>
+              )
+            })}
+          {s.config.encounter === 'EXAM' ? (
+            <Exam course={s.ruleset === runRulesetB ? (s.config.deck as Subject) : undefined} />
+          ) : s.ruleset !== runRulesetB || s.config.encounter === 'BOOK' || isVisitorId(s.enemies[0].id) ? (
+            <Patterns encounter={s.config.encounter} compact />
+          ) : s.config.encounter === 'NOISE' ? (
+            <p>
+              {moves.noise} 6 피해 → {moves.burst} 6×2 피해 → {moves.loud} 16 피해
+            </p>
+          ) : (
+            <p>
+              가속 → 돌진 20 또는 10 피해 → {moves.follow} 8 피해. 가속 중 체력을{' '}
+              {s.config.encounter === 'BROADCAST'
+                ? '18 깎으면 돌진이 약해집니다. 잡음 대신 돌진 피해가 통할 때만 절반 위력으로 복제합니다.'
+                : '14 깎으면 돌진이 약해집니다.'}{' '}
+              돌진을 막거나 피하면 뒤꿈치 찍기가 취소됩니다.
+            </p>
+          )}
         </>
       ) : kind === 'piles' ? (
         <Piles s={s} />

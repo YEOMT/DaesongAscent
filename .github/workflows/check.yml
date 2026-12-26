@@ -14,7 +14,10 @@ jobs:
           cache: npm
       - run: npm install -g npm@11.9.0
       - run: node docs/brief/tools/check-pack.mjs
+      - run: node docs/brief/v0.2-b/tools/check-design.mjs
+      - run: node docs/brief/v0.2-b/tools/check-feedback.mjs
       - run: npm ci
+      - run: npm run check:audio
       - run: npm run check
       - run: node --import tsx docs/brief/v0.2-a/tools/check-lab.mjs
       - run: npm run test:golden
@@ -32,4 +35,25 @@ jobs:
           path: |
             docs/verification/
             test-results/
+          retention-days: 7
+  inspect:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[screens]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run evidence -- --screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-b
+          path: |
+            docs/verification/v0.2-b/screens
+            docs/verification/v0.2-b/viewports.json
           retention-days: 7

@@ -1,89 +1,463 @@
-import { isVisitorMove, moveNames } from '../content/visitors'
-import { visitorPlan } from './visitors'
-import { disruption, enemies } from '../content'
+import { isVisitorMove, moveNames, shell, visitorRules } from '../content/visitors'
+import { visitorPlan, type IntentCounts } from './visitors'
+import { base, disruption, enemyData, runRulesetB } from '../content'
 import type { CombatState, Enemy, Move } from './types'
 
 export const isRush = (move: Move | null) => move === 'rush' || move === 'weakRush'
+export const pressure = (turn: number) => (turn >= 10 ? 10 : turn >= 7 ? 6 : 0)
+export function loopOf(s: CombatState, e: Enemy) {
+  return enemyData(e.id, s.ruleset, s.config.encounter).loop
+}
 
 export const labels: Record<Move, string> = {
   ...moveNames,
-  read: '읽기',
+  read: '강제 독해',
   close: '표지 덮기',
   flip: '페이지 넘기기',
   charge: '가속',
   rush: '돌진',
   weakRush: '약한 돌진',
-  follow: '뒤꿈치',
+  follow: '뒤꿈치 찍기',
   fall: '넘어짐',
-  noise: '잡음',
+  noise: '잡음 발사',
   echo: '돌진 복제',
+  burst: '이중 울림',
+  loud: '과출력 폭음',
   example: '예문',
   return: '고쳐쓰기',
   writing: '영작',
+  preheat: '예열',
+  switch: '종류 바꾸기',
+  explosion: '폭발',
+  assemble: '조립',
+  weld: '용접',
+  drop: '낙하',
+  jump: '도움닫기',
+  spike: '스파이크',
+  land: '착지',
+}
+function label(s: CombatState, move: Move) {
+  return move === 'weakRush' && s.ruleset === runRulesetB ? '흔들린 돌진' : labels[move]
 }
 
-function attackValues(e: Enemy, move: Move): number[] {
-  const attack = enemies[e.id].moves[move]
-  return Array.isArray(attack) ? attack : []
+const data = (s: CombatState, e: Enemy) => enemyData(e.id, s.ruleset, s.config.encounter)
+const weak = (e: Enemy) => !!e.weak || (e.chargeLoss ?? 0) >= (e.threshold ?? Infinity)
+function linkedRush(s: CombatState, e: Enemy) {
+  return s.enemies.find((x) => x.hp > 0 && isRush(x.intent) && (!e.linked || x.instanceId === e.linked))
 }
+function rushPower(s: CombatState, e: Enemy) {
+  const hit = data(s, e).moves[e.intent === 'weakRush' ? 'weakRush' : 'rush']
+  return Math.max(0, (Array.isArray(hit) ? hit[0] : 0) - (e.disrupted ? disruption : 0))
+}
+function copy(s: CombatState, power: number) {
+  return Math.min(s.ruleset === runRulesetB ? 10 : Infinity, Math.floor(power / 2))
+}
+const pressured = (power: number, turn: number) => (power > 0 ? Math.min(32, power + pressure(turn)) : 0)
+const writing = (note: number, success: boolean) => 24 + (success ? -note : note)
+const explosion = (beaker: number) => 14 + beaker * 8
+const drop = (durability: number) => 14 + durability
 
-// Echo snapshots the disrupted rush, not the amount that reached the student.
-export function plan(s: CombatState, e: Enemy) {
-  const move = e.intent
-  const rush = s.enemies.find((x) => x.hp > 0 && isRush(x.intent))
-  let base = move ? attackValues(e, move) : []
-  if (move === 'writing') base = [base[0] + (e.note ?? 0)]
-  if (move === 'echo') {
-    const raw = rush && rush.intent ? attackValues(rush, rush.intent)[0] : 0
-    base = [Math.floor(Math.max(0, raw - (rush?.disrupted ? disruption : 0)) / 2)]
-  }
-  const visitor = isVisitorMove(move) ? visitorPlan(s, e, move, base) : undefined
+// Resolves public coefficients only. No RNG, hidden cards or player defences.
+function current(s: CombatState, e: Enemy, move: Move | null, turn: number, counts?: IntentCounts) {
+  const b = s.ruleset === runRulesetB
+  const value = move ? data(s, e).moves[move] : undefined
+  let base = Array.isArray(value) ? value : []
+  const visitor = isVisitorMove(move) ? visitorPlan(s, e, move, base, counts) : undefined
   if (visitor) base = visitor.base
-  const hits = base.map((n, i) => Math.max(0, n - (i === 0 && e.disrupted ? disruption : 0)))
-  const value = move ? enemies[e.id].moves[move] : undefined
   const block = visitor?.block ?? (value && typeof value === 'object' && 'block' in value ? value.block : 0)
-  const next =
-    visitor?.next ?? (move === 'charge' ? attackValues(e, e.disrupted ? 'weakRush' : 'rush')[0] : 0)
-  const cancelled = visitor?.cancelled ?? (move === 'echo' && (!rush || rush.fallen))
-  return { hits: cancelled ? [] : hits, base, block, cancelled, next }
-}
-
-export function threatens(s: CombatState, e: Enemy) {
-  return plan(s, e).hits.some((n) => n > 0)
-}
-
-export function canDisrupt(s: CombatState, e: Enemy) {
-  return !e.disrupted && (e.intent === 'charge' || (plan(s, e).hits[0] ?? 0) > 0)
-}
-
-export function intentInfo(s: CombatState, e: Enemy) {
-  const { hits, block, cancelled, next } = plan(s, e)
-  const move = e.intent
-  let label = move ? labels[move] : '전투 불능'
-  if (move === 'meter') label += ' → 과속 돌진 ' + next
-  else if (move === 'slide' && cancelled) label += ' 취소'
-  else if (move === 'charge') {
-    label += ' → 돌진 ' + next
-  } else if (move === 'return') {
-    label += ' · 기록 ' + (e.note ?? 0)
-  } else if (move === 'echo') {
-    label = cancelled ? '복제 취소' : `돌진에 맞으면 추가 ${hits[0]}`
-  } else if (block && !hits.length) label += ' · 방어 ' + block
-  else if (hits.length) {
-    const amount =
-      hits.length > 1 && hits.every((n) => n === hits[0]) ? hits[0] + '×' + hits.length : hits.join('+')
-    label += ' ' + (amount || '0') + (block ? ' · 방어 ' + block : '')
+  let reason: 'defeated' | 'stopped' | 'landed' | 'fallen' | undefined
+  if (visitor?.cancelled) reason = 'fallen'
+  if (move === 'writing') base = [b ? writing(e.note ?? 0, !!e.revision) : base[0] + (e.note ?? 0)]
+  if (move === 'explosion') base = [explosion(e.beaker ?? 0)]
+  if (move === 'drop') base = [drop(e.durability ?? 0)]
+  if (move === 'land') {
+    if (!e.landing) reason = 'landed'
+    base = e.landing ? [e.landing] : []
   }
-  return { label, hits, block }
+  if (b && move === 'fall') reason = 'fallen'
+  if (move === 'echo') {
+    const rush = linkedRush(s, e)
+    if (!rush) reason = 'defeated'
+    else if (rush.fallen) reason = 'stopped'
+    base = [rush ? copy(s, rushPower(s, rush)) : 0]
+  }
+  if (b && s.config.encounter === 'EXAM' && base.length) {
+    const first = base.findIndex((n) => n > 0)
+    if (first >= 0) base = base.with(first, pressured(base[first], turn))
+  }
+  const hits = reason ? [] : base.map((n, i) => Math.max(0, n - (i === 0 && e.disrupted ? disruption : 0)))
+  return { base, hits, block, cancelled: !!reason, reason, next: visitor?.next ?? 0 }
 }
 
 export function nextMove(s: CombatState, e: Enemy): Move {
-  const loop = enemies[e.id].loop
+  const loop = loopOf(s, e)
   const key = loop[(e.index + 1) % loop.length]
-  if (key === 'listen') {
-    return s.enemies.some((x) => x.hp > 0 && isRush(x.intent)) ? 'echo' : 'noise'
-  }
-  if (key === 'rush' && e.disrupted) return 'weakRush'
+  if (key === 'listen') return s.enemies.some((x) => x.hp > 0 && isRush(x.intent)) ? 'echo' : 'noise'
+  if (key === 'rush' && (s.ruleset === runRulesetB ? weak(e) : e.disrupted)) return 'weakRush'
   if (key === 'follow' && e.fallen) return 'fall'
   return key
+}
+
+export interface IntentCandidate {
+  move: Move
+  hits: number[]
+  block: number
+}
+function candidates(s: CombatState, e: Enemy): IntentCandidate[] {
+  if (!e.intent) return []
+  const b = s.ruleset === runRulesetB
+  const move = e.intent
+  const next = nextMove(s, e)
+  function option(move: Move, power?: number): IntentCandidate {
+    if (power !== undefined) return { move, hits: power ? [power] : [], block: 0 }
+    const { hits, block } = current(s, { ...e, disrupted: false }, move, s.turn + 1)
+    return { move, hits, block }
+  }
+  function exam(move: Move, values: number[]) {
+    return [...new Set(values.map((n) => pressured(n, s.turn + 1)))].map((n) => option(move, n))
+  }
+  // Visitors roll their per-turn counters after the enemy phase. Only the
+  // taxi's fare carries over. Unknown draws/blocks are possible branches,
+  // never inferred from the hidden piles.
+  if (isVisitorMove(next)) {
+    const student = { ...s.student, energy: base.energy, plays: 0 }
+    const fresh = { ...e, disrupted: false, fallen: false, tally: 0 }
+    function branch(overrides: Partial<Enemy> = {}, handCount?: number): IntentCandidate {
+      const { hits, block } = current({ ...s, student }, { ...fresh, ...overrides }, next, s.turn + 1, {
+        handCount,
+        playedCount: 0,
+      })
+      return { move: next, hits, block }
+    }
+    switch (next) {
+      case 'crust':
+        return [branch({ block: shell }), branch({ block: 0 })]
+      case 'slide':
+        return [branch(), branch({ fallen: true })]
+      case 'bookmark':
+        return [branch({ marked: '?' }), branch({ marked: undefined })]
+      case 'sweep':
+        return Array.from({ length: 5 }, (_, count) => branch({}, count))
+      default:
+        return [branch()]
+    }
+  }
+  if (move === 'charge' && next === 'rush') return [option('rush'), option('weakRush')]
+  if (isRush(move)) return e.fallen ? [option('fall')] : [option('follow'), option('fall')]
+  // The live rush is still visible while inspecting the current pair. The
+  // scooter will already have advanced to follow/fall when the speaker acts.
+  if (move === 'echo') return [option('noise')]
+  if (move === 'noise' && s.config.encounter === 'BROADCAST') {
+    const source = s.enemies.find((x) => x.hp > 0 && x.intent === 'charge')
+    if (source) {
+      const value = data(s, source).moves[nextMove(s, source)]
+      const power = Array.isArray(value) ? value[0] : 0
+      const outcomes = [option('echo', copy(s, power))]
+      if (nextMove(s, source) === 'rush') {
+        const reduced = data(s, source).moves.weakRush
+        if (Array.isArray(reduced)) outcomes.push(option('echo', copy(s, reduced[0])))
+      }
+      return outcomes
+    }
+    return [option('noise')]
+  }
+  if (move === 'return') {
+    const r = e.note ?? 0
+    if (!b) {
+      const n = current(s, e, 'writing', s.turn + 1).base[0]
+      return r ? [option('writing', n - r), option('writing', n)] : [option('writing', n)]
+    }
+    return exam(
+      'writing',
+      e.revision === undefined ? [writing(r, true), writing(r, false)] : [writing(r, e.revision)],
+    )
+  }
+  if (move === 'switch')
+    return exam(
+      'explosion',
+      Array.from({ length: (e.beaker ?? 0) + 1 }, (_, i) => explosion(i)),
+    )
+  if (move === 'weld') {
+    const stand = s.enemies.find((x) => x.id === 'stand')
+    return exam(
+      'drop',
+      Array.from({ length: (stand?.hp ?? 0) + 1 }, (_, i) => drop(i)),
+    )
+  }
+  if (move === 'spike') return exam('land', [0, 6, 18])
+  return [option(next)]
+}
+
+// The engine asks only for the current action while resolving. Computing the
+// next candidates is lazy to keep simulation searches inexpensive.
+export function plan(s: CombatState, e: Enemy, counts?: IntentCounts) {
+  const move = e.intent
+  const action = current(s, e, move, s.turn, counts)
+  const next = move === 'charge' ? current(s, e, nextMove(s, e), s.turn + 1).base[0] : action.next
+  return {
+    ...action,
+    move,
+    next,
+    target: action.hits.length ? 'student' : e.instanceId,
+    progress:
+      move === 'charge'
+        ? e.chargeLoss
+        : move === 'return'
+          ? Math.min(2, s.student.plays ?? 0)
+          : move === 'switch'
+            ? 2 - (e.beaker ?? 0)
+            : move === 'weld'
+              ? 11 - (s.enemies.find((x) => x.id === 'stand')?.hp ?? 0)
+              : undefined,
+    threshold:
+      move === 'charge'
+        ? e.threshold
+        : move === 'return' || move === 'switch'
+          ? 2
+          : move === 'weld'
+            ? 11
+            : undefined,
+    linked: move === 'echo' ? (e.linked ?? linkedRush(s, e)?.instanceId) : undefined,
+    get candidates() {
+      return candidates(s, e)
+    },
+  }
+}
+
+export function threatens(s: CombatState, e: Enemy) {
+  return current(s, e, e.intent, s.turn).hits.some((n) => n > 0)
+}
+
+export function canDisrupt(s: CombatState, e: Enemy) {
+  return (
+    s.ruleset !== runRulesetB &&
+    !e.disrupted &&
+    (e.intent === 'charge' || (current(s, e, e.intent, s.turn).hits[0] ?? 0) > 0)
+  )
+}
+export function amounts(hits: number[]) {
+  const groups: string[] = []
+  for (let start = 0; start < hits.length; ) {
+    let end = start + 1
+    while (end < hits.length && hits[end] === hits[start]) end++
+    groups.push(String(hits[start]) + (end - start > 1 ? '×' + (end - start) : ''))
+    start = end
+  }
+  return groups.join('+')
+}
+
+function headline(s: CombatState, e: Enemy, { move, hits, block, cancelled, next }: ReturnType<typeof plan>) {
+  const action = move ? label(s, move) : e.id === 'stand' ? '지지대' : '전투 불능'
+  let effect = hits.length ? amounts(hits) + ' 피해' : ''
+  if (block) effect += (effect ? ' · ' : '') + '방어 ' + block
+  if (cancelled || move === 'fall') effect = '취소'
+  else if (move === 'charge') effect = '다음 돌진 ' + next + ' 피해'
+  else if (move === 'meter') effect = labels.speed + ' ' + next + ' 피해'
+  else if (move === 'echo') effect = '조건부 추가 ' + effect
+  else if (move === 'return' && s.ruleset !== runRulesetB) effect = '기록 ' + (e.note ?? 0)
+  else if (!move && e.id === 'stand') effect = '내구 ' + e.hp
+  return { action, effect, title: [action, effect].filter(Boolean).join(' · ') }
+}
+export function intentInfo(s: CombatState, e: Enemy) {
+  const p = plan(s, e)
+  const { action, effect, title } = headline(s, e, p)
+  return { action, effect, label: title, hits: p.hits, block: p.block }
+}
+
+export function intentHelp(s: CombatState, e: Enemy, counts?: IntentCounts) {
+  const p = plan(s, e, counts)
+  const { move, hits, reason, next: rush, candidates } = p
+  const heading = headline(s, e, p)
+  const b = s.ruleset === runRulesetB,
+    note = e.note ?? 0
+  if (isVisitorMove(move)) {
+    const next = label(s, candidates[0].move)
+    const progress =
+      move === 'cushion' || move === 'chalk'
+        ? '이번 턴 ' + (counts?.playedCount ?? s.played.length) + '장 · '
+        : ''
+    return {
+      ...heading,
+      text: visitorRules[move],
+      detail: progress + '다음 · ' + next,
+      next,
+      conditional: candidates.length > 1,
+      danger: hits.reduce((total, n) => total + n, 0) >= 20 || rush >= 20,
+    }
+  }
+  let next = candidates
+    .map((x) =>
+      x.block ? '방어 ' + x.block : x.hits.length ? amounts(x.hits) : x.move === 'charge' ? '가속' : '취소',
+    )
+    .join('/')
+  let conditional = candidates.length > 1
+  let text = ''
+  let detail = ''
+  const source = s.enemies.find((x) => x.id === 'scooter' && x.hp)
+  const linked = s.enemies.some((x) => x.hp && x.intent === 'echo')
+  function nextLine() {
+    const first = candidates[0]
+    return '다음 · ' + label(s, first.move) + ' (' + next + (first.hits.length ? ' 피해' : '') + ')'
+  }
+  switch (move) {
+    case 'read':
+    case 'close':
+    case 'flip':
+    case 'loud':
+    case 'burst':
+      text = nextLine()
+      break
+    case 'drop':
+    case 'explosion':
+    case 'land':
+    case 'writing':
+      text = nextLine()
+      if (move === 'drop') detail = '낙하 위력은 14 + 남은 내구 ' + (e.durability ?? 0) + '.'
+      if (move === 'explosion') detail = '폭발 위력은 14 + 남은 칸 ' + (e.beaker ?? 0) + ' × 8.'
+      if (move === 'land')
+        detail = reason
+          ? '스파이크에 체력을 잃지 않았다.'
+          : '스파이크 손실 1~4는 약한 착지, 5 이상은 강한 착지.'
+      if (move === 'writing') detail = '공격을 마치면 기록을 지운다.'
+      if (move === 'drop') text = '지지대를 철거했다. ' + text
+      if (move === 'explosion') text = '교사 비커는 내 열과 별개다. ' + text
+      if (move === 'land') text = '직전 스파이크의 체력 손실로 정해졌다. ' + text
+      if (move === 'writing')
+        text =
+          (b
+            ? e.revision
+              ? '기록 반환 성공 · −' + note + '. '
+              : '기록 반환 실패 · +' + note + '. '
+            : '남은 기록 +' + note + '. ') + text
+      break
+    case 'charge': {
+      next = String(rush)
+      const progress = e.chargeLoss ?? 0,
+        threshold = e.threshold ?? 0
+      text = b
+        ? weak(e)
+          ? '속도 저하 · 다음 돌진 ' + rush
+          : `${progress}/${threshold} · ${threshold - progress} 더 깎으면 다음 돌진 ${rush} → ${candidates[1].hits[0]}`
+        : e.disrupted
+          ? '가속 약화 · 다음 돌진 ' + rush
+          : '필통으로 가속을 약화하면 다음 돌진 ' + rush + ' → ' + candidates[1].hits[0]
+      detail = b
+        ? '이번 턴 킥보드가 잃은 체력만 센다. 적 단계의 자동 공격은 제외한다.'
+        : '교란은 한 번만 적용한다.'
+      break
+    }
+    case 'rush':
+    case 'weakRush': {
+      const echo = s.enemies.find((x) => x.hp && x.intent === 'echo')
+      const clone = echo ? current(s, echo, echo.intent, s.turn).hits[0] : 0
+      text = '전부 막거나 피하면 다음 뒤꿈치 찍기' + (clone ? '와 돌진 복제' : '') + ' 취소.'
+      detail =
+        '뒤꿈치 찍기 ' + candidates[0].hits[0] + ' 피해' + (clone ? ' · 돌진 복제 ' + clone + ' 피해' : '')
+      break
+    }
+    case 'follow':
+    case 'fall':
+      text = (move === 'fall' ? '직전 돌진에 체력을 잃지 않았다. ' : '') + '다음은 가속.'
+      detail = b ? '다음 가속부터 체력 손실을 새로 센다.' : '가속 중 필통을 쓰면 돌진이 약해진다.'
+      break
+    case 'noise':
+      if (candidates[0].move === 'echo') {
+        next = amounts(candidates[0].hits)
+        text = '다음 · 돌진 복제 (조건부 ' + next + ' 피해)'
+        detail = '돌진에 체력을 잃어야 복제한다.'
+        conditional = true
+      } else {
+        text = nextLine()
+        if (s.config.encounter === 'BROADCAST') detail = '돌진을 복제할 수 없으면 잡음을 발사한다.'
+      }
+      break
+    case 'echo':
+      text = reason
+        ? (reason === 'defeated' ? '킥보드가 쓰러졌다.' : '돌진을 막거나 피했다.') + ' 이번에는 잡음도 없다.'
+        : '돌진에 체력을 1이라도 잃으면 공격한다. 전부 막거나 피하면 취소.'
+      text += ' ' + nextLine()
+      conditional = !reason
+      detail = b
+        ? '돌진 위력의 절반을 내림해 최대 10. 실제 체력 손실과 별개다.'
+        : '교란된 돌진 위력의 절반을 내린 뒤 스피커의 교란을 적용한다.'
+      break
+    case 'example':
+      text =
+        '방어로 막은 만큼' +
+        (b ? ' 최대 8을' : '을') +
+        ' 기록한다. 다음은 고쳐쓰기' +
+        (b ? ' ' + next : '') +
+        '.'
+      if (!b) next = '기록'
+      detail = '회피한 타격은 기록되지 않는다.'
+      break
+    case 'return':
+      if (!b) {
+        text = '첫 직접 공격으로 기록을 돌려준다. 다음 영작 ' + next + '.'
+        detail = '영작은 14에 남은 기록을 더한다.'
+        break
+      }
+      text =
+        (e.revision === undefined
+          ? '두 번째 카드가 공격이면 기록 ' + note + ' 반환.'
+          : e.revision
+            ? '기록 ' + note + ' 반환 성공.'
+            : '반환 실패.') +
+        ' 다음 영작 ' +
+        next +
+        '.'
+      detail =
+        '기록을 돌려주면 24에서 기록을 빼고, 놓치면 더한다. 보류·반격·예약은 직접 낸 카드 수에 포함하지 않는다.'
+      break
+    case 'preheat':
+      text = '교사 비커가 두 칸 찬다. ' + nextLine()
+      detail = '교사의 비커는 학생의 열과 별개다.'
+      break
+    case 'switch':
+      text = '다른 이름의 공격마다 한 칸씩 식는다. ' + nextLine()
+      detail = '강화와 복제는 같은 이름이다. 폭발 위력은 14 + 남은 칸 × 8.'
+      break
+    case 'assemble':
+      text = '내구 11 지지대를 세운다. ' + nextLine()
+      detail = '용접 때 지지대를 부수면 교사에게 8 피해.'
+      break
+    case 'weld':
+      next =
+        candidates.length > 1 ? amounts(candidates[0].hits) + '~' + amounts(candidates.at(-1)!.hits) : next
+      text = '지지대를 부수면 교사에게 8 피해. ' + nextLine()
+      detail = '이번 턴에만 지지대를 공격할 수 있다. 적 단계의 예약 공격 뒤 남은 내구를 14에 더한다.'
+      break
+    case 'jump':
+      text = nextLine() + ' · 잃은 체력에 따라 착지가 강해진다.'
+      detail = '스파이크를 막거나 피하면 착지가 취소된다.'
+      break
+    case 'spike':
+      text =
+        '전부 막거나 피하면 다음 착지 없음. 체력을 1~4 잃으면 ' +
+        candidates[1].hits[0] +
+        ', 5 이상이면 ' +
+        candidates[2].hits[0] +
+        '.'
+      detail = '체력 지불이나 방어로 막은 양은 손실에서 뺀다.'
+      break
+    case null:
+      text = e.id === 'stand' ? '이번 턴에만 공격 가능 · 파괴 시 교사에게 8. 빈틈은 생기지 않는다.' : ''
+      break
+  }
+  if (b && s.config.encounter === 'EXAM' && move) {
+    const added = pressure(s.turn)
+    if (added && hits.length) {
+      const increase = hits[0] - current(s, e, move, 1).hits[0]
+      detail += increase
+        ? ' 시간 압박으로 첫 타 +' + increase + '. 한 타당 최대 32.'
+        : ' 한 타 상한 32에 도달했다.'
+    }
+    if (pressure(s.turn + 1) > added) detail += ' 다음 턴부터 첫 양수 타격 +' + pressure(s.turn + 1) + '.'
+  }
+  const danger =
+    hits.some((n) => n >= 20) ||
+    (move === 'charge' && rush >= 20) ||
+    (move === 'echo' && !reason && source ? rushPower(s, source) + hits[0] >= 20 : false) ||
+    (isRush(move) && linked && hits[0] + copy(s, hits[0]) >= 20)
+  return { ...heading, text, detail: detail.trim(), next, conditional, danger }
 }

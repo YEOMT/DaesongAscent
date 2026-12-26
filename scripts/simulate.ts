@@ -107,6 +107,7 @@ export function simulateBattle(config: BattleConfig, commands: Command[] = []) {
     if (command.kind === 'END_TURN') actions = 0
     else {
       if (++actions > 100) throw new SimulationLimit('한 턴에 100행동 초과')
+      if (command.kind !== 'PLAY') throw new Error('전투실에 없는 명령')
       if (command.target && !state.enemies.some((e) => e.instanceId === command.target && e.hp > 0)) {
         throw new Error('유효하지 않은 대상 선택')
       }

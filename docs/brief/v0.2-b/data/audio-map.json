@@ -1,0 +1,48 @@
+{
+  "format": "daesong-audio-map/1",
+  "source": "legacy-file-names-only",
+  "audioIncluded": false,
+  "baseDir": "public/audio/bgm",
+  "required": [
+    "MENU",
+    "NORMAL_1",
+    "BOSS_20",
+    "VICTORY",
+    "GAMEOVER"
+  ],
+  "tracks": {
+    "MENU": "_MainMenu.mp3",
+    "NORMAL_1": "Normal-Classes1.mp3",
+    "NORMAL_2": "Normal-Classes2.mp3",
+    "SHOP": "_Shopping.mp3",
+    "BOSS_20": "2040BOSS.mp3",
+    "BOSS_40": "2040BOSS.mp3",
+    "BOSS_60": "60BOSS.mp3",
+    "BOSS_80": "80BOSS.mp3",
+    "BOSS_98": "98BOSS.mp3",
+    "BOSS_99": "99BOSS.mp3",
+    "BOSS_FINAL": "100BOSS.mp3",
+    "VICTORY": "_Legendary-Student.mp3",
+    "GAMEOVER": "_GameOver.mp3"
+  },
+  "oneShot": [
+    "VICTORY",
+    "GAMEOVER"
+  ],
+  "musicDefaults": {
+    "musicVolume": 0.35,
+    "sfxVolume": 0.7,
+    "fadeMs": 300,
+    "maxEffects": 8
+  },
+  "contactKeys": [
+    "guard.gain",
+    "guard.full",
+    "guard.partial",
+    "guard.break",
+    "evade",
+    "hit.hp",
+    "status.opening",
+    "ko"
+  ]
+}

@@ -1,10 +1,11 @@
+import { labels } from '../core/intent'
 import { visitorNames, isVisitorId } from '../content/visitors'
 import { visitorSequence } from '../core/visitors'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { CardInfo } from './CardInfo'
 import { version } from '../../package.json'
 import { cards, decks, encounters, enemies, type DeckId, type EncounterId } from '../core'
-export const label = '대송 등반 · ' + (version === '0.2.0-alpha.1.1' ? 'v0.2-A.1' : 'v' + version)
+export const label = '대송 등반 · ' + (version === '0.2.0-alpha.2' ? 'v0.2-B' : 'v' + version)
 export const deckNames = {
   EN: '영어',
   TE: '기술',
@@ -139,7 +140,7 @@ export function DeckList({ deck }: { deck: DeckId }) {
     </ul>
   )
 }
-export function Patterns({ encounter }: { encounter: EncounterId }) {
+export function Patterns({ encounter, compact = false }: { encounter: EncounterId; compact?: boolean }) {
   return (
     <div>
       {encounters[encounter].map((id) => {
@@ -151,7 +152,11 @@ export function Patterns({ encounter }: { encounter: EncounterId }) {
         return (
           <section key={id}>
             <h3>
-              {name} · 체력 {hp}
+              {compact
+                ? encounters[encounter].length === 1
+                  ? '행동 순서'
+                  : name + ' 순서'
+                : name + ' · 체력 ' + hp}
             </h3>
             {isVisitorId(id) ? (
               <ol className="visitor-order">
@@ -163,18 +168,18 @@ export function Patterns({ encounter }: { encounter: EncounterId }) {
               </ol>
             ) : id === 'textbook' ? (
               <p>
-                읽기 {n('read')} → 표지 덮기 방어 {n('close')} → 페이지 넘기기 {n('flip')}×2. 표지가 닫히면
-                다음 학생 턴까지 방어가 남아요.
+                {labels.read} {n('read')} 피해 → {labels.close} 방어 {n('close')} → {labels.flip} {n('flip')}
+                ×2 피해
               </p>
             ) : id === 'scooter' ? (
               <p>
-                가속 0 → 돌진 {n('rush')} → 뒤꿈치 {n('follow')}. 가속을 방해하면 돌진이 {n('weakRush')}로
-                줄어요. 돌진에 체력을 잃지 않으면 다음 행동은 넘어짐 0이에요.
+                가속 → 돌진 {n('rush')} 피해 → {labels.follow} {n('follow')} 피해. 가속을 방해하면 돌진이{' '}
+                {n('weakRush')}로 줄어요. 돌진에 체력을 잃지 않으면 다음 행동은 넘어짐이에요.
               </p>
             ) : (
               <p>
-                매 턴 잡음 {n('noise')}. 킥보드가 돌진할 때는 잡음 대신 돌진 위력의 절반을 복제해요. 돌진을
-                완전히 막거나 킥보드를 쓰러뜨리면 복제도 취소돼요.
+                매 턴 {labels.noise} {n('noise')} 피해. 킥보드가 돌진할 때는 잡음 대신 돌진 위력의 절반을
+                복제해요. 돌진을 완전히 막거나 킥보드를 쓰러뜨리면 복제도 취소돼요.
               </p>
             )}
           </section>

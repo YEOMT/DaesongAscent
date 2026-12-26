@@ -1,7 +1,7 @@
 import { visitors as visitorCatalog } from '../src/content/visitors'
 import { test, expect } from '@playwright/test'
-import { mkdir } from 'node:fs/promises'
-const out = 'docs/verification/v0.2-a/motion'
+import { mkdir, writeFile } from 'node:fs/promises'
+const out = 'docs/verification/v0.2-b/motion'
 const record = process.env.MOTION_EVIDENCE === '1'
 
 test('B06 · 체력의 경계에서 핵분열로 오른쪽 적을 공격한다', async ({ page }, info) => {
@@ -32,7 +32,17 @@ test('B06 · 체력의 경계에서 핵분열로 오른쪽 적을 공격한다',
 })
 
 const visitors = Object.keys(visitorCatalog)
-for (const actor of ['student', 'textbook', 'scooter', 'speaker', 'teacher', ...visitors]) {
+for (const actor of [
+  'student',
+  'textbook',
+  'scooter',
+  'speaker',
+  'teacher',
+  'science',
+  'technology',
+  'pe',
+  ...visitors,
+]) {
   test('B06 · ' + actor + ' 공격, 피격, 퇴장', async ({ page }, info) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -223,9 +233,9 @@ test('M01 · 반격·예약·기록 반환을 모든 연출 속도로 재생해�
   for (const result of outcomes) expect(result).toEqual({ expected: true, completions: 1, layers: 0 })
 })
 
-test('M01 · 다섯 캐릭터 동작 1× 실시간 재생', async ({ browser, baseURL }, info) => {
+test('M01 · 여덟 캐릭터 동작 1× 실시간 재생', async ({ browser, baseURL }, info) => {
   if (record) await mkdir(out, { recursive: true })
-  const viewport = { width: 1280, height: 720 }
+  const viewport = { width: 1280, height: 1024 }
   const context = await browser.newContext({
     baseURL,
     viewport,
@@ -239,6 +249,7 @@ test('M01 · 다섯 캐릭터 동작 1× 실시간 재생', async ({ browser, ba
   })
   await page.goto('/tests/motion.html?sheet=film')
   await expect(page.locator('main[data-ready]')).toBeVisible()
+  expect(await page.locator('main').evaluate((m) => m.scrollHeight)).toBeLessThanOrEqual(viewport.height)
   await page.evaluate(() => (window as unknown as { roll(): Promise<void> }).roll())
   await expect(page.locator('svg[data-effects]')).toHaveCount(0)
   await expect(page.locator('[data-part][transform]')).toHaveCount(0)
@@ -246,3 +257,190 @@ test('M01 · 다섯 캐릭터 동작 1× 실시간 재생', async ({ browser, ba
   if (record) await page.video()!.saveAs(out + '/motion.webm')
   expect(errors).toEqual([])
 })
+
+for (const sheet of ['basics', 'vitals', 'links', 'exams', 'answers', 'stand', 'cards', 'glints']) {
+  test('V04 · ' + sheet, async ({ page }, info) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.setViewportSize({
+      width: sheet === 'basics' || sheet === 'cards' || sheet === 'glints' ? 1366 : 1136,
+      height: 1100,
+    })
+    await page.goto('/tests/motion.html?sheet=' + sheet)
+    await expect(page.locator('main[data-ready]')).toBeVisible()
+    if (record) await mkdir(out, { recursive: true })
+    const save = (name: string) =>
+      page
+        .locator('main')
+        .screenshot({ path: record ? out + '/' + name + '.png' : info.outputPath(name + '.png') })
+    if (sheet === 'cards' || sheet === 'glints') {
+      await expect(page.locator('.artwork svg')).toHaveCount(39)
+      const unique = await page
+        .locator('.artwork svg')
+        .evaluateAll((els) => new Set(els.map((el) => el.innerHTML)).size)
+      expect(unique).toBe(39)
+      await expect(page.locator('[data-glint]')).toHaveCount(sheet === 'glints' ? 35 : 0)
+    }
+    if (sheet === 'basics') {
+      const stages = page.locator('section')
+      for (const [index, tool] of ['case', 'pen', 'book', 'book'].entries()) {
+        const student = stages.nth(index * 4 + 1).locator('[data-actor=student]')
+        await expect(student).toHaveAttribute('data-tool', tool)
+        await expect(student.locator('[data-part="' + tool + '"]')).toHaveCSS('opacity', '1')
+        if (tool !== 'pen') await expect(student.locator('[data-part=pen]')).toHaveCSS('opacity', '0')
+      }
+      await save('basics')
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.reload()
+      await expect(page.locator('main[data-ready]')).toBeVisible()
+      await save('basics390')
+    } else await save(sheet)
+    if (sheet === 'exams') {
+      await page.goto('/tests/motion.html?sheet=boards')
+      await expect(page.locator('[data-bell]')).toHaveCount(2)
+      await expect(page.locator('[data-landing]')).toHaveCount(3)
+      await expect(page.locator('[data-landing="6"]')).toHaveCount(1)
+      await save('boards')
+      await page.goBack()
+      await expect(page.locator('main[data-ready]')).toBeVisible()
+    }
+    if (sheet === 'exams')
+      expect(await page.locator('footer').allTextContents()).toEqual(
+        ['16', '32', '14', '22', '14', '25', '6', '18'].map((n) =>
+          expect.stringContaining('/  ' + n + '  ·  3턴'),
+        ),
+      )
+    if (sheet === 'links') {
+      await expect(page.locator('section').nth(1)).toHaveAttribute('data-hp', '80')
+      await expect(page.locator('section').nth(3)).toHaveAttribute('data-hp', '69')
+      await expect(
+        page.locator('section').nth(5).locator('[data-cause=launcher][data-effect=damage]'),
+      ).toHaveText('−18')
+    }
+    expect(errors).toEqual([])
+  })
+}
+
+test('V01 · V02 · V03 · 판정과 한 번만 소비되는 접점', async ({ page }) => {
+  await page.goto('/tests/motion.html?sheet=probe')
+  await expect(page.locator('main[data-ready]')).toBeVisible()
+  const rows = await page.evaluate(() => {
+    type Probe = {
+      contactProbe(): {
+        results: {
+          previous: { hp: number; block: number; count: number }
+          hp: number
+          block: number
+          count: number
+          firstCount: number
+          pose: string
+          expression: string
+          shield: string
+          flash: boolean
+          shake: string
+        }[]
+        heard: { key: string; id: string; breakGuard: boolean }[]
+        expected: unknown[]
+        events: string[]
+      }[]
+    }
+    return (window as unknown as Probe).contactProbe()
+  })
+  for (const r of rows) {
+    expect(r.heard).toEqual(r.expected)
+    expect(new Set(r.heard.map((c) => c.id)).size).toBe(r.heard.length)
+    for (const tick of r.results) {
+      expect(tick.previous.count).toBeLessThan(tick.firstCount)
+      expect(tick.firstCount).toBe(tick.count)
+    }
+  }
+  for (const [i, [block, before, hp, pose, sound]] of (
+    [
+      [1, 8, 80, 'brace', 'guard.full'],
+      [0, 7, 80, 'brace', 'guard.full'],
+      [0, 5, 78, 'hit', 'guard.partial'],
+      [0, 0, 73, 'hit', 'hit.hp'],
+      [8, 8, 80, 'dodge', 'evade'],
+    ] as const
+  ).entries()) {
+    const r = rows[i]
+    expect(r.results[0].previous).toMatchObject({ block: before, hp: 80 })
+    expect(r.results[0]).toMatchObject({ block, hp, pose, shake: '' })
+    expect(r.heard.at(-1)?.key).toBe(sound)
+    if (i === 2) expect(r.heard.at(-1)?.breakGuard).toBe(true)
+    if (i < 2)
+      expect(r.results[0]).toMatchObject({ expression: 'brace', flash: false, shield: i ? 'spent' : 'full' })
+    if (i === 3) expect(r.results[0].expression).toBe('hurtFace')
+  }
+  expect(rows[5].results.map((t) => [t.block, t.hp])).toEqual([
+    [2, 80],
+    [0, 76],
+  ])
+  expect(rows[6].results.map((t) => [t.block, t.hp])).toEqual([
+    [6, 80],
+    [0, 80],
+  ])
+  for (const i of [7, 9]) {
+    expect(rows[i].events).toContain('LINK_CANCELLED')
+    expect(rows[i].heard.some((c) => c.key === 'launch.speaker')).toBe(false)
+  }
+  expect(rows[8].heard.some((c) => c.key === 'launch.speaker')).toBe(true)
+  expect(rows[9].heard.filter((c) => c.key === 'ko')).toHaveLength(1)
+  for (const i of [10, 11]) expect(rows[i].heard.some((c) => c.key === 'launch.device')).toBe(true)
+  expect(rows[12].heard.map((c) => c.key)).toEqual(['launch.case', 'hit.hp', 'status.opening'])
+  expect(rows[13].heard.map((c) => c.key)).toEqual(['launch.pen', 'hit.hp'])
+  expect(rows[14].heard.map((c) => c.key)).toEqual(['guard.gain'])
+  expect(rows[15].heard.map((c) => c.key)).toEqual(['launch.book', 'guard.full'])
+})
+
+test('V05 · 정예 30회 연속 재생과 잔류 노드', async ({ page }) => {
+  test.setTimeout(120000)
+  await page.goto('/tests/motion.html?sheet=perf')
+  await expect(page.locator('main[data-ready]')).toBeVisible()
+  const profile = await page.evaluate(() =>
+    (
+      window as unknown as {
+        profile(): Promise<{ initial: number; final: number; residue: number; runs: number; frames: number }>
+      }
+    ).profile(),
+  )
+  expect(profile).toMatchObject({ initial: 0, final: 0, residue: 0, runs: 30 })
+  expect(profile.frames).toBeGreaterThan(0)
+  if (record) {
+    await mkdir(out, { recursive: true })
+    await writeFile(out + '/performance.json', JSON.stringify(profile, null, 2) + '\n')
+  }
+})
+
+for (const [width, height, speed] of [
+  [390, 844, 1],
+  [844, 390, 1],
+  [390, 844, 2],
+  [844, 390, 2],
+] as const) {
+  test('V05 · 무음 ' + width + ' × ' + height + ' / ' + speed + '×', async ({ browser, baseURL }, info) => {
+    test.skip(!record, '영상은 MOTION_EVIDENCE=1일 때 생성')
+    await mkdir(out, { recursive: true })
+    const viewport = { width, height }
+    const context = await browser.newContext({
+      baseURL,
+      viewport,
+      isMobile: true,
+      hasTouch: true,
+      recordVideo: { dir: info.outputPath('mobile'), size: viewport },
+    })
+    const page = await context.newPage()
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto('/tests/motion.html?sheet=phone')
+    await expect(page.locator('main[data-ready]')).toBeVisible()
+    await page.evaluate(
+      (speed) => (window as unknown as { motionFilm(s: number): Promise<void> }).motionFilm(speed),
+      speed,
+    )
+    await expect(page.locator('[data-effects]')).toHaveCount(0)
+    await context.close()
+    await page.video()!.saveAs(out + '/phone-' + width + '-' + speed + 'x.webm')
+    expect(errors).toEqual([])
+  })
+}

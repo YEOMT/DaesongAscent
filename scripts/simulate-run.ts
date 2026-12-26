@@ -131,7 +131,7 @@ function sample() {
 type Sample = ReturnType<typeof sample>
 
 export function simulateRun(seed: number, route: Route, reward: First, policy: Policy) {
-  let s = createRun(seed, 'sim')
+  let s = createRun(seed, 'sim', 'run-0.2-a.1')
   const metrics = sample()
   while (s.phase !== 'RESULT') {
     if (s.rev > 2000) throw new Error('등반 단계 전환 제한 초과')
@@ -144,7 +144,7 @@ export function simulateRun(seed: number, route: Route, reward: First, policy: P
       let firstPositive = true
       for (const e of step.events) {
         if (e.type === 'CARD_PLAYED') {
-          if (e.mode) metrics[e.mode]++
+          if (e.mode === 'keep' || e.mode === 'convert') metrics[e.mode]++
           if (e.cardId === 'EN03') metrics.releases++
         }
         if (e.type === 'ENEMY_ACTED' && e.move === 'writing') metrics.writing = true

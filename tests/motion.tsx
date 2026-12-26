@@ -1,18 +1,40 @@
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
-import { createBattle, createRunBattle, applyCommand, type Command, type EncounterId } from '../src/core'
+import { motionB } from './motionB'
+import {
+  runRulesetB,
+  type Subject,
+  createBattle,
+  createRunBattle,
+  applyCommand,
+  type Command,
+  type EncounterId,
+} from '../src/core'
 import { CardArt } from '../src/ui/CardArt'
 import { animateBattle, Actor, type ActorKind } from '../src/presentation'
 import { isVisitorId } from '../src/content/visitors'
 import { scene } from '../src/presentation/scene'
 
-const actors: ActorKind[] = ['student', 'textbook', 'scooter', 'speaker', 'teacher']
+const actors: ActorKind[] = [
+  'student',
+  'textbook',
+  'scooter',
+  'speaker',
+  'teacher',
+  'science',
+  'technology',
+  'pe',
+]
 const names = {
   student: '학생',
   textbook: '뒤틀린 교과서',
   scooter: '지옥의 킥보드',
   speaker: '고장난 스피커',
   teacher: '영어 선생님',
+  science: '과학 선생님',
+  technology: '기술 선생님',
+  pe: '체육 선생님',
+  stand: '지지대',
   pollock: '딱딱한 코다리조림',
   cleat: '축축한 축구화',
   tornBook: '찢어진 교과서',
@@ -54,6 +76,10 @@ const sample = (subject: ActorKind, mode: TestAction) => {
     scooter: 'RUSH',
     speaker: 'NOISE',
     teacher: 'EXAM',
+    science: 'EXAM',
+    technology: 'EXAM',
+    pe: 'EXAM',
+    stand: 'EXAM',
     pollock: 'POLLOCK',
     cleat: 'CLEAT',
     tornBook: 'TORN_BOOK',
@@ -66,13 +92,27 @@ const sample = (subject: ActorKind, mode: TestAction) => {
     hustler: 'HUSTLER',
   }
   const encounter = mode === 'all' ? 'BROADCAST' : encounters[subject]
+  const bSubject = ({ science: 'SC', technology: 'TE', pe: 'PE', stand: 'TE' } as Record<string, Subject>)[
+    subject
+  ]
+  const b = !!bSubject || ['BA03', 'BA01'].includes(mode)
   const deck = ['BA01', 'BA02', 'EN06', 'EN07', 'EN08', 'EN05'].map((id, i) => ({
     id,
     uid: 'c0' + (i + 1),
     upgrade: 0 as const,
   }))
-  const s =
-    encounter === 'EXAM' || mode === 'counterFlip'
+  const s = b
+    ? createRunBattle({
+        deck,
+        encounter,
+        seed: 0,
+        hp: 80,
+        reservedUid: 'c01',
+        subject: bSubject ?? 'EN',
+        period: encounter === 'EXAM' ? 20 : encounter === 'BOOK' ? 1 : 7,
+        ruleset: runRulesetB,
+      })
+    : encounter === 'EXAM' || mode === 'counterFlip'
       ? createRunBattle({ deck, encounter, seed: 0, hp: 80, reservedUid: 'c01' })
       : createBattle({ deck: 'EN', encounter, seed: 0 })
   // Play through wind-up turns so the sheet always captures a real strike.
@@ -212,12 +252,29 @@ const contacts = {
   all: '화산 모형 발표 · 전체',
 }
 let title: string
-if (sheet === 'english') {
+if (
+  [
+    'cards',
+    'boards',
+    'glints',
+    'basics',
+    'vitals',
+    'links',
+    'exams',
+    'answers',
+    'stand',
+    'probe',
+    'perf',
+    'phone',
+  ].includes(sheet)
+) {
+  motionB(root, host, sheet)
+} else if (sheet === 'english') {
   const titles = ['주어 찾기', '목적어 자리 바꾸기', '빈칸 추론', '시험 범위 밖 숙어']
   root.render(
     <>
       <h1>
-        대송 등반 · 영어 수업<span>v0.2-A</span>
+        대송 등반 · 영어 수업<span>v0.2-B</span>
       </h1>
       {titles.map((name, i) => (
         <article key={name}>
@@ -234,7 +291,7 @@ if (sheet === 'english') {
   )
 } else if (sheet === 'reactions') {
   host.className = 'wide'
-  const rows = display('대송 등반 · 시험과 반격', 'v0.2-A  /  1×', [
+  const rows = display('대송 등반 · 시험과 반격', 'v0.2-B  /  1×', [
     { actor: 'teacher', action: 'guard', tag: '교과서 방어', time: 155 },
     { actor: 'teacher', action: 'block', tag: '예문 · 기록 8', time: 145 },
     { actor: 'teacher', action: 'counter', tag: '빈칸 추론 · 반격', time: 315 },
@@ -316,7 +373,7 @@ if (sheet === 'english') {
   const show = (action: Pose) =>
     display(
       '대송 등반 · 전투 동작',
-      'v0.2-A    /    1×',
+      'v0.2-B    /    1×',
       [
         ...actors.map((actor) => ({ actor, action, tag: poses[action], time: 0 })),
         {
@@ -359,8 +416,8 @@ if (sheet === 'english') {
     for (const action of ['attack', 'hit', 'death'] as const) {
       const times =
         action === 'attack'
-          ? actor === 'taxi'
-            ? [0, 90, 190, 500]
+          ? actor === 'scooter' || actor === 'taxi'
+            ? [0, 90, 190, 519]
             : [0, 55, 105, 239]
           : action === 'hit'
             ? [0, 105, 150, 239]
@@ -370,7 +427,7 @@ if (sheet === 'english') {
   }
   for (const { stage, before, events, time } of display(
     '대송 등반 · ' + title,
-    isVisitorId(sheet) ? '신규 몬스터    /    1×' : 'v0.2-A    /    1×',
+    'v0.2-B    /    1×',
     panels,
   )) {
     scene(stage, before, events, () => {}).render(time, opts)

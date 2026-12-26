@@ -39,7 +39,19 @@ export function countCard(s: CombatState, uid: string, attack: boolean, cost: nu
   }
   return bonus
 }
-export function visitorPlan(s: CombatState, e: Enemy, m: VisitorMove, normal: number[]) {
+// Projected plays supply only public counts, never identities from a future draw.
+export interface IntentCounts {
+  handCount?: number
+  playedCount?: number
+}
+
+export function visitorPlan(
+  s: CombatState,
+  e: Enemy,
+  m: VisitorMove,
+  normal: number[],
+  counts?: IntentCounts,
+) {
   let hits = normal,
     block = 0,
     next = 0,
@@ -62,7 +74,7 @@ export function visitorPlan(s: CombatState, e: Enemy, m: VisitorMove, normal: nu
       hits = normal.slice(n)
       break
     case 'sweep':
-      hits = [normal[0] + 3 * Math.min(4, s.hand.length)]
+      hits = [normal[0] + 3 * Math.min(4, counts?.handCount ?? s.hand.length)]
       break
     case 'dust':
       block = 5
@@ -89,10 +101,10 @@ export function visitorPlan(s: CombatState, e: Enemy, m: VisitorMove, normal: nu
       hits = [normal[0] + 4 * (e.fare ?? 0)]
       break
     case 'chalk':
-      if (s.played.length === 3) hits = [24]
+      if ((counts?.playedCount ?? s.played.length) === 3) hits = [24]
       break
     case 'cushion':
-      if (s.played.length === 3) hits = [4]
+      if ((counts?.playedCount ?? s.played.length) === 3) hits = [4]
       break
   }
   return { base: hits, block, next, cancelled }

@@ -1,5 +1,7 @@
 import { visitors, visitorSlots, type VisitorEncounter } from './visitors'
 import source from '../../docs/brief/fixtures/combat.json'
+import { cardsB, upgradesB, runRulesetB, variants } from './course'
+export { cardsB, upgradesB, runRulesetB, upgradeDescription } from './course'
 import type { DeckId, EncounterId, EnemyId, Move, Mode } from '../core/types'
 
 export const ruleset = source.ruleset
@@ -44,17 +46,39 @@ const arity: Record<Operator, number> = {
   release: 0,
   disrupt: 0,
 }
-export type Op = [Operator | 'guardIfAttack' | 'convert' | 'counter' | 'reserve', ...number[]]
+export type Op = [
+  (
+    | Operator
+    | 'guardIfAttack'
+    | 'convert'
+    | 'counter'
+    | 'reserve'
+    | 'opening'
+    | 'heated'
+    | 'report'
+    | 'chill'
+    | 'arch'
+    | 'process'
+    | 'chair'
+    | 'discard'
+    | 'launcher'
+    | 'sprint'
+    | 'comebackGuard'
+    | 'roll'
+    | 'finish'
+  ),
+  ...number[],
+]
 export interface Card {
   id: string
   name: string
   cost: number
   kind: 'ATTACK' | 'BLOCK' | 'SKILL' | 'BY_MODE'
-  target: 'one' | 'self' | 'all' | 'student-or-one'
+  target: 'one' | 'self' | 'all' | 'student-or-one' | 'card' | 'student-or-card'
   ops: Op[]
   text: string
 }
-interface EnemyData {
+export interface EnemyData {
   id: EnemyId
   name: string
   hp: number
@@ -107,6 +131,8 @@ function describe([op, a, b, c]: Op): string {
       return `이번 적 단계의 첫 양수 공격을 방어로 전부 막으면 공격자에게 피해 ${a}를 줍니다. 회피하거나 일부만 막아도 기회가 사라집니다. 중첩할 수 없습니다.`
     case 'reserve':
       return `이번 적 단계가 끝나면 남은 방어를 최대 ${a}까지 써서 지목한 적에게 그만큼 피해를 줍니다. 적이 쓰러지면 소모 없이 취소됩니다. 중첩할 수 없습니다.`
+    default:
+      throw new RangeError('기존 규칙판이 지원하지 않는 효과 ' + op)
   }
 }
 
@@ -218,6 +244,55 @@ export const enemies: Record<EnemyId, EnemyData> = {
     loop: ['example', 'return', 'writing'],
     moves: { example: [8], return: [], writing: [14] },
   },
+  science: {
+    id: 'science',
+    name: '과학 선생님',
+    hp: 116,
+    loop: ['preheat', 'switch', 'explosion'],
+    moves: { preheat: [9], switch: [14], explosion: [14] },
+  },
+  technology: {
+    id: 'technology',
+    name: '기술 선생님',
+    hp: 116,
+    loop: ['assemble', 'weld', 'drop'],
+    moves: { assemble: [6], weld: [10], drop: [14] },
+  },
+  pe: {
+    id: 'pe',
+    name: '체육 선생님',
+    hp: 116,
+    loop: ['jump', 'spike', 'land'],
+    moves: { jump: [6], spike: [18], land: [18] },
+  },
+  stand: { id: 'stand', name: '지지대', hp: 11, loop: [], moves: {} },
+}
+
+const courses: Record<EnemyId, EnemyData> = {
+  ...enemies,
+  teacher: { ...enemies.teacher, hp: 116, moves: { example: [8], return: [5, 5], writing: [24] } },
+  textbook: { ...enemies.textbook, hp: 32, moves: { read: [7], close: { block: 10 }, flip: [4, 4] } },
+  scooter: {
+    ...enemies.scooter,
+    hp: 50,
+    moves: { charge: [], rush: [20], weakRush: [10], follow: [8], fall: [] },
+  },
+  speaker: {
+    ...enemies.speaker,
+    hp: 44,
+    loop: ['noise', 'burst', 'loud'],
+    moves: { noise: [6], burst: [6, 6], loud: [16] },
+  },
+}
+const elite = {
+  scooter: { ...courses.scooter, hp: 52 },
+  speaker: { ...enemies.speaker, hp: 30, moves: { noise: [5] } },
+}
+
+export function enemyData(id: EnemyId, ruleset: string, encounter: string): EnemyData {
+  if (ruleset !== runRulesetB) return enemies[id]
+  if (encounter === 'BROADCAST' && (id === 'scooter' || id === 'speaker')) return elite[id]
+  return courses[id]
 }
 
 function withText(def: Omit<Card, 'text'>): Card {
@@ -225,6 +300,7 @@ function withText(def: Omit<Card, 'text'>): Card {
 }
 
 export const cards: Record<string, Card> = {
+  ...cardsB,
   ...lab.cards,
   EN05: withText({
     id: 'EN05',
@@ -292,7 +368,11 @@ export const upgrades: Record<string, Card> = {
   EN08: changeOp('EN08', 1, ['reserve', 12]),
 }
 
-export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode): Card {
+export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode, ruleset?: string): Card {
+  if (ruleset === runRulesetB) {
+    if (!Object.hasOwn(cardsB, id)) throw new RangeError('등록되지 않은 등반 카드 ' + id)
+    return (mode && variants[upgrade][id]?.[mode]) || (upgrade ? upgradesB : cardsB)[id]
+  }
   const card = upgrade ? upgrades[id] : cards[id]
   if (!Object.hasOwn(cards, id) || !card) throw new RangeError('지원하지 않는 카드 또는 강화 ' + id)
   if (card.kind !== 'BY_MODE' || !mode) return card
