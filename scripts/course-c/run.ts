@@ -269,7 +269,7 @@ function select(t: Trial, b: CombatState): Command[] {
   return chooseSequence(b, t.kind === 'seven').commands
 }
 
-export function play(t: Trial, seed: number) {
+export function play(t: Trial, seed: number, observe?: (state: RunState, action: RunAction) => void) {
   const original = ['B', 'offer', 'reserve', 'both'].includes(t.kind)
   let s = createRun(seed, 'course', original ? rulesB : rulesC)
   const m = sample()
@@ -286,6 +286,7 @@ export function play(t: Trial, seed: number) {
       action = { kind: 'COMBAT', command: queue.shift()! }
     } else action = schedule(t, s)
     if (s.offer) for (const id of s.offer.cards) inc(m.offers, p + '.' + id)
+    observe?.(s, action)
     const step = advanceRun(s, action)
     if (!step.ok) throw Error(JSON.stringify({ t, seed, p, action, reason: step.error }))
     const post = step.state

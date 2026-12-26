@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { subjects, replayRun, firstOffers, rulesC, type Subject } from '../src/run'
 import { batch, countFor, type Batch, type Row } from './course-c/measure'
 import { trials, type Trial } from './course-c/run'
-import { report } from './course-c/report'
+import { cells, report } from './course-c/report'
+import { paired } from './course-c/paired'
 
 type Job = { trial: Trial; seeds: number }
 const file = fileURLToPath(import.meta.url)
@@ -148,6 +149,8 @@ async function main() {
     for (const [name, raw] of Object.entries(proofs)) writeFileSync(resolve(out, 'proof', name), raw + '\n')
   }
   writeFileSync(resolve(out, 'README.md'), report(rows, seeds, proofs))
+  writeFileSync(resolve(out, 'cells.tsv'), cells(rows))
+  if (!subject && seeds >= 20) writeFileSync(resolve(out, 'paired.md'), paired())
 }
 
 if (process.argv[2] === '--worker')

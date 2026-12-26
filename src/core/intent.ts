@@ -533,7 +533,11 @@ export function intentHelp(s: CombatState, e: Enemy, counts?: IntentCounts) {
   const candidates = p.candidates
   const first = candidates[0]
   let nextHelp = ''
-  if (first) {
+  if (p.move === 'charge' && candidates.length > 1) {
+    nextHelp =
+      '다음 · ' +
+      candidates.map((x) => actionName(s.ruleset, x.move) + ' (' + amounts(x.hits) + ' 피해)').join(' / ')
+  } else if (first) {
     const title = actionName(s.ruleset, first.move)
     const values = [
       ...new Set(

@@ -13,7 +13,7 @@ export function batch(trial: Trial, seeds: number) {
     final: Counts = {}
   let proof = '',
     best = -1
-  const outcome = { wins: 0, hp: 0, turns: 0, firstWin: -1, firstLoss: -1, unusedWin: -1 }
+  const outcome = { wins: 0, hp: 0, firstWin: -1, firstLoss: -1, unusedWin: -1 }
   for (let seed = 0; seed < n; seed++) {
     const { s, m } = play(trial, seed)
     const { period, result } = s
@@ -51,7 +51,7 @@ export function batch(trial: Trial, seeds: number) {
       inc(deaths, String(period))
     }
     outcome.hp += s.hp
-    outcome.turns += s.stats.turns
+    if (Object.values(m.turns).reduce((sum, t) => sum + t, 0) !== s.stats.turns) throw Error('전투 턴 누락')
     inc(hp, String(s.hp))
     for (const c of s.deck) inc(final, c.id)
     for (const [p, t] of Object.entries(m.turns)) inc(turns, p + '.' + t)

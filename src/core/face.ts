@@ -92,7 +92,7 @@ function formula(card: Card, s?: CombatState, spend?: number) {
         case 'dodge':
           return '피해 1 이상인 공격 회피 ' + a + '회'
         case 'pay':
-          return '체력 −' + a + ' (1 이상 남겨야 함) · 열 +1'
+          return '체력 −' + a + ' (1 이상 남겨야 함) · ' + (p?.heat === 3 ? '열 상한 3' : '열 +1')
         case 'disrupt':
           return '가속 약화 또는 첫 타 −' + disruption + ' (중첩 불가)'
         case 'launch': {

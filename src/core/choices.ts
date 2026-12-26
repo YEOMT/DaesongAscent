@@ -1,4 +1,4 @@
-import { effectiveCard, primeFactor, runRulesetC } from '../content'
+import { effectiveCard, isCourseRuleset, primeFactor, runRulesetC } from '../content'
 import { battleCard, playOptions, validate } from './command'
 import { paymentHeat, powerOf, rawPower } from './power'
 import type { CombatState, Mode } from './types'
@@ -59,6 +59,9 @@ export function choiceInfo(s: CombatState, uid: string, spend?: number, mode?: M
 // B and C deliberately differ on only the cold-start payment of SC04.
 export function offerSummary(id: string, upgrade: 0 | 1 = 0, ruleset: string = runRulesetC) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
+  // The lab and A have different operations for the same names. In particular,
+  // their pencil case disrupts a hit, and their arch never consumes parts.
+  if (!isCourseRuleset(ruleset)) return card.text
   const [one, two, three] = card.ops
   const [, a, b, c] = one
   const [, x, y] = two ?? []
@@ -72,7 +75,7 @@ export function offerSummary(id: string, upgrade: 0 | 1 = 0, ruleset: string = r
     case 'EN01':
       return a + ' 피해 · ' + x + '장 뽑기'
     case 'EN02':
-      return '직접 얻은 방어만큼 한 번 더 방어' + (a ? ' +' + a : '')
+      return '직접 얻고 남은 방어만큼 더 방어' + (a ? ' +' + a : '')
     case 'EN03':
       return '남은 방어를 모두 써서 그만큼' + (a ? ' +' + a : '') + ' 피해'
     case 'EN04':
@@ -86,7 +89,7 @@ export function offerSummary(id: string, upgrade: 0 | 1 = 0, ruleset: string = r
     case 'EN08':
       return '방어 ' + a + ' · 적 행동 뒤 남은 방어로 최대 ' + x + ' 피해'
     case 'SC01':
-      return '체력 −' + a + ' · 열 +1 · ' + x + ' 피해, 이미 뜨거우면 ' + (x + y)
+      return '체력 −' + a + ' · 열 +1 · ' + x + ' 피해, 사용 전 열 1 이상이면 ' + (x + y)
     case 'SC02':
       return '모든 적에게 ' + a + ' 피해 · 열 전부 소모, 열당 +' + b
     case 'SC03':
