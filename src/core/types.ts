@@ -1,7 +1,7 @@
 export type DeckId = 'EN' | 'TE' | 'SC' | 'PE' | 'BRIDGE' | 'LIMIT'
 export type EncounterId = 'BOOK' | 'RUSH' | 'NOISE' | 'BROADCAST'
 export type LabId = 'WALL' | 'THRESHOLD' | 'PARTS'
-export type EnemyId = 'textbook' | 'scooter' | 'speaker'
+export type EnemyId = 'textbook' | 'scooter' | 'speaker' | 'teacher'
 export type Move =
   | 'read'
   | 'close'
@@ -13,6 +13,23 @@ export type Move =
   | 'follow'
   | 'noise'
   | 'echo'
+  | 'example'
+  | 'return'
+  | 'writing'
+export type Mode = 'keep' | 'convert'
+export type Cause = 'counter' | 'reserve' | 'return'
+export interface RunCard {
+  uid: string
+  id: string
+  upgrade: 0 | 1
+}
+export interface RunBattleConfig {
+  deck: RunCard[]
+  encounter: EncounterId | 'EXAM'
+  hp: number
+  seed: number
+  reservedUid?: string
+}
 export interface BattleConfig {
   deck: DeckId
   encounter: EncounterId
@@ -21,7 +38,7 @@ export interface BattleConfig {
   hp?: number
 }
 export type Command =
-  | { kind: 'PLAY'; rev: number; uid: string; target?: string; spend?: number }
+  | { kind: 'PLAY'; rev: number; uid: string; target?: string; spend?: number; mode?: Mode }
   | { kind: 'END_TURN'; rev: number }
 export type ErrorCode =
   | 'PHASE'
@@ -45,7 +62,10 @@ export interface Student {
   momentum: number
   primed: boolean
   runDrawUsed: boolean
+  counter?: { uid: string; amount: number }
+  reserve?: { uid: string; target: string; cap: number }
 }
+export type Resource = Exclude<keyof Student, 'counter' | 'reserve'>
 export interface Enemy {
   id: EnemyId
   instanceId: string
@@ -56,12 +76,14 @@ export interface Enemy {
   intent: Move | null
   disrupted: boolean
   fallen: boolean
+  note?: number
 }
 export type Pile = 'hand' | 'draw' | 'discard' | 'exhaust' | 'resolving'
 export interface CombatState {
   ruleset: string
   schemaVersion: 1
-  config: BattleConfig
+  config: BattleConfig | { deck: 'EN'; encounter: 'EXAM'; seed: number; lab?: never; hp?: never }
+  runConfig?: RunBattleConfig
   rngState: number
   calls: number
   rev: number
@@ -69,7 +91,7 @@ export interface CombatState {
   phase: Phase
   student: Student
   enemies: Enemy[]
-  cards: Record<string, { id: string; exhaust?: boolean }>
+  cards: Record<string, { id: string; exhaust?: boolean; upgrade?: 0 | 1 }>
   hand: string[]
   draw: string[]
   discard: string[]
@@ -78,6 +100,8 @@ export interface CombatState {
   played: string[]
 }
 export interface Strike {
+  cause?: Cause
+  cycle?: number
   source: string
   target: string
   move?: Move
@@ -103,8 +127,11 @@ export type CombatEvent = {
   uid?: string
   cardId?: string
 } & (
-  | { type: 'CARD_PLAYED'; uid: string; cardId: string; spend?: number }
-  | { type: 'RESOURCE_CHANGED'; resource: keyof Student; before: number | boolean; after: number | boolean }
+  | { type: 'CARD_PLAYED'; uid: string; cardId: string; spend?: number; mode?: Mode; upgrade?: 0 | 1 }
+  | { type: 'RESOURCE_CHANGED'; resource: Resource; before: number | boolean; after: number | boolean }
+  | { type: 'NOTE_CHANGED'; before: number; after: number; cycle: number }
+  | { type: 'TRIGGERED'; cause: Cause; cycle?: number }
+  | { type: 'PREPARED'; cause: 'counter' | 'reserve'; uid: string; cardId: string; amount: number }
   | { type: 'BLOCK_GAINED'; amount: number; before: number; after: number }
   | ({ type: 'DAMAGE' } & Strike)
   | { type: 'DODGED'; hit: number; move?: Move }

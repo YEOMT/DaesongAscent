@@ -1,5 +1,5 @@
-import { base, decks, encounters, enemies, ruleset } from '../content'
-import type { BattleConfig, CombatEvent, CombatState, Enemy, LabId, Pile } from './types'
+import { base, decks, encounters, enemies, ruleset, runRuleset, upgrades } from '../content'
+import type { BattleConfig, CombatEvent, CombatState, Enemy, LabId, Pile, RunBattleConfig } from './types'
 
 const scenarios = {
   WALL: { deck: 'BRIDGE', encounter: 'BROADCAST', hand: ['TE03', 'EN02', 'EN03', 'BA01', 'BA02'] },
@@ -67,10 +67,10 @@ export function draw(s: CombatState, events: CombatEvent[], amount: number) {
   }
 }
 
-export function createBattle(input: BattleConfig): CombatState {
-  const config = normalize(input)
-  const { deck, encounter, seed, lab } = config
-  const slots = encounters[encounter].map((id, i): Enemy => {
+function blank(config: CombatState['config'], entryHp: number): CombatState {
+  const { encounter, seed, lab } = config
+  const roster = encounter === 'EXAM' ? ['teacher' as const] : encounters[encounter]
+  const slots = roster.map((id, i): Enemy => {
     const { hp } = enemies[id]
     return {
       id,
@@ -81,16 +81,19 @@ export function createBattle(input: BattleConfig): CombatState {
       index: lab === 'WALL' && id === 'scooter' ? 1 : 0,
       disrupted: false,
       fallen: false,
+      ...(id === 'teacher' ? { note: 0 } : {}),
       intent:
-        id === 'textbook'
-          ? 'read'
-          : id === 'scooter'
-            ? lab === 'WALL'
-              ? 'rush'
-              : 'charge'
-            : lab === 'WALL'
-              ? 'echo'
-              : 'noise',
+        id === 'teacher'
+          ? 'example'
+          : id === 'textbook'
+            ? 'read'
+            : id === 'scooter'
+              ? lab === 'WALL'
+                ? 'rush'
+                : 'charge'
+              : lab === 'WALL'
+                ? 'echo'
+                : 'noise',
     }
   })
   const state: CombatState = {
@@ -104,7 +107,7 @@ export function createBattle(input: BattleConfig): CombatState {
     phase: 'PLAYER',
     enemies: slots,
     student: {
-      hp: config.hp ?? base.hp,
+      hp: entryHp,
       maxHp: base.maxHp,
       energy: base.energy,
       block: 0,
@@ -124,6 +127,14 @@ export function createBattle(input: BattleConfig): CombatState {
     resolving: [],
     played: [],
   }
+  return state
+}
+
+export function createBattle(input: CombatState['config']): CombatState & { config: BattleConfig } {
+  if (input.encounter === 'EXAM') throw new RangeError('시험은 등반에서만 시작할 수 있습니다.')
+  const config = normalize(input)
+  const { deck, lab } = config
+  const state = blank(config, config.hp ?? base.hp)
   decks[deck].forEach((id, i) => {
     const uid = 'c' + String(i + 1).padStart(2, '0')
     state.cards[uid] = { id }
@@ -138,5 +149,35 @@ export function createBattle(input: BattleConfig): CombatState {
   }
   shuffle(state, state.draw)
   if (!lab) draw(state, [], base.draw)
-  return state
+  return { ...state, config }
+}
+
+export function createRunBattle(input: RunBattleConfig): CombatState {
+  const { seed, deck, hp, reservedUid, encounter } = input
+  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new RangeError('전투 시드 범위 오류')
+  if (typeof encounter !== 'string' || (encounter !== 'EXAM' && !Object.hasOwn(encounters, encounter)))
+    throw new RangeError('등반 편성 오류')
+  if (!Number.isInteger(hp) || hp < 1 || hp > base.maxHp) throw new RangeError('등반 진입 체력 오류')
+  if (!Array.isArray(deck) || deck.length < base.draw) throw new RangeError('등반 덱 크기 오류')
+  const s = blank({ deck: 'EN', encounter, seed }, hp)
+  s.ruleset = runRuleset
+  s.runConfig = { deck: [], encounter, hp, seed }
+  for (const { uid, id, upgrade } of deck) {
+    if (typeof uid !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(uid) || uid in s.cards)
+      throw new RangeError('잘못되거나 중복된 실물 ID')
+    if (typeof id !== 'string' || !Object.hasOwn(upgrades, id) || (upgrade !== 0 && upgrade !== 1))
+      throw new RangeError('등반 카드 또는 강화 오류')
+    s.runConfig.deck.push({ uid, id, upgrade })
+    s.cards[uid] = { id, upgrade }
+    s.draw.push(uid)
+  }
+  if (reservedUid !== undefined) {
+    const index = s.draw.indexOf(reservedUid)
+    if (index < 0) throw new RangeError('덱에 없는 예약 실물')
+    s.runConfig.reservedUid = reservedUid
+    move(s, [], 'draw', 'hand', index)
+  }
+  shuffle(s, s.draw)
+  draw(s, [], base.draw - s.hand.length)
+  return s
 }

@@ -1,7 +1,8 @@
 import source from '../../docs/brief/fixtures/combat.json'
-import type { DeckId, EncounterId, EnemyId, Move } from '../core/types'
+import type { DeckId, EncounterId, EnemyId, Move, Mode } from '../core/types'
 
 export const ruleset = source.ruleset
+export const runRuleset = 'run-0.2-a.1'
 export const base = source.base
 export const disruption = 4
 
@@ -42,13 +43,13 @@ const arity: Record<Operator, number> = {
   release: 0,
   disrupt: 0,
 }
-type Op = [Operator, ...number[]]
+export type Op = [Operator | 'guardIfAttack' | 'convert' | 'counter' | 'reserve', ...number[]]
 export interface Card {
   id: string
   name: string
   cost: number
-  kind: 'ATTACK' | 'BLOCK' | 'SKILL'
-  target: 'one' | 'self' | 'all'
+  kind: 'ATTACK' | 'BLOCK' | 'SKILL' | 'BY_MODE'
+  target: 'one' | 'self' | 'all' | 'student-or-one'
   ops: Op[]
   text: string
 }
@@ -92,9 +93,19 @@ function describe([op, a, b, c]: Op): string {
     case 'amplify':
       return '이번 턴 직접 얻고 아직 증폭하지 않은 남은 방어만큼 방어 추가.'
     case 'release':
-      return '방어 전부를 소모해 그만큼 피해. 방어 1 이상 필요.'
+      return a
+        ? `방어 전부를 소모해 소모량 + ${a}만큼 피해. 방어 1 이상 필요.`
+        : '방어 전부를 소모해 그만큼 피해. 방어 1 이상 필요.'
     case 'disrupt':
       return `가속을 약화하거나 이번 적 단계의 첫 타를 ${disruption} 줄인다.`
+    case 'guardIfAttack':
+      return `사용할 때 적이 피해 1 이상의 공격을 예고했다면 방어 ${a}를 얻습니다. 연결된 복제 공격도 포함합니다.`
+    case 'convert':
+      return `학생을 고르면 방어를 유지합니다. 적을 고르면 방어 ${a}를 소모해 피해 ${b}를 줍니다.`
+    case 'counter':
+      return `이번 적 단계의 첫 양수 공격을 방어로 전부 막으면 공격자에게 피해 ${a}를 줍니다. 회피하거나 일부만 막아도 기회가 사라집니다. 중첩할 수 없습니다.`
+    case 'reserve':
+      return `이번 적 단계가 끝나면 남은 방어를 최대 ${a}까지 써서 지목한 적에게 그만큼 피해를 줍니다. 적이 쓰러지면 소모 없이 취소됩니다. 중첩할 수 없습니다.`
   }
 }
 
@@ -106,7 +117,8 @@ function positive(n: unknown) {
   return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 99
 }
 
-const patterns: Record<EnemyId, [string[], string[]]> = {
+type LabEnemy = Exclude<EnemyId, 'teacher'>
+const patterns: Record<LabEnemy, [string[], string[]]> = {
   textbook: [
     ['read', 'close', 'flip'],
     ['read', 'close', 'flip'],
@@ -151,9 +163,9 @@ export function validateContent(data: typeof source) {
     for (const id of ids) if (!Object.hasOwn(cards, id)) reject(id, deck + ' 덱의 미등록 카드')
     if (ids.length !== 11) reject(deck, '덱 크기')
   }
-  const enemies = {} as Record<EnemyId, EnemyData>
+  const enemies = {} as Record<LabEnemy, EnemyData>
   for (const row of data.enemies) {
-    const id = row.id as EnemyId
+    const id = row.id as LabEnemy
     if (!Object.hasOwn(patterns, id) || Object.hasOwn(enemies, id) || !positive(row.hp) || !row.name)
       reject(id, '적')
     const [loop, moves] = patterns[id]
@@ -190,5 +202,97 @@ export function validateContent(data: typeof source) {
   }
 }
 
-export const { cards, decks, encounters, enemies } = validateContent(source)
+// The lab fixture remains independently validated and does not acquire any
+// run-only cards, enemies, upgrades, or encounters.
+const lab = validateContent(source)
+export const { decks, encounters } = lab
+export const enemies: Record<EnemyId, EnemyData> = {
+  ...lab.enemies,
+  teacher: {
+    id: 'teacher',
+    name: '영어 선생님',
+    hp: 96,
+    loop: ['example', 'return', 'writing'],
+    moves: { example: [8], return: [], writing: [14] },
+  },
+}
+
+function withText(def: Omit<Card, 'text'>): Card {
+  return { ...def, text: def.ops.map(describe).join(' ') }
+}
+
+export const cards: Record<string, Card> = {
+  ...lab.cards,
+  EN05: withText({
+    id: 'EN05',
+    name: '주어 찾기',
+    cost: 1,
+    kind: 'ATTACK',
+    target: 'one',
+    ops: [
+      ['hit', 5],
+      ['guardIfAttack', 4],
+    ],
+  }),
+  EN06: withText({
+    id: 'EN06',
+    name: '목적어 자리 바꾸기',
+    cost: 1,
+    kind: 'BY_MODE',
+    target: 'student-or-one',
+    ops: [
+      ['block', 6],
+      ['convert', 5, 8],
+    ],
+  }),
+  EN07: withText({
+    id: 'EN07',
+    name: '빈칸 추론',
+    cost: 1,
+    kind: 'SKILL',
+    target: 'self',
+    ops: [['counter', 10]],
+  }),
+  EN08: withText({
+    id: 'EN08',
+    name: '시험 범위 밖 숙어',
+    cost: 2,
+    kind: 'BLOCK',
+    target: 'one',
+    ops: [
+      ['block', 8],
+      ['reserve', 8],
+    ],
+  }),
+}
 export const primeFactor = cards.PE02.ops[0][1]
+
+// Define only the changed field. Unchanged effects and classification stay
+// linked to the original lab definition instead of maintaining a second deck.
+function changeOp(id: string, index: number, op: Op) {
+  const card = cards[id]
+  if (card.ops[index]?.[0] !== op[0]) throw new Error(id + ' 강화할 효과 불일치')
+  return withText({ ...card, ops: card.ops.with(index, op) })
+}
+
+export const upgrades: Record<string, Card> = {
+  BA01: changeOp('BA01', 0, ['hit', 12]),
+  BA02: changeOp('BA02', 0, ['block', 11]),
+  BA03: changeOp('BA03', 0, ['hit', 6]),
+  EN01: changeOp('EN01', 0, ['hit', 8]),
+  EN02: { ...cards.EN02, cost: 1 },
+  EN03: changeOp('EN03', 0, ['release', 4]),
+  EN04: changeOp('EN04', 0, ['block', 8]),
+  EN05: changeOp('EN05', 0, ['hit', 7]),
+  EN06: changeOp('EN06', 1, ['convert', cards.EN06.ops[1][1], 11]),
+  EN07: changeOp('EN07', 0, ['counter', 14]),
+  EN08: changeOp('EN08', 1, ['reserve', 12]),
+}
+
+export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode): Card {
+  const card = upgrade ? upgrades[id] : cards[id]
+  if (!Object.hasOwn(cards, id) || !card) throw new RangeError('지원하지 않는 카드 또는 강화 ' + id)
+  if (card.kind !== 'BY_MODE' || !mode) return card
+  if (mode === 'keep') return { ...card, kind: 'BLOCK', target: 'self', ops: [card.ops[0]] }
+  return { ...card, kind: 'ATTACK', target: 'one' }
+}

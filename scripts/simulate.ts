@@ -92,8 +92,8 @@ class SimulationLimit extends Error {}
 // A fresh second battle consumes only the chosen command stream, never
 // forecasts. Each prefix must reproduce the full state and ordered events.
 export function simulateBattle(config: BattleConfig, commands: Command[] = []) {
-  let state = createBattle(config)
-  let mirror = createBattle({ ...config })
+  let state: CombatState = createBattle(config)
+  let mirror: CombatState = createBattle({ ...config })
   const uids = Object.keys(state.cards).sort()
   if (uids.length !== decks[state.config.deck].length || !isDeepStrictEqual(state, mirror)) {
     throw new Error('초기 상태 재현 실패')
