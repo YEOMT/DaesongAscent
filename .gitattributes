@@ -1,0 +1,5 @@
+* text=auto eol=lf
+docs/brief/** -text
+*.png binary
+*.webm binary
+*.woff2 binary

@@ -1,0 +1,851 @@
+[
+  {
+    "id": "G01",
+    "label": "손패 밖 사용",
+    "given": {
+      "hand": [
+        "BA02"
+      ]
+    },
+    "steps": [
+      "BA01@e1"
+    ],
+    "expect": {
+      "error": "NOT_IN_HAND"
+    }
+  },
+  {
+    "id": "G02",
+    "label": "단일 대상 누락",
+    "given": {
+      "hand": [
+        "BA01"
+      ]
+    },
+    "steps": [
+      "BA01"
+    ],
+    "expect": {
+      "error": "TARGET"
+    }
+  },
+  {
+    "id": "G03",
+    "label": "자기 카드에 적 지정",
+    "given": {
+      "hand": [
+        "BA02"
+      ]
+    },
+    "steps": [
+      "BA02@e1"
+    ],
+    "expect": {
+      "error": "TARGET"
+    }
+  },
+  {
+    "id": "G04",
+    "label": "빈 방어 전환",
+    "given": {
+      "hand": [
+        "EN03"
+      ]
+    },
+    "steps": [
+      "EN03@e1"
+    ],
+    "expect": {
+      "error": "CONDITION"
+    }
+  },
+  {
+    "id": "G05",
+    "label": "체력으로 죽는 비용",
+    "given": {
+      "hand": [
+        "SC01"
+      ],
+      "hp": 5
+    },
+    "steps": [
+      "SC01@e1"
+    ],
+    "expect": {
+      "error": "HP_COST"
+    }
+  },
+  {
+    "id": "G06",
+    "label": "부품 부족",
+    "given": {
+      "hand": [
+        "TE02"
+      ],
+      "parts": 1
+    },
+    "steps": [
+      "TE02@e1#2"
+    ],
+    "expect": {
+      "error": "CHOICE"
+    }
+  },
+  {
+    "id": "G07",
+    "label": "정신력 부족",
+    "given": {
+      "hand": [
+        "TE03"
+      ],
+      "energy": 1
+    },
+    "steps": [
+      "TE03"
+    ],
+    "expect": {
+      "error": "ENERGY"
+    }
+  },
+  {
+    "id": "G08",
+    "label": "두 차례 공격 예약",
+    "given": {
+      "hand": [
+        "PE02",
+        "PE02"
+      ]
+    },
+    "steps": [
+      "PE02",
+      "PE02"
+    ],
+    "expect": {
+      "error": "CONDITION",
+      "energy": 4,
+      "primed": true
+    }
+  },
+  {
+    "id": "G09",
+    "label": "안전한 방어 보존",
+    "given": {
+      "lab": "WALL"
+    },
+    "steps": [
+      "TE03",
+      "EN02",
+      "END"
+    ],
+    "expect": {
+      "hp": 80,
+      "next": [
+        "fall",
+        "noise"
+      ],
+      "turn": 2
+    }
+  },
+  {
+    "id": "G10",
+    "label": "위험한 방어 전환",
+    "given": {
+      "lab": "WALL"
+    },
+    "steps": [
+      "TE03",
+      "EN02",
+      "EN03@e1",
+      "END"
+    ],
+    "expect": {
+      "hp": 56,
+      "enemyHp": [
+        8,
+        24
+      ],
+      "next": [
+        "follow",
+        "noise"
+      ]
+    }
+  },
+  {
+    "id": "G11",
+    "label": "지원형을 먼저 처치",
+    "given": {
+      "lab": "WALL"
+    },
+    "steps": [
+      "TE03",
+      "EN02",
+      "EN03@e2",
+      "END"
+    ],
+    "expect": {
+      "hp": 64,
+      "enemyHp": [
+        42,
+        0
+      ],
+      "next": [
+        "follow",
+        null
+      ]
+    }
+  },
+  {
+    "id": "G12",
+    "label": "절반 경계 45",
+    "given": {
+      "lab": "THRESHOLD",
+      "hp": 45
+    },
+    "steps": [
+      "SC01@e1",
+      "PE02",
+      "PE03@e1"
+    ],
+    "expect": {
+      "hp": 40,
+      "energy": 0,
+      "enemyHp": [
+        0,
+        24
+      ],
+      "rawSum": 85,
+      "dealt": 42,
+      "primed": false
+    }
+  },
+  {
+    "id": "G13",
+    "label": "절반 경계 46",
+    "given": {
+      "lab": "THRESHOLD",
+      "hp": 46
+    },
+    "steps": [
+      "SC01@e1",
+      "PE02",
+      "PE03@e1"
+    ],
+    "expect": {
+      "hp": 41,
+      "energy": 0,
+      "enemyHp": [
+        0,
+        24
+      ],
+      "rawSum": 55,
+      "dealt": 42,
+      "primed": false
+    }
+  },
+  {
+    "id": "G14",
+    "label": "부품 2개로 승리",
+    "given": {
+      "lab": "PARTS"
+    },
+    "steps": [
+      "TE02@e1#2"
+    ],
+    "expect": {
+      "enemyHp": [
+        0
+      ],
+      "parts": 0,
+      "phase": "WON",
+      "energy": 3,
+      "rawSum": 19,
+      "dealt": 18
+    }
+  },
+  {
+    "id": "G15",
+    "label": "부품을 남김",
+    "given": {
+      "lab": "PARTS"
+    },
+    "steps": [
+      "TE02@e1#1"
+    ],
+    "expect": {
+      "enemyHp": [
+        3
+      ],
+      "parts": 1,
+      "phase": "PLAYER"
+    }
+  },
+  {
+    "id": "G16",
+    "label": "부품을 쓰지 않음",
+    "given": {
+      "lab": "PARTS"
+    },
+    "steps": [
+      "TE02@e1#0"
+    ],
+    "expect": {
+      "enemyHp": [
+        7
+      ],
+      "parts": 2
+    }
+  },
+  {
+    "id": "G17",
+    "label": "드로우 카드 보존",
+    "given": {
+      "hand": [
+        "EN01"
+      ],
+      "draw": [
+        "BA02"
+      ]
+    },
+    "steps": [
+      "EN01@e1"
+    ],
+    "expect": {
+      "hand": [
+        "BA02"
+      ],
+      "discard": [
+        "EN01"
+      ],
+      "draw": [],
+      "energy": 4
+    }
+  },
+  {
+    "id": "G18",
+    "label": "사용 중인 카드 재추첨 금지",
+    "given": {
+      "hand": [
+        "PE01"
+      ]
+    },
+    "steps": [
+      "PE01@e1"
+    ],
+    "expect": {
+      "hand": [],
+      "discard": [
+        "PE01"
+      ],
+      "runDrawUsed": true
+    }
+  },
+  {
+    "id": "G19",
+    "label": "동명 드로우 제한",
+    "given": {
+      "hand": [
+        "PE01",
+        "PE01"
+      ],
+      "draw": [
+        "BA02",
+        "BA01"
+      ]
+    },
+    "steps": [
+      "PE01@e1",
+      "PE01@e1"
+    ],
+    "expect": {
+      "hand": [
+        "BA02"
+      ],
+      "discard": [
+        "PE01",
+        "PE01"
+      ],
+      "draw": [
+        "BA01"
+      ],
+      "energy": 5
+    }
+  },
+  {
+    "id": "G20",
+    "label": "이중 증폭 거부",
+    "given": {
+      "hand": [
+        "EN02",
+        "EN02"
+      ],
+      "block": 8,
+      "amplifiable": 8
+    },
+    "steps": [
+      "EN02",
+      "EN02"
+    ],
+    "expect": {
+      "error": "CONDITION",
+      "energy": 3,
+      "block": 16,
+      "amplifiable": 0
+    }
+  },
+  {
+    "id": "G21",
+    "label": "영어 방어와 회피",
+    "given": {
+      "hand": [
+        "EN04"
+      ],
+      "moves": [
+        "flip"
+      ]
+    },
+    "steps": [
+      "EN04",
+      "END"
+    ],
+    "expect": {
+      "hp": 80,
+      "dodge": 0,
+      "block": 0,
+      "dodged": 1
+    }
+  },
+  {
+    "id": "G22",
+    "label": "기세 연타",
+    "given": {
+      "hand": [
+        "PE04"
+      ],
+      "momentum": 2
+    },
+    "steps": [
+      "PE04@e1"
+    ],
+    "expect": {
+      "enemyHp": [
+        16
+      ],
+      "rawSum": 16,
+      "momentum": 0,
+      "hits": 2
+    }
+  },
+  {
+    "id": "G23",
+    "label": "첫 타 처치로 연타 중지",
+    "given": {
+      "hand": [
+        "PE04"
+      ],
+      "momentum": 2,
+      "enemyHp": [
+        7
+      ]
+    },
+    "steps": [
+      "PE04@e1"
+    ],
+    "expect": {
+      "phase": "WON",
+      "enemyHp": [
+        0
+      ],
+      "hits": 1,
+      "dealt": 7
+    }
+  },
+  {
+    "id": "G24",
+    "label": "다음 턴에만 과열",
+    "given": {
+      "hand": [
+        "SC04"
+      ],
+      "heat": 2
+    },
+    "steps": [
+      "SC04@e1",
+      "END"
+    ],
+    "expect": {
+      "hp": 70,
+      "energy": 4,
+      "heat": 0,
+      "turn": 2
+    }
+  },
+  {
+    "id": "G25",
+    "label": "냉각으로 과열 회피",
+    "given": {
+      "hand": [
+        "SC03"
+      ],
+      "heat": 3
+    },
+    "steps": [
+      "SC03#1",
+      "END"
+    ],
+    "expect": {
+      "hp": 80,
+      "energy": 5,
+      "heat": 2,
+      "turn": 2
+    }
+  },
+  {
+    "id": "G26",
+    "label": "광역은 열을 한 번만 소모",
+    "given": {
+      "hand": [
+        "SC02"
+      ],
+      "heat": 3,
+      "encounter": "BROADCAST"
+    },
+    "steps": [
+      "SC02"
+    ],
+    "expect": {
+      "enemyHp": [
+        25,
+        7
+      ],
+      "heat": 0,
+      "hits": 2,
+      "energy": 3
+    }
+  },
+  {
+    "id": "G27",
+    "label": "돌진 완전 방어",
+    "given": {
+      "hand": [
+        "BA02",
+        "BA02"
+      ],
+      "encounter": "BROADCAST",
+      "moves": [
+        "rush",
+        "echo"
+      ]
+    },
+    "steps": [
+      "BA02",
+      "BA02",
+      "END"
+    ],
+    "expect": {
+      "hp": 80,
+      "next": [
+        "fall",
+        "noise"
+      ]
+    }
+  },
+  {
+    "id": "G28",
+    "label": "돌진 1 누출과 복제 8",
+    "given": {
+      "hand": [],
+      "block": 15,
+      "encounter": "BROADCAST",
+      "moves": [
+        "rush",
+        "echo"
+      ]
+    },
+    "steps": [
+      "END"
+    ],
+    "expect": {
+      "hp": 71,
+      "next": [
+        "follow",
+        "noise"
+      ]
+    }
+  },
+  {
+    "id": "G29",
+    "label": "가속 방해",
+    "given": {
+      "hand": [
+        "BA03"
+      ],
+      "encounter": "RUSH"
+    },
+    "steps": [
+      "BA03@e1",
+      "END",
+      "END"
+    ],
+    "expect": {
+      "hp": 72,
+      "enemyHp": [
+        38
+      ],
+      "turn": 3
+    }
+  },
+  {
+    "id": "G30",
+    "label": "원본 제거 시 복제 취소",
+    "given": {
+      "hand": [
+        "BA01"
+      ],
+      "encounter": "BROADCAST",
+      "enemyHp": [
+        9,
+        24
+      ],
+      "moves": [
+        "rush",
+        "echo"
+      ]
+    },
+    "steps": [
+      "BA01@e1",
+      "END"
+    ],
+    "expect": {
+      "enemyHp": [
+        0,
+        24
+      ],
+      "hp": 80,
+      "next": [
+        null,
+        "noise"
+      ]
+    }
+  },
+  {
+    "id": "G31",
+    "label": "학생 사망 우선 중단",
+    "given": {
+      "hand": [
+        "BA01"
+      ],
+      "hp": 7
+    },
+    "steps": [
+      "END"
+    ],
+    "expect": {
+      "hp": 0,
+      "phase": "LOST",
+      "turn": 1,
+      "hand": []
+    }
+  },
+  {
+    "id": "G32",
+    "label": "표지 방어 수명",
+    "given": {
+      "hand": [
+        "BA01"
+      ],
+      "moves": [
+        "close"
+      ]
+    },
+    "steps": [
+      "END",
+      "BA01@e1"
+    ],
+    "expect": {
+      "enemyHp": [
+        32
+      ],
+      "enemyBlock": [
+        1
+      ],
+      "dealt": 0
+    }
+  },
+  {
+    "id": "G33",
+    "label": "첫 공격만 방해",
+    "given": {
+      "hand": [
+        "BA03"
+      ],
+      "moves": [
+        "flip"
+      ]
+    },
+    "steps": [
+      "BA03@e1",
+      "END"
+    ],
+    "expect": {
+      "hp": 76,
+      "enemyHp": [
+        28
+      ]
+    }
+  },
+  {
+    "id": "G34",
+    "label": "펌핑된 광역",
+    "given": {
+      "hand": [
+        "PE02",
+        "SC02"
+      ],
+      "heat": 2,
+      "encounter": "BROADCAST"
+    },
+    "steps": [
+      "PE02",
+      "SC02"
+    ],
+    "expect": {
+      "enemyHp": [
+        16,
+        0
+      ],
+      "primed": false,
+      "rawSum": 52,
+      "dealt": 50
+    }
+  },
+  {
+    "id": "G35",
+    "label": "부품 상한",
+    "given": {
+      "hand": [
+        "TE01",
+        "TE04"
+      ],
+      "parts": 3
+    },
+    "steps": [
+      "TE01",
+      "TE04@e1"
+    ],
+    "expect": {
+      "parts": 4,
+      "enemyHp": [
+        26
+      ],
+      "block": 6
+    }
+  },
+  {
+    "id": "G36",
+    "label": "다음 턴의 정신력 복귀",
+    "given": {
+      "hand": [],
+      "heat": 3
+    },
+    "steps": [
+      "END",
+      "END"
+    ],
+    "expect": {
+      "energy": 5,
+      "turn": 3,
+      "hp": 73,
+      "heat": 0,
+      "enemyBlock": [
+        10
+      ]
+    }
+  },
+  {
+    "id": "G37",
+    "label": "회피와 0피해가 만나는 순서",
+    "given": {
+      "hand": [
+        "BA03",
+        "EN04"
+      ],
+      "moves": [
+        "flip"
+      ]
+    },
+    "steps": [
+      "BA03@e1",
+      "EN04",
+      "END"
+    ],
+    "expect": {
+      "hp": 80,
+      "dodged": 1
+    }
+  },
+  {
+    "id": "G38",
+    "label": "쓰러진 대상 선택 거부",
+    "given": {
+      "hand": [
+        "BA01"
+      ],
+      "encounter": "BROADCAST",
+      "enemyHp": [
+        0,
+        24
+      ],
+      "moves": [
+        null,
+        "noise"
+      ]
+    },
+    "steps": [
+      "BA01@e1"
+    ],
+    "expect": {
+      "error": "TARGET"
+    }
+  },
+  {
+    "id": "G39",
+    "label": "돌진 약화 뒤 직접 방해",
+    "given": {
+      "hand": [
+        "BA03"
+      ],
+      "encounter": "BROADCAST",
+      "moves": [
+        "weakRush",
+        "echo"
+      ]
+    },
+    "steps": [
+      "BA03@e1",
+      "END"
+    ],
+    "expect": {
+      "hp": 74,
+      "enemyHp": [
+        38,
+        24
+      ]
+    }
+  },
+  {
+    "id": "G40",
+    "label": "명시적 소비량 검사",
+    "given": {
+      "hand": [
+        "TE02"
+      ],
+      "parts": 2
+    },
+    "steps": [
+      "TE02@e1"
+    ],
+    "expect": {
+      "error": "CHOICE"
+    }
+  }
+]

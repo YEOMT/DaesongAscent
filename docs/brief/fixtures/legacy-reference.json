@@ -1,0 +1,911 @@
+{
+  "usage": "축제 v2.1 원형 목록. 실행 코드, 설정, 개인 이름이 든 사건, 음악 링크는 생략. 신규판 판정에 사용하지 않는다.",
+  "cards": [
+    {
+      "id": "b1",
+      "subject": "BASIC",
+      "rarity": "COMMON",
+      "name": "펜 찌르기",
+      "cost": 2,
+      "type": "ATTACK",
+      "val": 8
+    },
+    {
+      "id": "b2",
+      "subject": "BASIC",
+      "rarity": "COMMON",
+      "name": "교과서 방어",
+      "cost": 2,
+      "type": "DEFENSE",
+      "val": 7
+    },
+    {
+      "id": "b3",
+      "subject": "BASIC",
+      "rarity": "SPECIAL",
+      "name": "필통 후려치기",
+      "cost": 4,
+      "type": "ATTACK",
+      "val": 4,
+      "effect": "STUN"
+    },
+    {
+      "id": "k1",
+      "subject": "KOREAN",
+      "rarity": "COMMON",
+      "name": "받아쓰기",
+      "cost": 1,
+      "type": "ATTACK",
+      "val": 10
+    },
+    {
+      "id": "k2",
+      "subject": "KOREAN",
+      "rarity": "SPECIAL",
+      "name": "시 낭독",
+      "cost": 1,
+      "type": "DEFENSE",
+      "val": 10,
+      "effect": "DRAW",
+      "effectVal": 1
+    },
+    {
+      "id": "k3",
+      "subject": "KOREAN",
+      "rarity": "RARE",
+      "name": "훈민정음",
+      "cost": 2,
+      "type": "ATTACK",
+      "val": 18,
+      "effect": "WEAK",
+      "effectVal": 2
+    },
+    {
+      "id": "k4",
+      "subject": "KOREAN",
+      "rarity": "COMMON",
+      "name": "수필 쓰기",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "COPY_ATTACK_FROM_DECK"
+    },
+    {
+      "id": "k5",
+      "subject": "KOREAN",
+      "rarity": "LEGEND",
+      "name": "문학의 밤",
+      "cost": 3,
+      "type": "ATTACK",
+      "val": 30,
+      "effect": "AOE_ATTACK"
+    },
+    {
+      "id": "k6",
+      "subject": "KOREAN",
+      "rarity": "SPECIAL",
+      "name": "맞춤법 교정",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "VULNERABLE",
+      "effectVal": 1
+    },
+    {
+      "id": "m1",
+      "subject": "MATH",
+      "rarity": "COMMON",
+      "name": "피타고라스",
+      "cost": 1,
+      "type": "ATTACK",
+      "val": 9,
+      "effect": "MATH_COMBO",
+      "effectVal": 4
+    },
+    {
+      "id": "m2",
+      "subject": "MATH",
+      "rarity": "SPECIAL",
+      "name": "이차방정식",
+      "cost": 2,
+      "type": "ATTACK",
+      "val": 15,
+      "effect": "MATH_COST_REDUCE"
+    },
+    {
+      "id": "m3",
+      "subject": "MATH",
+      "rarity": "RARE",
+      "name": "확률과 통계",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "GAMBLE_MANA"
+    },
+    {
+      "id": "m4",
+      "subject": "MATH",
+      "rarity": "LEGEND",
+      "name": "미적분",
+      "cost": 3,
+      "type": "ATTACK",
+      "val": 15,
+      "effect": "MATH_MULTIPLY"
+    },
+    {
+      "id": "m5",
+      "subject": "MATH",
+      "rarity": "COMMON",
+      "name": "원뿔 찌르기",
+      "cost": 2,
+      "type": "ATTACK",
+      "val": 12
+    },
+    {
+      "id": "m6",
+      "subject": "MATH",
+      "rarity": "SPECIAL",
+      "name": "구구단",
+      "cost": 0,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "DRAW",
+      "effectVal": 1
+    },
+    {
+      "id": "e1",
+      "subject": "ENGLISH",
+      "rarity": "COMMON",
+      "name": "지각동사",
+      "cost": 1,
+      "type": "ATTACK",
+      "val": 6,
+      "effect": "DRAW",
+      "effectVal": 1
+    },
+    {
+      "id": "e2",
+      "subject": "ENGLISH",
+      "rarity": "SPECIAL",
+      "name": "원어민 회화",
+      "cost": 3,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "STUN"
+    },
+    {
+      "id": "e3",
+      "subject": "ENGLISH",
+      "rarity": "RARE",
+      "name": "간접 의문문",
+      "cost": 2,
+      "type": "DEFENSE",
+      "val": 7,
+      "effect": "DODGE"
+    },
+    {
+      "id": "e4",
+      "subject": "ENGLISH",
+      "rarity": "COMMON",
+      "name": "단어 시험",
+      "cost": 0,
+      "type": "ATTACK",
+      "val": 7
+    },
+    {
+      "id": "e5",
+      "subject": "ENGLISH",
+      "rarity": "RARE",
+      "name": "수동태",
+      "cost": 2,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "BLOCK_MULTIPLY",
+      "effectVal": 2
+    },
+    {
+      "id": "e6",
+      "subject": "ENGLISH",
+      "rarity": "LEGEND",
+      "name": "본문 해석",
+      "cost": 1,
+      "type": "ATTACK",
+      "val": 0,
+      "effect": "BODY_SLAM"
+    },
+    {
+      "id": "s1",
+      "subject": "SCIENCE",
+      "rarity": "COMMON",
+      "name": "작용 반작용",
+      "cost": 1,
+      "type": "ATTACK",
+      "val": 12,
+      "selfDamage": 3
+    },
+    {
+      "id": "s2",
+      "subject": "SCIENCE",
+      "rarity": "SPECIAL",
+      "name": "핵분열",
+      "cost": 2,
+      "type": "ATTACK",
+      "val": 25,
+      "selfDamage": 5
+    },
+    {
+      "id": "s3",
+      "subject": "SCIENCE",
+      "rarity": "RARE",
+      "name": "세포 분열",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "DUPLICATE_ATTACK"
+    },
+    {
+      "id": "s4",
+      "subject": "SCIENCE",
+      "rarity": "LEGEND",
+      "name": "빅뱅",
+      "cost": 4,
+      "type": "ATTACK",
+      "val": 50,
+      "effect": "AOE_ATTACK",
+      "selfDamage": 10
+    },
+    {
+      "id": "s5",
+      "subject": "SCIENCE",
+      "rarity": "COMMON",
+      "name": "광합성",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "HEAL",
+      "effectVal": 5
+    },
+    {
+      "id": "s6",
+      "subject": "SCIENCE",
+      "rarity": "SPECIAL",
+      "name": "산화",
+      "cost": 2,
+      "type": "ATTACK",
+      "val": 8,
+      "effect": "VULNERABLE_ATTACK",
+      "effectVal": 1
+    },
+    {
+      "id": "h1",
+      "subject": "HISTORY",
+      "rarity": "COMMON",
+      "name": "독립운동",
+      "cost": 1,
+      "type": "ATTACK",
+      "val": 5,
+      "effect": "POISON",
+      "effectVal": 4
+    },
+    {
+      "id": "h2",
+      "subject": "HISTORY",
+      "rarity": "SPECIAL",
+      "name": "산업혁명",
+      "cost": 2,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "BUFF_BLOCK",
+      "effectVal": 5
+    },
+    {
+      "id": "h3",
+      "subject": "HISTORY",
+      "rarity": "RARE",
+      "name": "세계 4대 문명",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 6,
+      "effect": "AOE_DMG_POISON",
+      "effectVal": 7,
+      "exhaust": true
+    },
+    {
+      "id": "h4",
+      "subject": "HISTORY",
+      "rarity": "LEGEND",
+      "name": "역사의 수레바퀴",
+      "cost": 2,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "DOUBLE_POISON"
+    },
+    {
+      "id": "h5",
+      "subject": "HISTORY",
+      "rarity": "SPECIAL",
+      "name": "직지심체요절",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "HEAL",
+      "effectVal": 10,
+      "exhaust": true
+    },
+    {
+      "id": "h6",
+      "subject": "HISTORY",
+      "rarity": "COMMON",
+      "name": "흑사병",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "POISON",
+      "effectVal": 6
+    },
+    {
+      "id": "t1",
+      "subject": "TECH",
+      "rarity": "RARE",
+      "name": "증기 기관",
+      "cost": 2,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "UPGRADE_HAND",
+      "effectVal": 1
+    },
+    {
+      "id": "t2",
+      "subject": "TECH",
+      "rarity": "COMMON",
+      "name": "메이커실",
+      "cost": 1,
+      "type": "DEFENSE",
+      "val": 8,
+      "effect": "UPGRADE_DECK_TOP"
+    },
+    {
+      "id": "t3",
+      "subject": "TECH",
+      "rarity": "RARE",
+      "name": "아치 구조",
+      "cost": 1,
+      "type": "DEFENSE",
+      "val": 17
+    },
+    {
+      "id": "t4",
+      "subject": "TECH",
+      "rarity": "LEGEND",
+      "name": "정수리 찍기",
+      "cost": 3,
+      "type": "ATTACK",
+      "val": 40,
+      "effect": "STUN_ATTACK"
+    },
+    {
+      "id": "t5",
+      "subject": "TECH",
+      "rarity": "SPECIAL",
+      "name": "페니실린 발견",
+      "cost": 2,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "DODGE",
+      "exhaust": true
+    },
+    {
+      "id": "t6",
+      "subject": "TECH",
+      "rarity": "COMMON",
+      "name": "나노 로봇",
+      "cost": 1,
+      "type": "ATTACK",
+      "val": 6,
+      "effect": "ATTACK_UPGRADE_DECK"
+    },
+    {
+      "id": "mu1",
+      "subject": "MUSIC",
+      "rarity": "COMMON",
+      "name": "단소 휘두르기",
+      "cost": 1,
+      "type": "ATTACK",
+      "val": 6,
+      "effect": "CHANCE_STUN",
+      "effectVal": 20
+    },
+    {
+      "id": "mu2",
+      "subject": "MUSIC",
+      "rarity": "SPECIAL",
+      "name": "비발디 사계",
+      "cost": 2,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "HEAL",
+      "effectVal": 10,
+      "exhaust": true
+    },
+    {
+      "id": "mu3",
+      "subject": "MUSIC",
+      "rarity": "RARE",
+      "name": "합창 대회",
+      "cost": 3,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "RECOVER_MANA_FULL",
+      "exhaust": true
+    },
+    {
+      "id": "mu4",
+      "subject": "MUSIC",
+      "rarity": "LEGEND",
+      "name": "가창 수행",
+      "cost": 3,
+      "type": "SKILL",
+      "val": 20,
+      "effect": "AOE_STUN_ATTACK",
+      "effectVal": 15
+    },
+    {
+      "id": "mu5",
+      "subject": "MUSIC",
+      "rarity": "RARE",
+      "name": "클래식 감상",
+      "cost": 2,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "HEAL_DRAW",
+      "effectVal": 5,
+      "drawVal": 2
+    },
+    {
+      "id": "mu6",
+      "subject": "MUSIC",
+      "rarity": "SPECIAL",
+      "name": "휘모리 장단",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "VULNERABLE_DRAW",
+      "effectVal": 1
+    },
+    {
+      "id": "a1",
+      "subject": "ART",
+      "rarity": "COMMON",
+      "name": "초상화",
+      "cost": 1,
+      "type": "DEFENSE",
+      "val": 9
+    },
+    {
+      "id": "a2",
+      "subject": "ART",
+      "rarity": "SPECIAL",
+      "name": "풍경화",
+      "cost": 3,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "DODGE"
+    },
+    {
+      "id": "a3",
+      "subject": "ART",
+      "rarity": "RARE",
+      "name": "조소",
+      "cost": 2,
+      "type": "ATTACK",
+      "val": 10,
+      "effect": "ATTACK_BLOCK"
+    },
+    {
+      "id": "a4",
+      "subject": "ART",
+      "rarity": "LEGEND",
+      "name": "스크래치 아트",
+      "cost": 0,
+      "type": "ATTACK",
+      "val": 0,
+      "effect": "MANA_BURN_ATTACK"
+    },
+    {
+      "id": "a5",
+      "subject": "ART",
+      "rarity": "RARE",
+      "name": "물감 보충",
+      "cost": 0,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "MANA_DRAW",
+      "effectVal": 1
+    },
+    {
+      "id": "a6",
+      "subject": "ART",
+      "rarity": "SPECIAL",
+      "name": "젠탱글",
+      "cost": 2,
+      "type": "ATTACK",
+      "val": 13,
+      "effect": "WEAK",
+      "effectVal": 1
+    },
+    {
+      "id": "p1",
+      "subject": "PE",
+      "rarity": "SPECIAL",
+      "name": "강 스파이크",
+      "cost": 2,
+      "type": "ATTACK",
+      "val": 15,
+      "effect": "LOW_HP_BONUS"
+    },
+    {
+      "id": "p2",
+      "subject": "PE",
+      "rarity": "COMMON",
+      "name": "셔틀런",
+      "cost": 0,
+      "type": "ATTACK",
+      "val": 3,
+      "effect": "DRAW",
+      "effectVal": 1
+    },
+    {
+      "id": "p3",
+      "subject": "PE",
+      "rarity": "RARE",
+      "name": "도핑(?)",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "DOUBLE_DMG",
+      "selfDamage": 5
+    },
+    {
+      "id": "p4",
+      "subject": "PE",
+      "rarity": "RARE",
+      "name": "진심 펀치",
+      "cost": 3,
+      "type": "ATTACK",
+      "val": 35,
+      "effect": "STRENGTH_ATTACK",
+      "effectVal": 2
+    },
+    {
+      "id": "p5",
+      "subject": "PE",
+      "rarity": "SPECIAL",
+      "name": "근육 펌핑",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "NEXT_ATTACK_DOUBLE"
+    },
+    {
+      "id": "p6",
+      "subject": "PE",
+      "rarity": "LEGEND",
+      "name": "3대 측정",
+      "cost": 0,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "MANA_BURN_STRENGTH"
+    },
+    {
+      "id": "ho1",
+      "subject": "HOME",
+      "rarity": "COMMON",
+      "name": "토스트",
+      "cost": 0,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "HEAL",
+      "effectVal": 5,
+      "exhaust": true
+    },
+    {
+      "id": "ho2",
+      "subject": "HOME",
+      "rarity": "SPECIAL",
+      "name": "바느질",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "COST_DOWN_HAND"
+    },
+    {
+      "id": "ho3",
+      "subject": "HOME",
+      "rarity": "RARE",
+      "name": "사우어크라우트 먹이기",
+      "cost": 3,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "STUN_POISON",
+      "effectVal": 5
+    },
+    {
+      "id": "ho4",
+      "subject": "HOME",
+      "rarity": "LEGEND",
+      "name": "탄단지 섭취",
+      "cost": 3,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "FULL_HEAL",
+      "exhaust": true
+    },
+    {
+      "id": "ho5",
+      "subject": "HOME",
+      "rarity": "RARE",
+      "name": "행복한 가족",
+      "cost": 2,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "HEAL_DRAW",
+      "effectVal": 10,
+      "drawVal": 1
+    },
+    {
+      "id": "ho6",
+      "subject": "HOME",
+      "rarity": "SPECIAL",
+      "name": "업사이클링",
+      "cost": 2,
+      "type": "DEFENSE",
+      "val": 15,
+      "effect": "BLOCK_DRAW",
+      "drawVal": 1
+    },
+    {
+      "id": "et1",
+      "subject": "ETHICS",
+      "rarity": "COMMON",
+      "name": "가치 찾기",
+      "cost": 0,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "RECOVER_MANA",
+      "effectVal": 1
+    },
+    {
+      "id": "et2",
+      "subject": "ETHICS",
+      "rarity": "SPECIAL",
+      "name": "봉사 활동",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "HEAL",
+      "effectVal": 8
+    },
+    {
+      "id": "et3",
+      "subject": "ETHICS",
+      "rarity": "SPECIAL",
+      "name": "칭찬하기",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "STRENGTH",
+      "effectVal": 2
+    },
+    {
+      "id": "et4",
+      "subject": "ETHICS",
+      "rarity": "LEGEND",
+      "name": "갈등 해결",
+      "cost": 1,
+      "type": "ATTACK",
+      "val": 10,
+      "effect": "SCALING_ON_USE",
+      "effectVal": 7
+    },
+    {
+      "id": "et5",
+      "subject": "ETHICS",
+      "rarity": "RARE",
+      "name": "도덕적 비판",
+      "cost": 2,
+      "type": "ATTACK",
+      "val": 11,
+      "effect": "VULNERABLE_ATTACK",
+      "effectVal": 1
+    },
+    {
+      "id": "et6",
+      "subject": "ETHICS",
+      "rarity": "RARE",
+      "name": "무위자연",
+      "cost": 3,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "DODGE_DRAW",
+      "drawVal": 1
+    },
+    {
+      "id": "soc1",
+      "subject": "SOCIAL",
+      "rarity": "COMMON",
+      "name": "지리 답사",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "UPGRADE_HAND",
+      "effectVal": 1
+    },
+    {
+      "id": "soc2",
+      "subject": "SOCIAL",
+      "rarity": "COMMON",
+      "name": "정치 비판",
+      "cost": 1,
+      "type": "ATTACK",
+      "val": 6,
+      "effect": "VULNERABLE_ATTACK",
+      "effectVal": 1
+    },
+    {
+      "id": "soc3",
+      "subject": "SOCIAL",
+      "rarity": "SPECIAL",
+      "name": "문화 전파",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "DUPLICATE_ATTACK"
+    },
+    {
+      "id": "soc4",
+      "subject": "SOCIAL",
+      "rarity": "SPECIAL",
+      "name": "자유 무역",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "COST_DOWN_HAND"
+    },
+    {
+      "id": "soc5",
+      "subject": "SOCIAL",
+      "rarity": "RARE",
+      "name": "시장 독점!",
+      "cost": 2,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "DRAW",
+      "effectVal": 3
+    },
+    {
+      "id": "soc6",
+      "subject": "SOCIAL",
+      "rarity": "LEGEND",
+      "name": "보이지 않는 손",
+      "cost": 2,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "DOUBLE_DMG"
+    },
+    {
+      "id": "ad1",
+      "subject": "ADMIN",
+      "rarity": "SPECIAL",
+      "name": "교외체험학습",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "DODGE",
+      "effectVal": 2
+    },
+    {
+      "id": "ad2",
+      "subject": "ADMIN",
+      "rarity": "SPECIAL",
+      "name": "훈화 말씀",
+      "cost": 1,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "AOE_STUN_ONLY"
+    },
+    {
+      "id": "ad3",
+      "subject": "ADMIN",
+      "rarity": "RARE",
+      "name": "교내 봉사",
+      "cost": 1,
+      "type": "ATTACK",
+      "val": 22,
+      "effect": "POISON",
+      "effectVal": 11
+    },
+    {
+      "id": "ad4",
+      "subject": "ADMIN",
+      "rarity": "RARE",
+      "name": "교무 회의",
+      "cost": 2,
+      "type": "DEFENSE",
+      "val": 22,
+      "effect": "BLOCK_DRAW",
+      "drawVal": 3
+    },
+    {
+      "id": "ad5",
+      "subject": "ADMIN",
+      "rarity": "LEGEND",
+      "name": "상장 수여",
+      "cost": 3,
+      "type": "SKILL",
+      "val": 0,
+      "effect": "NEXT_ATTACK_TRIPLE"
+    }
+  ],
+  "relics": [
+    {
+      "id": "r1",
+      "name": "천재 교과서",
+      "effect": "MAX_MANA",
+      "val": 2
+    },
+    {
+      "id": "r2",
+      "name": "대송중 깃발",
+      "effect": "DRAW_PLUS",
+      "val": 1
+    },
+    {
+      "id": "r3",
+      "name": "대회 트로피",
+      "effect": "MAX_HP",
+      "val": 30
+    },
+    {
+      "id": "r4",
+      "name": "컴퓨터 싸인펜",
+      "effect": "PEN_BUFF",
+      "val": 15
+    },
+    {
+      "id": "r5",
+      "name": "이온 음료",
+      "effect": "START_MANA",
+      "val": 1
+    },
+    {
+      "id": "r6",
+      "name": "지우개",
+      "effect": "START_WEAK",
+      "val": 1
+    },
+    {
+      "id": "r7",
+      "name": "어머니의 도시락",
+      "effect": "POST_COMBAT_HEAL",
+      "val": 5
+    },
+    {
+      "id": "r8",
+      "name": "노이즈 캔슬링",
+      "effect": "DEBUFF_IMMUNE",
+      "val": 1
+    },
+    {
+      "id": "r9",
+      "name": "스터디 플래너",
+      "effect": "START_BLOCK",
+      "val": 10
+    },
+    {
+      "id": "r10",
+      "name": "자기주도학습",
+      "effect": "BLOCK_RETAIN",
+      "val": 0
+    }
+  ]
+}

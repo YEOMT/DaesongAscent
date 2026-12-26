@@ -1,0 +1,13 @@
+node_modules/
+.local-tools/
+.env*
+dist/
+playwright-report/
+test-results/
+coverage/
+.cache/
+*.local
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

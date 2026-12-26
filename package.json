@@ -1,0 +1,45 @@
+{
+  "name": "daesong-ascent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.9.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src scripts tests --max-warnings=0",
+    "test": "vitest run",
+    "test:golden": "esbuild tests/adapter.ts --platform=node --format=esm --bundle --outfile=.cache/adapter.mjs && node docs/brief/tools/check-engine.mjs .cache/adapter.mjs",
+    "test:e2e": "playwright test",
+    "simulate": "tsx scripts/simulate.ts",
+    "replay": "tsx scripts/replay.ts",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource/black-han-sans": "5.2.5",
+    "@fontsource-variable/noto-sans-kr": "5.2.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.10.9",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "prettier": "3.8.1"
+  }
+}

@@ -1,0 +1,470 @@
+{
+  "ruleset": "lab-0.1.0",
+  "base": {
+    "hp": 80,
+    "maxHp": 80,
+    "energy": 5,
+    "draw": 5,
+    "handLimit": 9
+  },
+  "cards": [
+    {
+      "id": "BA01",
+      "name": "펜 찌르기",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "one",
+      "ops": [
+        [
+          "hit",
+          9
+        ]
+      ],
+      "text": "피해 9."
+    },
+    {
+      "id": "BA02",
+      "name": "교과서 방어",
+      "cost": 2,
+      "kind": "BLOCK",
+      "target": "self",
+      "ops": [
+        [
+          "block",
+          8
+        ]
+      ],
+      "text": "방어 8."
+    },
+    {
+      "id": "BA03",
+      "name": "필통 후려치기",
+      "cost": 1,
+      "kind": "ATTACK",
+      "target": "one",
+      "ops": [
+        [
+          "hit",
+          4
+        ],
+        [
+          "disrupt"
+        ]
+      ],
+      "text": "피해 4. 가속을 약화하거나 이번 적 단계의 첫 타를 4 줄인다."
+    },
+    {
+      "id": "EN01",
+      "name": "지각동사",
+      "cost": 1,
+      "kind": "ATTACK",
+      "target": "one",
+      "ops": [
+        [
+          "hit",
+          6
+        ],
+        [
+          "draw",
+          1
+        ]
+      ],
+      "text": "피해 6. 1장 뽑기."
+    },
+    {
+      "id": "EN02",
+      "name": "수동태",
+      "cost": 2,
+      "kind": "SKILL",
+      "target": "self",
+      "ops": [
+        [
+          "amplify"
+        ]
+      ],
+      "text": "이번 턴 직접 얻고 아직 증폭하지 않은 남은 방어만큼 방어 추가."
+    },
+    {
+      "id": "EN03",
+      "name": "본문 해석",
+      "cost": 1,
+      "kind": "ATTACK",
+      "target": "one",
+      "ops": [
+        [
+          "release"
+        ]
+      ],
+      "text": "방어 전부를 소모해 그만큼 피해. 방어 1 이상 필요."
+    },
+    {
+      "id": "EN04",
+      "name": "간접 의문문",
+      "cost": 2,
+      "kind": "BLOCK",
+      "target": "self",
+      "ops": [
+        [
+          "block",
+          5
+        ],
+        [
+          "dodge",
+          1
+        ]
+      ],
+      "text": "방어 5. 이번 적 단계에 한 타 회피."
+    },
+    {
+      "id": "TE01",
+      "name": "책상 다리 수평 맞추기",
+      "cost": 1,
+      "kind": "BLOCK",
+      "target": "self",
+      "ops": [
+        [
+          "block",
+          6
+        ],
+        [
+          "parts",
+          1
+        ]
+      ],
+      "text": "방어 6. 부품 1 획득."
+    },
+    {
+      "id": "TE02",
+      "name": "급조한 투석기",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "one",
+      "ops": [
+        [
+          "launch",
+          11,
+          4,
+          2
+        ]
+      ],
+      "text": "부품 0~2개 선택. 피해 11 + 사용한 부품당 4."
+    },
+    {
+      "id": "TE03",
+      "name": "아치 구조",
+      "cost": 2,
+      "kind": "BLOCK",
+      "target": "self",
+      "ops": [
+        [
+          "block",
+          17
+        ]
+      ],
+      "text": "방어 17."
+    },
+    {
+      "id": "TE04",
+      "name": "나노 로봇",
+      "cost": 1,
+      "kind": "ATTACK",
+      "target": "one",
+      "ops": [
+        [
+          "hit",
+          6
+        ],
+        [
+          "parts",
+          1
+        ]
+      ],
+      "text": "피해 6. 부품 1 획득."
+    },
+    {
+      "id": "SC01",
+      "name": "핵분열",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "one",
+      "ops": [
+        [
+          "pay",
+          5
+        ],
+        [
+          "hit",
+          25
+        ]
+      ],
+      "text": "체력 5 지불. 피해 25. 열 1 획득."
+    },
+    {
+      "id": "SC02",
+      "name": "화산 모형 발표",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "all",
+      "ops": [
+        [
+          "eruption",
+          5,
+          4
+        ]
+      ],
+      "text": "열 전부 소모. 모든 적에게 피해 5 + 열당 4."
+    },
+    {
+      "id": "SC03",
+      "name": "수도꼭지 잠갔니",
+      "cost": 1,
+      "kind": "BLOCK",
+      "target": "self",
+      "ops": [
+        [
+          "cool",
+          6,
+          5
+        ]
+      ],
+      "text": "방어 6. 열 1을 선택해 쓰면 방어 5 추가."
+    },
+    {
+      "id": "SC04",
+      "name": "작용 반작용",
+      "cost": 1,
+      "kind": "ATTACK",
+      "target": "one",
+      "ops": [
+        [
+          "pay",
+          3
+        ],
+        [
+          "hit",
+          12
+        ]
+      ],
+      "text": "체력 3 지불. 피해 12. 열 1 획득."
+    },
+    {
+      "id": "PE01",
+      "name": "셔틀런",
+      "cost": 0,
+      "kind": "ATTACK",
+      "target": "one",
+      "ops": [
+        [
+          "hit",
+          3
+        ],
+        [
+          "drawOnce",
+          1
+        ]
+      ],
+      "text": "피해 3. 매 턴 첫 셔틀런만 1장 뽑기."
+    },
+    {
+      "id": "PE02",
+      "name": "근육 펌핑",
+      "cost": 1,
+      "kind": "SKILL",
+      "target": "self",
+      "ops": [
+        [
+          "prime",
+          2
+        ]
+      ],
+      "text": "이번 턴 다음 공격 카드 한 장의 모든 타격 피해 2배. 중첩 불가."
+    },
+    {
+      "id": "PE03",
+      "name": "강 스파이크",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "one",
+      "ops": [
+        [
+          "spike",
+          15,
+          2
+        ]
+      ],
+      "text": "피해 15. 현재 체력이 최대 체력의 절반 이하면 2배."
+    },
+    {
+      "id": "PE04",
+      "name": "매트 착지",
+      "cost": 2,
+      "kind": "ATTACK",
+      "target": "one",
+      "ops": [
+        [
+          "land",
+          4,
+          2,
+          2
+        ]
+      ],
+      "text": "기세 전부 소모. (4 + 기세당 2) 피해를 2회. 자체 기세 없음."
+    }
+  ],
+  "decks": {
+    "EN": [
+      "BA01",
+      "BA01",
+      "BA01",
+      "BA02",
+      "BA02",
+      "BA02",
+      "BA03",
+      "EN01",
+      "EN02",
+      "EN03",
+      "EN04"
+    ],
+    "TE": [
+      "BA01",
+      "BA01",
+      "BA01",
+      "BA02",
+      "BA02",
+      "BA02",
+      "BA03",
+      "TE01",
+      "TE02",
+      "TE03",
+      "TE04"
+    ],
+    "SC": [
+      "BA01",
+      "BA01",
+      "BA01",
+      "BA02",
+      "BA02",
+      "BA02",
+      "BA03",
+      "SC01",
+      "SC02",
+      "SC03",
+      "SC04"
+    ],
+    "PE": [
+      "BA01",
+      "BA01",
+      "BA01",
+      "BA02",
+      "BA02",
+      "BA02",
+      "BA03",
+      "PE01",
+      "PE02",
+      "PE03",
+      "PE04"
+    ],
+    "BRIDGE": [
+      "BA01",
+      "BA01",
+      "BA01",
+      "BA02",
+      "BA02",
+      "BA02",
+      "BA03",
+      "TE03",
+      "EN02",
+      "EN03",
+      "EN04"
+    ],
+    "LIMIT": [
+      "BA01",
+      "BA01",
+      "BA01",
+      "BA02",
+      "BA02",
+      "BA02",
+      "BA03",
+      "SC01",
+      "PE02",
+      "PE03",
+      "PE01"
+    ]
+  },
+  "enemies": [
+    {
+      "id": "textbook",
+      "name": "뒤틀린 교과서",
+      "hp": 32,
+      "loop": [
+        "read",
+        "close",
+        "flip"
+      ],
+      "moves": {
+        "read": [
+          7
+        ],
+        "close": {
+          "block": 10
+        },
+        "flip": [
+          4,
+          4
+        ]
+      }
+    },
+    {
+      "id": "scooter",
+      "name": "지옥의 킥보드",
+      "hp": 42,
+      "loop": [
+        "charge",
+        "rush",
+        "follow"
+      ],
+      "moves": {
+        "charge": [],
+        "rush": [
+          16
+        ],
+        "weakRush": [
+          8
+        ],
+        "follow": [
+          5
+        ],
+        "fall": []
+      }
+    },
+    {
+      "id": "speaker",
+      "name": "고장난 스피커",
+      "hp": 24,
+      "loop": [
+        "listen"
+      ],
+      "moves": {
+        "noise": [
+          4
+        ],
+        "echo": "floor(rush/2)"
+      }
+    }
+  ],
+  "encounters": {
+    "BOOK": [
+      "textbook"
+    ],
+    "RUSH": [
+      "scooter"
+    ],
+    "NOISE": [
+      "speaker"
+    ],
+    "BROADCAST": [
+      "scooter",
+      "speaker"
+    ]
+  }
+}
