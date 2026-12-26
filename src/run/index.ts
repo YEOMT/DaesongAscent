@@ -1,4 +1,18 @@
 export * from './types'
+export { buildGraph, nextNodes, roll, reachable, previewNode } from './map'
+export {
+  addCard,
+  normal,
+  validDeck,
+  qualified,
+  pairKey,
+  fusionId,
+  canCraft,
+  linkAvailable,
+  linkReady,
+  propose,
+} from './term'
+export { firstExamRecovery } from './advance03'
 export { offer, firstOffers, lines } from './offers'
 export { regularEncounters, routeChoices, previewLesson } from './encounters'
 export { periodSeed, rewardFor, drafts, starterOptions, draftPools, removalWarnings } from './rewards'

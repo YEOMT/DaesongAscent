@@ -1,5 +1,5 @@
 import { createPracticeB, createPracticeC } from '../core'
-import { isCourseRun, isC } from '../run'
+import { isCourseRun, isC, is03, rulesC, exportRun } from '../run'
 import { scene } from '../audio/music'
 import { useSound } from '../audio/sound'
 import { useEffect, useRef, useState } from 'react'
@@ -68,6 +68,7 @@ export function App() {
   const [stale, halt] = useState(false)
   const [confirm, ask] = useState<BattleConfig>()
   const [seed, propose] = useState<string>()
+  const [failedSave, setFailedSave] = useState(false)
   const [issue, warn] = useState('')
   const prefs = usePrefs()
   const record = stored.record,
@@ -128,6 +129,10 @@ export function App() {
         halt(true)
         return
       }
+      if (saved.unavailable && !slot.unavailable && slot.raw !== null) {
+        setFailedSave(true)
+        return
+      }
       latest.current = saved
       return () => refresh(latest.current)
     } finally {
@@ -145,12 +150,22 @@ export function App() {
   }
   async function step(action: RunAction) {
     if (!run || stale || pending.current || latest.current !== slot) return
-    const result = advanceRun(run, action)
+    // The separate 20-period after-school course keeps the original v0.2-C rules.
+    const initial =
+      is03(run) && run.rev === 0 && action.kind === 'REGISTER' && action.course === 'afterSchool'
+        ? createRun(run.seed, run.runId, rulesC)
+        : run
+    const result = advanceRun(initial, action)
     if (!result.ok) {
       warn(result.error)
       return
     }
-    const picked = action.kind === 'REWARD' ? action.card : action.kind === 'PICK_STARTER' ? action.id : null
+    const picked =
+      action.kind === 'REWARD'
+        ? action.card
+        : action.kind === 'PICK_STARTER' || action.kind === 'COMMIT_COURSE'
+          ? action.id
+          : null
     const source = picked && document.querySelector<HTMLElement>('[data-offer="' + picked + '"] .sample-art')
     const destination = document.querySelector<HTMLElement>('[data-testid=run-deck]')
     const finish = await persist(result.state)
@@ -257,7 +272,12 @@ export function App() {
           />
         ) : inRun && run ? (
           run.phase === 'TUTORIAL' ? (
-            <Practice modern={isCourseRun(run)} current={isC(run)} preferences={prefs} finish={complete} />
+            <Practice
+              modern={isCourseRun(run)}
+              current={isC(run) || is03(run)}
+              preferences={prefs}
+              finish={complete}
+            />
           ) : run.phase === 'BATTLE' ? (
             <Battle
               key={run.runId + '-' + run.period + '-' + session}
@@ -273,8 +293,17 @@ export function App() {
               {...{ run, gear, home }}
               preferences={prefs}
               onAction={(action) => void step(action)}
-              enroll={(starterId?: string, course?: 'afterSchool') => {
+              enroll={(starterId?: string, course?: 'afterSchool', replaceUid?: string) => {
                 const tutorial = !trained.current && !practiced()
+                if (is03(run) && starterId) {
+                  void step({
+                    kind: 'COMMIT_COURSE',
+                    id: starterId,
+                    tutorial: run.region === 1 && tutorial,
+                    ...(replaceUid ? { replaceUid } : {}),
+                  })
+                  return
+                }
                 void step(
                   starterId
                     ? { kind: 'PICK_STARTER', id: starterId, tutorial }
@@ -371,6 +400,15 @@ export function App() {
             practice(true)
           }}
         />
+      )}
+      {failedSave && (
+        <Modal title="등반을 저장하지 못했어요" close={() => setFailedSave(false)}>
+          <p>마지막으로 저장한 장면을 유지합니다. 저장 공간을 확보하고 같은 동작을 다시 해 주세요.</p>
+          {slot.raw && <Export run data={slot.raw} />}
+          <button className="primary" onClick={() => setFailedSave(false)}>
+            돌아가기
+          </button>
+        </Modal>
       )}
       {stale && (
         <Modal title="다른 탭에서 등반이 바뀌었습니다" close={reload}>

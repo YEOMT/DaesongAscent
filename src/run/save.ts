@@ -1,4 +1,4 @@
-import { rulesA, rulesB, rulesC } from './types'
+import { rulesA, rulesB, rulesC, rules03 } from './types'
 import { applyRun, createRun } from './engine'
 import type { RunState } from './types'
 
@@ -49,7 +49,10 @@ export function replayRun(raw: string): RunState {
   if (
     !object(data) ||
     data.schemaVersion !== 1 ||
-    (data.ruleset !== rulesA && data.ruleset !== rulesB && data.ruleset !== rulesC)
+    (data.ruleset !== rulesA &&
+      data.ruleset !== rulesB &&
+      data.ruleset !== rulesC &&
+      data.ruleset !== rules03)
   )
     throw new Error('지원하지 않는 등반 저장 버전 또는 규칙판입니다.')
   if (

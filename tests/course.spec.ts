@@ -196,7 +196,7 @@ for (const [subject, choices] of Object.entries(openingChoices)) {
       expect(started).toMatchObject({ phase: 'BATTLE', subject, starterId: id })
       expect(started.deck).toHaveLength(8)
       expect(started.deck.filter((card) => !card.id.startsWith('BA'))).toEqual([
-        { id, uid: 'r008', upgrade: 0, source: 'starter' },
+        { id, uid: 'r008', upgrade: 0, source: 'starter', type: 'subject', baseId: id, subject },
       ])
       expect(started.battle?.hand[0]).toBe('r008')
       await resume()

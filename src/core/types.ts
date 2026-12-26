@@ -50,7 +50,13 @@ export interface RunCard {
   uid: string
   id: string
   upgrade: 0 | 1
-  source?: 1 | 4 | 7 | 10 | 'starter'
+  source?: number | string
+  subject?: Subject
+  type?: 'basic' | 'subject' | 'fusion' | 'pollution'
+  copiedFrom?: string
+  groupId?: string
+  temporary?: boolean
+  baseId?: string
 }
 export interface RunBattleConfig {
   deck: RunCard[]
@@ -59,8 +65,12 @@ export interface RunBattleConfig {
   seed: number
   reservedUid?: string
   ruleset?: string
-  period?: 1 | 4 | 7 | 20
+  period?: 1 | 4 | 7 | 10 | 13 | 17 | 20 | 21 | 24 | 27 | 30 | 33 | 37 | 40
   subject?: Subject
+  enrolled?: Subject[]
+  link?: string | false
+  relics?: string[]
+  effects?: { block?: number; dodge?: boolean; energy?: number; energy2?: number }
   /** Explicit experimental overrides. Never taken from share links. */
   balance?: { pen: 7 | 8; opening: 1 | 2; elite: 14 | 18; convert?: 6 | 8 }
 }

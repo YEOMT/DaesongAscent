@@ -4,7 +4,7 @@ import { base, primeFactor, isCourseRuleset, isRegularEncounter } from '../conte
 import { cardPlayed, clearLine, preparePaper, setDust } from './regular'
 import { battleCard, validate } from './command'
 import { isRush, nextMove, plan, threatens, loopOf, pressure } from './intent'
-import { createBattle, createRunBattle, draw, move, newEnemy } from './setup'
+import { createBattle, createRunBattle, draw, move, newEnemy, hasSubject } from './setup'
 import { powerOf, rawPower, comeback, paymentHeat } from './power'
 import type {
   Cause,
@@ -565,7 +565,7 @@ class Resolution {
           this.prepared(op, uid, 'student', a)
           break
         case 'sprint':
-          if (s.config.deck === 'PE' && p.attacks === 1) this.change('momentum', Math.min(3, p.momentum + a))
+          if (hasSubject(s, 'PE') && p.attacks === 1) this.change('momentum', Math.min(3, p.momentum + a))
           break
         case 'comebackGuard':
           if (comeback(p)) this.block(a)
@@ -607,7 +607,7 @@ class Resolution {
     if (s.phase === 'RESOLVING') {
       if (
         card.kind === 'ATTACK' &&
-        (!this.course || s.config.deck === 'PE') &&
+        (!this.course || hasSubject(s, 'PE')) &&
         !card.ops.some(([op]) => op === 'land' || op === 'finish')
       ) {
         this.change('momentum', Math.min(3, p.momentum + 1))

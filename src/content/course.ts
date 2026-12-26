@@ -4,8 +4,11 @@ import type { Card, Op } from './index'
 
 export const runRulesetB = 'run-0.2-b.1'
 export const runRulesetC = 'run-0.2-c.1'
-export function isCourseRuleset(value?: string): value is typeof runRulesetB | typeof runRulesetC {
-  return value === runRulesetB || value === runRulesetC
+export const runRuleset03 = 'run-0.3.0'
+export function isCourseRuleset(
+  value?: string,
+): value is typeof runRulesetB | typeof runRulesetC | typeof runRuleset03 {
+  return value === runRulesetB || value === runRulesetC || value === runRuleset03
 }
 const kinds: Record<string, Card['kind']> = { 공격: 'ATTACK', 방어: 'BLOCK', 보조: 'SKILL', 분기: 'BY_MODE' }
 const targets: Record<string, Card['target']> = {

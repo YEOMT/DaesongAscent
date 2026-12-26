@@ -1,8 +1,16 @@
 import { visitors, visitorSlots, type VisitorEncounter } from './visitors'
 import { regularEnemies, regularSlots, type RegularEncounter } from './regular'
 import source from '../../docs/brief/fixtures/combat.json'
-import { cardsB, upgradesB, isCourseRuleset, runRulesetC, reactionC, variants } from './course'
-export { cardsB, upgradesB, runRulesetB, runRulesetC, isCourseRuleset, upgradeDescription } from './course'
+import { cardsB, upgradesB, isCourseRuleset, runRulesetC, runRuleset03, reactionC, variants } from './course'
+export {
+  cardsB,
+  upgradesB,
+  runRulesetB,
+  runRulesetC,
+  runRuleset03,
+  isCourseRuleset,
+  upgradeDescription,
+} from './course'
 export { regularNames, isRegularEncounter } from './regular'
 import type { DeckId, EncounterId, EnemyId, Move, Mode } from '../core/types'
 
@@ -381,7 +389,7 @@ export const upgrades: Record<string, Card> = {
 export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode, ruleset?: string): Card {
   if (isCourseRuleset(ruleset)) {
     if (!Object.hasOwn(cardsB, id)) throw new RangeError('등록되지 않은 등반 카드 ' + id)
-    if (ruleset === runRulesetC && id === 'SC04') return reactionC[upgrade]
+    if ((ruleset === runRulesetC || ruleset === runRuleset03) && id === 'SC04') return reactionC[upgrade]
     return (mode && variants[upgrade][id]?.[mode]) || (upgrade ? upgradesB : cardsB)[id]
   }
   const card = upgrade ? upgrades[id] : cards[id]
