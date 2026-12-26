@@ -7,7 +7,7 @@ import { playOptions, validate } from '../src/core'
 // Reach each checkpoint through accepted commands, using only cards in hand.
 // Saving a checkpoint keeps the same test repeatable at different viewports.
 const checkpoints: Record<string, string> = {}
-let state: RunState = createRun(20261226, 'abcd0123abcd0123abcd0123abcd0123')
+let state: RunState = createRun(20261226, 'abcd0123abcd0123abcd0123abcd0123', 'run-0.2-a.1')
 function act(action: RunAction) {
   const result = advanceRun(state, action)
   if (!result.ok) throw Error(result.error)

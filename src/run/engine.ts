@@ -2,25 +2,39 @@ import {
   applyCommand,
   cards,
   createRunBattle,
-  runRuleset,
+  effectiveCard,
   type CombatState,
   type Command,
   type RunBattleConfig,
   type RunCard,
 } from '../core'
 import { appendDecision } from '../curriculum'
-import { periodSeed, rewardFor } from './rewards'
-import type { RunAction, RunCommand, RunState, RunStep } from './types'
+import { periodSeed, rewardFor, drafts } from './rewards'
+import {
+  rulesA,
+  rulesB,
+  isB,
+  subjects,
+  type RunAction,
+  type RunCommand,
+  type RunState,
+  type RunStep,
+} from './types'
 
-const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03', 'EN06']
+const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
 
-export function createRun(seed: number, runId: string): RunState {
+export function createRun(
+  seed: number,
+  runId: string,
+  ruleset: typeof rulesA | typeof rulesB = rulesB,
+): RunState {
+  if (ruleset !== rulesA && ruleset !== rulesB) throw new Error('지원하지 않는 등반 규칙판입니다.')
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('등반 시드가 잘못됐습니다.')
   if (typeof runId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(runId))
     throw new Error('등반 ID가 잘못됐습니다.')
   return {
     schemaVersion: 1,
-    ruleset: runRuleset,
+    ruleset,
     runId,
     seed,
     rev: 0,
@@ -58,6 +72,17 @@ export function canUpgrade(s: RunState, uid: string): boolean {
 }
 
 export function canRemove(s: RunState, uid: string): boolean {
+  if (isB(s)) {
+    const remaining = s.deck.filter((card) => card.uid !== uid)
+    if (remaining.length < 5 || remaining.length === s.deck.length) return false
+    return remaining.some(({ id, upgrade }) => {
+      if (id === 'EN06') return true
+      if (id === 'SC01') return s.hp > 5
+      if (id === 'SC04') return s.hp > 3
+      if (id === 'EN03') return remaining.some((c) => ['BA02', 'EN04', 'EN05', 'EN06', 'EN08'].includes(c.id))
+      return effectiveCard(id, upgrade, undefined, s.ruleset).kind === 'ATTACK'
+    })
+  }
   return (
     s.deck.length > 5 &&
     s.deck.some((card) => card.uid === uid) &&
@@ -68,7 +93,9 @@ export function canRemove(s: RunState, uid: string): boolean {
 // All mutations below are restricted to the fresh draft of one accepted step.
 function add(s: RunState, id: string, upgrade: RunCard['upgrade'] = 0) {
   const uid = 'r' + String(s.nextUid++).padStart(3, '0')
-  s.deck = [...s.deck, { uid, id, upgrade }]
+  const source =
+    s.phase === 'ENROLL' ? 'starter' : s.period === 1 ? 1 : s.period === 4 ? 4 : s.period === 7 ? 7 : 10
+  s.deck = [...s.deck, { uid, id, upgrade, ...(isB(s) ? { source } : {}) }]
   return uid
 }
 
@@ -78,6 +105,7 @@ function enterBattle(s: RunState, period: 1 | 4 | 7 | 20, encounter: RunBattleCo
     encounter,
     hp: s.hp,
     deck: s.deck,
+    ...(isB(s) ? { subject: s.subject!, period, ruleset: rulesB } : {}),
     ...(s.reservedUid ? { reservedUid: s.reservedUid } : {}),
   })
   s.period = period
@@ -116,7 +144,7 @@ function finishBattle(s: RunState, battle: CombatState) {
     s.phase = 'RESULT'
   } else {
     if (s.period !== 1 && s.period !== 4 && s.period !== 7) throw new Error('보상을 받을 수 없는 교시입니다.')
-    const { cards, rng } = rewardFor(s.seed, s.period)
+    const { cards, rng } = rewardFor(s.seed, s.period, s)
     s.rewardRng = rng
     s.offer = { id: s.runId + '-' + s.period, period: s.period, cards }
     s.battle = null
@@ -146,23 +174,37 @@ function play(s: RunState, command: Command): RunStep {
 
 // The command whitelist is also the persistence boundary. Never retain opaque
 // metadata, positional card indices, or silently corrected choices on replay.
-function commandShape(c: RunCommand): boolean {
+function commandShape(c: RunCommand, b: boolean): boolean {
   const only = (...keys: string[]) =>
     Object.keys(c).every((k) => ['runId', 'rev', 'phase', 'kind', ...keys].includes(k))
   switch (c.kind) {
     case 'ENROLL':
-      return only('tutorial') && typeof c.tutorial === 'boolean'
+      if (typeof c.tutorial !== 'boolean') return false
+      if (!b) return only('tutorial')
+      return (
+        only('tutorial', 'subject', 'starterId') &&
+        c.subject !== undefined &&
+        subjects.includes(c.subject) &&
+        drafts[c.subject].starters.includes(c.starterId)
+      )
     case 'COMBAT': {
       const v = c.command
       if (!only('command') || !v || typeof v !== 'object' || !Number.isInteger(v.rev)) return false
       if (v.kind === 'END_TURN') return Object.keys(v).length === 2
+      if (v.kind === 'HOLD') return b && typeof v.uid === 'string' && Object.keys(v).length === 3
       return (
         v.kind === 'PLAY' &&
         typeof v.uid === 'string' &&
-        (!('mode' in v) || v.mode === 'keep' || v.mode === 'convert') &&
+        (!('mode' in v) ||
+          v.mode === 'keep' ||
+          v.mode === 'convert' ||
+          (b && typeof v.mode === 'string' && ['free', 'paid', 'store', 'process'].includes(v.mode))) &&
         (!('target' in v) || typeof v.target === 'string') &&
+        (!('targetUid' in v) || (b && typeof v.targetUid === 'string' && !('target' in v))) &&
         (!('spend' in v) || Number.isInteger(v.spend)) &&
-        Object.keys(v).every((key) => ['kind', 'rev', 'uid', 'target', 'spend', 'mode'].includes(key))
+        Object.keys(v).every((key) =>
+          ['kind', 'rev', 'uid', 'target', 'targetUid', 'spend', 'mode'].includes(key),
+        )
       )
     }
     case 'ROUTE':
@@ -200,7 +242,7 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
   })
   if (!c || c.runId !== previous.runId || c.rev !== previous.rev || c.phase !== previous.phase)
     return fail('이전 등반이나 이미 처리된 선택입니다.')
-  if (!commandShape(c)) return fail('잘못된 등반 명령입니다.')
+  if (!commandShape(c, isB(previous))) return fail('잘못된 등반 명령입니다.')
   const captured = c.kind === 'COMBAT' ? { ...c, command: { ...c.command } } : { ...c }
   const s: RunState = {
     ...previous,
@@ -212,13 +254,15 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
   switch (c.kind) {
     case 'ENROLL': {
       if (s.phase !== 'ENROLL') return fail()
-      const enrollment = { newSubjects: ['EN' as const] }
+      if (isB(s)) {
+        s.subject = c.subject
+        s.starterId = c.starterId
+      }
+      const enrollment = { newSubjects: [s.subject ?? ('EN' as const)] }
       appendDecision(s.decisions, enrollment)
       s.decisions = [...s.decisions, enrollment]
-      for (const id of firstDeck) {
-        const uid = add(s, id)
-        if (id === 'EN06') s.reservedUid = uid
-      }
+      for (const id of firstDeck) add(s, id)
+      s.reservedUid = add(s, s.starterId ?? 'EN06')
       if (c.tutorial) s.phase = 'TUTORIAL'
       else enterBattle(s, 1, 'BOOK')
       break

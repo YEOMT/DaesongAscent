@@ -13,7 +13,8 @@ import {
 } from '../src/run'
 import { policyAction } from '../scripts/simulate-run'
 
-const enrolled = () => advanceRun(createRun(10, 'test'), { kind: 'ENROLL', tutorial: false }).state
+const enrolled = () =>
+  advanceRun(createRun(10, 'test', 'run-0.2-a.1'), { kind: 'ENROLL', tutorial: false }).state
 
 function store(initial: string | null) {
   const original = { value: initial }
@@ -89,7 +90,7 @@ describe('R04 / R05 등반 저장 정합성', () => {
     const fake = store(exportRun(enrolled()))
     const old = loadRun()
     expect(await commitRun(old, old.state!)).toBeNull()
-    const retry = createRun(old.state!.seed, newRunId())
+    const retry = createRun(old.state!.seed, newRunId(), 'run-0.2-a.1')
     fake.original.value = exportRun(retry)
     expect(await step(old)).toBeNull()
     expect(fake.setItem).not.toHaveBeenCalled()

@@ -1,18 +1,28 @@
 import type { Op } from '../content'
 import type { Student } from './types'
 
+export function comeback(p: Pick<Student, 'hp' | 'maxHp' | 'lastLoss'>) {
+  return p.hp * 2 <= p.maxHp || (p.lastLoss ?? 0) >= 8
+}
 // Power is evaluated before spending parts, heat, momentum or block. Reuse
 // these terms for both the combat log and the hand's live calculation.
 export function powerOf(
   [op, a, b, c]: Op,
-  p: Pick<Student, 'parts' | 'heat' | 'momentum' | 'hp' | 'maxHp' | 'block'>,
+  p: Pick<Student, 'parts' | 'heat' | 'momentum' | 'hp' | 'maxHp' | 'block' | 'lastLoss'>,
   spend: number,
+  startingHeat = p.heat,
 ) {
   let base = a,
     bonus = 0,
     condition = 1,
     count = 1
   switch (op) {
+    case 'hit':
+      bonus = b ?? 0
+      break
+    case 'heated':
+      if (startingHeat >= c) bonus = b
+      break
     case 'release':
       base = p.block
       bonus = a ?? 0
@@ -21,6 +31,7 @@ export function powerOf(
       base = b
       break
     case 'launch':
+    case 'arch':
     case 'cool':
       bonus = b * spend
       break
@@ -28,7 +39,11 @@ export function powerOf(
       bonus = b * p.heat
       break
     case 'spike':
-      if (p.hp * 2 <= p.maxHp) condition = b
+      if (comeback(p)) condition = b
+      break
+    case 'roll':
+    case 'finish':
+      bonus = b * p.momentum
       break
     case 'land':
       bonus = b * p.momentum
@@ -38,6 +53,13 @@ export function powerOf(
   return { base, bonus, condition, count }
 }
 
-export function rawPower(base: number, bonus: number, condition: number, multiplier: number) {
-  return Math.max(0, Math.floor((base + bonus) * condition * multiplier))
+export function rawPower(
+  base: number,
+  bonus: number,
+  condition: number,
+  multiplier: number,
+  opening = 1,
+  processed = 0,
+) {
+  return Math.max(0, Math.floor((base + bonus + processed) * condition * multiplier * opening))
 }

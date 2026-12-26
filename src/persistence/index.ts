@@ -61,11 +61,14 @@ type AdvanceResult =
 function snapshot(command: Command): Command {
   const { kind, rev } = command
   if (kind === 'END_TURN') return { kind, rev }
-  const { uid, target, spend } = command
+  if(kind==='HOLD')return {kind,rev,uid:command.uid}
+  const { uid, target, spend,mode,targetUid } = command
   return {
     kind,
     rev,
     uid,
+    ...(mode===undefined?{}:{mode}),
+    ...(targetUid===undefined?{}:{targetUid}),
     ...(target === undefined ? {} : { target }),
     ...(spend === undefined ? {} : { spend }),
   }

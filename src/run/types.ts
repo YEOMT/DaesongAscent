@@ -2,6 +2,11 @@ import type { CombatEvent, CombatState, Command, EnemyId, Move, RunCard } from '
 import type { Decision } from '../curriculum'
 
 export const periods = [1, 4, 7, 10, 13, 17, 20] as const
+export const subjects = ['EN', 'SC', 'TE', 'PE'] as const
+export type Subject = (typeof subjects)[number]
+export const rulesA = 'run-0.2-a.1'
+export const rulesB = 'run-0.2-b.1'
+export const isB = (state: { ruleset: string }) => state.ruleset === rulesB
 export type Period = (typeof periods)[number]
 export type Route = 'NOISE' | 'BROADCAST'
 export type RunPhase =
@@ -19,7 +24,8 @@ export type RunPhase =
   | 'RESULT'
 
 export type RunAction =
-  | { kind: 'ENROLL'; tutorial: boolean }
+  | { kind: 'ENROLL'; tutorial: boolean; subject?: never; starterId?: never }
+  | { kind: 'ENROLL'; tutorial: boolean; subject: Subject; starterId: string }
   | { kind: 'COMBAT'; command: Command }
   | { kind: 'REWARD'; offerId: string; card: string | null }
   | { kind: 'ROUTE'; route: Route }
@@ -37,6 +43,8 @@ export type RunState = {
   period: Period
   phase: RunPhase
   decisions: Decision[]
+  subject?: Subject
+  starterId?: string
   hp: number
   deck: RunCard[]
   nextUid: number

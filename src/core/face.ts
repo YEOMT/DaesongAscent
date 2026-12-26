@@ -1,8 +1,19 @@
-import { cards, disruption, effectiveCard, primeFactor, upgrades, type Card, type Op } from '../content'
+import {
+  cards,
+  disruption,
+  effectiveCard,
+  primeFactor,
+  upgrades,
+  runRulesetB,
+  upgradeDescription,
+  type Card,
+  type Op,
+} from '../content'
 import { choices, playOptions, validate } from './command'
 import { canDisrupt, threatens } from './intent'
 import { powerOf, rawPower } from './power'
-import type { CombatState } from './types'
+import type { CombatState, Mode } from './types'
+import { courseFace } from './course-face'
 
 export type FaceEffect = {
   icon:
@@ -22,6 +33,15 @@ export type FaceEffect = {
     | 'reserve'
     | 'convert'
     | 'charge'
+    | 'opening'
+    | 'heat'
+    | 'reserve_guard'
+    | 'process'
+    | 'device'
+    | 'discard'
+    | 'comeback'
+    | 'momentum'
+    | 'finish'
   value: string
   muted?: boolean
 }
@@ -115,14 +135,22 @@ function formula(card: Card, s?: CombatState, spend?: number) {
     .join(' · ')
 }
 
-export function cardDetails(id: string, upgrade: 0 | 1 = 0) {
-  const card = effectiveCard(id, upgrade)
+export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
+  const card = effectiveCard(id, upgrade, undefined, ruleset)
+  if (ruleset === runRulesetB) {
+    const formula =
+      card.kind === 'ATTACK' || card.kind === 'BY_MODE'
+        ? '직접 타격마다 (기본 + 가공 + 조건 가산) × 카드 배율 × 펌핑 × 빈틈. 소수점 이하는 버린다.'
+        : '직접 얻은 방어는 이번 적 단계가 끝날 때까지 유지된다.'
+    return { card, formula, upgradeText: upgradeDescription[id] }
+  }
   return { card, formula: formula(card), upgradeText: upgradeText(id) }
 }
 
 // The hand is a projection of public values only. It never simulates draw,
 // shuffle, the end of turn or conditional enemy actions.
-export function cardFace(s: CombatState, uid: string, spend?: number, target?: string) {
+export function cardFace(s: CombatState, uid: string, spend?: number, target?: string, mode?: Mode) {
+  if (s.ruleset === runRulesetB) return courseFace(s, uid, spend, target, mode)
   const { id, upgrade } = s.cards[uid]
   const card = effectiveCard(id, upgrade)
   const p = s.student
@@ -211,5 +239,13 @@ export function cardFace(s: CombatState, uid: string, spend?: number, target?: s
       }
     }
   }
-  return { card, effects, formula: formula(card, s, spend), upgradeText: upgradeText(id), locked }
+  return {
+    card,
+    effects,
+    formula: formula(card, s, spend),
+    upgradeText: upgradeText(id),
+    locked,
+    summary: card.text,
+    context: '',
+  }
 }

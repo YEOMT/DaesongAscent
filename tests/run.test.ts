@@ -31,7 +31,8 @@ function reject(s: RunState, action: RunAction) {
   expect(s).toStrictEqual(snapshot)
 }
 
-const start = (seed = 20261226) => act(createRun(seed, 'test'), { kind: 'ENROLL', tutorial: false })
+const start = (seed = 20261226) =>
+  act(createRun(seed, 'test', 'run-0.2-a.1'), { kind: 'ENROLL', tutorial: false })
 const restore = (s: RunState) => {
   const copy = replayRun(exportRun(s))
   expect(copy).toStrictEqual(s)
@@ -72,7 +73,7 @@ describe('등반 RNG와 첫 수업', () => {
     expect(observed.size).toBe(11)
   })
   it('실습 대기 저장과 건너뛰기는 첫 손패·체력·난수에 영향이 없다', () => {
-    const s = act(createRun(20261226, 'test'), { kind: 'ENROLL', tutorial: true })
+    const s = act(createRun(20261226, 'test', 'run-0.2-a.1'), { kind: 'ENROLL', tutorial: true })
     expect(s).toMatchObject({ phase: 'TUTORIAL', hp: 80, decisions: [{ newSubjects: ['EN'] }], battle: null })
     expect(s.deck.map((c) => c.id)).toEqual(['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03', 'EN06'])
     expect(s.deck.every((c) => c.upgrade === 0)).toBe(true)
@@ -255,7 +256,7 @@ describe('시간표 진행, 영구 선택과 결과', () => {
       hp: 0,
       result: { won: false, source: 'textbook', move: 'read' },
     })
-    const again = act(createRun(s.seed, 'retry'), { kind: 'ENROLL', tutorial: false })
+    const again = act(createRun(s.seed, 'retry', 'run-0.2-a.1'), { kind: 'ENROLL', tutorial: false })
     expect(again.battle).toEqual(start(0).battle)
     expect(again.stats.damageTaken).toBe(0)
     expect(again.rewards).toEqual([])
