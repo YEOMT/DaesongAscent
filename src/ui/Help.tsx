@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { Effect, EffectText, type Line, type Tone } from './Effects'
 import { Glyph } from './Glyph'
 
 type Copy = {
   action?: string
-  effect?: string
+  effect?: Line
   typeLabel?: string
   title: string
-  text: string
-  nextHelp?: string
-  detail?: string
+  text: string | Line
+  titleTone?: Tone
+  detail?: string | Line
   icon?: string
 }
 type Tip = { anchor: HTMLElement; key: string; path: 'mouse' | 'key' | 'pin'; rev: number }
@@ -109,13 +110,14 @@ export function useHelp(
     (anchor: HTMLElement, path: Tip['path']) => {
       if (busy || !anchor.isConnected || anchor.closest('[hidden]') || document.querySelector('dialog[open]'))
         return
+      if (path === 'mouse' && page.current?.querySelector('.card[aria-pressed="true"], .ghost')) return
       close()
       const next = { anchor, path, rev, key: anchor.dataset.help! }
       anchor.setAttribute('aria-describedby', id)
       shown.current = next
       set(next)
     },
-    [busy, rev, close, id],
+    [busy, rev, close, id, page],
   )
   useLayoutEffect(() => {
     if (!tip || !pop.current) return
@@ -282,16 +284,26 @@ export function useHelp(
               </span>
               <span className="intent-action">{copy.action}</span>
             </strong>
-            {copy.effect && copy.effect !== copy.typeLabel && <b className="intent-effect">{copy.effect}</b>}
+            {!!copy.effect?.length && (
+              <b className="intent-effect">
+                <EffectText parts={copy.effect} />
+              </b>
+            )}
           </>
         ) : (
           <strong>
-            {copy.icon && <Glyph icon={copy.icon} />} {copy.title}
+            {copy.icon && <Glyph icon={copy.icon} />}{' '}
+            {copy.titleTone ? <Effect kind={copy.titleTone}>{copy.title}</Effect> : copy.title}
           </strong>
         )}
-        {copy.text && <div>{copy.text}</div>}
-        {copy.nextHelp && <small className="next-intent">{copy.nextHelp}</small>}
-        {copy.detail && <div className="condition">{copy.detail}</div>}
+        {!!copy.text.length && (
+          <div>{typeof copy.text === 'string' ? copy.text : <EffectText parts={copy.text} />}</div>
+        )}
+        {!!copy.detail?.length && (
+          <div className="condition">
+            {typeof copy.detail === 'string' ? copy.detail : <EffectText parts={copy.detail} />}
+          </div>
+        )}
       </div>
     ),
   }

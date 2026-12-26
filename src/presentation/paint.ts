@@ -100,11 +100,20 @@ export function painter(stage: HTMLElement) {
       y: targetY,
       opacity: clamp((1 - life) * 3),
       fill: shade,
+      'data-surface': 'dark',
+      'data-tone':
+        shade === '#84BFFF'
+          ? 'guard'
+          : shade === '#FF8582'
+            ? 'hit'
+            : shade === '#FF99AC'
+              ? 'pay'
+              : 'resource',
       'font-size': size,
       'font-family': 'system-ui, sans-serif',
       'font-weight': 1000,
-      stroke: ink,
-      'stroke-width': small ? 4 : 6,
+      stroke: '#18263f',
+      'stroke-width': small ? 5 : 7,
       'paint-order': 'stroke',
       'text-anchor': 'middle',
       ...tags,
@@ -112,6 +121,51 @@ export function painter(stage: HTMLElement) {
     if (el.textContent !== value) el.textContent = value
   }
 
+  function fusion(kind: string, origin: DOMPoint, to: DOMPoint, progress: number, reduced: boolean) {
+    const a = point(origin),
+      b = point(to),
+      p = reduced ? 1 : clamp(progress)
+    const prop = (d: string, fill: string, x = a.x, y = a.y, rotation = 0) => {
+      shape('path', {
+        'data-fusion': kind,
+        transform: `translate(${x} ${y}) scale(${scale}) rotate(${rotation})`,
+        fill,
+        stroke: ink,
+        'stroke-width': 3,
+        d,
+      })
+    }
+    const x = a.x + (b.x - a.x) * p,
+      y = a.y + (b.y - a.y) * p - 40 * scale * Math.sin(Math.PI * p)
+    if (kind === 'roof' || kind === 'restore') {
+      const slide = (kind === 'roof' ? p : 1 - p) * 13 * scale
+      prop('M0-18 -33 3 -29 10 0-7Z', '#ffbc21', a.x - slide)
+      prop('M0-18 33 3 29 10 0-7Z', '#ff7752', a.x + slide)
+      if (kind === 'roof' && p < 1) prop('M-14-11H13Q14 10 0 16Q-14 10-14-11Z', '#73ccff', x, y, 270 * p)
+    } else if (kind === 'heal' || kind === 'boost') {
+      prop('M0-21Q-24 8-7 13Q16 21 12 0Z', kind === 'heal' ? '#ff94c7' : '#ff8054', x, y)
+    } else if (kind === 'valve') {
+      prop('M-19-8H19L14 14H-14Z', '#88bcee')
+      prop('M-22-7H22V-14H-22Z', '#ffd361', a.x, a.y - 18 * scale * (1 - p), -25 * (1 - p))
+    } else if (kind === 'spring') {
+      const gap = (1 - p) * 16 * scale
+      prop('M-14 14L12 8 -12 0 14-6 -13-15', 'none', a.x, a.y + gap)
+      prop('M-30-18H30V-7H-30Z', '#8df9bf', a.x, a.y + gap)
+      if (p < 1) prop('M-18-10 20 0-18 10Z', '#ffbe21', x, y)
+    } else if (kind === 'tube') {
+      for (let i = 0; i < 4; i++)
+        prop('M-6-10H6V10H-6Z', '#ff98bc', x + (i - 1.5) * 14 * scale, y + Math.sin(i * 2) * 6 * scale)
+    } else {
+      for (let i = 0; i < 2; i++)
+        prop(
+          'M-6-12Q2-18 7-8L4 6H-6ZM-6 10H4V16H-6Z',
+          '#fffae9',
+          a.x + (i ? 1 : -1) * scale * (10 + p * 31),
+          a.y + i * 9,
+          i ? 31 : -31,
+        )
+    }
+  }
   function trail(
     fromScreen: DOMPoint,
     toScreen: DOMPoint,
@@ -754,7 +808,7 @@ export function painter(stage: HTMLElement) {
     const pos = reduced ? from : new DOMPoint(x, y).matrixTransform(matrix.inverse())
     if (age < 0) {
       if (returning)
-        label(pos, String(amount), '#ffef97', 0, 8, false, true, { ...tags, 'data-effect': 'note' })
+        label(pos, String(amount), '#FFB15B', 0, 8, false, true, { ...tags, 'data-effect': 'note' })
       else mark(pos, kind === 'counter' ? 'hook' : 'clock', 60, reduced, tags)
     }
   }
@@ -775,10 +829,10 @@ export function painter(stage: HTMLElement) {
           'data-contact': hit.target,
           'data-verdict': hit.damage ? 'partial' : hit.blockAfter ? 'full' : 'spent',
         })
-        label(pos, String(hit.blocked), '#d5fbff', age, 10, true, true, { ...tags, 'data-effect': 'blocked' })
+        label(pos, String(hit.blocked), '#84BFFF', age, 10, true, true, { ...tags, 'data-effect': 'blocked' })
       }
       if (hit.damage > 0) {
-        label(loss, `−${hit.damage}`, '#ff936e', age - (hit.blocked ? 26 : 0), 0, false, reduced, {
+        label(loss, `−${hit.damage}`, '#FF8582', age - (hit.blocked ? 26 : 0), 0, false, reduced, {
           ...tags,
           'data-effect': 'damage',
         })
@@ -1045,6 +1099,7 @@ export function painter(stage: HTMLElement) {
   return {
     start,
     finish,
+    fusion,
     transfer,
     dust,
     split,

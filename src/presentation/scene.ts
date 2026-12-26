@@ -115,7 +115,15 @@ export function scene(
       if (hit.dodged && elapsed >= -45 && elapsed < 130) actor.dodge(elapsed, reduced, cheap)
       if (hit.blocked && elapsed >= -45 && elapsed < 134) actor.brace(elapsed, reduced)
       if (hit.damage && elapsed >= 0 && (elapsed < cut.pause + 142 || fatal))
-        actor.hit(elapsed, fatal, reduced, heavy, hit.hit === 1, cut.pause)
+        actor.hit(
+          elapsed,
+          fatal,
+          reduced,
+          heavy || hit.hit > 1,
+          hit.hit === 1,
+          cut.pause,
+          hits.some((next) => next.target === hit.target && next.hit > hit.hit),
+        )
     }
     const active = hits.findLast((h) => elapsedOf(h) >= -45) ?? first
     if (
@@ -160,10 +168,38 @@ export function scene(
       foot = source.foot()
     const ratio = clamp(stage.clientWidth / 800 + 0.2)
     const device = shift(foot, (id === 'chair' || id === 'nextBlock' ? 140 : 83) * ratio, -19 * ratio)
+    if (before.advanced) {
+      const student = actors.student
+      const pad = shift(student.guard(), 0, -34 * ratio)
+      const heart = marker('[data-hp-heart]', student.hurt())
+      const target = first ? targetOf(first) : pad
+      const progress = t / impact
+      if (cost < 0 && age >= 0)
+        paint.label(heart, '+' + -cost, '#FF9FD3', age, -14, true, reduced, {
+          'data-effect': 'heal',
+          'data-tone': 'heal',
+        })
+      if (id === 'TE_EN') paint.fusion('roof', pad, target, progress, reduced)
+      if (id === 'nextBlock' && before.played.some((uid) => before.cards[uid]?.id === 'TE_EN'))
+        paint.fusion('restore', pad, pad, progress, reduced)
+      if (action.type === 'CARD_PLAYED') {
+        if (id === 'SC_PE' && action.mode === 'heal') paint.fusion('heal', target, heart, age / 100, reduced)
+        if (id === 'SC_PE' && action.mode === 'boost') paint.fusion('boost', hand, target, progress, reduced)
+        if (id === 'EN_SC' && cost > 0) paint.fusion('tube', heart, pad, progress, reduced)
+        if (id === 'EN_PE' && action.mode === 'evade') paint.fusion('steps', foot, foot, progress, reduced)
+        else if (first && before.advanced.feintBonus)
+          paint.fusion('steps', foot, foot, 1 - clamp(progress), reduced)
+        if (cut.waived) paint.prop('steam', pad, t, reduced)
+        else if (cost > 0 && before.advanced.valve) paint.fusion('valve', pad, pad, progress, reduced)
+      }
+      if (cut.refund && age >= 0) paint.fusion('tube', pad, heart, age / 100, reduced)
+      if (action.type === 'TRIGGERED' && action.cardId === 'TE_PE')
+        paint.fusion('spring', device, target, progress, reduced)
+    }
     if (cost > 0) {
       const heart = marker('[data-hp-heart]', shift(origin, -24, 45))
       paint.mark(heart, 'cost', t, reduced)
-      paint.label(heart, '−' + cost, '#ff8d85', t, -20, true, reduced, {
+      paint.label(heart, '−' + cost, '#FF99AC', t, -20, true, reduced, {
         'data-source': 'student',
         'data-effect': 'cost',
       })
@@ -181,13 +217,13 @@ export function scene(
       const where = actors[block.target].guard(),
         progress = t - cut.guardAt
       paint.mark(where, 'shield', progress, reduced, { 'data-effect': 'guard', 'data-target': block.target })
-      paint.label(where, '+' + block.amount, '#dcffff', progress, 8, true, true, {
+      paint.label(where, '+' + block.amount, '#84BFFF', progress, 8, true, true, {
         'data-effect': 'gained',
         'data-target': block.target,
       })
     }
     if (note)
-      paint.label(source.note(), String(note), '#ffe57a', age, 0, true, true, {
+      paint.label(source.note(), String(note), '#FFB15B', age, 0, true, true, {
         'data-effect': 'note',
         'data-source': action.source,
       })

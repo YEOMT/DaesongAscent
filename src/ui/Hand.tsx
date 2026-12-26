@@ -1,6 +1,8 @@
 import { help } from './Help'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { choiceInfo, cardFace, type CombatState } from '../core'
+import { processPreview, choiceInfo, cardFace, battleCard, type CombatState } from '../core'
+import { Effect, speech, tone } from './Effects'
+import { liveEffects } from './CardCopy'
 import { CardArt } from './CardArt'
 import { Glyph, symbolText } from './Glyph'
 import type { Controls } from './useAim'
@@ -19,6 +21,7 @@ export function Hand({
 }) {
   const { aim, opts, problem, ghost } = c
   const targets = handTargets(s, aim.uid)
+  const exchanging = !busy && !!s.advanced?.exchange
   const [left, anchor] = useState(0)
   const hand = useRef<HTMLDivElement>(null)
   const floating = problem?.uid || aim.uid
@@ -69,16 +72,25 @@ export function Hand({
             selected ? aim.spend : undefined,
             selected ? aim.confirmed || aim.over : undefined,
             selected ? aim.mode : undefined,
+            selected ? aim.waive : undefined,
           )
+          const process =
+            targets.includes(uid) && s.cards[aim.uid]?.id === 'TE05'
+              ? processPreview(s, aim.uid, uid, previewTarget?.instanceId)
+              : undefined
+          const live = liveEffects(s, card, effects)
           const marked = s.enemies.some((e) => e.id === 'paper' && e.hp && e.marked === uid)
           const bookmarked = !marked && s.enemies.some((e) => e.hp && e.marked === uid)
           const up = !!s.cards[uid].upgrade
           const active = card.id === practice
-          const summary = effects
-            .map((e) => symbolText(e.icon) + ' ' + e.value + (e.muted ? ' 조건 미충족' : ''))
-            .join(', ')
-          const constraint =
-            locked === 'ENERGY'
+          const summary =
+            speech(live) ||
+            effects
+              .map((e) => symbolText(e.icon) + ' ' + e.value + (e.muted ? ' 조건 미충족' : ''))
+              .join(', ')
+          const constraint = exchanging
+            ? '눌러서 교환'
+            : locked === 'ENERGY'
               ? '정신력 부족'
               : locked === 'HP_COST'
                 ? '체력 부족'
@@ -91,12 +103,12 @@ export function Hand({
               {...c.bind(uid)}
               {...help('card-' + uid, {
                 title: card.name + (up ? ' +' : ''),
-                text: short || card.text,
+                text: live.length ? live : short || card.text,
                 detail: [marked ? '빨간 줄 · 남기면 다음 턴 압수' : '', constraint, context]
                   .filter(Boolean)
                   .join(' · '),
               })}
-              data-actionable={targets.includes(uid)}
+              data-actionable={exchanging || targets.includes(uid)}
               data-processed={s.cards[uid].processed}
               data-boosted={!!previewTarget?.openingTurns && previewTarget.id !== 'stand'}
               data-held={s.cards[uid].held}
@@ -109,18 +121,25 @@ export function Hand({
               data-id={card.id}
               data-subject={card.id.slice(0, 2)}
               data-lit={active}
-              data-poor={!!locked}
+              data-poor={!exchanging && !!locked}
               aria-label={
                 i +
                 1 +
                 '번 ' +
                 card.name +
                 (marked ? ' 빨간 줄 · 남기면 다음 턴 압수' : bookmarked ? ' 책갈피' : '') +
-                (up ? ' 강화' : '') +
+                (s.cards[uid].temporaryUpgrade ? ' 임시 강화' : up ? ' 강화' : '') +
                 ', 정신력 ' +
                 card.cost +
                 ', ' +
                 summary +
+                (process
+                  ? ', 가공 후 ' +
+                    (process.damage ? process.damage + ' 피해' : '방어 ' + process.block) +
+                    ', 부품 ' +
+                    process.parts +
+                    '개 남음'
+                  : '') +
                 ' ' +
                 constraint +
                 '. ' +
@@ -144,7 +163,7 @@ export function Hand({
                   )}
                 </span>
                 <span className="cost">{card.cost}</span>
-                {up && <b className="plus">+</b>}
+                {up && <b className="plus">{s.cards[uid].temporaryUpgrade ? '임시 +' : '+'}</b>}
                 <strong style={card.name.length >= 10 ? { fontSize: 'min(17px, 9.1cqw)' } : undefined}>
                   {card.name}
                 </strong>
@@ -155,22 +174,114 @@ export function Hand({
                     </span>
                   )}
                   {s.cards[uid].held && <Glyph icon="hold" />}
-                  {s.cards[uid].exhaust && <Glyph icon="exhaust" />}
-                  {locked && <Glyph icon="lock" />}
+                  {['TE06', 'TE08'].includes(card.id) ? (
+                    <span className="effect-caption" data-tone="flow">
+                      소멸
+                    </span>
+                  ) : (
+                    s.cards[uid].exhaust && <Glyph icon="exhaust" />
+                  )}
+                  {locked && !exchanging && <Glyph icon="lock" />}
                 </span>
                 <span className="effects" data-long={effects.reduce((a, b) => a + b.value.length, 0) > 4}>
-                  {effects.map(({ icon, value, muted }, index) => (
-                    <span key={icon + index} data-muted={muted} data-effect={icon}>
-                      <Glyph icon={icon} empty={muted} />
-                      {value}
-                    </span>
-                  ))}
+                  {process ? (
+                    <>
+                      <span data-tone={process.damage ? 'hit' : 'guard'} data-effect="processed">
+                        <Glyph icon={process.damage ? 'blade' : 'guard'} />
+                        {process.damage || process.block}
+                      </span>
+                      <span data-tone="resource">
+                        <Glyph icon="parts" />
+                        {process.parts}
+                      </span>
+                    </>
+                  ) : (
+                    effects.map(({ icon, value, muted, cost, damage }, index) => (
+                      <span
+                        key={icon + index}
+                        data-muted={muted}
+                        data-effect={icon}
+                        data-tone={
+                          muted
+                            ? 'quiet'
+                            : icon === 'comeback'
+                              ? card.id === 'PE06'
+                                ? 'guard'
+                                : 'hit'
+                              : tone(icon)
+                        }
+                      >
+                        <Glyph icon={icon} empty={muted} />
+                        {cost !== undefined ? (
+                          <>
+                            <Effect kind={muted ? 'quiet' : 'guard'}>−{cost}</Effect>→{damage}
+                          </>
+                        ) : icon === 'finish' ? (
+                          '공격 종료'
+                        ) : muted && value === '+0' ? (
+                          '상한'
+                        ) : (
+                          value
+                        )}
+                      </span>
+                    ))
+                  )}
                 </span>
               </span>
             </button>
           )
         })}
       </div>
+      {c.branches.length > 0 && (
+        <div
+          className="chips combat-modes"
+          role="group"
+          aria-label="효과 선택"
+          style={{ left: `clamp(min(47vw, 180px), ${left}px, 100vw - min(47vw, 180px))` }}
+        >
+          {c.branches.map((q) => {
+            const key = q.waive === true ? 'waive' : q.waive === false ? 'paid' : q.mode
+            const card = battleCard(s, aim.uid)
+            const heal =
+              q.mode === 'heal'
+                ? Math.min(
+                    card.ops[0][2],
+                    s.advanced!.payments.reduce((n, p) => n + p.left, 0),
+                  )
+                : 0
+            return (
+              <button
+                type="button"
+                key={key}
+                data-testid={key}
+                aria-label={q.label}
+                onClick={(e) => c.branch(q, !e.detail)}
+              >
+                {q.mode === 'evade' ? (
+                  <>
+                    <Effect kind="guard">한 타 −{card.ops[1][1]}</Effect>
+                    <Effect kind="hit">다음 공격 +{card.ops[1][2]}</Effect>
+                  </>
+                ) : (
+                  <>
+                    {q.waive === true ? (
+                      <Effect kind="pay">지불 면제</Effect>
+                    ) : q.waive === false ? (
+                      <Effect kind="pay">체력 −{q.hpCost}</Effect>
+                    ) : q.mode === 'free' ? (
+                      <span>무료</span>
+                    ) : null}
+                    <Effect kind="hit">{q.damage} 피해</Effect>
+                    {heal > 0 && <Effect kind="heal">체력 {heal} 회복</Effect>}
+                    {q.heatGain > 0 && <Effect kind="resource">열 +{q.heatGain}</Effect>}
+                    {q.waive === false && <Effect kind="guard">다음 턴 방어 +{s.advanced?.valve}</Effect>}
+                  </>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
       {(opts.length > 0 || c.pay) && (
         <div
           className="chips amounts"
@@ -189,23 +300,23 @@ export function Hand({
                 onClick={(e) => (mode ? c.pay?.(mode, !e.detail) : c.choose(n!, !e.detail))}
               >
                 {n !== undefined ? (
-                  <span>
+                  <span data-tone="resource">
                     <Glyph icon={s.cards[aim.uid].id.startsWith('TE') ? 'parts' : 'heat'} />
                     {n}
                   </span>
                 ) : mode === 'paid' ? (
-                  <span>
+                  <span data-tone="pay">
                     <Glyph icon="hp_cost" />−{q.hpCost}
                   </span>
                 ) : (
                   <span>무료</span>
                 )}
                 <span>
-                  {q.effect}
+                  <Effect kind={q.damage ? 'hit' : 'guard'}>{q.effect}</Effect>
                   {q.heatGain > 0 && (
-                    <>
+                    <Effect kind="resource">
                       <Glyph icon="heat" />+{q.heatGain}
-                    </>
+                    </Effect>
                   )}
                 </span>
               </button>
@@ -222,7 +333,7 @@ export function Hand({
       )}
       {branch && (
         <div className="branch" style={{ left }}>
-          <span>
+          <span data-tone="guard">
             <Glyph icon="guard" />+{branch[0].value}
           </span>
           <svg width="24" height="25" aria-hidden="true">
@@ -230,7 +341,7 @@ export function Hand({
           </svg>
           <span>
             <Glyph icon="convert" />
-            {branch[1].value}
+            <Effect kind="guard">−{branch[1].cost}</Effect>→<Effect kind="hit">{branch[1].damage}</Effect>
           </span>
         </div>
       )}

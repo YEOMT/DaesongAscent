@@ -1,0 +1,1258 @@
+[
+  {
+    "id": "textbook.read",
+    "actor": "textbook",
+    "name": "뒤틀린 교과서",
+    "move": "read",
+    "action": "강제 독해",
+    "kind": "공격",
+    "lines": [
+      "[hit|7 피해]"
+    ],
+    "detail": "다음 · 표지 덮기 · [guard|방어 10]",
+    "group": "정규",
+    "encounter": "BOOK"
+  },
+  {
+    "id": "textbook.close",
+    "actor": "textbook",
+    "name": "뒤틀린 교과서",
+    "move": "close",
+    "action": "표지 덮기",
+    "kind": "방어",
+    "lines": [
+      "자신에게 [guard|방어 10]"
+    ],
+    "detail": "다음 · 페이지 넘기기 · [hit|4×2 피해]",
+    "group": "정규",
+    "encounter": "BOOK"
+  },
+  {
+    "id": "textbook.flip",
+    "actor": "textbook",
+    "name": "뒤틀린 교과서",
+    "move": "flip",
+    "action": "페이지 넘기기",
+    "kind": "공격",
+    "lines": [
+      "[hit|4×2 피해]"
+    ],
+    "detail": "다음 · 강제 독해 · [hit|7 피해]",
+    "group": "정규",
+    "encounter": "BOOK"
+  },
+  {
+    "id": "scooter.charge",
+    "actor": "scooter",
+    "name": "지옥의 킥보드",
+    "move": "charge",
+    "action": "가속",
+    "kind": "준비",
+    "lines": [
+      "다음 돌진 · [hit|20 피해]",
+      "이번 턴에 [hit|14 피해]를 주면 [hit|10 피해]로 약화."
+    ],
+    "detail": "킥보드의 체력을 깎은 만큼만 센다. 적 차례의 자동 공격은 제외한다.",
+    "group": "정규",
+    "encounter": "RUSH",
+    "sample": "일반전, 이번 턴 체력 손실 0",
+    "dynamic": [
+      "next",
+      "progress",
+      "threshold",
+      "candidates"
+    ],
+    "variants": [
+      {
+        "when": "BROADCAST · 정예에서 0/18",
+        "lines": [
+          "다음 돌진 · [hit|20 피해]",
+          "이번 턴에 [hit|18 피해]를 주면 [hit|10 피해]로 약화."
+        ]
+      },
+      {
+        "when": "일반전 10/14",
+        "lines": [
+          "다음 돌진 · [hit|20 피해]",
+          "[hit|4 피해]를 더 주면 [hit|10 피해]로 약화."
+        ]
+      },
+      {
+        "when": "기준 도달",
+        "lines": [
+          "다음 · 흔들린 돌진 · [hit|10 피해]",
+          "가속 약화 성공."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scooter.rush",
+    "actor": "scooter",
+    "name": "지옥의 킥보드",
+    "move": "rush",
+    "action": "돌진",
+    "kind": "공격",
+    "lines": [
+      "[hit|20 피해]",
+      "전부 막거나 피하면 다음 뒤꿈치 찍기 취소."
+    ],
+    "detail": "체력을 잃으면 다음 뒤꿈치 찍기 · [hit|8 피해]",
+    "group": "정규",
+    "encounter": "RUSH",
+    "variants": [
+      {
+        "when": "BROADCAST · 복제 연결 중",
+        "lines": [
+          "[hit|20 피해]",
+          "전부 막거나 피하면 돌진 복제와 다음 뒤꿈치 찍기 취소."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scooter.weakRush",
+    "actor": "scooter",
+    "name": "지옥의 킥보드",
+    "move": "weakRush",
+    "action": "흔들린 돌진",
+    "kind": "공격",
+    "lines": [
+      "[hit|10 피해]",
+      "전부 막거나 피하면 다음 뒤꿈치 찍기 취소."
+    ],
+    "detail": "체력을 잃으면 다음 뒤꿈치 찍기 · [hit|8 피해]",
+    "group": "정규",
+    "encounter": "RUSH",
+    "variants": [
+      {
+        "when": "BROADCAST · 복제 연결 중",
+        "lines": [
+          "[hit|10 피해]",
+          "전부 막거나 피하면 돌진 복제와 다음 뒤꿈치 찍기 취소."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scooter.follow",
+    "actor": "scooter",
+    "name": "지옥의 킥보드",
+    "move": "follow",
+    "action": "뒤꿈치 찍기",
+    "kind": "공격",
+    "lines": [
+      "[hit|8 피해]"
+    ],
+    "detail": "다음 · 가속",
+    "group": "정규",
+    "encounter": "RUSH"
+  },
+  {
+    "id": "scooter.fall",
+    "actor": "scooter",
+    "name": "지옥의 킥보드",
+    "move": "fall",
+    "action": "넘어짐",
+    "kind": "취소",
+    "lines": [
+      "뒤꿈치 찍기 취소"
+    ],
+    "detail": "직전 돌진으로 체력을 잃지 않았다. 다음 · 가속",
+    "group": "정규",
+    "encounter": "RUSH"
+  },
+  {
+    "id": "speaker.noise",
+    "actor": "speaker",
+    "name": "고장난 스피커",
+    "move": "noise",
+    "action": "잡음 발사",
+    "kind": "공격",
+    "lines": [
+      "[hit|6 피해]"
+    ],
+    "detail": "다음 · 이중 울림 · [hit|6×2 피해]",
+    "group": "정규",
+    "encounter": "NOISE",
+    "sample": "일반전",
+    "variants": [
+      {
+        "when": "BROADCAST · 정예",
+        "lines": [
+          "[hit|5 피해]"
+        ],
+        "detail": "다음에 킥보드가 돌진하면 복제를 준비한다. 아니면 다시 잡음 발사."
+      }
+    ]
+  },
+  {
+    "id": "speaker.burst",
+    "actor": "speaker",
+    "name": "고장난 스피커",
+    "move": "burst",
+    "action": "이중 울림",
+    "kind": "공격",
+    "lines": [
+      "[hit|6×2 피해]"
+    ],
+    "detail": "다음 · 과출력 폭음 · [hit|16 피해]",
+    "group": "정규",
+    "encounter": "NOISE"
+  },
+  {
+    "id": "speaker.loud",
+    "actor": "speaker",
+    "name": "고장난 스피커",
+    "move": "loud",
+    "action": "과출력 폭음",
+    "kind": "공격",
+    "lines": [
+      "[hit|16 피해]"
+    ],
+    "detail": "다음 · 잡음 발사 · [hit|6 피해]",
+    "group": "정규",
+    "encounter": "NOISE"
+  },
+  {
+    "id": "speaker.echo",
+    "actor": "speaker",
+    "name": "고장난 스피커",
+    "move": "echo",
+    "action": "돌진 복제",
+    "kind": "조건부 공격",
+    "lines": [
+      "돌진에 체력을 잃으면 [hit|10 피해]",
+      "돌진을 전부 막거나 피하면 취소."
+    ],
+    "detail": "돌진 위력의 절반을 내림한다. 최대 [hit|10 피해]. 킥보드가 쓰러져도 취소된다.",
+    "group": "방송 사고",
+    "encounter": "BROADCAST",
+    "sample": "원본 돌진 20, 킥보드 생존",
+    "dynamic": [
+      "linked",
+      "hits",
+      "cancelled",
+      "reason"
+    ],
+    "variants": [
+      {
+        "when": "흔들린 돌진",
+        "lines": [
+          "돌진에 체력을 잃으면 [hit|5 피해]",
+          "돌진을 전부 막거나 피하면 취소."
+        ]
+      },
+      {
+        "when": "원본 처치",
+        "kind": "취소",
+        "lines": [
+          "돌진 복제 취소",
+          "킥보드가 쓰러졌다."
+        ]
+      },
+      {
+        "when": "체력 손실 0",
+        "kind": "취소",
+        "lines": [
+          "돌진 복제 취소",
+          "돌진으로 체력을 잃지 않았다."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "candy.sticky",
+    "actor": "candy",
+    "name": "융합된 담라 캔디",
+    "move": "sticky",
+    "action": "끈끈이 돌진",
+    "kind": "공격",
+    "lines": [
+      "[hit|6 피해]",
+      "쓰러지면 체력 5인 두 조각으로 분열."
+    ],
+    "detail": "마지막 한 타의 초과 피해를 왼쪽 조각부터 넘긴다. 살아남은 조각은 다음 턴부터 공격한다.",
+    "group": "정규",
+    "encounter": "M02"
+  },
+  {
+    "id": "candy.balloon",
+    "actor": "candy",
+    "name": "융합된 담라 캔디",
+    "move": "balloon",
+    "action": "풍선 박치기",
+    "kind": "공격",
+    "lines": [
+      "[hit|8 피해]",
+      "쓰러지면 체력 5인 두 조각으로 분열."
+    ],
+    "detail": "마지막 한 타의 초과 피해를 왼쪽 조각부터 넘긴다. 살아남은 조각은 다음 턴부터 공격한다.",
+    "group": "정규",
+    "encounter": "M02"
+  },
+  {
+    "id": "piece.sleeping",
+    "actor": "piece",
+    "name": "담라 캔디 조각",
+    "move": "sleeping",
+    "action": "분열",
+    "kind": "대기",
+    "lines": [
+      "이번 턴 대기"
+    ],
+    "detail": "다음 · 톡 쏘기 · [hit|3 피해]",
+    "group": "분열",
+    "encounter": "M02",
+    "stateOnly": true,
+    "match": "intent === null && sleeping && hp > 0"
+  },
+  {
+    "id": "piece.fizz",
+    "actor": "piece",
+    "name": "담라 캔디 조각",
+    "move": "fizz",
+    "action": "톡 쏘기",
+    "kind": "공격",
+    "lines": [
+      "[hit|3 피해]"
+    ],
+    "detail": "조각마다 따로 공격한다. 더는 분열하지 않는다.",
+    "group": "분열",
+    "encounter": "M02"
+  },
+  {
+    "id": "chalk.powder",
+    "actor": "chalk",
+    "name": "분필가루의 악마",
+    "move": "powder",
+    "action": "가루 날리기",
+    "kind": "공격",
+    "lines": [
+      "[hit|6 피해]",
+      "세 번째 카드를 내면 다음 턴 [flow|뽑기 −1]."
+    ],
+    "detail": "공격 전에 쓰러뜨리면 뽑기 감소도 취소된다. 공격이 시작되면 막거나 피해도 뽑기 수는 줄어든다.",
+    "group": "정규",
+    "encounter": "M05",
+    "sample": "일반전, 카드 0~2장 사용",
+    "dynamic": [
+      "progress",
+      "dust",
+      "marked"
+    ],
+    "variants": [
+      {
+        "when": "GRADING · 빨간 줄이 남아 있음",
+        "lines": [
+          "[hit|6 피해]",
+          "[control|빨간 줄 카드]를 세 번째로 내면 [flow|뽑기 감소] 취소."
+        ]
+      },
+      {
+        "when": "pending",
+        "lines": [
+          "[hit|6 피해] · 다음 턴 [flow|뽑기 −1]",
+          "먼저 쓰러뜨리면 취소."
+        ]
+      },
+      {
+        "when": "cancelled",
+        "lines": [
+          "[hit|6 피해]",
+          "[flow|뽑기 감소] 취소."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "chalk.toss",
+    "actor": "chalk",
+    "name": "분필가루의 악마",
+    "move": "toss",
+    "action": "분필 던지기",
+    "kind": "공격",
+    "lines": [
+      "[hit|9 피해]"
+    ],
+    "detail": "다음 · 가루 날리기 · [hit|6 피해]",
+    "group": "정규",
+    "encounter": "M05"
+  },
+  {
+    "id": "paper.redLine",
+    "actor": "paper",
+    "name": "조작된 시험지",
+    "move": "redLine",
+    "action": "빨간 줄",
+    "kind": "공격",
+    "lines": [
+      "[hit|6 피해]",
+      "표시된 카드를 남기면 [control|다음 턴 압수]."
+    ],
+    "detail": "표시된 한 장을 쓰거나 효과로 버리면 해제된다. 보류해도 압수된다. 다음 턴이 끝나면 버린 더미로 돌아온다.",
+    "group": "정규",
+    "encounter": "M07",
+    "sample": "대상 있음",
+    "dynamic": [
+      "marked"
+    ],
+    "variants": [
+      {
+        "when": "처음부터 대상 없음 또는 표식 해제",
+        "lines": [
+          "[hit|6 피해]",
+          "이번에는 압수하지 않는다."
+        ]
+      },
+      {
+        "when": "GRADING · 가루 날리기도 예고 중",
+        "lines": [
+          "[hit|6 피해]",
+          "[control|빨간 줄 카드]를 남기면 [control|다음 턴 압수]."
+        ],
+        "detail": "이 카드를 세 번째로 내면 [flow|뽑기 감소]를 막을 수 있다. 두 적의 공격은 그대로다."
+      }
+    ]
+  },
+  {
+    "id": "paper.grade",
+    "actor": "paper",
+    "name": "조작된 시험지",
+    "move": "grade",
+    "action": "채점",
+    "kind": "공격",
+    "lines": [
+      "[hit|8 피해]"
+    ],
+    "detail": "다음 · 빨간 줄 · [hit|6 피해]",
+    "group": "정규",
+    "encounter": "M07"
+  },
+  {
+    "id": "pollock.crust",
+    "actor": "pollock",
+    "name": "딱딱한 코다리조림",
+    "move": "crust",
+    "action": "굳은 양념",
+    "kind": "공격",
+    "lines": [
+      "[hit|16 피해]",
+      "[guard|양념 방어]를 깨면 [hit|4 피해]로 약화."
+    ],
+    "detail": "처음에 [guard|방어 12]를 두른다. 조금이라도 남으면 약해지지 않는다.",
+    "group": "방과 후",
+    "encounter": "POLLOCK",
+    "sample": "양념 방어 있음",
+    "dynamic": [
+      "block"
+    ],
+    "variants": [
+      {
+        "when": "양념 방어 0",
+        "lines": [
+          "[hit|4 피해]",
+          "양념이 깨졌다."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pollock.simmer",
+    "actor": "pollock",
+    "name": "딱딱한 코다리조림",
+    "move": "simmer",
+    "action": "다시 졸이기",
+    "kind": "공격·방어",
+    "lines": [
+      "[hit|9 피해] · 자신에게 [guard|방어 12]"
+    ],
+    "detail": "[guard|양념 방어]를 다시 두르고 공격한다.",
+    "group": "방과 후",
+    "encounter": "POLLOCK"
+  },
+  {
+    "id": "cleat.splash",
+    "actor": "cleat",
+    "name": "축축한 축구화",
+    "move": "splash",
+    "action": "물 튀기기",
+    "kind": "공격",
+    "lines": [
+      "[hit|9 피해]",
+      "전부 막거나 피하면 다음 태클 취소."
+    ],
+    "detail": "체력을 잃으면 다음 미끄럼 태클 · [hit|7×2 피해]",
+    "group": "방과 후",
+    "encounter": "CLEAT"
+  },
+  {
+    "id": "cleat.slide",
+    "actor": "cleat",
+    "name": "축축한 축구화",
+    "move": "slide",
+    "action": "미끄럼 태클",
+    "kind": "공격",
+    "lines": [
+      "[hit|7×2 피해]"
+    ],
+    "detail": "직전 물 튀기기에 체력을 잃었다.",
+    "group": "방과 후",
+    "encounter": "CLEAT",
+    "sample": "직전 물 튀기기에 체력을 잃음",
+    "dynamic": [
+      "fallen"
+    ],
+    "variants": [
+      {
+        "when": "직전 물 튀기기 손실 0",
+        "kind": "취소",
+        "lines": [
+          "미끄럼 태클 취소"
+        ],
+        "detail": "물 튀기기로 체력을 잃지 않았다."
+      }
+    ]
+  },
+  {
+    "id": "tornBook.shred",
+    "actor": "tornBook",
+    "name": "찢어진 교과서",
+    "move": "shred",
+    "action": "낱장 베기",
+    "kind": "공격",
+    "lines": [
+      "[hit|5×3 피해]",
+      "직접 맞힐 때마다 [hit|1타 감소]."
+    ],
+    "detail": "연타는 한 타씩 센다. 최소 [hit|5 피해]는 남는다.",
+    "group": "방과 후",
+    "encounter": "TORN_BOOK",
+    "sample": "직접 타격 전",
+    "dynamic": [
+      "tally"
+    ],
+    "variants": [
+      {
+        "when": "직접 1타",
+        "lines": [
+          "[hit|5×2 피해]",
+          "한 번 더 맞히면 [hit|5 피해]로 약화."
+        ]
+      },
+      {
+        "when": "직접 2타 이상",
+        "lines": [
+          "[hit|5 피해]",
+          "마지막 한 장이 남았다."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tornBook.rebind",
+    "actor": "tornBook",
+    "name": "찢어진 교과서",
+    "move": "rebind",
+    "action": "테이프 수선",
+    "kind": "공격",
+    "lines": [
+      "[hit|8 피해]",
+      "다음 턴에 낱장 3장이 돌아온다."
+    ],
+    "detail": "다음 · 낱장 베기 · [hit|5×3 피해]",
+    "group": "방과 후",
+    "encounter": "TORN_BOOK"
+  },
+  {
+    "id": "broom.sweep",
+    "actor": "broom",
+    "name": "벌청소용 빗자루",
+    "move": "sweep",
+    "action": "쓸어 담기",
+    "kind": "공격",
+    "lines": [
+      "[hit|16 피해]",
+      "남긴 손패 한 장당 [hit|피해 +3]."
+    ],
+    "detail": "기본 [hit|4 피해]. 남은 손패를 최대 4장까지 센다. 보류한 카드도 손에 남으면 센다.",
+    "group": "방과 후",
+    "encounter": "BROOM",
+    "sample": "손패 4장 이상",
+    "dynamic": [
+      "handCount"
+    ],
+    "variants": [
+      {
+        "when": "남은 손패 1장",
+        "lines": [
+          "[hit|7 피해]",
+          "한 장 남았다."
+        ]
+      },
+      {
+        "when": "빈손",
+        "lines": [
+          "[hit|4 피해]",
+          "남은 카드 없음."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "broom.dust",
+    "actor": "broom",
+    "name": "벌청소용 빗자루",
+    "move": "dust",
+    "action": "먼지 털기",
+    "kind": "공격·방어",
+    "lines": [
+      "[hit|8 피해] · 자신에게 [guard|방어 5]"
+    ],
+    "detail": "[guard|방어]를 얻고 공격한다.",
+    "group": "방과 후",
+    "encounter": "BROOM"
+  },
+  {
+    "id": "comic.bookmark",
+    "actor": "comic",
+    "name": "도둑맞은 만화책",
+    "move": "bookmark",
+    "action": "책갈피 탈환",
+    "kind": "공격",
+    "lines": [
+      "[hit|16 피해]",
+      "책갈피 카드를 쓰면 [flow|1장 뽑기] · [hit|6 피해]로 약화."
+    ],
+    "detail": "표시된 바로 그 한 장을 써야 한다. 카드 효과가 끝난 뒤 한 장을 뽑는다.",
+    "group": "방과 후",
+    "encounter": "COMIC",
+    "sample": "책갈피 있음",
+    "dynamic": [
+      "marked"
+    ],
+    "variants": [
+      {
+        "when": "대상 없음 또는 표시된 카드 사용",
+        "lines": [
+          "[hit|6 피해]"
+        ],
+        "detail": "처음부터 책갈피가 없으면 추가로 뽑지 않는다."
+      }
+    ]
+  },
+  {
+    "id": "comic.spoiler",
+    "actor": "comic",
+    "name": "도둑맞은 만화책",
+    "move": "spoiler",
+    "action": "결말 폭로",
+    "kind": "공격",
+    "lines": [
+      "[hit|6×2 피해]"
+    ],
+    "detail": "이번 공격은 책갈피의 영향을 받지 않는다.",
+    "group": "방과 후",
+    "encounter": "COMIC"
+  },
+  {
+    "id": "sign.pledge",
+    "actor": "sign",
+    "name": "캠페인 팻말",
+    "move": "pledge",
+    "action": "절약 캠페인",
+    "kind": "공격",
+    "lines": [
+      "[hit|5 피해]",
+      "[flow|정신력]을 다 쓰면 [hit|16 피해]."
+    ],
+    "detail": "턴을 끝낼 때 [flow|정신력 1 이상]을 남기면 약해진다.",
+    "group": "방과 후",
+    "encounter": "SIGN",
+    "sample": "정신력 1 이상",
+    "dynamic": [
+      "energy"
+    ],
+    "variants": [
+      {
+        "when": "정신력 0",
+        "lines": [
+          "[hit|16 피해]",
+          "[flow|정신력 1 이상]을 남기면 [hit|5 피해]."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sign.rally",
+    "actor": "sign",
+    "name": "캠페인 팻말",
+    "move": "rally",
+    "action": "전력 응원",
+    "kind": "공격",
+    "lines": [
+      "[hit|16 피해]",
+      "[flow|정신력]을 다 쓰면 [hit|5 피해]."
+    ],
+    "detail": "턴을 끝낼 때 [flow|정신력 0]이면 약해진다.",
+    "group": "방과 후",
+    "encounter": "SIGN",
+    "sample": "정신력 1 이상",
+    "dynamic": [
+      "energy"
+    ],
+    "variants": [
+      {
+        "when": "정신력 0",
+        "lines": [
+          "[hit|5 피해]",
+          "[flow|정신력]을 남기면 [hit|16 피해]."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hornet.buzz",
+    "actor": "hornet",
+    "name": "교실로 날아든 말벌",
+    "move": "buzz",
+    "action": "경고 비행",
+    "kind": "공격",
+    "lines": [
+      "[hit|7 피해]",
+      "다음 턴에는 공격 카드를 쓸수록 연타가 늘어난다."
+    ],
+    "detail": "다음 · 벌집 건드리기 · 기본 [hit|5 피해]",
+    "group": "방과 후",
+    "encounter": "HORNET"
+  },
+  {
+    "id": "hornet.sting",
+    "actor": "hornet",
+    "name": "교실로 날아든 말벌",
+    "move": "sting",
+    "action": "벌집 건드리기",
+    "kind": "공격",
+    "lines": [
+      "[hit|5 피해]",
+      "공격 카드 한 장당 [hit|1타 추가]."
+    ],
+    "detail": "연타 카드도 한 장으로 센다. 최대 [hit|5×5 피해].",
+    "group": "방과 후",
+    "encounter": "HORNET",
+    "sample": "공격 카드 사용 전",
+    "dynamic": [
+      "tally"
+    ],
+    "variants": [
+      {
+        "when": "공격 카드 2장",
+        "lines": [
+          "[hit|5×3 피해]",
+          "공격 카드 한 장당 [hit|1타 추가]."
+        ]
+      },
+      {
+        "when": "공격 카드 4장 이상",
+        "lines": [
+          "[hit|5×5 피해]",
+          "공격 횟수 최대."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "senior.mirror",
+    "actor": "senior",
+    "name": "자퇴한 선배",
+    "move": "mirror",
+    "action": "한 수 되돌리기",
+    "kind": "공격",
+    "lines": [
+      "[hit|5 피해]",
+      "이번 턴 내가 준 가장 큰 [hit|한 타 피해]만큼 더 강해진다."
+    ],
+    "detail": "직접 공격 한 타로 선배가 잃은 체력을 센다. 최대 [hit|24 피해].",
+    "group": "방과 후",
+    "encounter": "SENIOR",
+    "sample": "직접 공격 전",
+    "dynamic": [
+      "tally"
+    ],
+    "variants": [
+      {
+        "when": "최대 한 타 7",
+        "lines": [
+          "[hit|12 피해]",
+          "가장 큰 한 타 · [hit|7 피해]"
+        ]
+      },
+      {
+        "when": "최대 한 타 19 이상",
+        "lines": [
+          "[hit|24 피해]",
+          "위력 최대."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "senior.freestyle",
+    "actor": "senior",
+    "name": "자퇴한 선배",
+    "move": "freestyle",
+    "action": "엇박자",
+    "kind": "공격",
+    "lines": [
+      "[hit|5×3 피해]"
+    ],
+    "detail": "내가 준 피해와 무관하다.",
+    "group": "방과 후",
+    "encounter": "SENIOR"
+  },
+  {
+    "id": "taxi.meter",
+    "actor": "taxi",
+    "name": "폭주 택시",
+    "move": "meter",
+    "action": "미터기 켜기",
+    "kind": "준비",
+    "lines": [
+      "다음 과속 돌진 · [hit|10 피해]",
+      "이번 턴 쓴 [flow|정신력 1]당 [hit|피해 +4]."
+    ],
+    "detail": "실제로 카드에 쓴 정신력만 센다. 이번 턴에는 공격하지 않는다.",
+    "group": "방과 후",
+    "encounter": "TAXI",
+    "sample": "사용한 정신력 0",
+    "dynamic": [
+      "fare",
+      "next"
+    ],
+    "variants": [
+      {
+        "when": "정신력 3 사용",
+        "lines": [
+          "다음 과속 돌진 · [hit|22 피해]",
+          "이번 턴 쓴 [flow|정신력 1]당 [hit|피해 +4]."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "taxi.speed",
+    "actor": "taxi",
+    "name": "폭주 택시",
+    "move": "speed",
+    "action": "과속 돌진",
+    "kind": "공격",
+    "lines": [
+      "[hit|22 피해]",
+      "지난 턴에 쓴 [flow|정신력 3]을 반영했다."
+    ],
+    "detail": "이번 턴 지출은 영향을 주지 않는다.",
+    "group": "방과 후",
+    "encounter": "TAXI",
+    "sample": "직전 미터기 3",
+    "dynamic": [
+      "fare"
+    ]
+  },
+  {
+    "id": "taxi.skid",
+    "actor": "taxi",
+    "name": "폭주 택시",
+    "move": "skid",
+    "action": "급회전",
+    "kind": "공격",
+    "lines": [
+      "[hit|14 피해]"
+    ],
+    "detail": "다음 · 미터기 켜기 · 새로 집계",
+    "group": "방과 후",
+    "encounter": "TAXI"
+  },
+  {
+    "id": "hustler.cushion",
+    "actor": "hustler",
+    "name": "당구장 불량배",
+    "move": "cushion",
+    "action": "쓰리 쿠션",
+    "kind": "공격",
+    "lines": [
+      "[hit|7×3 피해]",
+      "정확히 세 장을 쓰면 [hit|4 피해]로 약화."
+    ],
+    "detail": "카드를 네 장 이상 쓰면 원래 위력으로 돌아온다.",
+    "group": "방과 후",
+    "encounter": "HUSTLER",
+    "sample": "카드 0~2장 사용",
+    "dynamic": [
+      "playedCount"
+    ],
+    "variants": [
+      {
+        "when": "정확히 3장 사용",
+        "lines": [
+          "[hit|4 피해]",
+          "한 장 더 쓰면 [hit|7×3 피해]."
+        ]
+      },
+      {
+        "when": "4장 이상",
+        "lines": [
+          "[hit|7×3 피해]",
+          "세 장을 넘겼다."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hustler.chalk",
+    "actor": "hustler",
+    "name": "당구장 불량배",
+    "move": "chalk",
+    "action": "역회전",
+    "kind": "공격",
+    "lines": [
+      "[hit|11 피해]",
+      "정확히 세 장을 쓰면 [hit|24 피해]."
+    ],
+    "detail": "세 장을 피한다. 네 장부터 원래 위력으로 돌아온다.",
+    "group": "방과 후",
+    "encounter": "HUSTLER",
+    "sample": "카드 0~2장 사용",
+    "dynamic": [
+      "playedCount"
+    ],
+    "variants": [
+      {
+        "when": "정확히 3장 사용",
+        "lines": [
+          "[hit|24 피해]",
+          "한 장 더 쓰면 [hit|11 피해]."
+        ]
+      },
+      {
+        "when": "4장 이상",
+        "lines": [
+          "[hit|11 피해]",
+          "세 장을 넘겼다."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "teacher.example",
+    "actor": "teacher",
+    "name": "영어 선생님",
+    "move": "example",
+    "action": "예문",
+    "kind": "공격",
+    "lines": [
+      "[hit|8 피해]",
+      "[guard|방어로 막은 양]을 최대 8까지 기록."
+    ],
+    "detail": "회피는 기록되지 않는다. 다음 · 고쳐쓰기 · [hit|5×2 피해]",
+    "group": "시험",
+    "encounter": "EXAM"
+  },
+  {
+    "id": "teacher.return",
+    "actor": "teacher",
+    "name": "영어 선생님",
+    "move": "return",
+    "action": "고쳐쓰기",
+    "kind": "공격",
+    "lines": [
+      "[hit|5×2 피해]",
+      "두 번째 카드가 공격이면 기록 8을 돌려준다."
+    ],
+    "detail": "성공하면 선생님에게 [hit|8 피해]. 다음 영작은 성공 시 [hit|16 피해], 실패 시 [hit|32 피해].",
+    "group": "시험",
+    "encounter": "EXAM",
+    "sample": "기록 8, 두 번째 카드 사용 전",
+    "dynamic": [
+      "plays",
+      "note",
+      "revision",
+      "candidates"
+    ],
+    "variants": [
+      {
+        "when": "기록 8 반환 성공",
+        "lines": [
+          "[hit|5×2 피해]",
+          "반환 성공 · 다음 영작 [hit|16 피해]"
+        ]
+      },
+      {
+        "when": "기록 8 반환 실패",
+        "lines": [
+          "[hit|5×2 피해]",
+          "반환 실패 · 다음 영작 [hit|32 피해]"
+        ]
+      },
+      {
+        "when": "기록 0",
+        "lines": [
+          "[hit|5×2 피해]",
+          "기록 없음 · 다음 영작 [hit|24 피해]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "teacher.writing",
+    "actor": "teacher",
+    "name": "영어 선생님",
+    "move": "writing",
+    "action": "영작",
+    "kind": "공격",
+    "lines": [
+      "[hit|16 피해]",
+      "기록 8을 돌려줬다."
+    ],
+    "detail": "반환에 성공하면 기본 [hit|24 피해]에서 기록을 빼고 실패하면 더한다.",
+    "group": "시험",
+    "encounter": "EXAM",
+    "sample": "기록 8, 반환 성공",
+    "dynamic": [
+      "note",
+      "revision"
+    ],
+    "variants": [
+      {
+        "when": "기록 8 반환 실패",
+        "lines": [
+          "[hit|32 피해]",
+          "기록 8을 돌려주지 못했다."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "science.preheat",
+    "actor": "science",
+    "name": "과학 선생님",
+    "move": "preheat",
+    "action": "예열",
+    "kind": "공격",
+    "lines": [
+      "[hit|9 피해]",
+      "[resource|교사 비커]가 [resource|2칸] 찬다."
+    ],
+    "detail": "[resource|교사 비커]와 학생의 [resource|열]은 따로 센다.",
+    "group": "시험",
+    "encounter": "EXAM"
+  },
+  {
+    "id": "science.switch",
+    "actor": "science",
+    "name": "과학 선생님",
+    "move": "switch",
+    "action": "종류 바꾸기",
+    "kind": "공격",
+    "lines": [
+      "[hit|14 피해]",
+      "다른 이름의 공격마다 [resource|교사 비커 −1칸]."
+    ],
+    "detail": "강화와 복제는 같은 이름이다. 다음 폭발은 남은 칸이 0·1·2일 때 각각 [hit|14 피해] · [hit|22 피해] · [hit|30 피해].",
+    "group": "시험",
+    "encounter": "EXAM",
+    "sample": "비커 2칸",
+    "dynamic": [
+      "beaker",
+      "stamps",
+      "candidates"
+    ],
+    "variants": [
+      {
+        "when": "비커 1칸",
+        "lines": [
+          "[hit|14 피해]",
+          "새 이름의 공격 한 장으로 마지막 [resource|비커 1칸]을 식힌다."
+        ]
+      },
+      {
+        "when": "비커 0칸",
+        "lines": [
+          "[hit|14 피해]",
+          "냉각 완료 · 다음 폭발 [hit|14 피해]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "science.explosion",
+    "actor": "science",
+    "name": "과학 선생님",
+    "move": "explosion",
+    "action": "폭발",
+    "kind": "공격",
+    "lines": [
+      "[hit|22 피해]",
+      "[resource|교사 비커 1칸]이 남았다."
+    ],
+    "detail": "기본 [hit|14 피해]. 남은 [resource|비커 1칸]당 [hit|피해 +8].",
+    "group": "시험",
+    "encounter": "EXAM",
+    "sample": "비커 1칸",
+    "dynamic": [
+      "beaker"
+    ]
+  },
+  {
+    "id": "technology.assemble",
+    "actor": "technology",
+    "name": "기술 선생님",
+    "move": "assemble",
+    "action": "조립",
+    "kind": "공격",
+    "lines": [
+      "[hit|6 피해]",
+      "내구 11의 지지대를 설치한다."
+    ],
+    "detail": "다음 용접 때 지지대를 부수면 선생님에게 [hit|8 피해].",
+    "group": "시험",
+    "encounter": "EXAM"
+  },
+  {
+    "id": "technology.weld",
+    "actor": "technology",
+    "name": "기술 선생님",
+    "move": "weld",
+    "action": "용접",
+    "kind": "공격",
+    "lines": [
+      "[hit|10 피해]",
+      "지지대를 부수면 선생님에게 [hit|8 피해]."
+    ],
+    "detail": "이번 턴에만 지지대를 공격할 수 있다. 내구가 남으면 다음 낙하가 강해진다.",
+    "group": "시험",
+    "encounter": "EXAM",
+    "sample": "지지대 내구 11",
+    "dynamic": [
+      "stand.hp",
+      "candidates"
+    ],
+    "variants": [
+      {
+        "when": "파괴 성공",
+        "lines": [
+          "[hit|10 피해]",
+          "지지대 파괴 · 다음 낙하 [hit|14 피해]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "technology.drop",
+    "actor": "technology",
+    "name": "기술 선생님",
+    "move": "drop",
+    "action": "낙하",
+    "kind": "공격",
+    "lines": [
+      "[hit|19 피해]",
+      "남은 내구 5를 반영했다."
+    ],
+    "detail": "기본 [hit|14 피해]. 지지대를 치울 때 남은 내구만큼 더한다.",
+    "group": "시험",
+    "encounter": "EXAM",
+    "sample": "철거 시 내구 5",
+    "dynamic": [
+      "durability"
+    ]
+  },
+  {
+    "id": "stand.target",
+    "actor": "stand",
+    "name": "지지대",
+    "move": "target",
+    "action": "지지대",
+    "kind": "표적",
+    "lines": [
+      "내구 11 · 이번 턴에만 공격 가능",
+      "부수면 선생님에게 [hit|8 피해]."
+    ],
+    "detail": "[debuff|빈틈]은 생기지 않는다. 남은 내구가 다음 낙하에 더해진다.",
+    "group": "시험",
+    "encounter": "EXAM",
+    "stateOnly": true,
+    "match": "id === 'stand' && intent === null && hp > 0",
+    "dynamic": [
+      "hp"
+    ]
+  },
+  {
+    "id": "pe.jump",
+    "actor": "pe",
+    "name": "체육 선생님",
+    "move": "jump",
+    "action": "도움닫기",
+    "kind": "공격",
+    "lines": [
+      "[hit|6 피해]",
+      "다음 · 스파이크 · [hit|18 피해]"
+    ],
+    "detail": "스파이크 때 잃은 체력으로 그다음 착지 위력이 정해진다.",
+    "group": "시험",
+    "encounter": "EXAM"
+  },
+  {
+    "id": "pe.spike",
+    "actor": "pe",
+    "name": "체육 선생님",
+    "move": "spike",
+    "action": "스파이크",
+    "kind": "공격",
+    "lines": [
+      "[hit|18 피해]",
+      "전부 막거나 피하면 다음 착지 취소."
+    ],
+    "detail": "이 공격으로 체력을 1~4 잃으면 다음 착지 [hit|6 피해]. 5 이상 잃으면 [hit|18 피해].",
+    "group": "시험",
+    "encounter": "EXAM",
+    "dynamic": [
+      "candidates"
+    ]
+  },
+  {
+    "id": "pe.land",
+    "actor": "pe",
+    "name": "체육 선생님",
+    "move": "land",
+    "action": "착지",
+    "kind": "공격",
+    "lines": [
+      "[hit|6 피해]",
+      "직전 스파이크로 체력을 1~4 잃었다."
+    ],
+    "detail": "체력 지불은 세지 않는다.",
+    "group": "시험",
+    "encounter": "EXAM",
+    "sample": "직전 스파이크로 체력 1~4 손실",
+    "dynamic": [
+      "landing",
+      "cancelled"
+    ],
+    "variants": [
+      {
+        "when": "직전 스파이크 손실 0",
+        "kind": "취소",
+        "lines": [
+          "착지 취소",
+          "스파이크로 체력을 잃지 않았다."
+        ]
+      },
+      {
+        "when": "직전 스파이크 손실 5 이상",
+        "lines": [
+          "[hit|18 피해]",
+          "직전 스파이크로 체력을 5 이상 잃었다."
+        ]
+      }
+    ]
+  }
+]

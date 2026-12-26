@@ -1,12 +1,18 @@
 import { defaultAudio, connected, type AudioPrefs } from '../audio/sound'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Modal } from '../ui/common'
-export type Prefs = AudioPrefs & { speed: 0 | 1 | 2; reduced: boolean; shake: boolean }
+export type Prefs = AudioPrefs & {
+  speed: 0 | 1 | 2
+  reduced: boolean
+  shake: boolean
+  effectColors?: boolean
+}
 const key = 'daesongAscent.prefs.v1'
 function read(): Prefs {
   const defaults: Prefs = {
     ...defaultAudio,
     speed: 1,
+    effectColors: true,
     shake: true,
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   }
@@ -17,6 +23,7 @@ function read(): Prefs {
         ...defaults,
         speed: p.speed,
         shake: p.shake,
+        effectColors: p.effectColors !== false,
         reduced: p.reduced,
         ...Object.fromEntries(
           Object.entries(defaultAudio)
@@ -33,6 +40,9 @@ function read(): Prefs {
 }
 export function usePrefs() {
   const [prefs, set] = useState(read)
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-no-effect-colors', prefs.effectColors === false)
+  }, [prefs.effectColors])
   function change(p: Prefs) {
     set(p)
     try {
@@ -65,6 +75,14 @@ export function Settings({
           </button>
         ))}
       </div>
+      <label className="toggle">
+        효과색 표시
+        <input
+          type="checkbox"
+          checked={prefs.effectColors !== false}
+          onChange={(e) => change({ ...prefs, effectColors: e.target.checked })}
+        />
+      </label>
       <label className="toggle">
         모션 줄이기
         <input

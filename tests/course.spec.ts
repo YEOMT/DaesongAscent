@@ -32,7 +32,7 @@ test('H01 H02 H05 H06 H07 · hover 경계, 같은 대상, 클릭 분리, 키보�
   await page.clock.runFor(1)
   await expect(tip.locator('.intent-action')).toHaveText('강제 독해')
   await expect(tip.locator('.intent-effect')).toHaveText('7 피해')
-  await expect(tip).toContainText('표지 덮기')
+  await expect(tip).not.toContainText('표지 덮기')
   await expect(tip).not.toContainText(/한\s*번|방어가 남아도|다음 턴에는? 사라/)
   await page.keyboard.press('Escape')
   await point('[data-testid=card-1]')
@@ -196,7 +196,7 @@ for (const [subject, choices] of Object.entries(openingChoices)) {
       expect(started).toMatchObject({ phase: 'BATTLE', subject, starterId: id })
       expect(started.deck).toHaveLength(8)
       expect(started.deck.filter((card) => !card.id.startsWith('BA'))).toEqual([
-        { id, uid: 'r008', upgrade: 0, source: 'starter' },
+        { id, uid: 'r008', upgrade: 0, source: 'starter', type: 'subject', baseId: id, subject },
       ])
       expect(started.battle?.hand[0]).toBe('r008')
       await resume()
@@ -263,7 +263,7 @@ test('C · 시드 3의 과학 지불 두 분기와 열 상한', async ({ page })
     await idle(page)
     await expect(page.locator('.player .life')).toHaveText(hp)
     await expect(page.locator('.foe .life')).toHaveText(enemy)
-    await expect(page.locator('.now')).toHaveText('›10')
+    await expect(page.locator('.now')).toHaveText('다음10')
   }
   await fixture(page, 'growth&scene=hand&course=SC&ids=SC05+BA01+BA02&heat=3')
   await page.getByTestId('card-0').click()

@@ -1,4 +1,13 @@
-import { playOptions, validate, cards, choices, type CombatState, type Command } from '../core'
+import {
+  playOptions,
+  validate,
+  cards,
+  choices,
+  advancedChoices,
+  type Mode,
+  type CombatState,
+  type Command,
+} from '../core'
 
 export type Tap = { uid: string; rev: number; type: string; at: number; x: number; y: number }
 // Tap history is scoped to the mounted battle session.
@@ -11,7 +20,14 @@ export function paired(a: Tap | undefined, b: Tap) {
     Math.hypot(b.x - a.x, b.y - a.y) <= (mouse ? 12 : 24)
   )
 }
-export type Aim = { uid: string; spend?: number; mode?: 'paid' | 'free'; confirmed?: string; over?: string }
+export type Aim = {
+  uid: string
+  spend?: number
+  mode?: Mode
+  waive?: boolean
+  confirmed?: string
+  over?: string
+}
 export const idle: Aim = { uid: '' }
 export function handTargets(s: CombatState, uid: string) {
   if (!uid || !['TE05', 'TE07'].includes(s.cards[uid].id)) return []
@@ -19,8 +35,21 @@ export function handTargets(s: CombatState, uid: string) {
     .filter((c) => c.targetUid && !validate(s, c))
     .map((c) => c.targetUid!)
 }
-export function candidates(s: CombatState, uid: string) {
+export function branchChoices(s: CombatState, a: Aim) {
+  if (!a.uid || !s.advanced || (s.cards[a.uid].id === 'SC05' && !s.advanced.valve)) return []
+  const target = a.confirmed || a.over
+  return advancedChoices(
+    s,
+    a.uid,
+    s.enemies.some((e) => e.instanceId === target) ? target : undefined,
+  ).filter((c) => c.legal && (!a.mode || c.mode === a.mode) && (a.waive === undefined || c.waive === a.waive))
+}
+export function candidates(s: CombatState, uid: string, mode?: Mode) {
   if (!uid) return []
+  if (s.cards[uid].id === 'EN_PE')
+    return playOptions(s, uid)
+      .filter((c) => (!mode || c.mode === mode) && !validate(s, c))
+      .map((c) => c.target ?? 'student')
   const t = cards[s.cards[uid].id].target
   if (t === 'student-or-card' || t === 'card')
     return [...(t === 'student-or-card' ? ['student'] : []), ...handTargets(s, uid)]
@@ -34,7 +63,7 @@ export function resolveGesture(s: CombatState, a: Aim, where: string): { aim: Ai
   if (!s.hand.includes(a.uid)) return { aim: idle }
   const { uid } = a
   const t = cards[s.cards[uid].id].target
-  const live = candidates(s, uid)
+  const live = candidates(s, uid, a.mode)
   const multiple = where === 'auto' && live.length > 1 && t !== 'all'
   if (multiple) return { aim: a }
   const dest =
@@ -44,6 +73,20 @@ export function resolveGesture(s: CombatState, a: Aim, where: string): { aim: Ai
       ? live[0]
       : where
   if (!dest || !live.includes(dest)) return { aim: idle }
+  const branches = branchChoices(s, a)
+  if (branches.length) {
+    // Explicit student/enemy drops also settle Feint's mode. Other modes
+    // remain independent of the target until the player chooses a chip.
+    const valid = playOptions(s, uid).filter(
+      (cmd) =>
+        (cmd.target ?? 'student') === dest &&
+        branches.some((b) => b.mode === cmd.mode && b.waive === cmd.waive) &&
+        !validate(s, cmd),
+    )
+    if (valid.length === 1) return { aim: a, command: valid[0] }
+    if (valid.length > 1) return { aim: { ...a, confirmed: dest, over: undefined } }
+    return { aim: idle }
+  }
   const opts = choices(s, uid)
   if (opts.length > 1 && a.spend === undefined) return { aim: { ...a, confirmed: dest, over: undefined } }
   const command: Command = { kind: 'PLAY', uid, rev: s.rev }

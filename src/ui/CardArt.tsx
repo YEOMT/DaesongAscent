@@ -1,3 +1,4 @@
+import { FusionArt } from './FusionArt'
 // Original prop illustrations. The card frame supplies the subject background.
 const ink = '#182441'
 const gold = '#ffbc24'
@@ -799,8 +800,8 @@ export function CardArt({ id, upgrade = 0 }: { id: string; upgrade?: number }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {art[id as keyof typeof art]}
-      {upgrade > 0 && (
+      {art[id as keyof typeof art] ?? <FusionArt id={id} />}
+      {upgrade > 0 && id in glints && (
         <g data-glint={id}>
           <path d={glints[id as keyof typeof art]} stroke="#fff466" strokeWidth="7" opacity=".76" />
           <path d={glints[id as keyof typeof art]} stroke="white" strokeWidth="3" />

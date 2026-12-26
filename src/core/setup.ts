@@ -1,6 +1,7 @@
 import { isVisitorId, visitors, shell, visitorGroups } from '../content/visitors'
 import { prepareVisitors } from './visitors'
 import { preparePaper } from './regular'
+import { activeLink, specialCards, standHP, relics } from '../content/advanced'
 import {
   base,
   decks,
@@ -11,6 +12,7 @@ import {
   runRuleset,
   runRulesetB,
   runRulesetC,
+  runRuleset03,
   isCourseRuleset,
   isRegularEncounter,
   upgrades,
@@ -91,6 +93,12 @@ export function draw(s: CombatState, events: CombatEvent[], amount: number) {
       while (s.discard.length) move(s, events, 'discard', 'draw')
     }
     const uid = move(s, events, 'draw', 'hand')
+    const card = s.cards[uid]
+    if (s.advanced?.upgradeDraw && !card.upgrade && Object.hasOwn(upgradesB, card.id)) {
+      delete s.advanced.upgradeDraw
+      s.cards = { ...s.cards, [uid]: { ...card, upgrade: 1, temporaryUpgrade: true } }
+      events.push({ type: 'ADVANCED', effect: 'UPGRADE', uid, cardId: card.id, ...owner })
+    }
     events.push({ type: 'DRAW', ...owner, uid, cardId: s.cards[uid].id })
   }
 }
@@ -186,6 +194,27 @@ export function createBattle(input: CombatState['config']): CombatState & { conf
 }
 
 const teachers: Record<Subject, EnemyId> = { EN: 'teacher', SC: 'science', TE: 'technology', PE: 'pe' }
+export const applicationExamHp = 132
+export function hasSubject(s: CombatState, subject: Subject) {
+  return s.ruleset === runRuleset03 ? !!s.runConfig?.enrolled?.includes(subject) : s.config.deck === subject
+}
+
+// Routes are validated by the run. A classroom on the second map, a surprise
+// battle or a detour is not bound to the old B/C period table.
+function validateCourse(input: RunBattleConfig, subject: Subject) {
+  const enrolled = input.enrolled ?? [subject]
+  if (
+    enrolled.length < 1 ||
+    enrolled.length > 2 ||
+    new Set(enrolled).size !== enrolled.length ||
+    enrolled.at(-1) !== subject ||
+    enrolled.some((id) => !Object.hasOwn(teachers, id))
+  )
+    throw new RangeError('수강 이력과 담당 교사가 일치하지 않습니다.')
+  const periods = input.encounter === 'EXAM' ? [20, 40] : [1, 4, 7, 10, 13, 21, 24, 27, 30, 33]
+  if (!input.period || !periods.includes(input.period)) throw new RangeError('등반 교시 오류')
+  return [...enrolled]
+}
 const periods = {
   BOOK: 1,
   RUSH: 4,
@@ -206,7 +235,13 @@ function validPeriod(encounter: RunBattleConfig['encounter'], period: RunBattleC
 }
 
 export function newEnemy(s: CombatState, id: EnemyId, instanceId: string): Enemy {
-  const { hp, loop } = enemyData(id, s.ruleset, s.config.encounter)
+  const { hp: baseHp, loop } = enemyData(id, s.ruleset, s.config.encounter)
+  const hp =
+    id === 'stand'
+      ? standHP(s)
+      : s.ruleset === runRuleset03 && s.runConfig?.period === 40
+        ? applicationExamHp
+        : baseHp
   const first = loop[0]
   return {
     id,
@@ -242,12 +277,17 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   if (!Number.isInteger(hp) || hp < 1 || hp > base.maxHp) throw new RangeError('등반 진입 체력 오류')
   if (!Array.isArray(deck) || deck.length < base.draw) throw new RangeError('등반 덱 크기 오류')
   const course = isCourseRuleset(input.ruleset)
+  const latest = input.ruleset === runRuleset03
   if (input.ruleset !== undefined && !course && input.ruleset !== runRuleset)
     throw new RangeError('등반 규칙판 오류')
-  if (isRegularEncounter(encounter) && input.ruleset !== runRulesetC)
+  if (isRegularEncounter(encounter) && input.ruleset !== runRulesetC && !latest)
     throw new RangeError('규칙판에서 지원하지 않는 편성')
   const subject = course ? input.subject : 'EN'
-  if (!subject || !Object.hasOwn(teachers, subject) || (course && !validPeriod(encounter, input.period)))
+  if (
+    !subject ||
+    !Object.hasOwn(teachers, subject) ||
+    (course && !latest && !validPeriod(encounter, input.period))
+  )
     throw new RangeError('수강 또는 교시 오류')
   const config: CombatState['config'] =
     encounter === 'EXAM' ? { deck: subject, encounter: 'EXAM', seed } : { deck: subject, encounter, seed }
@@ -256,6 +296,30 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   s.runConfig = { deck: [], encounter, hp, seed }
   if (course) {
     Object.assign(s.runConfig, { ruleset: s.ruleset, period: input.period, subject })
+    if (latest) {
+      s.runConfig.enrolled = validateCourse(input, subject)
+      if (input.link !== undefined) s.runConfig.link = input.link
+      if (input.effects) s.runConfig.effects = { ...input.effects }
+      if (input.relics) {
+        if (
+          new Set(input.relics).size !== input.relics.length ||
+          input.relics.some((id) => !Object.hasOwn(relics, id))
+        )
+          throw new RangeError('유물 중복 또는 등록 오류')
+        s.runConfig.relics = [...input.relics]
+      }
+      const link = activeLink({ ...s.runConfig, deck })
+      s.advanced = { ...(link ? { link } : {}), payments: [], counters: [], usedRelics: [] }
+      const effects = input.effects
+      if (effects) {
+        s.student.energy = Math.max(0, Math.min(6, base.energy + (effects.energy ?? 0)))
+        s.student.block = effects.block ?? 0
+        if (effects.dodge) {
+          s.advanced.schoolDodge = true
+          s.student.dodge = 1
+        }
+      }
+    }
     if (input.balance) s.runConfig.balance = { ...input.balance }
     const roster = encounter === 'EXAM' ? [teachers[subject]] : encounters[encounter]
     s.enemies = roster.map((id, i) => newEnemy(s, id, 'e' + (i + 1)))
@@ -268,17 +332,29 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       attackLocked: false,
     })
   }
-  for (const { uid, id, upgrade, source } of deck) {
+  for (const physical of deck) {
+    const { uid, id, upgrade, source } = physical
     if (typeof uid !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(uid) || uid in s.cards)
       throw new RangeError('잘못되거나 중복된 실물 ID')
     if (
       typeof id !== 'string' ||
-      !Object.hasOwn(course ? upgradesB : upgrades, id) ||
+      !(
+        Object.hasOwn(course ? upgradesB : upgrades, id) ||
+        (latest && !upgrade && Object.hasOwn(specialCards, id))
+      ) ||
       (upgrade !== 0 && upgrade !== 1)
     )
       throw new RangeError('등반 카드 또는 강화 오류')
-    s.runConfig.deck.push({ uid, id, upgrade, ...(course && source !== undefined ? { source } : {}) })
-    s.cards[uid] = { id, upgrade, ...(course && (id === 'TE06' || id === 'TE08') ? { exhaust: true } : {}) }
+    s.runConfig.deck.push(
+      latest ? { ...physical } : { uid, id, upgrade, ...(course && source !== undefined ? { source } : {}) },
+    )
+    s.cards[uid] = {
+      id,
+      upgrade,
+      ...(course && (id === 'TE06' || id === 'TE08' || id === 'MED' || id === 'BURNT')
+        ? { exhaust: true }
+        : {}),
+    }
     s.draw.push(uid)
   }
   if (reviewHand) {
@@ -293,10 +369,16 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     if (index < 0) throw new RangeError('덱에 없는 예약 실물')
     s.runConfig.reservedUid = reservedUid
     move(s, [], 'draw', 'hand', index)
-    if (course && input.period === 1) {
+    if (course && (input.period === 1 || input.period === 21)) {
       if (subject === 'SC' && s.cards[reservedUid].id === 'SC03') s.student.heat = 1
       if (subject === 'TE' && s.cards[reservedUid].id === 'TE02') s.student.parts = 1
     }
+  }
+  // A reservation always occupies the first slot. Force at most one temporary
+  // penalty beside it, leaving persistent pollution in the shuffled deck.
+  if (latest && !reviewHand) {
+    const index = s.draw.findIndex((uid) => ['MED', 'CRAMP'].includes(s.cards[uid].id))
+    if (index >= 0) move(s, [], 'draw', 'hand', index)
   }
   shuffle(s, s.draw)
   draw(s, [], base.draw - s.hand.length)
@@ -333,6 +415,7 @@ export function createReview(
   deck: readonly RunCard[],
   primaryUid: string,
   partnerUid?: string,
+  options?: Pick<RunBattleConfig, 'enrolled' | 'link' | 'relics'>,
 ): CombatState {
   const chosen = partnerUid === undefined ? [primaryUid] : [primaryUid, partnerUid]
   if (new Set(chosen).size !== chosen.length || chosen.some((uid) => !deck.some((c) => c.uid === uid)))
@@ -345,7 +428,8 @@ export function createReview(
       deck: [...deck],
       period: 1,
       encounter: 'BOOK',
-      ruleset: runRulesetC,
+      ruleset: options ? runRuleset03 : runRulesetC,
+      ...options,
       hp: base.maxHp,
       seed: 20261226,
     },

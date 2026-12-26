@@ -10,11 +10,16 @@ import {
 } from '../core'
 import { regularEncounters, routeChoices, lesson } from './encounters'
 import { appendDecision } from '../curriculum'
+import { initial03, transition03, victory03 } from './advance03'
+import { mayUpgrade, mayRemove, refreshLink } from './project'
 import { periodSeed, rewardFor, drafts, starterOptions } from './rewards'
 import {
   rulesA,
   rulesB,
   rulesC,
+  rules03,
+  is03,
+  type Run03,
   isC,
   isCourseRun,
   type RunRuleset,
@@ -27,13 +32,15 @@ import {
 
 const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
 
+export function createRun(seed: number, runId: string, ruleset: typeof rules03): Run03
+export function createRun(seed: number, runId: string, ruleset?: RunRuleset): RunState
 export function createRun(seed: number, runId: string, ruleset: RunRuleset = rulesC): RunState {
-  if (ruleset !== rulesA && ruleset !== rulesB && ruleset !== rulesC)
+  if (ruleset !== rulesA && ruleset !== rulesB && ruleset !== rulesC && ruleset !== rules03)
     throw new Error('지원하지 않는 등반 규칙판입니다.')
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('등반 시드가 잘못됐습니다.')
   if (typeof runId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(runId))
     throw new Error('등반 ID가 잘못됐습니다.')
-  return {
+  const base: RunState = {
     schemaVersion: 1,
     ruleset,
     runId,
@@ -58,6 +65,7 @@ export function createRun(seed: number, runId: string, ruleset: RunRuleset = rul
     result: null,
     stats: { battles: 0, turns: 0, damageTaken: 0, cardsPlayed: 0, maxHit: 0 },
   }
+  return ruleset === rules03 ? initial03(base) : base
 }
 
 export function commandFor(s: RunState, action: RunAction): RunCommand {
@@ -69,10 +77,12 @@ export function advanceRun(s: RunState, action: RunAction): RunStep {
 }
 
 export function canUpgrade(s: RunState, uid: string): boolean {
+  if (is03(s)) return mayUpgrade(s, uid)
   return s.deck.some((card) => card.uid === uid && card.upgrade === 0)
 }
 
 export function canRemove(s: RunState, uid: string): boolean {
+  if (is03(s)) return mayRemove(s, uid)
   if (isCourseRun(s)) {
     const remaining = s.deck.filter((card) => card.uid !== uid)
     if (remaining.length < 5 || remaining.length === s.deck.length) return false
@@ -164,6 +174,8 @@ function finishBattle(s: RunState, battle: CombatState) {
     if (!killer || hit?.type !== 'DAMAGE' || !hit.move) throw new Error('마지막 타격의 원인이 없습니다.')
     s.result = { won: false, source: killer.id, move: hit.move }
     s.phase = 'RESULT'
+  } else if (is03(s)) {
+    victory03(s)
   } else if (s.period === 20) {
     s.result = { won: true }
     s.phase = 'RESULT'
@@ -199,7 +211,7 @@ function play(s: RunState, command: Command): RunStep {
 
 // The command whitelist is also the persistence boundary. Never retain opaque
 // metadata, positional card indices, or silently corrected choices on replay.
-function commandShape(c: RunCommand, b: boolean): boolean {
+function commandShape(c: RunCommand, b: boolean, advanced = false): boolean {
   const only = (...keys: string[]) =>
     Object.keys(c).every((k) => ['runId', 'rev', 'phase', 'kind', ...keys].includes(k))
   switch (c.kind) {
@@ -225,6 +237,13 @@ function commandShape(c: RunCommand, b: boolean): boolean {
       const v = c.command
       if (!only('command') || !v || typeof v !== 'object' || !Number.isInteger(v.rev)) return false
       if (v.kind === 'END_TURN') return Object.keys(v).length === 2
+      if (v.kind === 'EXCHANGE')
+        return (
+          advanced &&
+          ('uid' in v
+            ? typeof v.uid === 'string' && Object.keys(v).length === 3
+            : Object.keys(v).length === 2)
+        )
       if (v.kind === 'HOLD') return b && typeof v.uid === 'string' && Object.keys(v).length === 3
       return (
         v.kind === 'PLAY' &&
@@ -232,12 +251,14 @@ function commandShape(c: RunCommand, b: boolean): boolean {
         (!('mode' in v) ||
           v.mode === 'keep' ||
           v.mode === 'convert' ||
+          (advanced && typeof v.mode === 'string' && ['heal', 'boost', 'attack', 'evade'].includes(v.mode)) ||
           (b && typeof v.mode === 'string' && ['free', 'paid', 'store', 'process'].includes(v.mode))) &&
         (!('target' in v) || typeof v.target === 'string') &&
         (!('targetUid' in v) || (b && typeof v.targetUid === 'string' && !('target' in v))) &&
         (!('spend' in v) || Number.isInteger(v.spend)) &&
+        (!('waive' in v) || (advanced && typeof v.waive === 'boolean')) &&
         Object.keys(v).every((key) =>
-          ['kind', 'rev', 'uid', 'target', 'targetUid', 'spend', 'mode'].includes(key),
+          ['kind', 'rev', 'uid', 'target', 'targetUid', 'spend', 'mode', 'waive'].includes(key),
         )
       )
     }
@@ -283,6 +304,25 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
   })
   if (!c || c.runId !== previous.runId || c.rev !== previous.rev || c.phase !== previous.phase)
     return fail('이전 등반이나 이미 처리된 선택입니다.')
+  if (is03(previous)) {
+    if (c.kind === 'COMBAT') {
+      if (previous.phase !== 'BATTLE' || !previous.battle || !commandShape(c, true, true)) return fail()
+      const s: Run03 = {
+        ...previous,
+        rev: previous.rev + 1,
+        stats: { ...previous.stats },
+        commands: [...previous.commands, { ...c, command: { ...c.command } }],
+      }
+      const step = play(s, c.command)
+      return step.ok ? step : fail(step.error)
+    }
+    const s = structuredClone(previous)
+    if (!transition03(s, c)) return fail()
+    refreshLink(s)
+    s.commands.push(structuredClone(c))
+    s.rev++
+    return { ok: true, state: s, events: [] }
+  }
   if ((isC(previous) && c.kind === 'ENROLL') || !commandShape(c, isCourseRun(previous)))
     return fail('잘못된 등반 명령입니다.')
   const captured = c.kind === 'COMBAT' ? { ...c, command: { ...c.command } } : { ...c }

@@ -1,5 +1,6 @@
-import type { CombatEvent, CombatState, Command, EnemyId, Move, RunCard } from '../core'
+import type { CombatEvent, CombatState, Command, EnemyId, Move, RunCard, EncounterId } from '../core'
 import type { Decision } from '../curriculum'
+import type { SchoolRoom, SchoolAction } from './school'
 
 export const periods = [1, 4, 7, 10, 13, 17, 20] as const
 export const subjects = ['EN', 'SC', 'TE', 'PE'] as const
@@ -7,14 +8,22 @@ export type Subject = (typeof subjects)[number]
 export const rulesA = 'run-0.2-a.1'
 export const rulesB = 'run-0.2-b.1'
 export const rulesC = 'run-0.2-c.1'
+export const rules03 = 'run-0.3.0'
+export const is03 = (state: RunState): state is Run03 => state.ruleset === rules03
 export const isB = (state: { ruleset: string }) => state.ruleset === rulesB
 export const isC = (state: { ruleset: string }) => state.ruleset === rulesC
-export const isCourseRun = (state: { ruleset: string }) => isB(state) || isC(state)
-export type RunRuleset = typeof rulesA | typeof rulesB | typeof rulesC
-export type Period = (typeof periods)[number]
+export const isCourseRun = (state: { ruleset: string }) =>
+  isB(state) || isC(state) || state.ruleset === rules03
+export type RunRuleset = typeof rulesA | typeof rulesB | typeof rulesC | typeof rules03
+export type Period = (typeof periods)[number] | 21 | 24 | 27 | 30 | 33 | 37 | 40
 export type Route = 'NOISE' | 'BROADCAST' | 'GRADING' | 'CAMPUS' | 'STREET'
 export type RegularEncounters = { four: 'RUSH' | 'M02' | 'M05' | 'M07'; elite: 'BROADCAST' | 'GRADING' }
 export type RunPhase =
+  | 'MAP'
+  | 'PROJECT'
+  | 'MAINTENANCE'
+  | 'RELIC'
+  | 'SCHOOL'
   | 'ENROLL'
   | 'STARTER'
   | 'TUTORIAL'
@@ -30,6 +39,13 @@ export type RunPhase =
   | 'RESULT'
 
 export type RunAction =
+  | SchoolAction
+  | { kind: 'CHOOSE_SUBJECT'; subject: Subject }
+  | { kind: 'COMMIT_COURSE'; id: string; replaceUid?: string; tutorial: boolean }
+  | { kind: 'ENTER'; nodeId: string }
+  | { kind: 'LINK'; enabled: boolean }
+  | { kind: 'RELIC'; id: string | null; visitId: string }
+  | { kind: 'CRAFT' | 'PASS'; visitId: string }
   | { kind: 'REGISTER'; subject: Subject; course?: 'afterSchool' }
   | { kind: 'PICK_STARTER'; id: string; tutorial: boolean }
   // Accepted on the original A/A.1 and single-step B saves.
@@ -38,8 +54,8 @@ export type RunAction =
   | { kind: 'COMBAT'; command: Command }
   | { kind: 'REWARD'; offerId: string; card: string | null }
   | { kind: 'ROUTE'; route: Route }
-  | { kind: 'UPGRADE' | 'REMOVE' | 'COPY' | 'RESERVE'; uid: string }
-  | { kind: 'READY' | 'DEFER' | 'LEAVE' | 'HEAL' | 'EXAM' | 'FALLBACK' | 'SKIP_BONUS' }
+  | { kind: 'UPGRADE' | 'REMOVE' | 'COPY' | 'RESERVE'; uid: string; visitId?: string }
+  | { kind: 'READY' | 'DEFER' | 'LEAVE' | 'HEAL' | 'EXAM' | 'FALLBACK' | 'SKIP_BONUS'; visitId?: string }
 
 export type RunCommand = RunAction & { runId: string; rev: number; phase: RunPhase }
 export type Offer = { id: string; period: Period; cards: string[] }
@@ -78,3 +94,59 @@ export type RunState = {
 export type RunStep =
   | { ok: true; state: RunState; events: readonly CombatEvent[]; combat?: CombatState }
   | { ok: false; state: RunState; error: string; events: readonly [] }
+
+export type MapKind =
+  | 'intro'
+  | 'battle'
+  | 'elite'
+  | 'exam'
+  | 'unknown'
+  | 'help'
+  | 'lunch'
+  | 'infirmary'
+  | 'shop'
+  | 'study'
+export type MapNode = {
+  id: string
+  kind: MapKind
+  time: Period
+  next: string[]
+  encounter?: EncounterId | 'EXAM'
+  questionBattle?: EncounterId
+}
+export type UnknownKind = 'event' | 'help' | 'shop' | 'empty' | 'battle'
+export type Run03 = RunState & {
+  room?: SchoolRoom
+  ruleset: typeof rules03
+  region: 1 | 2
+  enrolled: Subject[]
+  currentTeacher?: Subject
+  starterBySubject: Partial<Record<Subject, string>>
+  pendingCourse?: Subject
+  graphVersion: 1
+  graph: MapNode[][]
+  previousGraph?: MapNode[][]
+  currentNode: string
+  visitId: string
+  path: string[]
+  seenEvents: string[]
+  seenEncounters: EncounterId[]
+  diagnostic?: string
+  won: number
+  shopRemovals: number
+  reservation?: 'starter' | 'reward' | 'event' | 'lunch'
+  activeLink: string | false
+  linkDisabled: boolean
+  madePairs: string[]
+  relics: string[]
+  relicOffer: string[]
+  projectUsed: boolean
+  studyUsed: boolean
+  reselectTo?: 'SCHOOL' | 'MAP' | 'MAINTENANCE'
+  reselectFrom?: 'event' | 'lunch'
+  pendingEffects: { block?: number; energy?: number; energy2?: number; dodge?: boolean; lunch?: boolean }
+  lastUnknown?: UnknownKind
+  resolvedUnknown?: UnknownKind
+  emptyRooms: number
+  streak: number
+}

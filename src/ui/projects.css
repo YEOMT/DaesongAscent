@@ -1,0 +1,124 @@
+.fusion-ticket,
+.pair-book,
+.relic-bag {
+  border: 2px solid #385978;
+  border-radius: 15px;
+  padding: 14px;
+  background: #e8f3fb;
+  margin: 12px 0;
+  text-align: left;
+}
+.pair-book p {
+  font-size: 15px;
+  margin: 6px 0;
+}
+.pair-book button {
+  margin: 6px 0;
+}
+.pair-progress {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-weight: 850;
+  font-size: 14px;
+}
+.pair-progress span {
+  padding: 4px 9px;
+  border-radius: 8px;
+  color: #723e0d;
+  background: #ffe8b7;
+}
+.pair-progress span[data-ready='true'] {
+  color: #1d6056;
+  background: #c6eee0;
+}
+.fusion-ticket {
+  background: linear-gradient(105deg, #e5e8fc, #fff0d9);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: 15px 20px;
+}
+.fusion-ticket .fusion-art {
+  width: 144px;
+  flex-shrink: 0;
+}
+.fusion-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fusion-ticket h3,
+.pair-book h3 {
+  margin: 6px 0;
+}
+.fusion-ticket small {
+  display: block;
+  margin-top: 6px;
+  color: #54476b;
+}
+.fusion-ticket button {
+  flex-shrink: 0;
+}
+.term-actions {
+  margin: 16px 0 4px;
+}
+.term-actions button:disabled {
+  opacity: 0.55;
+}
+.term-options {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 20px auto;
+  flex-wrap: wrap;
+}
+.term-options > button {
+  flex: 1 1 240px;
+  max-width: 420px;
+  justify-content: flex-start;
+}
+.relic {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  align-items: center;
+  text-align: left;
+}
+.relic svg {
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+}
+.relic small {
+  display: block;
+  margin-top: 5px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.relic b {
+  font-size: 18px;
+}
+@media (max-width: 650px) {
+  .fusion-ticket {
+    display: grid;
+    grid-template-columns: 68px 1fr;
+    padding: 10px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .fusion-ticket .fusion-art {
+    width: 68px;
+  }
+  .fusion-ticket button {
+    grid-column: span 2;
+  }
+  .term-options {
+    margin: 14px 0;
+  }
+  .relic {
+    padding: 4px 0;
+  }
+}

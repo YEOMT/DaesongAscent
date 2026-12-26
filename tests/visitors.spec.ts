@@ -1,11 +1,5 @@
 import { expect, test } from '@playwright/test'
-import {
-  visitorSlots,
-  visitors,
-  visitorRules,
-  moveNames,
-  type VisitorEncounter,
-} from '../src/content/visitors'
+import { visitorSlots, visitors, moveNames, type VisitorEncounter } from '../src/content/visitors'
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -36,8 +30,9 @@ test('열 가지 전투실 편성과 행동 예고를 직접 선택할 수 있�
     await icon.hover()
     await expect(tip.locator('.intent-action')).toHaveText(moveNames[loop[0]])
     if (id === 'tornBook') await expect(tip.locator('.intent-effect')).toHaveText('5×3 피해')
-    await expect(tip).toContainText(visitorRules[loop[0]])
-    await expect(tip).toContainText(moveNames[loop[1]])
+    await expect(tip.locator('.intent-type')).toBeVisible()
+    await expect(tip.locator('.intent-effect')).toBeVisible()
+    await expect(tip.locator('.next-intent')).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(tip).toHaveCount(0)
     await page.getByTestId('end').click()

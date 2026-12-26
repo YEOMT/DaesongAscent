@@ -1,3 +1,4 @@
+import { Effect } from './Effects'
 import { regularNames } from '../core'
 import { labels } from '../core/intent'
 import { visitorNames, isVisitorId } from '../content/visitors'
@@ -170,35 +171,43 @@ export function Patterns({ encounter, compact = false }: { encounter: EncounterI
               </ol>
             ) : id === 'candy' ? (
               <p>
-                {labels.sticky} {n('sticky')} 피해 → {labels.balloon} {n('balloon')} 피해. 쓰러지면 체력 5
-                조각 둘로 분열해요. 마지막 타격의 초과 피해는 왼쪽부터 이어집니다. 조각은 다음 턴부터 각자{' '}
-                {labels.fizz} 3 피해를 줘요.
+                {labels.sticky} <Effect kind="hit">{n('sticky')} 피해</Effect> → {labels.balloon}{' '}
+                <Effect kind="hit">{n('balloon')} 피해</Effect>. 쓰러지면 체력 5 조각 둘로 분열해요. 마지막
+                타격의 초과 피해는 왼쪽부터 이어집니다. 조각은 다음 턴부터 각자 {labels.fizz}{' '}
+                <Effect kind="hit">3 피해</Effect>를 줘요.
               </p>
             ) : id === 'paper' ? (
               <p>
-                {labels.redLine} {n('redLine')} 피해 → {labels.grade} {n('grade')} 피해. 빨간 줄 카드를 남기면
-                한 턴 압수돼요. 사용하거나 버리면 해제되고 보류로는 피할 수 없어요.
+                {labels.redLine} <Effect kind="hit">{n('redLine')} 피해</Effect> → {labels.grade}{' '}
+                <Effect kind="hit">{n('grade')} 피해</Effect>. 빨간 줄 카드를 남기면 한 턴 압수돼요.
+                사용하거나 버리면 해제되고 보류로는 피할 수 없어요.
               </p>
             ) : id === 'chalk' ? (
               <p>
-                {labels.powder} {n('powder')} 피해 → {labels.toss} {n('toss')} 피해. 가루를 날리기 전에 세 장
-                이상 쓰면 다음 턴에 한 장 덜 뽑아요. 두 장까지만 쓰거나 먼저 처치하세요.{' '}
+                {labels.powder} <Effect kind="hit">{n('powder')} 피해</Effect> → {labels.toss}{' '}
+                <Effect kind="hit">{n('toss')} 피해</Effect>. 가루를 날리기 전에 세 장 이상 쓰면 다음 턴에 한
+                장 덜 뽑아요. 두 장까지만 쓰거나 먼저 처치하세요.{' '}
                 {encounter === 'GRADING' && '빨간 줄 카드를 세 번째로 내면 먼지만 취소돼요.'}
               </p>
             ) : id === 'textbook' ? (
               <p>
-                {labels.read} {n('read')} 피해 → {labels.close} 방어 {n('close')} → {labels.flip} {n('flip')}
-                ×2 피해
+                {labels.read} <Effect kind="hit">{n('read')} 피해</Effect> → {labels.close}{' '}
+                <Effect kind="guard">방어 {n('close')}</Effect> → {labels.flip}{' '}
+                <Effect kind="hit" speech={n('flip') + '씩 2회 피해'}>
+                  {n('flip')}×2 피해
+                </Effect>
               </p>
             ) : id === 'scooter' ? (
               <p>
-                가속 → 돌진 {n('rush')} 피해 → {labels.follow} {n('follow')} 피해. 가속을 방해하면 돌진이{' '}
-                {n('weakRush')}로 줄어요. 돌진에 체력을 잃지 않으면 다음 행동은 넘어짐이에요.
+                가속 → 돌진 <Effect kind="hit">{n('rush')} 피해</Effect> → {labels.follow}{' '}
+                <Effect kind="hit">{n('follow')} 피해</Effect>. 가속을 방해하면 돌진이{' '}
+                <Effect kind="hit">{n('weakRush')} 피해</Effect>로 줄어요. 돌진에 체력을 잃지 않으면 다음
+                행동은 넘어짐이에요.
               </p>
             ) : (
               <p>
-                매 턴 {labels.noise} {n('noise')} 피해. 킥보드가 돌진할 때는 잡음 대신 돌진 위력의 절반을
-                복제해요. 돌진을 완전히 막거나 킥보드를 쓰러뜨리면 복제도 취소돼요.
+                매 턴 {labels.noise} <Effect kind="hit">{n('noise')} 피해</Effect>. 킥보드가 돌진할 때는 잡음
+                대신 돌진 위력의 절반을 복제해요. 돌진을 완전히 막거나 킥보드를 쓰러뜨리면 복제도 취소돼요.
               </p>
             )}
           </section>

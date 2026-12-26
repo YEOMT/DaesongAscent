@@ -149,6 +149,8 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
   const strongest = hits.reduce<Hit | undefined>((a, b) => (!a || a.damage < b.damage ? b : a), undefined)
   return {
     action,
+    refund: entries.some((e) => e.type === 'ADVANCED' && e.effect === 'REFUND'),
+    waived: entries.some((e) => e.type === 'ADVANCED' && e.effect === 'WAIVE'),
     id,
     split,
     dust: dust?.type === 'DUST' ? dust : undefined,
@@ -227,6 +229,13 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
     }
     const impact = cut ? cut.start + cut.impact : at
     switch (event.type) {
+      case 'ADVANCED':
+        if (display.advanced) {
+          if (event.effect === display.advanced.link) display.advanced.linkUsed = true
+          if (display.runConfig?.relics?.includes(event.effect))
+            display.advanced.usedRelics.push(event.effect)
+        }
+        break
       case 'SPLIT':
         // The body owns its exit pose until the two live targets replace it.
         // Carry is part of the original hit and never gets a second contact.

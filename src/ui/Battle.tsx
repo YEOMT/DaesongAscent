@@ -1,14 +1,17 @@
 import { isVisitorId, visitorGroups } from '../content/visitors'
 import { SchoolGate } from './SchoolGate'
 import { isRegularEncounter, isReviewDone, isCourseRuleset, actionName, plan, battleCard } from '../core'
+import { intentCopy } from './IntentCopy'
+import { resolved, speech } from './Effects'
 import { useHelp } from './Help'
 import './readability.css'
 import './growth.css'
+import './battle-choices.css'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   cards,
+  advancedLabel,
   enemies,
-  intentInfo,
   projectPlay,
   validate,
   type CombatState,
@@ -46,21 +49,26 @@ type Props = SettingsProps & { home: () => void; gear: ReactNode } & (
         review?: never
       }
   )
-function narration(rules: string, events: readonly CombatEvent[]) {
+function narration(s: CombatState, events: readonly CombatEvent[]) {
+  const actor = (id: string) => {
+    const foe = s.enemies.find((x) => x.instanceId === id)
+    return id === 'student' ? '학생' : foe ? enemies[foe.id].name : '적'
+  }
   return events
     .map((e) =>
-      e.type === 'ENEMY_ACTED'
-        ? actionName(rules, e.move) + (e.cancelled ? ' 취소' : '')
-        : e.type === 'DAMAGE'
-          ? (e.target === 'student' ? '학생' : '적') +
-            (e.dodged ? ' 회피' : ' 피해 ' + e.damage + ' 막음 ' + e.blocked)
-          : e.type === 'BLOCK_GAINED'
-            ? '방어 ' + e.amount
-            : e.type === 'CARD_PLAYED'
-              ? cards[e.cardId].name
-              : e.type === 'TURN_CHANGED'
-                ? e.after + '턴'
-                : '',
+      e.type === 'ADVANCED'
+        ? advancedLabel(e.effect)
+        : e.type === 'ENEMY_ACTED'
+          ? actor(e.source) + ' ' + actionName(s.ruleset, e.move) + (e.cancelled ? ' 취소' : '')
+          : e.type === 'DAMAGE'
+            ? actor(e.target) + ' ' + speech(resolved(e))
+            : e.type === 'BLOCK_GAINED'
+              ? actor(e.target) + ' 방어 ' + e.amount
+              : e.type === 'CARD_PLAYED'
+                ? cards[e.cardId].name
+                : e.type === 'TURN_CHANGED'
+                  ? e.after + '턴'
+                  : '',
     )
     .filter(Boolean)
     .join(', ')
@@ -120,7 +128,9 @@ export function Battle(props: Props) {
       return () => clearTimeout(timer)
     }
   }, [practice, lesson, busy])
-  const live = candidates(s, aim.uid)
+  const live = candidates(s, aim.uid, aim.mode)
+  const exchange = !busy && !!s.advanced?.exchange
+  const feint = aim.uid && s.cards[aim.uid].id === 'EN_PE'
   const target = aim.uid ? battleCard(s, aim.uid).target : null
   const pointed = aim.confirmed || aim.over
   const destination =
@@ -194,7 +204,7 @@ export function Battle(props: Props) {
         lock(false)
         if (step) {
           display(step.after)
-          speak(narration(s.ruleset, step.events))
+          speak(narration(s, step.events))
           step.finish?.()
           if (hadFocus)
             requestAnimationFrame(() => {
@@ -374,7 +384,11 @@ export function Battle(props: Props) {
                     p.block +
                     ', 정신력 ' +
                     p.energy +
-                    (target === 'student-or-one' ? ', 방어 유지' : '')
+                    (feint
+                      ? ', 한 타 감소와 다음 공격 강화'
+                      : target === 'student-or-one'
+                        ? ', 방어 유지'
+                        : '')
                   }
                 >
                   <span className="figure">
@@ -392,7 +406,7 @@ export function Battle(props: Props) {
                 const hits = projection?.hits.filter((h) => h.target === id) ?? []
                 const hidden = !e.hp && (e.id === 'piece' || !busy || oldDead.current.includes(id))
                 const name = enemies[e.id].name
-                const next = intentInfo(s, e)
+                const next = intentCopy(s, e)
                 return (
                   <div
                     key={id}
@@ -427,7 +441,6 @@ export function Battle(props: Props) {
                         ', 방어 ' +
                         e.block +
                         ', 이번 행동 ' +
-                        (next.hits.length ? '공격 ' : '') +
                         next.label +
                         (target === 'student-or-one' ? ', 공격 전환' : '')
                       }
@@ -491,11 +504,27 @@ export function Battle(props: Props) {
               </button>
             </div>
             <Hand s={s} c={controls} busy={busy} practice={lesson} />
+            {exchange && (
+              <div className="chips exchange" role="group" aria-label="영어 과학 연계">
+                <span role="status">
+                  손패 한 장을 눌러 교환
+                  <br />
+                  <small>새로 뽑고 선택한 카드는 맨 아래로</small>
+                </span>
+                <button
+                  type="button"
+                  data-testid="exchange-skip"
+                  onClick={() => void submit({ kind: 'EXCHANGE', rev: s.rev })}
+                >
+                  건너뛰기
+                </button>
+              </div>
+            )}
             <button
               data-testid="end"
               className="primary end"
               data-lit={lesson === 'end' || !!(practice && b && s.student.energy < 1)}
-              disabled={busy}
+              disabled={busy || exchange}
               onClick={(e) => {
                 if (e.detail <= 1) {
                   reset()

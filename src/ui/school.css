@@ -1,0 +1,196 @@
+.school-panel {
+  max-width: 890px;
+  margin: 0 auto;
+}
+.school-scene {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  margin-bottom: 14px;
+}
+.school-scene > svg {
+  flex: none;
+  width: clamp(96px, 13vw, 148px);
+  height: clamp(96px, 13vw, 148px);
+  filter: drop-shadow(0 6px 0 #a06d3020);
+}
+.school-scene p,
+.school-scene b {
+  display: block;
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 16px 16px 16px 0;
+  box-shadow: 0 3px var(--ink);
+  padding: 14px;
+  max-width: 400px;
+  font-size: clamp(15px, 2vw, 20px);
+  margin: 0;
+  text-align: left;
+}
+.event-grid,
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px auto 18px;
+}
+.event-grid button,
+.shop-grid button {
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 15px;
+  text-align: left;
+  padding: 14px;
+  justify-content: flex-start;
+  font-weight: 650;
+}
+.event-grid button:first-child {
+  background: #fff0ce;
+}
+.event-grid button:last-child {
+  background: #e6f5fc;
+}
+.event-grid strong {
+  font-size: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  margin-bottom: 3px;
+  border-bottom: 2px dashed #9f855789;
+}
+.event-grid small {
+  font-weight: 800;
+  color: #53546b;
+}
+.school-panel > p {
+  margin: 10px auto;
+  max-width: 720px;
+}
+.school-panel > .relic {
+  max-width: 400px;
+  margin: auto;
+}
+.shop-grid button {
+  background: #fffdf6;
+  justify-content: space-between;
+}
+.shop-grid button:disabled {
+  background: #e4e6e8;
+  border-color: #75839a;
+  box-shadow: 0 3px #75839a;
+}
+.shop-grid button:disabled strong {
+  background: #d2d9df;
+  color: #394b61;
+}
+.shop-grid button > strong {
+  background: #ffce4f;
+  display: block;
+  text-align: center;
+  padding: 5px 8px;
+  margin: 5px 0 0;
+  border-radius: 6px;
+}
+.stock-preview,
+.shop-service,
+.shop-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-size: 15px;
+}
+.stock-preview {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.shop-service > svg,
+.shop-card > span:first-child {
+  width: clamp(64px, 9vw, 112px);
+  flex-shrink: 0;
+}
+.shop-service > svg {
+  height: 64px;
+}
+.shop-card svg {
+  width: 100%;
+  height: auto;
+}
+.shop-card b,
+.shop-service b {
+  display: block;
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+.stock-preview > .shop-card {
+  max-width: 360px;
+  background: #e4eff8;
+  border-radius: 12px;
+  padding: 10px;
+}
+.school-receipt {
+  background: #dcf1ed;
+  padding: 18px;
+  border: 2px solid #539183;
+  border-radius: 14px;
+  max-width: 480px;
+  margin: 12px auto;
+}
+.school-receipt h3 {
+  margin: 7px auto 20px;
+}
+.term-options > button:has(> svg) {
+  justify-content: space-between;
+  padding: 14px;
+}
+@media (max-width: 660px) {
+  .event-grid,
+  .shop-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .event-grid button,
+  .shop-grid button {
+    gap: 3px;
+    padding: 10px;
+    font-size: 14px;
+  }
+  .event-grid strong {
+    font-size: 17px;
+    padding-bottom: 5px;
+  }
+  .school-scene p,
+  .school-scene b {
+    padding: 10px;
+  }
+  .shop-grid button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .shop-card {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .shop-grid button > strong {
+    font-size: 14px;
+    padding: 6px;
+    max-width: 74px;
+  }
+  .shop-card b,
+  .shop-service b {
+    font-size: 15px;
+  }
+  .shop-service > svg {
+    height: 46px;
+  }
+  .school-scene {
+    gap: 8px;
+  }
+  .school-panel > p {
+    font-size: 14px;
+  }
+}

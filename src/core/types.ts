@@ -43,14 +43,30 @@ export type Move =
   | 'jump'
   | 'spike'
   | 'land'
-export type Mode = 'keep' | 'convert' | 'free' | 'paid' | 'store' | 'process'
+export type Mode =
+  | 'keep'
+  | 'convert'
+  | 'free'
+  | 'paid'
+  | 'store'
+  | 'process'
+  | 'heal'
+  | 'boost'
+  | 'attack'
+  | 'evade'
 export type Device = 'chair' | 'launcher'
 export type Cause = 'counter' | 'reserve' | 'return' | 'stand' | Device
 export interface RunCard {
   uid: string
   id: string
   upgrade: 0 | 1
-  source?: 1 | 4 | 7 | 10 | 'starter'
+  source?: number | string
+  subject?: Subject
+  type?: 'basic' | 'subject' | 'fusion' | 'pollution'
+  copiedFrom?: string
+  groupId?: string
+  temporary?: boolean
+  baseId?: string
 }
 export interface RunBattleConfig {
   deck: RunCard[]
@@ -59,8 +75,12 @@ export interface RunBattleConfig {
   seed: number
   reservedUid?: string
   ruleset?: string
-  period?: 1 | 4 | 7 | 20
+  period?: 1 | 4 | 7 | 10 | 13 | 17 | 20 | 21 | 24 | 27 | 30 | 33 | 37 | 40
   subject?: Subject
+  enrolled?: Subject[]
+  link?: string | false
+  relics?: string[]
+  effects?: { block?: number; dodge?: boolean; energy?: number; energy2?: number }
   /** Explicit experimental overrides. Never taken from share links. */
   balance?: { pen: 7 | 8; opening: 1 | 2; elite: 14 | 18; convert?: 6 | 8 }
 }
@@ -79,9 +99,11 @@ export type PlayCommand = {
   targetUid?: string
   spend?: number
   mode?: Mode
+  waive?: boolean
 }
 export type Command =
   | PlayCommand
+  | { kind: 'EXCHANGE'; rev: number; uid?: string }
   | { kind: 'HOLD'; rev: number; uid: string }
   | { kind: 'END_TURN'; rev: number }
 export type ErrorCode =
@@ -144,6 +166,9 @@ export interface Enemy {
   stamps?: string[]
   durability?: number
   landing?: number
+  application?: boolean
+  applicationNext?: boolean
+  lockedBeaker?: boolean
 }
 export interface PhysicalCard {
   id: string
@@ -152,6 +177,27 @@ export interface PhysicalCard {
   processed?: number
   held?: boolean
   holdUsed?: boolean
+  temporaryUpgrade?: boolean
+}
+export interface AdvancedState {
+  schoolDodge?: boolean
+  link?: string
+  linkUsed?: boolean
+  usedRelics: string[]
+  payments: { id: number; amount: number; left: number }[]
+  nextGuard?: number
+  bonusDraw?: number
+  exchange?: boolean
+  upgradeDraw?: boolean
+  valve?: number
+  refund?: number
+  reduce?: number
+  feintBonus?: number
+  feintUntil?: number
+  nextBonus?: number
+  directBonus?: number
+  spring?: { amount: number; uid: string }
+  counters: ('spring' | 'counter' | 'launcher')[]
 }
 export type Pile = 'hand' | 'draw' | 'discard' | 'exhaust' | 'resolving' | 'confiscated'
 export interface CombatState {
@@ -175,6 +221,7 @@ export interface CombatState {
   played: string[]
   confiscated?: string[]
   review?: boolean
+  advanced?: AdvancedState
 }
 export interface Strike {
   mode?: Mode
@@ -218,7 +265,9 @@ export type CombatEvent = {
       mode?: Mode
       upgrade?: 0 | 1
       targetUid?: string
+      waive?: boolean
     }
+  | { type: 'ADVANCED'; effect: string; amount?: number }
   | { type: 'RESOURCE_CHANGED'; resource: Resource; before: number | boolean; after: number | boolean }
   | { type: 'NOTE_CHANGED'; before: number; after: number; cycle: number }
   | { type: 'TRIGGERED'; cause: Cause; cycle?: number }

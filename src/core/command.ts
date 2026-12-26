@@ -1,4 +1,5 @@
 import { effectiveCard, isCourseRuleset } from '../content'
+import { unspent } from '../content/advanced'
 import type { CombatState, Command, ErrorCode, Mode, PlayCommand } from './types'
 
 export function battleCard(s: CombatState, uid: string, mode?: Mode) {
@@ -39,12 +40,22 @@ function canTargetCard(s: CombatState, uid: string, other: string, process: bool
 export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   if (s.phase !== 'PLAYER' || (s.review && s.turn > 2)) return 'PHASE'
   if (c.rev !== s.rev) return 'STALE'
+  if (s.advanced?.exchange) {
+    if (c.kind !== 'EXCHANGE') return 'PHASE'
+    if (!('uid' in c)) return Object.keys(c).length === 2 ? undefined : 'CHOICE'
+    return c.uid && s.hand.includes(c.uid) && Object.keys(c).length === 3 ? undefined : 'TARGET'
+  }
+  if (c.kind === 'EXCHANGE') return 'PHASE'
   if (c.kind === 'END_TURN') return Object.keys(c).length === 2 ? undefined : 'CHOICE'
   if (!s.hand.includes(c.uid)) return 'NOT_IN_HAND'
   if (c.kind === 'HOLD') return Object.keys(c).length === 3 && canHold(s, c.uid) ? undefined : 'CONDITION'
   if (c.kind !== 'PLAY') return 'CHOICE'
   const { id } = s.cards[c.uid]
-  if (id === 'EN06') {
+  if (id === 'EN_PE') {
+    if (c.mode !== 'attack' && c.mode !== 'evade') return 'CHOICE'
+  } else if (id === 'SC_PE' && unspent(s)) {
+    if (c.mode !== 'boost' && c.mode !== 'heal') return 'CHOICE'
+  } else if (id === 'EN06') {
     if (c.mode !== 'keep' && c.mode !== 'convert') return 'CHOICE'
   } else if (id === 'SC05') {
     if (c.mode !== 'paid' && c.mode !== 'free') return 'CHOICE'
@@ -52,6 +63,9 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
     if (c.mode !== 'store' && c.mode !== 'process') return 'CHOICE'
   } else if ('mode' in c) return 'CHOICE'
   const card = battleCard(s, c.uid, c.mode)
+  if (s.advanced?.valve && card.ops.some(([op]) => op === 'pay')) {
+    if (typeof c.waive !== 'boolean') return 'CHOICE'
+  } else if ('waive' in c) return 'CHOICE'
   if (card.target === 'one') {
     if (!s.enemies.some((e) => e.instanceId === c.target && e.hp > 0)) return 'TARGET'
   } else if ('target' in c) return 'TARGET'
@@ -64,7 +78,15 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   if (card.cost > p.energy) return 'ENERGY'
   if (p.attackLocked && card.kind === 'ATTACK') return 'CONDITION'
   for (const [op, a, b] of card.ops) {
-    if (op === 'pay' && p.hp <= a) return 'HP_COST'
+    if (op === 'pollution' && !a) return 'CONDITION'
+    if (op === 'pay' && !c.waive && p.hp <= a) return 'HP_COST'
+    if (
+      (op === 'valve' && s.advanced?.valve) ||
+      (op === 'spring' && s.advanced?.spring) ||
+      (op === 'feint' && (s.advanced?.feintBonus || s.advanced?.reduce)) ||
+      (op === 'pay' && id === 'EN_SC' && s.advanced?.refund && !c.waive)
+    )
+      return 'CONDITION'
     if (
       (op === 'release' && !p.block) ||
       (op === 'amplify' && !p.amplifiable) ||
@@ -96,19 +118,31 @@ export function playOptions(s: CombatState, onlyUid?: string): PlayCommand[] {
       }
       continue
     }
-    if (card.kind === 'BY_MODE') result.push({ ...c, mode: 'keep' })
+    if (card.kind === 'BY_MODE') result.push({ ...c, mode: card.id === 'EN_PE' ? 'evade' : 'keep' })
     const spending = choices(s, uid)
     if (card.target === 'one' || card.kind === 'BY_MODE') {
       for (const enemy of s.enemies) {
         if (!enemy.hp) continue
         const target = enemy.instanceId
         if (card.id === 'SC05') result.push({ ...c, target, mode: 'free' }, { ...c, target, mode: 'paid' })
-        else if (card.kind === 'BY_MODE') result.push({ ...c, target, mode: 'convert' })
+        else if (card.id === 'SC_PE' && unspent(s))
+          result.push({ ...c, target, mode: 'heal' }, { ...c, target, mode: 'boost' })
+        else if (card.kind === 'BY_MODE')
+          result.push({ ...c, target, mode: card.id === 'EN_PE' ? 'attack' : 'convert' })
         else if (spending.length) for (const spend of spending) result.push({ ...c, target, spend })
         else result.push({ ...c, target })
       }
     } else if (spending.length) for (const spend of spending) result.push({ ...c, spend })
     else result.push(c)
   }
+  if (s.advanced?.valve)
+    return result.flatMap((c) =>
+      battleCard(s, c.uid, c.mode).ops.some(([op]) => op === 'pay')
+        ? [
+            { ...c, waive: true },
+            { ...c, waive: false },
+          ]
+        : [c],
+    )
   return result
 }
