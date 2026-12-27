@@ -252,3 +252,13 @@
     top: 18%;
   }
 }
+@media (max-height: 540px) and (orientation: landscape) {
+  /* Keep one line of values inside the compact tray, even with a hand scrollbar. */
+  .battle .card .face {
+    grid-template-rows: minmax(0, 1fr) 30% max(22px, 24%);
+  }
+  .battle .card .effects {
+    line-height: 1.1;
+    padding-top: 0;
+  }
+}
