@@ -1,9 +1,21 @@
 import { createRunBattle, type EncounterId } from '../core'
+import { accept61, beginDual, dualStep, formation06, offer61, replaceable06 } from './festival'
+import { offerFourth, reroll06 } from './reward06'
 import { visitorGroups } from '../content/visitors'
 import { canReserve } from './economy'
 import { addCard, validDeck } from './term'
 import { editPossible, mayUpgrade, mayRemove } from './project'
-import { expose, fullXp, markMilestone, snapshot05, starterOptions05, validateProfile } from './profile'
+import {
+  expose,
+  fullXp,
+  markMilestone,
+  snapshot05,
+  starterOptions05,
+  validateProfile,
+  fullXp06,
+  snapshot06,
+  starterOptions06,
+} from './profile'
 import {
   linkOptions05,
   refreshLink05,
@@ -18,6 +30,13 @@ import { makePage, nextNodes05, roll05, reachable05 } from './map05'
 import { openSchool05, resolveUnknown05, schoolStep05 } from './school05'
 import {
   rules05,
+  rules06,
+  is06,
+  type Run06,
+  type PageRun,
+  subjects06,
+  type Subject06,
+  type Subject05,
   subjects05,
   type Profile,
   type Run05,
@@ -31,8 +50,11 @@ export function initial05(base: RunState, p: Profile, mode: RunMode): Run05 {
   validateProfile(p)
   if (!['regular', 'practice', 'guest'].includes(mode)) throw Error('잘못된 등반 모드입니다.')
   const catalog = snapshot05(p.xp)
+  const priority = p.newlyAvailable.filter((id) => catalog.cards.includes(id) || catalog.relics.includes(id))
+  const { subject, ...fresh } = base
+  if (subject !== undefined) throw Error('새 등반만 시작할 수 있습니다.')
   const s: Run05 = {
-    ...base,
+    ...fresh,
     ruleset: rules05,
     stage: 1,
     local: 1,
@@ -53,8 +75,8 @@ export function initial05(base: RunState, p: Profile, mode: RunMode): Run05 {
     catalogVersion: '05.1',
     unlockedCardIds: catalog.cards,
     unlockedRelicIds: catalog.relics,
-    priorityIds: [...p.newlyAvailable],
-    remainingPriority: [...p.newlyAvailable],
+    priorityIds: [...priority],
+    remainingPriority: [...priority],
     milestones: [],
     enrolled: [],
     starterBySubject: {},
@@ -81,8 +103,28 @@ export function initial05(base: RunState, p: Profile, mode: RunMode): Run05 {
   return s
 }
 
-function encounter(s: Run05, kind: 'intro' | 'battle' | 'exam' | 'elite'): EncounterId | 'EXAM' {
+export function initial06(base: RunState, p: Profile, mode: RunMode): Run06 {
+  const s = initial05(base, p, mode)
+  const catalog = snapshot06(p.xp)
+  return {
+    ...s,
+    ruleset: rules06,
+    catalogVersion: '06.1',
+    graphVersion: 3,
+    previousXp: fullXp06(p.xp),
+    unlockedCardIds: catalog.cards,
+    unlockedRelicIds: catalog.relics,
+    priorityIds: [...p.newlyAvailable],
+    remainingPriority: [...p.newlyAvailable],
+    teachers: [],
+    reservedUids: [],
+    olderCursor: 0,
+    rareDrought: 0,
+  }
+}
+function encounter(s: PageRun, kind: 'intro' | 'battle' | 'exam' | 'elite'): EncounterId | 'EXAM' {
   if (kind === 'exam') return 'EXAM'
+  if (is06(s) && s.stage === 4) return formation06(s, kind)
   if (kind === 'elite') {
     const elites: EncounterId[] = s.stage === 3 ? ['TAXI', 'HUSTLER'] : ['BROADCAST', 'GRADING']
     const first = roll05({ ...s, currentNode: 'elite' }, 'order', 0, 2)
@@ -100,7 +142,7 @@ function encounter(s: Run05, kind: 'intro' | 'battle' | 'exam' | 'elite'): Encou
   return from[roll05(s, 'enemy', 0, from.length)]
 }
 
-function enter(s: Run05, n: Node05) {
+function enter(s: PageRun, n: Node05) {
   s.floor = s.period = n.floor
   s.local = n.floor - 20 * (s.stage - 1)
   s.currentNode = n.id
@@ -121,18 +163,18 @@ function enter(s: Run05, n: Node05) {
   if (kind === 'intro' || kind === 'battle' || kind === 'elite' || kind === 'exam') {
     refreshLink05(s)
     s.encounter = encounter(s, kind)
-    if (s.encounter !== 'EXAM') s.seenEncounters.push(s.encounter)
     const boss = kind === 'exam'
     const reservedUid = boss ? s.bossUid : (s.reservedUid ?? s.companionUid)
     const companionUid = !boss && s.reservedUid ? s.companionUid : undefined
     const effects = { ...s.pendingEffects }
     delete effects.lunch
-    s.battle = createRunBattle({
+    const additional = boss ? [] : [...(is06(s) ? s.reservedUids : []), ...(s.eventUid ? [s.eventUid] : [])]
+    const battleConfig = {
       deck: s.deck,
       hp: s.hp,
       seed: roll05(s, 'combat', 0, 2 ** 32),
       period: s.floor,
-      ruleset: rules05,
+      ruleset: s.ruleset,
       encounter: s.encounter,
       subject: s.currentTeacher,
       enrolled: [...s.enrolled],
@@ -141,14 +183,23 @@ function enter(s: Run05, n: Node05) {
       effects,
       ...(reservedUid ? { reservedUid } : {}),
       ...(companionUid ? { companionUid } : {}),
-      ...(!boss && s.eventUid ? { reservedUids: [s.eventUid] } : {}),
-    })
+      ...(additional.length ? { reservedUids: additional } : {}),
+    }
+    s.battle = createRunBattle(battleConfig)
+    // A playable bookmark would raise this opening to 23. Prefer a legal
+    // alternative first. Combat itself handles the no-alternative fallback.
+    if (is06(s) && s.encounter === 'FEST_7' && s.battle.enemies.some((e) => e.marked)) {
+      s.encounter = formation06(s, 'battle', true)
+      s.battle = createRunBattle({ ...battleConfig, encounter: s.encounter })
+    }
+    if (s.encounter !== 'EXAM') s.seenEncounters.push(s.encounter)
     s.pendingEffects = s.pendingEffects.lunch ? { lunch: true } : {}
     if (boss) delete s.bossUid
     else {
       s.reservedUid = null
       delete s.companionUid
       delete s.eventUid
+      if (is06(s)) s.reservedUids = []
     }
     s.stats.turns++
     s.stats.battles++
@@ -161,10 +212,10 @@ function enter(s: Run05, n: Node05) {
   }
 }
 
-function kindHere(s: Run05) {
+function kindHere(s: PageRun) {
   return s.resolvedUnknown ?? s.graph[s.local - 1]?.find((n) => n.id === s.currentNode)?.kind
 }
-function complete(s: Run05) {
+function complete(s: PageRun) {
   const kind = kindHere(s)
   if (!kind || s.roomComplete || s.resolvedPath.length !== s.local - 1)
     throw Error('완료할 수 없는 층입니다.')
@@ -174,10 +225,11 @@ function complete(s: Run05) {
   s.phase = 'MAP'
   delete s.room
 }
-function nextStage(s: Run05) {
+function nextStage(s: PageRun) {
   complete(s)
   s.previousGraphs = [...s.previousGraphs, s.graph]
-  s.stage = s.stage === 1 ? 2 : 3
+  if (is06(s) && s.stage === 3) s.stage = 4
+  else s.stage = s.stage === 1 ? 2 : 3
   s.floor = s.period = 20 * (s.stage - 1) + 1
   s.local = 1
   s.graph = makePage(s.seed, s.stage)
@@ -196,14 +248,15 @@ function nextStage(s: Run05) {
   delete s.bossUid
   delete s.resolvedUnknown
   delete s.lastUnknown
-  s.phase = 'ENROLL'
+  if (is06(s) && s.stage === 4) beginDual(s)
+  else s.phase = 'ENROLL'
 }
-function afterRelic(s: Run05) {
+function afterRelic(s: PageRun) {
   if (s.local === 20) nextStage(s)
   else if (s.projectUsed) complete(s)
   else s.phase = 'PROJECT'
 }
-function relic(s: Run05) {
+function relic(s: PageRun) {
   s.relicOffer = drawRelics05(s)
   if (s.relicOffer.length) {
     expose(s, s.relicOffer)
@@ -214,14 +267,14 @@ function relic(s: Run05) {
     afterRelic(s)
   }
 }
-function afterReward(s: Run05) {
+function afterReward(s: PageRun) {
   if (kindHere(s) === 'elite') relic(s)
   else complete(s)
 }
-export function victory05(s: Run05) {
+export function victory05(s: PageRun) {
   s.deck = s.deck.filter((c) => !c.temporary)
   markMilestone(s)
-  if (s.floor === 60) {
+  if (s.floor === (is06(s) ? 80 : 60)) {
     complete(s)
     s.phase = 'RESULT'
     s.result = { won: true }
@@ -236,18 +289,37 @@ export function victory05(s: Run05) {
     return
   }
   s.cashGain = s.local === 1 ? 400 : kindHere(s) === 'elite' ? 450 : 250
+  if (is06(s) && kindHere(s) === 'battle') {
+    if (s.forfeit) {
+      s.cashGain = 0
+      delete s.forfeit
+    }
+    if (s.canRefresh) {
+      s.reroll = true
+      delete s.canRefresh
+    }
+  }
   s.won += s.cashGain
-  s.olderOffers = [...s.olderOffers]
-  s.prioritized = [...s.prioritized]
-  s.offer = { id: s.visitId + '-reward', period: s.floor, cards: offer05(s) }
+  if (is06(s) && s.floor === 61) {
+    offer61(s)
+    return
+  }
+  s.olderOffers = s.olderOffers.slice()
+  s.prioritized = s.prioritized.slice()
+  s.offer = {
+    id: s.visitId + '-reward',
+    period: s.floor,
+    cards: is06(s) && s.stage === 4 ? offerFourth(s) : offer05(s),
+  }
   expose(s, s.offer.cards)
   s.phase = 'REWARD'
 }
 
 // Only the physical reservation whose card disappeared is released. A paid
 // selection returns to the interrupted step after replacement or a pass.
-function checkReservations(s: Run05) {
+function checkReservations(s: PageRun) {
   const missing = (uid?: string | null) => uid && !canReserve(s, uid)
+  if (is06(s)) s.reservedUids = s.reservedUids.filter((uid) => !missing(uid))
   if (missing(s.reservedUid)) s.reservedUid = null
   if (missing(s.companionUid)) delete s.companionUid
   if (missing(s.bossUid) || missing(s.eventUid)) {
@@ -259,7 +331,7 @@ function checkReservations(s: Run05) {
     s.phase = 'RESELECT'
   }
 }
-function service(s: Run05, c: RunCommand) {
+function service(s: PageRun, c: RunCommand) {
   if (s.phase === 'RESELECT') {
     if (c.kind === 'RESERVE') {
       if (!canReserve(s, c.uid)) return false
@@ -330,22 +402,47 @@ function service(s: Run05, c: RunCommand) {
   return true
 }
 
-export function transition05(s: Run05, c: RunCommand): boolean {
+export function transition05(s: PageRun, c: RunCommand): boolean {
   const only = (...extra: string[]) =>
     Object.keys(c).every((k) => ['kind', 'phase', 'runId', 'rev', ...extra].includes(k))
   const visit = (...extra: string[]) => 'visitId' in c && c.visitId === s.visitId && only('visitId', ...extra)
+  if (s.phase === 'DUAL_SELECT') {
+    if (!is06(s) || !dualStep(s, c)) return false
+    if (c.kind === 'COMMIT_DUAL') enter(s, s.graph[0][0])
+    return true
+  }
   switch (c.kind) {
+    case 'TOGGLE_61': {
+      if (
+        !is06(s) ||
+        s.phase !== 'REWARD_61' ||
+        !s.reward61 ||
+        !only('uid') ||
+        !s.reward61.cards.some((x) => x.uid === c.uid)
+      )
+        return false
+      const r = s.reward61
+      r.chosen = r.cards.filter((x) => r.chosen.includes(x.uid) !== (x.uid === c.uid)).map((x) => x.uid)
+      return true
+    }
+    case 'REWARD_61':
+      if (!is06(s) || !only('offerId', 'chosenUids') || !accept61(s, c.offerId, c.chosenUids)) return false
+      complete(s)
+      return true
+    case 'REROLL':
+      return is06(s) && only('offerId') && reroll06(s, c.offerId)
     case 'CHOOSE_SUBJECT':
       if (
         s.phase !== 'ENROLL' ||
         s.enrolled.length !== s.stage - 1 ||
         !only('subject') ||
-        !subjects05.includes(c.subject) ||
-        s.enrolled.includes(c.subject)
+        s.stage === 4 ||
+        !(is06(s) ? subjects06 : (subjects05 as readonly Subject06[])).includes(c.subject) ||
+        s.enrolled.some((k) => k === c.subject)
       )
         return false
       s.subject = s.pendingCourse = c.subject
-      s.starterChoices = starterOptions05(c.subject)
+      s.starterChoices = is06(s) ? starterOptions06(c.subject) : starterOptions05(c.subject as Subject05)
       s.phase = 'STARTER'
       return true
     case 'COMMIT_COURSE': {
@@ -353,29 +450,37 @@ export function transition05(s: Run05, c: RunCommand): boolean {
       if (
         s.phase !== 'STARTER' ||
         !subject ||
-        s.enrolled.includes(subject) ||
+        s.enrolled.some((k) => k === subject) ||
         s.enrolled.length !== s.stage - 1 ||
         !only('id', 'replaceUid', 'tutorial', 'link') ||
         typeof c.tutorial !== 'boolean' ||
         (c.tutorial && s.stage > 1) ||
         !s.starterChoices?.includes(c.id) ||
-        !starterOptions05(subject).includes(c.id)
+        !(is06(s) ? starterOptions06(subject) : starterOptions05(subject as Subject05)).includes(c.id)
       )
         return false
       if ('replaceUid' in c) {
         if (
           s.stage === 1 ||
+          (is06(s) && !replaceable06(s, c.replaceUid!)) ||
           !s.deck.some((x) => x.type === 'basic' && x.uid === c.replaceUid && !x.temporary)
         )
           return false
         s.deck = s.deck.filter((x) => x.uid !== c.replaceUid)
       }
       s.decisions.push({ newSubjects: [subject] })
-      s.enrolled.push(subject)
+      if (is06(s)) {
+        s.enrolled.push(subject)
+        s.teachers = [subject]
+        s.starterBySubject[subject] = c.id
+      } else {
+        s.enrolled.push(subject as Subject05)
+        s.starterBySubject[subject as Subject05] = c.id
+      }
       s.currentTeacher = subject
-      s.starterId = s.starterBySubject[subject] = c.id
+      s.starterId = c.id
       s.starterUid = s.reservedUid = addCard(s, c.id, 'starter')
-      if (!validDeck(s.deck, rules05)) return false
+      if (!validDeck(s.deck, s.ruleset)) return false
       delete s.pendingCourse
       delete s.starterChoices
       if ('link' in c) {
@@ -413,7 +518,7 @@ export function transition05(s: Run05, c: RunCommand): boolean {
       if (s.phase !== 'SCHOOL' || !s.room || s.visitId !== c.visitId || s.room.visitId !== s.visitId)
         return false
       const result = schoolStep05(s, c)
-      if (!result || !validDeck(s.deck, rules05) || s.hp < 1 || s.hp > 80 || s.won < 0) return false
+      if (!result || !validDeck(s.deck, s.ruleset) || s.hp < 1 || s.hp > 80 || s.won < 0) return false
       if (result === 'done') complete(s)
       checkReservations(s)
       return true
@@ -436,6 +541,10 @@ export function transition05(s: Run05, c: RunCommand): boolean {
           if (c.card === partner05(s) && s.deck.some((x) => x.uid === s.starterUid))
             s.companionUid = s.starterUid
         }
+      }
+      if (is06(s) && kindHere(s) === 'battle') {
+        s.normalOffer = { cards: [...s.offer.cards], chosen: c.card }
+        delete s.reroll
       }
       s.rewards.push({ ...s.offer, chosen: c.card })
       s.offer = null

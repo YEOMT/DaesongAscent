@@ -19,6 +19,18 @@
   letter-spacing: 0;
   text-shadow: none;
 }
+.mint-game .card041[data-subject='MA'] {
+  --subject-art: var(--mint-ma);
+}
+.mint-game .card041[data-subject='AR'] {
+  --subject-art: var(--mint-ar);
+}
+.mint-game .card041[data-partner='MA'] {
+  --partner-art: var(--mint-ma);
+}
+.mint-game .card041[data-partner='AR'] {
+  --partner-art: var(--mint-ar);
+}
 .mint-game .card041[data-subject='KO'] {
   --subject-art: var(--mint-ko);
 }

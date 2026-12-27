@@ -2,8 +2,65 @@ import cards from '../../data05/cards05.json'
 import relics from '../../data05/relics05.json'
 import pairs from '../../data05/pairs05.json'
 
+import mathArt from '../../data06/cards06.json'
+import festivalPairs from '../../data06/pairs06.json'
+import festivalRelics from '../../data06/relics06.json'
+
 // {base/upgrade} variants are display copy only. Combat never parses these lines.
 const faces: Record<string, [string, string, string?]> = {
+  MA01: ['결산 · 7 피해', '수열 1칸당 +{4/5} · 3칸부터 방어 4'],
+  MA02: ['방어 {10/13}', '직전 비용 2면 6 피해'],
+  MA03: ['{3/6} 피해', '다음 비용 2를 1 할인 · 턴당 1회'],
+  MA04: ['{3/5} 피해', '소멸'],
+  MA05: ['{10/13} 피해', '직전 비용 2면 방어 6'],
+  MA06: ['방어 {9/12}', '절약 1당 방어 4 추가 · 최대 8'],
+  MA07: ['방어 {5/8}', '수열을 이으면 1장 뽑기'],
+  MA08: ['{4/5} 피해', '직전과 같은 비용이면 한 번 더'],
+  MA09: ['{1/2}장 뽑기', '손에서 한 장 1 할인 · 소멸'],
+  MA10: ['결산 · 방어 {4/7}', '수열 1칸당 방어 3 추가'],
+  MA11: ['2장 뽑기', '직전 비용 2면 방어 {9/13}'],
+  MA12: ['비용 3 이상 2 할인', '이번 턴 다음 1장{/ · 1장 뽑기} · 소멸'],
+  MA13: ['{5/6}×2 피해', '절약 1당 1타 추가 · 최대 2타 추가'],
+  MA14: ['결산 · 전체 {8/11} 피해', '칸당 +4 · 3칸부터 1장 뽑기'],
+  MA15: ['방어 {5/8}', '같은 비용이면 다음 턴 방어 5'],
+  MA16: ['2장 뽑기{/ · 방어 3}', '수열이 안 이어지면 1장 버리기'],
+  MA17: ['방어 {5/8}', '다음 비용 2 이상 1 할인 · 턴당 1회'],
+  MA18: ['전체 {7/9} 피해', '직전과 같은 비용이면 한 번 더'],
+  MA19: ['방어 {16/20}', '수열을 이으면 전체 9 피해'],
+  MA20: ['{3/4}장 뽑기 · 소멸', '기본 비용이 큰 두 장 각각 1 할인'],
+  AR01: ['{6/8} 피해', '빨강 위에서 5 피해 추가'],
+  AR02: ['방어 {6/8}', '빨강 위에서 전체 3 피해'],
+  AR03: ['방어 {5/8}', '파랑 위에서 방어 8 추가'],
+  AR04: ['{5/8} 피해', '빨강 위에서 1장 뽑기'],
+  AR05: ['{10/13} 피해', '파랑 방어 8 · 노랑 다른 적 6 피해'],
+  AR06: ['1장 뽑기{/ · 방어 3} · 소멸', '다음 한 장까지 밑색 유지'],
+  AR07: ['1장 뽑기{/ · 방어 4}', '밑색 선택'],
+  AR08: ['전체 {7/10} 피해', '파랑·노랑 위에서 4 피해 추가'],
+  AR09: ['{6/9} 피해', '파랑 위에선 파랑 유지'],
+  AR10: ['방어 {6/9}', '밑색 유지'],
+  AR11: ['2장 뽑기', '노랑 위에서 방어 {6/9}'],
+  AR12: ['{9/12} 피해 · 빨강 +7', '파랑 방어 9 · 노랑 2장 뽑기'],
+  AR13: ['방어 {11/15}', '밑색 유지 · 다음 턴에도 복원'],
+  AR14: ['전체 {10/13} 피해 · 소멸', '빨강 위에서 한 번 더'],
+  AR15: ['{3/5} 피해 · 소멸', '파랑 위에서 1장 뽑기'],
+  AR16: ['{4/5}×2 피해', '빨강 위에서 2타 추가'],
+  AR17: ['{1/2}장 뽑기 · 소멸', '다음 두 장까지 밑색 유지'],
+  AR18: ['방어 {10/14}', '빨강 전체 6 피해 · 노랑 2장 뽑기'],
+  AR19: ['방어 {7/10}', '파랑이면 다음 턴 방어 9'],
+  AR20: ['{12/16} 피해 · 밑색 유지', '빨강 +9 · 파랑 방어 12 · 노랑 3장 뽑기 · 소멸'],
+  MA_KO: ['9 피해', '2칸부터 원고만큼 추가 · 최대 10'],
+  MA_EN: ['방어 10', '2칸부터 방어 절반 피해 · 최대 12'],
+  MA_SC: ['5×2 피해', '칸당 열 1을 식히고 그만큼 추가 타격'],
+  MA_TE: ['결산 · 방어 10', '칸당 부품 1 · 최대 2'],
+  MA_PE: ['결산 · 9 피해', '칸당 +2 · 기세 1로 +6'],
+  MA_MU: ['결산 · 8 피해', '칸당 +4 · 셋째면 끝 숫자 유지'],
+  AR_KO: ['9 피해 · 원고 삭제', '공격 원고 방어 8 · 방어 원고 +8 피해'],
+  AR_EN: ['방어 11', '파랑이면 첫 완전 방어에 9 피해 반격'],
+  AR_SC: ['9 피해', '열 1로 빨강 +9 · 파랑 방어 9'],
+  AR_TE: ['방어 10', '부품 1로 다음 한 장까지 밑색 유지'],
+  AR_PE: ['방어 7', '빨강 기세 2 · 파랑 회피 1'],
+  AR_MU: ['8 피해 · 셋째면 색 효과 두 배', '빨강 +5 · 파랑 방어 5 · 노랑 1장 뽑기'],
+  MA_AR: ['10 피해', '직전 비용 1이면 +6 · 직전 방어면 방어 8'],
   KO01: ['{5/7} 피해', '원고를 지워 절반 추가 (최대 6)', '원고 수치를 반으로 나누고 소수점 이하는 버린다.'],
   KO02: ['방어 5', '공격 원고를 지워 방어 {5/8} 추가'],
   KO03: ['방어 {5/8} · 원고 보관', '없으면 방어 {5/8} 기록 후 보관'],
@@ -84,11 +141,19 @@ const korean =
 const music =
   '직접 낸 카드 세 장마다 셋째 박자다. 턴이 끝나면 처음으로 돌아간다. 다른 과목은 음악 이외의 수강 과목 카드만 센다.'
 export const newCards = Object.fromEntries(
-  [...cards, ...pairs].map((row) => {
+  [...cards, ...pairs, ...mathArt, ...festivalPairs].map((row) => {
     const { id, displayName, cost } = row
     const pair = 'subjects' in row
-    const role = pair ? (['KO_TE', 'EN_MU'].includes(id) ? '방어' : '공격') : row.role
-    const subject = pair ? row.subjects.replace('·', ' × ') : id.startsWith('KO') ? '국어' : '음악'
+    const role = 'role' in row ? row.role : ['KO_TE', 'EN_MU'].includes(id) ? '방어' : '공격'
+    const subject = pair
+      ? row.subjects.replace('·', ' × ')
+      : id.startsWith('MA')
+        ? '수학'
+        : id.startsWith('AR')
+          ? '미술'
+          : id.startsWith('KO')
+            ? '국어'
+            : '음악'
     const [a, b, note] = faces[id]
     const lines = (up: boolean) =>
       [a, b].map((x) =>
@@ -96,13 +161,22 @@ export const newCards = Object.fromEntries(
       )
     const face = lines(false),
       plusFace = pair ? null : lines(true)
-    const target = ['MU07', 'KO14', 'SC_MU'].includes(id)
-      ? '전체'
-      : id === 'KO19'
-        ? '학생·단일'
-        : role === '공격'
-          ? '단일'
-          : '자신'
+    const target =
+      'target' in row
+        ? id === 'MA02' || id === 'MA_EN'
+          ? '학생·단일'
+          : row.target === 'all'
+            ? '전체'
+            : row.target === 'one'
+              ? '단일'
+              : '자신'
+        : ['MU07', 'KO14', 'SC_MU'].includes(id)
+          ? '전체'
+          : id === 'KO19'
+            ? '학생·단일'
+            : role === '공격'
+              ? '단일'
+              : '자신'
     return [
       id,
       {
@@ -120,7 +194,13 @@ export const newCards = Object.fromEntries(
         plusFace,
         hand: face,
         plusHand: plusFace,
-        detail: pair ? ink(row.rule) : [note, subject === '국어' ? korean : music].filter(Boolean).join(' '),
+        detail: pair
+          ? ink(row.rule)
+          : 'art' in row
+            ? subject === '수학'
+              ? '비용은 할인 전 숫자다. 1씩 오르면 수열이 이어진다. 결산하면 수열을 비운다. 절약과 할인은 이번 턴에만 적용된다.'
+              : '공격은 빨강, 방어는 파랑, 유틸은 노랑을 남긴다. 이전 밑색을 먼저 확인한다.'
+            : [note, subject === '국어' ? korean : music].filter(Boolean).join(' '),
         lore: '',
         art: 'cards/' + id + '.svg',
       },
@@ -136,7 +216,7 @@ const notes = [
   '뒤집었더니 작년 우리 반 목소리가 났다.',
 ]
 export const newRelics = Object.fromEntries(
-  relics.map(({ id, displayName, subject, unlockPoints, rule, perBattle }, i) => [
+  [...relics, ...festivalRelics].map(({ id, displayName, subject, unlockPoints, rule, perBattle }, i) => [
     id,
     {
       id,
@@ -146,7 +226,7 @@ export const newRelics = Object.fromEntries(
       unlockPoints,
       effectText: ink(rule),
       usesPerBattle: perBattle,
-      lore: notes[i],
+      lore: notes[i] ?? '',
       art: 'relics/' + id + '.svg',
     },
   ]),

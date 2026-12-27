@@ -107,7 +107,9 @@ function titleOf(s: CombatState, uid: string) {
 function show(s: CombatState, c: Command) {
   if (c.kind === 'END_TURN') return '종료'
   if (c.kind === 'EXCHANGE') return c.uid ? titleOf(s, c.uid) + ' 교환' : '교환 거절'
+  if (c.kind === 'PAINT') return '밑색 ' + { ATTACK: '빨강', BLOCK: '파랑', SKILL: '노랑' }[c.color]
   const id = titleOf(s, c.uid)
+  if (c.kind === 'CHOOSE') return id + ' 선택'
   if (c.kind === 'HOLD') return id + ' 보류'
   const modes = {
     keep: '유지',

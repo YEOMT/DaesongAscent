@@ -1,0 +1,46 @@
+{
+  "version": "0.6.0",
+  "subjects": {
+    "MA": {
+      "actor": "math",
+      "color": "#BECBF2",
+      "shape": "ma06",
+      "fx": "chalk06",
+      "anticipationMs": 125,
+      "contactMs": 195,
+      "returnMs": 385
+    },
+    "AR": {
+      "actor": "art",
+      "color": "#FFD1AE",
+      "shape": "ar06",
+      "fx": "paint06",
+      "anticipationMs": 155,
+      "contactMs": 255,
+      "returnMs": 485
+    }
+  },
+  "fxDurationMs": {
+    "chalk06": 140,
+    "paint06": 190,
+    "seal06": 140,
+    "mark06": 230,
+    "echo06": 160,
+    "paper06": 170
+  },
+  "codeToActor": {
+    "EN": "teacher",
+    "SC": "science",
+    "TE": "technology",
+    "PE": "pe",
+    "MU": "music",
+    "KO": "korean",
+    "MA": "math",
+    "AR": "art"
+  },
+  "festival": {
+    "indoor": "rooms/indoor/04-festival.png",
+    "field": "rooms/field/04-festival.png",
+    "alley": "rooms/alley/04-festival.png"
+  }
+}

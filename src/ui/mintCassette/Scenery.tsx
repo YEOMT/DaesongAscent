@@ -350,6 +350,33 @@ export const Scenery = memo(function Scenery({
         height="786"
         preserveAspectRatio="none"
       />
+      {zone === 3 && place === 'indoor' && !reduced && (
+        <g data-festival-lights="" fill="#fff4b0">
+          {[
+            [369, 33, 10],
+            [532, 43, 14],
+            [694, 44, 14],
+            [856, 44, 14],
+            [1019, 45, 14],
+            [1188, 44, 14],
+            [1350, 44, 14],
+            [1512, 38, 13],
+            [1677, 33, 12],
+          ].map(([cx, cy, r], i) => (
+            <g key={cx}>
+              <circle cx={cx} cy={cy} r={r * 1.85} opacity=".15" />
+              <circle cx={cx} cy={cy} r={r} />
+              <animate
+                attributeName="opacity"
+                values=".12;.77;.12"
+                dur="5.8s"
+                begin={-(i % 5) * 1.1 + 's'}
+                repeatCount="indefinite"
+              />
+            </g>
+          ))}
+        </g>
+      )}
       <Sky z={zone} place={place} />
       {curtain && !reduced && <Curtain zone={zone} />}
     </svg>

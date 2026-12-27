@@ -92,7 +92,14 @@ export function removalWarnings(s: RunState, uid: string): string[] {
 export function rewardFor(seed: number, period: 1 | 4 | 7, state?: RunState) {
   const rng = { state: periodSeed(seed, period, 'reward'), calls: 0 }
   if (state && isC(state)) {
-    if (!state.subject || state.subject === 'KO' || state.subject === 'MU' || !state.starterId)
+    if (
+      !state.subject ||
+      state.subject === 'MA' ||
+      state.subject === 'AR' ||
+      state.subject === 'KO' ||
+      state.subject === 'MU' ||
+      !state.starterId
+    )
       throw new Error('수강 전에는 보상을 받을 수 없습니다.')
     return {
       cards: offer({
@@ -108,7 +115,14 @@ export function rewardFor(seed: number, period: 1 | 4 | 7, state?: RunState) {
   }
   if (state && isB(state)) {
     const { subject, starterId } = state
-    if (!subject || subject === 'KO' || subject === 'MU' || !starterId)
+    if (
+      !subject ||
+      subject === 'MA' ||
+      subject === 'AR' ||
+      subject === 'KO' ||
+      subject === 'MU' ||
+      !starterId
+    )
       throw new Error('수강 전에는 보상을 받을 수 없습니다.')
     if (period === 1) return { cards: [...drafts[subject].first], rng }
     const { pair, third } = draftPools(

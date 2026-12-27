@@ -1,5 +1,5 @@
-import { rulesA, rulesB, rulesC, rules03, rules04, rules05, type Run04 } from './types'
-import { applyRun, createRun, start04, start05 } from './engine'
+import { rulesA, rulesB, rulesC, rules03, rules04, rules05, rules06, isProfileRun, type Run04 } from './types'
+import { applyRun, createRun, start04, start05, start06 } from './engine'
 import { blankProfile } from './profile'
 import type { RunState } from './types'
 
@@ -55,7 +55,8 @@ export function replayRun(raw: string): RunState {
       data.ruleset !== rulesC &&
       data.ruleset !== rules03 &&
       data.ruleset !== rules04 &&
-      data.ruleset !== rules05)
+      data.ruleset !== rules05 &&
+      data.ruleset !== rules06)
   )
     throw new Error('지원하지 않는 등반 저장 버전 또는 규칙판입니다.')
   if (
@@ -67,8 +68,8 @@ export function replayRun(raw: string): RunState {
     throw new Error('등반 시작 정보나 명령 수가 잘못됐습니다.')
   const source = data as unknown as Run04
   let s: RunState =
-    data.ruleset === rules04 || data.ruleset === rules05
-      ? (data.ruleset === rules05 ? start05 : start04)(
+    data.ruleset === rules04 || data.ruleset === rules05 || data.ruleset === rules06
+      ? (data.ruleset === rules06 ? start06 : data.ruleset === rules05 ? start05 : start04)(
           data.seed,
           data.runId,
           { ...blankProfile(source.profileId), xp: source.previousXp, newlyAvailable: source.priorityIds },
@@ -93,8 +94,7 @@ export function loadRun(): RunSlot {
   }
   try {
     const state = raw === null ? null : replayRun(raw)
-    if (state?.ruleset === rules04 || state?.ruleset === rules05)
-      throw Error('기기 프로필에서 새 규칙판을 열어 주세요.')
+    if (state && isProfileRun(state)) throw Error('기기 프로필에서 새 규칙판을 열어 주세요.')
     return { state, raw, unavailable: false, error: null }
   } catch (error) {
     return {
@@ -110,7 +110,7 @@ export function loadRun(): RunSlot {
  * Compare the entire original value (including runId, rev and corrupt bytes)
  * inside the lock. null means another tab won and the UI must stop. */
 export async function commitRun(slot: RunSlot, next: RunState): Promise<RunSlot | null> {
-  if (next.ruleset === rules04 || next.ruleset === rules05) return null
+  if (isProfileRun(next)) return null
   if (slot.state?.runId === next.runId && next.rev !== slot.state.rev + 1) return null
   const memory: RunSlot = { state: next, raw: slot.raw, error: null, unavailable: true }
   const raw = exportRun(next)

@@ -2,7 +2,8 @@ import { playOptions, validate } from './command'
 import type { CombatEvent, CombatState, Enemy } from './types'
 
 export function preparePaper(s: CombatState, events?: CombatEvent[]) {
-  if (s.config.encounter !== 'M07' && s.config.encounter !== 'GRADING') return
+  if (s.config.encounter !== 'M07' && s.config.encounter !== 'GRADING' && s.config.encounter !== 'FEST_5')
+    return
   s.confiscated ??= []
   const paper = s.enemies.find((e) => e.hp && e.intent === 'redLine')
   if (!paper) return

@@ -1,0 +1,297 @@
+[data-course='MA'] {
+  --course: #becbf2;
+}
+[data-course='AR'] {
+  --course: #ffd1ae;
+}
+.ascent05[data-stage='4'] {
+  background: #5d70ae;
+}
+.ascent05[data-stage='4'] .book05 > header {
+  background: #c6cdf2;
+}
+.ascent05[data-stage='4'] .scroll05 {
+  background:
+    radial-gradient(#b6c1e3 1px, transparent 1px) 0 0/14px 14px,
+    #eff0fa;
+  scrollbar-color: #abb6df transparent;
+}
+.ascent05[data-stage='4'] .paper05 > svg {
+  stroke: #8491b9;
+}
+.ascent05[data-stage='4'] .pin05[data-state='past'] {
+  background: #c6cdf2;
+}
+.courses05[data-eight='true'] {
+  width: min(100%, 738px);
+}
+.courses05[data-eight='true'] button {
+  width: calc(25% - 13px);
+}
+.courses05[data-eight='true'] button > svg {
+  height: clamp(90px, 18vh, 155px);
+}
+.courses05.dual-teachers {
+  width: 100%;
+  gap: 10px;
+}
+.courses05.dual-teachers button {
+  width: calc(20% - 9px);
+}
+.courses05.dual-teachers button > svg {
+  height: clamp(96px, 16vh, 147px);
+}
+.courses05.dual-teachers [aria-pressed='true'],
+.dual-tabs [aria-pressed='true'] {
+  outline: 3px solid #397479;
+  outline-offset: 3px;
+}
+.courses05.dual-teachers [aria-pressed='true'] span {
+  background: #9ddebd;
+}
+.dual06 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  gap: 16px;
+}
+.dual06 .dual-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.dual06 .dual-head button {
+  padding: 7px 11px;
+  font-size: 14px;
+  min-height: 40px;
+}
+.dual06 .dual-head h1 {
+  font-size: 22px;
+  margin: 0;
+}
+.dual-tabs {
+  display: none;
+}
+.dual-row {
+  display: grid;
+  grid-template-columns: minmax(135px, 1fr) 3fr;
+  gap: 18px;
+  width: min(100%, 738px);
+  align-items: center;
+  border-block-start: 1px solid #c6cabf;
+  padding-top: 12px;
+}
+.dual-summary {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-direction: column;
+  min-width: 0;
+}
+.dual-summary b {
+  font-size: 19px;
+}
+.dual-summary > svg {
+  width: auto;
+  aspect-ratio: 1;
+  height: clamp(82px, 14vh, 120px);
+  background: var(--course);
+  border: 1.5px solid;
+  border-radius: 50%;
+}
+.dual-summary select {
+  width: 100%;
+  max-width: 210px;
+  padding-inline: 3px;
+  font-size: 13px;
+  min-height: 42px;
+  text-overflow: ellipsis;
+}
+.dual-row .picks05 {
+  gap: 12px;
+}
+.dual-row .offer05 {
+  width: calc((100% - 24px) / 3);
+  max-width: 171px;
+}
+.dual-row .sample-art {
+  gap: 7px;
+}
+.mint-game .dual-tabs button[aria-pressed='true'],
+.mint-game .courses05.dual-teachers [aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--course);
+}
+.mint-game .offer05 .sample-art[aria-pressed='true'] > b {
+  background: #212e48;
+  color: #fffef8;
+}
+.offer05 .sample-art[aria-pressed='true'] .card041 {
+  outline: 3px solid #397479;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+.links05 > div + div {
+  margin-top: 10px;
+}
+.links05 button[data-course] {
+  min-width: 48px;
+  font-size: 15px;
+  min-height: 40px;
+}
+.dual-reward .offer05 {
+  width: min(44%, 210px);
+}
+.ascent05[data-phase='DUAL_SELECT'] .dual-head button {
+  max-width: 38%;
+}
+.mint-game .ascent05 .courses05 [data-course='MU'] {
+  --course: #d7d1f6;
+}
+.ascent05[data-phase='DUAL_SELECT'] .content05 > div {
+  padding: 14px;
+}
+@media (min-width: 681px) and (max-height: 840px) {
+  .ascent05[data-phase='DUAL_SELECT'] {
+    padding-block: 6px;
+  }
+  .dual06 {
+    gap: 9px;
+  }
+  .dual-row {
+    width: min(100%, 655px);
+    padding-top: 9px;
+    grid-template-columns: 164px 1fr;
+  }
+  .dual-row .offer05 {
+    max-width: clamp(128px, 18.5vh, 152px);
+  }
+}
+@media (max-width: 680px) {
+  .courses05[data-eight='true'] {
+    gap: 10px;
+  }
+  .courses05[data-eight='true'] button {
+    width: calc(33.33% - 8px);
+  }
+  .courses05[data-eight='true'] button > svg {
+    height: clamp(70px, 13vh, 124px);
+  }
+  .courses05.dual-teachers button {
+    width: calc(33.33% - 8px);
+  }
+  .courses05.dual-teachers button > svg {
+    height: clamp(70px, 14vh, 105px);
+  }
+  .courses05[data-eight='true'] span,
+  .courses05.dual-teachers span {
+    font-size: 15px;
+    padding: 6px 0;
+    gap: 3px;
+  }
+  .dual-row[data-active='false'] {
+    display: none;
+  }
+  .dual-tabs {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    justify-content: center;
+    gap: 15px;
+  }
+  .dual-tabs button {
+    width: calc(50% - 8px);
+    padding: 3px;
+    gap: 3px;
+    min-width: 0;
+    background: var(--course);
+    box-shadow: none;
+  }
+  .dual-tabs button > svg {
+    width: clamp(38px, 13vw, 64px);
+    flex: none;
+  }
+  .dual-tabs button span {
+    font-weight: 720;
+    font-size: 16px;
+    min-width: 0;
+  }
+  .dual-tabs button small {
+    font-weight: 550;
+    display: block;
+    line-height: 1.2;
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  .dual06 {
+    gap: 12px;
+  }
+  .dual06 .dual-head h1 {
+    font-size: 18px;
+  }
+  .dual06 .dual-head button {
+    font-size: 13px;
+    padding: 5px 7px;
+  }
+  .dual-summary b,
+  .dual-summary > svg {
+    display: none;
+  }
+  .dual-row {
+    display: flex;
+    flex-direction: column;
+    padding-top: 0;
+    gap: 10px;
+    border-top: 0;
+  }
+  .dual-row .offer05 {
+    font-size: 14px;
+  }
+  .dual-row .picks05 {
+    gap: 10px;
+  }
+  .dual-row .picks05 .offer05 {
+    max-width: 145px;
+  }
+  .dual-summary select {
+    width: auto;
+    max-width: 280px;
+    text-align: center;
+  }
+  .ascent05[data-phase='DUAL_SELECT'] .content05 > div {
+    padding: 12px 9px 16px;
+  }
+}
+@media (max-width: 530px) {
+  .dual06 {
+    position: relative;
+    max-width: 316px;
+  }
+  .dual06 > button.primary {
+    position:absolute;
+    bottom: 0;
+    right: 0;
+    width: calc(50% - 6px);
+    min-height: 46px;
+    padding-inline: 3px;
+  }
+  .dual-row .picks05 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: center;
+    max-width: 310px;
+  }
+  .dual-row .picks05 .offer05,
+  .picks05.dual-reward .offer05 {
+    width: 100%;
+  }
+  .dual-row .picks05 .offer05:nth-child(3) {
+    grid-column: 1;
+    width: 100%;
+  }
+  .dual-reward .offer05 {
+    max-width: 100%;
+  }
+}

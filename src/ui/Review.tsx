@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CardCopy } from './CardCopy'
-import { createReview, effectiveCard, runRuleset05, type RunCard } from '../core'
-import { isTermRun, isProfileRun, is05, type RunState } from '../run'
+import { createReview, effectiveCard, isAscentRuleset, runRuleset06, type RunCard } from '../core'
+import { isTermRun, isProfileRun, isPageRun, type RunState } from '../run'
 import { cardUI, cardName, targetName } from './catalog041'
 import { Card041 } from './Card041'
 import type { SettingsProps } from '../app/preferences'
@@ -12,7 +12,7 @@ import { CardArt } from './CardArt'
 // Classroom previews have no combat state. Show the physical card's
 // printed cost for this ruleset, never a spent or discounted battle cost.
 export function PrintedCard({ card, ruleset }: { card: RunCard; ruleset: string }) {
-  const subject = cardUI[card.id]?.subject ?? (ruleset === runRuleset05 ? '상태 카드' : '오염')
+  const subject = cardUI[card.id]?.subject ?? (isAscentRuleset(ruleset) ? '상태 카드' : '오염')
   const c = effectiveCard(card.id, card.upgrade, undefined, ruleset)
   return (
     <span className="printed-card">
@@ -26,7 +26,7 @@ export function PrintedCard({ card, ruleset }: { card: RunCard; ruleset: string 
 export function CardMeta({ card }: { card: RunCard }) {
   const info = cardUI[card.id]
   if (!info) return null
-  const cost = effectiveCard(card.id, card.upgrade, undefined, runRuleset05).cost
+  const cost = effectiveCard(card.id, card.upgrade, undefined, runRuleset06).cost
   return (
     <span className="sr">
       {' '}
@@ -131,13 +131,13 @@ export function Review({
   back: () => void
 }) {
   function fresh() {
-    const subject = is05(run) ? run.currentTeacher! : run.subject!
+    const subject = isPageRun(run) ? run.currentTeacher! : run.subject!
     const state = createReview(
       subject,
       run.deck.filter((c) => !c.temporary),
       selection[0],
       selection[1],
-      isTermRun(run) || is05(run)
+      isTermRun(run) || isPageRun(run)
         ? {
             ruleset: run.ruleset,
             enrolled: [...run.enrolled],
@@ -148,7 +148,7 @@ export function Review({
     )
     return {
       ...createRecord({
-        deck: subject === 'KO' || subject === 'MU' ? 'EN' : subject,
+        deck: subject === 'KO' || subject === 'MU' || subject === 'MA' || subject === 'AR' ? 'EN' : subject,
         encounter: 'BOOK',
         seed: state.config.seed,
       }),

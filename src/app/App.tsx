@@ -4,13 +4,13 @@ import {
   isCourseRun,
   isC,
   isTermRun,
-  is05,
+  isPageRun,
   isProfileRun,
   rulesC,
   runOpened,
-  unlocks05,
+  unlocks06,
   blankProfile,
-  start05,
+  start06,
   samePractice,
   applyRun,
   type Device,
@@ -249,6 +249,7 @@ export function App() {
           isProfileRun(next) &&
           next.mode === 'regular' &&
           run.runId === next.runId &&
+          !isPageRun(next) &&
           next.milestones.length > run.milestones.length
         ) {
           const milestone = next.milestones.at(-1)!
@@ -256,7 +257,7 @@ export function App() {
           const ids = runOpened(next).slice(runOpened(run).length, runOpened(run).length + 2)
           const names = ids.map(itemName)
           const total = saved.profile.xp[milestone.subject] ?? 0
-          const threshold = Object.keys(unlocks05[milestone.subject])
+          const threshold = Object.keys(unlocks06[milestone.subject])
             .map(Number)
             .find((level) => level > total)
           const first = Object.values(saved.profile.xp).reduce((n, a) => n + a, 0) === 1
@@ -267,7 +268,7 @@ export function App() {
               : threshold
                 ? '다음 해금까지 ' + (threshold - total) + '점'
                 : '연구 완료'
-          if (milestone.points && !is05(next)) notify(subject + ' +' + milestone.points + ' · ' + detail)
+          if (milestone.points) notify(subject + ' +' + milestone.points + ' · ' + detail)
         }
       }
     } catch {
@@ -286,7 +287,7 @@ export function App() {
   async function start(n: number, guest = false) {
     if (!profile) return
     const done = await persist(
-      start05(n, newRunId(), guest ? blankProfile(newRunId()) : profile, guest ? 'guest' : 'regular'),
+      start06(n, newRunId(), guest ? blankProfile(newRunId()) : profile, guest ? 'guest' : 'regular'),
     )
     if (done) enterRun(done)
   }
@@ -327,7 +328,7 @@ export function App() {
     }
     // The separate 20-period after-school course keeps the original v0.2-C rules.
     const initial =
-      (isTermRun(run) || is05(run)) &&
+      (isTermRun(run) || isPageRun(run)) &&
       run.rev === 0 &&
       action.kind === 'REGISTER' &&
       action.course === 'afterSchool'
@@ -433,7 +434,7 @@ export function App() {
             : run.phase === 'STARTER'
               ? '시작 카드 선택'
               : '이어하기'} · {run.period}
-          {is05(run) ? '층' : '교시'}
+          {isPageRun(run) ? '층' : '교시'}
         </button>
       )}
       {sessionOnly && device?.slot.state && (
@@ -458,9 +459,18 @@ export function App() {
         {run ? '새 등반' : '첫 등반'}
         <Icon name="right" />
       </button>
-      <button data-testid="gallery" disabled={!profile} onClick={() => browse(true)}>
+      <button
+        data-testid="gallery"
+        disabled={!profile || !!device?.profileError}
+        onClick={() => browse(true)}
+      >
         <Icon name="cards" size={19} /> 연구 도감
       </button>
+      {device?.profileError && (
+        <p role="alert" data-testid="profile-error">
+          {device.profileError} 손님 연습만 가능합니다.
+        </p>
+      )}
       {slot.error && (
         <div className="alert" data-testid="run-error">
           <p>{slot.error} 등반 원본을 보관하세요.</p>
@@ -487,7 +497,7 @@ export function App() {
           run.phase === 'TUTORIAL' ? (
             <Practice
               modern={isCourseRun(run)}
-              current={isC(run) || isTermRun(run) || is05(run)}
+              current={isC(run) || isTermRun(run) || isPageRun(run)}
               preferences={prefs}
               finish={complete}
             />
@@ -500,9 +510,17 @@ export function App() {
               home={home}
               execute={(cmd: Command) => step({ kind: 'COMBAT', command: cmd })}
             />
-          ) : is05(run) ? (
+          ) : isPageRun(run) ? (
             <Ascent05
-              key={run.runId + '-' + (run.phase === 'MAP' ? 'map' + run.floor : run.rev)}
+              key={
+                run.runId +
+                '-' +
+                (run.phase === 'MAP'
+                  ? 'map' + run.floor
+                  : run.phase === 'DUAL_SELECT' || run.phase === 'REWARD_61'
+                    ? run.phase
+                    : run.rev)
+              }
               {...{ run, gear, home }}
               profile={profile!}
               preferences={prefs}
@@ -613,7 +631,7 @@ export function App() {
                     손님 연습 · 저장 안 함
                   </button>
                   <button
-                    disabled={!valid}
+                    disabled={!valid || !!device?.profileError}
                     data-testid="create-run"
                     className="primary"
                     onClick={() => void start(Number(seed))}

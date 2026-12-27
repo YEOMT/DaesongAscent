@@ -1,7 +1,17 @@
-import { applyRun, start04, start05 } from './engine'
-import { blankProfile, fullXp, openedAt, settlement, validateProfile } from './profile'
+import { applyRun, start04, start05, start06 } from './engine'
+import { blankProfile, fullXp06, openedAt, settlement, validateProfile } from './profile'
 import { RUN_KEY, commitRun, exportRun, loadRun, newRunId, replayRun, type RunSlot } from './save'
-import { isProfileRun, is05, isC, subjects, subjects05, type Profile, type RunState } from './types'
+import {
+  isProfileRun,
+  is06,
+  subjects06,
+  is05,
+  isC,
+  subjects,
+  subjects05,
+  type Profile,
+  type RunState,
+} from './types'
 
 const name = 'daesongAscent'
 const key = 'current'
@@ -11,7 +21,9 @@ export type Device = {
   active?: Active
   slot: RunSlot
   unavailable: boolean
+  profileError?: string
 }
+class InvalidProfile extends Error {}
 
 // All writers acquire the same three stores. The browser serializes overlapping
 // read/write transactions across tabs, including initial profile creation.
@@ -46,14 +58,18 @@ function transact<T>(
         second.onsuccess = () => {
           try {
             if (first.result === undefined) {
-              if (second.result !== undefined) throw Error('기기 프로필을 찾지 못했습니다.')
+              if (second.result !== undefined) throw new InvalidProfile('기기 프로필을 찾지 못했습니다.')
               const p = blankProfile(newRunId())
               profiles.add(p, key)
               result = fn(p, undefined, tx)
             } else {
-              validateProfile(first.result)
-              const expanded = { ...first.result, xp: fullXp(first.result.xp) }
-              if (Object.keys(first.result.xp).length === 4) profiles.put(expanded, key)
+              try {
+                validateProfile(first.result)
+              } catch {
+                throw new InvalidProfile('기기 연구 기록을 읽을 수 없어 원본을 보존했습니다.')
+              }
+              const expanded = { ...first.result, xp: fullXp06(first.result.xp) }
+              if (Object.keys(first.result.xp).length !== subjects06.length) profiles.put(expanded, key)
               result = fn(expanded, second.result, tx)
             }
           } catch (error) {
@@ -95,7 +111,15 @@ export async function loadDevice(): Promise<Device> {
   let disk
   try {
     disk = await transact((profile, active) => ({ profile, active, unavailable: false }))
-  } catch {
+  } catch (error) {
+    // Keep invalid data untouched. The in-memory identity is for guest play only.
+    if (error instanceof InvalidProfile)
+      return {
+        profile: blankProfile(newRunId()),
+        unavailable: true,
+        profileError: error.message,
+        slot: { state: null, raw: null, error: null, unavailable: true },
+      }
     return { profile: blankProfile(newRunId()), slot: loadRun(), unavailable: true }
   }
   // A missing marker is an existing installation. A null payload is a
@@ -112,9 +136,13 @@ export async function loadDevice(): Promise<Device> {
       state.profileId !== disk.profile.profileId
     )
       throw Error('정규 등반 정보가 맞지 않습니다.')
-    const xp = fullXp(state.previousXp)
+    const xp = fullXp06(state.previousXp)
     for (const m of state.milestones) xp[m.subject] += m.points
-    if ((is05(state) ? subjects05 : subjects).some((sub) => xp[sub] !== disk.profile.xp[sub]))
+    if (
+      (is06(state) ? subjects06 : is05(state) ? subjects05 : subjects).some(
+        (sub) => xp[sub] !== disk.profile.xp[sub],
+      )
+    )
       throw Error('연구점과 승리 기록이 다릅니다.')
     return { ...disk, slot: { state, raw: a.raw, error: null, unavailable: false } }
   } catch (error) {
@@ -143,7 +171,7 @@ function matchesLegacy(d: Device) {
   return d.active?.raw != null || d.slot.unavailable || localStorage.getItem(RUN_KEY) === d.slot.raw
 }
 export async function markSeen(d: Device, id: string): Promise<Device | null> {
-  if (d.profile.gallerySeen.includes(id) || !subjects05.some((s) => openedAt(d.profile.xp, s).includes(id)))
+  if (d.profile.gallerySeen.includes(id) || !subjects06.some((s) => openedAt(d.profile.xp, s).includes(id)))
     return d
   const saved = await transact((p, a, tx) => {
     if (!current(d, p, a)) return null
@@ -196,7 +224,8 @@ export async function commitDevice(
   if (next.rev === 0) {
     if (
       next.runId === previous?.runId ||
-      exportRun((is05(next) ? start05 : start04)(next.seed, next.runId, d.profile)) !== raw
+      exportRun((is06(next) ? start06 : is05(next) ? start05 : start04)(next.seed, next.runId, d.profile)) !==
+        raw
     )
       return null
   } else {
@@ -217,8 +246,8 @@ export async function commitDevice(
     if (!current(d, p, a) || !matchesLegacy(d)) return null
     const active = { raw, runId: next.runId, rev: next.rev }
     const profile = update?.profile ?? p
-    if (update?.milestone) {
-      const { subject, period, points } = update.milestone
+    // add() is deliberately strict. A duplicate on either teacher aborts all three stores.
+    for (const { subject, period, points } of update?.milestones ?? []) {
       tx.objectStore('receipts').add({ points }, [p.profileId, next.runId, period, subject])
     }
     tx.objectStore('profile').put(profile, key)

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "R31",
+    "displayName": "삼각자",
+    "subject": "수학",
+    "unlockPoints": 0,
+    "rule": "처음 수열 3칸을 이으면 방어 5.",
+    "perBattle": 1
+  },
+  {
+    "id": "R32",
+    "displayName": "답안지 뒷면",
+    "subject": "수학",
+    "unlockPoints": 4,
+    "rule": "처음 수열이 끊기면 길이를 유지한다. 결산과 턴 종료는 제외.",
+    "perBattle": 1
+  },
+  {
+    "id": "R33",
+    "displayName": "과정 점수 1점",
+    "subject": "수학",
+    "unlockPoints": 14,
+    "rule": "처음 3칸 이상 결산하면 정신력 1 회복.",
+    "perBattle": 1
+  },
+  {
+    "id": "R34",
+    "displayName": "납작붓",
+    "subject": "미술",
+    "unlockPoints": 0,
+    "rule": "처음 방어 카드를 연달아 내면 방어 5 추가.",
+    "perBattle": 1
+  },
+  {
+    "id": "R35",
+    "displayName": "물통",
+    "subject": "미술",
+    "unlockPoints": 4,
+    "rule": "처음 공격 직후 방어 카드를 내면 한 장 뽑기.",
+    "perBattle": 1
+  },
+  {
+    "id": "R36",
+    "displayName": "끝내 마르지 않은 팔레트",
+    "subject": "미술",
+    "unlockPoints": 14,
+    "rule": "첫 턴의 마지막 밑색을 둘째 턴까지 남긴다.",
+    "perBattle": 1
+  }
+]

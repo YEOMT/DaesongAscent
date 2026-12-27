@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { runRuleset05, type Subject } from '../core'
-import { builds04, subjects05 as courses, unlocks05, type Profile, type Run04, type Run05 } from '../run'
+import { runRuleset06, type Subject06 as Subject } from '../core'
+import {
+  builds04,
+  subjects06 as courses,
+  unlocks06,
+  type Run06,
+  type Profile,
+  type Run04,
+  type Run05,
+} from '../run'
 import { subjects, Modal, Icon } from './common'
 import { RoomArt } from './SchoolArt'
 import { MintIcon } from './mintCassette/MintIcon'
@@ -24,7 +32,7 @@ import './gallery.css'
 import './outside041.css'
 
 export function itemName(id: string) {
-  return relicUI[id] ? relicName(id, runRuleset05) : cardName(id, runRuleset05)
+  return relicUI[id] ? relicName(id, runRuleset06) : cardName(id, runRuleset06)
 }
 const searchKey = (name: string) =>
   name
@@ -47,7 +55,7 @@ const searchIndex = new Map(
   ]),
 )
 function nextUnlock(subject: Subject, points: number) {
-  const next = Object.entries(unlocks05[subject]).find(([level]) => Number(level) > points)
+  const next = Object.entries(unlocks06[subject]).find(([level]) => Number(level) > points)
   return next
     ? next[1].map(itemName).join(' · ') + '까지 ' + (Number(next[0]) - points) + '점'
     : '모든 연구 완료'
@@ -102,7 +110,15 @@ function Illustration({ id, ready = true }: { id: string; ready?: boolean }) {
     </span>
   )
 }
-export function TermReport({ s, profile, opened }: { s: Run04 | Run05; profile: Profile; opened: string[] }) {
+export function TermReport({
+  s,
+  profile,
+  opened,
+}: {
+  s: Run04 | Run05 | Run06
+  profile: Profile
+  opened: string[]
+}) {
   if (s.mode !== 'regular') return <p>연습 · 연구점 0점</p>
   return (
     <section className="term-report" data-testid="research-result">
@@ -321,7 +337,7 @@ export function Gallery({
                     {artifact ? (
                       <Rich text={relicUI[row.id].effectText} />
                     ) : (
-                      <CardCopy id={row.id} ruleset={runRuleset05} />
+                      <CardCopy id={row.id} ruleset={runRuleset06} />
                     )}
                   </span>
                 </span>
@@ -355,7 +371,7 @@ export function Gallery({
                 </small>
               </div>
             ) : (
-              <CardInfo id={inspect} ruleset={runRuleset05} />
+              <CardInfo id={inspect} ruleset={runRuleset06} />
             )}
 
             <button data-mint-button="secondary" onClick={() => pick('')}>

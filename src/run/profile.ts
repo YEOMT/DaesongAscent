@@ -3,6 +3,11 @@ import builds04 from '../../docs/brief/v0.4/data/builds.json'
 import relics04 from '../../docs/brief/v0.4/data/relics.json'
 import unlocks04 from '../../docs/brief/v0.4/data/unlocks.json'
 import {
+  is06,
+  subjects06,
+  type Run06,
+  type Subject06,
+  type XP06,
   rules04,
   subjects05,
   type Run05,
@@ -28,13 +33,13 @@ export function blankProfile(profileId: string): Profile {
     schema: 1,
     profileId,
     rev: 0,
-    xp: { EN: 0, SC: 0, TE: 0, PE: 0, KO: 0, MU: 0 },
+    xp: { EN: 0, SC: 0, TE: 0, PE: 0, KO: 0, MU: 0, MA: 0, AR: 0 },
     newlyAvailable: [],
     gallerySeen: [],
   }
 }
 
-function ladder(sub: 'KO' | 'MU', relic: string, rare: string) {
+function ladder(sub: 'KO' | 'MU' | 'MA' | 'AR', relic: string, rare: string) {
   return {
     2: [sub + '15', sub + '16'],
     4: [relic],
@@ -45,28 +50,43 @@ function ladder(sub: 'KO' | 'MU', relic: string, rare: string) {
   }
 }
 export const unlocks05 = { ...unlocks04, KO: ladder('KO', 'R26', 'R27'), MU: ladder('MU', 'R29', 'R30') }
+export const unlocks06 = { ...unlocks05, MA: ladder('MA', 'R32', 'R33'), AR: ladder('AR', 'R35', 'R36') }
+export function fullXp06(xp: XP): XP06 {
+  return { ...fullXp(xp), MA: xp.MA ?? 0, AR: xp.AR ?? 0 }
+}
+export function starterOptions06(k: Subject06) {
+  return k === 'MA' || k === 'AR' ? [k + '01', k + '02', k + '03'] : starterOptions05(k)
+}
 export function fullXp(xp: XP): XP05 {
   return { EN: xp.EN, SC: xp.SC, TE: xp.TE, PE: xp.PE, KO: xp.KO ?? 0, MU: xp.MU ?? 0 }
 }
 export function starterOptions05(k: Subject05) {
   return k === 'KO' || k === 'MU' ? [k + '01', k + '02', k + '03'] : starterOptions04(k)
 }
-export function snapshot05(xp: XP) {
-  const base = snapshot(xp)
-  const open = ['KO', 'MU'].flatMap((k) => openedAt(xp, k as Subject05))
+function extendSnapshot(
+  base: ReturnType<typeof snapshot>,
+  xp: XP,
+  added: Subject06[],
+  initialRelics: string[],
+) {
+  const open = added.flatMap((k) => openedAt(xp, k))
   return {
     cards: [
       ...base.cards,
-      ...['KO', 'MU'].flatMap((k) =>
-        Array.from({ length: 14 }, (_, i) => k + String(i + 1).padStart(2, '0')),
-      ),
+      ...added.flatMap((k) => Array.from({ length: 14 }, (_, i) => k + String(i + 1).padStart(2, '0'))),
       ...open.filter((id) => !id.startsWith('R')),
     ].sort(),
-    relics: [...base.relics, 'R25', 'R28', ...open.filter((id) => id.startsWith('R'))].sort(),
+    relics: [...base.relics, ...initialRelics, ...open.filter((id) => id.startsWith('R'))].sort(),
   }
 }
-export function openedAt(xp: XP, subject: Subject05) {
-  return Object.entries(unlocks05[subject]).flatMap(([level, ids]) =>
+export function snapshot05(xp: XP) {
+  return extendSnapshot(snapshot(xp), xp, ['KO', 'MU'], ['R25', 'R28'])
+}
+export function snapshot06(xp: XP) {
+  return extendSnapshot(snapshot05(xp), xp, ['MA', 'AR'], ['R31', 'R34'])
+}
+export function openedAt(xp: XP, subject: Subject06) {
+  return Object.entries(unlocks06[subject]).flatMap(([level, ids]) =>
     (xp[subject] ?? 0) >= Number(level) ? ids : [],
   )
 }
@@ -84,7 +104,7 @@ export function snapshot(xp: XP) {
   }
 }
 export const knownId = (id: string) =>
-  /^(?:(?:KO|MU)(?:0[1-9]|1[0-9]|20)|R(?:2[5-9]|30))$/.test(id) ||
+  /^(?:(?:KO|MU|MA|AR)(?:0[1-9]|1[0-9]|20)|R(?:2[5-9]|3[0-6]))$/.test(id) ||
   Object.hasOwn(cardTable, id) ||
   relics04.some((r) => r.id === id)
 const validId = (id: unknown) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id)
@@ -93,6 +113,8 @@ const unique = (ids: string[]) =>
   ids.every((id) => typeof id === 'string' && knownId(id)) &&
   ids.length === new Set(ids).size
 export function validateProfile(p: Profile) {
+  const count = Object.keys(p?.xp ?? {}).length
+  const keys = count === 4 ? subjects : count === 6 ? subjects05 : subjects06
   if (
     !p ||
     p.schema !== 1 ||
@@ -100,22 +122,24 @@ export function validateProfile(p: Profile) {
     !Number.isSafeInteger(p.rev) ||
     p.rev < 0 ||
     !p.xp ||
-    !(
-      Object.keys(p.xp).length === 4 ||
-      (Object.keys(p.xp).length === 6 &&
-        subjects05.every((k) => Number.isInteger(p.xp[k]) && p.xp[k]! >= 0 && p.xp[k]! <= 18))
+    keys.length !== count ||
+    !keys.every(
+      (k) => Object.hasOwn(p.xp, k) && Number.isInteger(p.xp[k]) && p.xp[k]! >= 0 && p.xp[k]! <= 18,
     ) ||
-    !subjects.every((s) => Number.isInteger(p.xp[s]) && p.xp[s] >= 0 && p.xp[s] <= 18) ||
     !unique(p.newlyAvailable) ||
     !unique(p.gallerySeen)
   )
     throw Error('연구 기록을 읽을 수 없습니다.')
   if (
-    Object.keys(p.xp).length === 4 &&
-    p.gallerySeen.some((id) => !Object.hasOwn(cardTable, id) && !relics04.some((r) => r.id === id))
+    count < 8 &&
+    p.gallerySeen.some(
+      (id) =>
+        /^(MA|AR|R3[1-6])/.test(id) ||
+        (count === 4 && !Object.hasOwn(cardTable, id) && !relics04.some((r) => r.id === id)),
+    )
   )
     throw Error('이전 연구 기록에 없는 항목입니다.')
-  const opened = subjects05.flatMap((s) => openedAt(p.xp, s))
+  const opened = keys.flatMap((s) => openedAt(p.xp, s))
   if (!p.newlyAvailable.every((id) => opened.includes(id))) throw Error('잠긴 카드가 노출 대기 중입니다.')
 }
 
@@ -141,29 +165,46 @@ export function initial04(s: Run03, p: Profile, mode: RunMode): Run04 {
   }
 }
 
-export function markMilestone(s: Run04 | Run05) {
-  const period = s.period
+type ProfileRun = Run04 | Run05 | Run06
+
+function awardSubjects(s: ProfileRun): Subject06[] {
+  const start = Math.floor((s.period - 1) / 20)
+  const expected = s.enrolled.slice(start, start + (start === 3 ? 2 : 1))
+  const teachers = is06(s) ? s.teachers : [s.currentTeacher]
   if (
-    (period !== 1 && period !== 20 && period !== 21 && period !== 40 && period !== 41 && period !== 60) ||
-    s.mode !== 'regular'
+    expected.length !== (start === 3 ? 2 : 1) ||
+    new Set(expected).size !== expected.length ||
+    teachers.length !== expected.length ||
+    expected.some((k, i) => teachers[i] !== k) ||
+    s.milestones.some((m) => m.period === s.period)
   )
-    return
-  const subject = s.enrolled[Math.floor((period - 1) / 20)]
-  if (!subject || subject !== s.currentTeacher || s.milestones.some((m) => m.period === period))
     throw Error('연구점 정산 교시 오류')
-  const previous = s.milestones
-    .filter((x) => x.subject === subject)
-    .reduce((a, b) => a + b.points, s.previousXp[subject] ?? 0)
-  s.milestones = [
-    ...s.milestones,
-    { period, subject, points: Math.min(18 - previous, period % 20 === 0 ? 2 : 1) },
-  ]
+  return expected
 }
-export function expose(s: Run04 | Run05, ids: readonly string[]) {
+
+function checkpoint(s: ProfileRun): s is ProfileRun & { period: Milestone['period'] } {
+  return (
+    [1, 20, 21, 40, 41, 60, 61, 80].includes(s.period) &&
+    s.period <= (is06(s) ? 80 : s.ruleset === rules04 ? 40 : 60)
+  )
+}
+function grant(period: number, previous: number) {
+  return Math.min(18 - previous, period % 20 === 0 ? 2 : 1)
+}
+
+export function markMilestone(s: ProfileRun) {
+  if (!checkpoint(s) || s.mode !== 'regular') return
+  const { period } = s
+  const xp = fullXp06(s.previousXp)
+  for (const m of s.milestones) xp[m.subject] += m.points
+  const added = awardSubjects(s).map((subject) => ({ period, subject, points: grant(period, xp[subject]) }))
+  s.milestones = [...s.milestones, ...added]
+}
+export function expose(s: ProfileRun, ids: readonly string[]) {
   s.remainingPriority = s.remainingPriority.filter((id) => !ids.includes(id))
 }
-export function runOpened(s: Run04 | Run05) {
-  const xp = fullXp(s.previousXp)
+export function runOpened(s: ProfileRun) {
+  const xp = fullXp06(s.previousXp)
   const ids: string[] = []
   for (const m of s.milestones) {
     const before = openedAt(xp, m.subject)
@@ -179,32 +220,41 @@ export function runOpened(s: Run04 | Run05) {
 
 // This reducer only computes the proposed profile and receipt. Committing it
 // requires an authoritative run transition inside the device transaction.
-export function settlement(p: Profile, before: Run04 | Run05, after: Run04 | Run05) {
+export function settlement(p: Profile, before: ProfileRun, after: ProfileRun) {
   if (
     before.mode !== 'regular' ||
     after.mode !== 'regular' ||
     before.profileId !== p.profileId ||
     after.profileId !== p.profileId ||
     before.runId !== after.runId ||
+    before.ruleset !== after.ruleset ||
     before.rev + 1 !== after.rev
   )
     throw Error('다른 판에 연구점을 지급할 수 없습니다.')
   const consumed = before.remainingPriority.filter((id) => !after.remainingPriority.includes(id))
   const next = {
     ...p,
-    xp: fullXp(p.xp),
+    xp: fullXp06(p.xp),
     newlyAvailable: p.newlyAvailable.filter((id) => !consumed.includes(id)),
   }
-  let milestone: Milestone | undefined
-  if (after.milestones.length !== before.milestones.length) {
-    milestone = after.milestones.at(-1)!
-    const { subject, period, points } = milestone
-    if (
-      before.phase !== 'BATTLE' ||
-      before.period !== period ||
-      before.currentTeacher !== subject ||
-      points !== Math.min(18 - (p.xp[subject] ?? 0), period % 20 === 0 ? 2 : 1)
-    )
+  const milestones = after.milestones.slice(before.milestones.length)
+  const won =
+    before.phase === 'BATTLE' &&
+    before.battle &&
+    after.commands.at(-1)?.kind === 'COMBAT' &&
+    after.phase !== 'BATTLE' &&
+    (after.phase !== 'RESULT' || after.result?.won === true)
+  const expected = won && checkpoint(before) ? awardSubjects(before) : []
+  if (
+    milestones.length !== expected.length ||
+    before.milestones.some((m, i) => {
+      const row = after.milestones[i]
+      return !row || row.subject !== m.subject || row.period !== m.period || row.points !== m.points
+    })
+  )
+    throw Error('승리 기록이 다릅니다.')
+  for (const [i, { subject, period, points }] of milestones.entries()) {
+    if (period !== before.period || subject !== expected[i] || points !== grant(period, next.xp[subject]))
       throw Error('승리 기록이 다릅니다.')
     next.xp[subject] += points
     const existing = openedAt(p.xp, subject)
@@ -214,6 +264,6 @@ export function settlement(p: Profile, before: Run04 | Run05, after: Run04 | Run
         .sort(),
     )
   }
-  if (milestone || consumed.length) next.rev++
-  return { profile: next, milestone }
+  if (milestones.length || consumed.length) next.rev++
+  return { profile: next, milestones }
 }

@@ -1,3 +1,4 @@
+import visual from '../data06/visual06.json'
 import type { Strike } from '../core'
 import { clamp } from './rig'
 import { drawPreset, type Preset } from './effects'
@@ -15,6 +16,10 @@ const palette: Record<string, string> = {
   BA03: '#ff6740',
   EN: '#BDE2F7',
   KO: '#f2cfdf',
+  math: visual.subjects.MA.color,
+  MA: visual.subjects.MA.color,
+  art: '#67d4c1',
+  AR: visual.subjects.AR.color,
   korean: '#d53d35',
   MU: '#d7d1f6',
   music: '#d7d1f6',
@@ -186,7 +191,11 @@ export function painter(stage: HTMLElement) {
     hitNo = 1,
   ) {
     const age = elapsed - impactTime
-    const progress = clamp(1 + age / (impactTime === 190 ? 100 : 50))
+    const timing =
+      material === 'math' ? visual.subjects.MA : material === 'art' ? visual.subjects.AR : undefined
+    const progress = clamp(
+      1 + age / (timing ? timing.contactMs - timing.anticipationMs : impactTime === 190 ? 100 : 50),
+    )
     if (!progress || age >= 85) return
     const from = point(fromScreen)
     const to = point(toScreen)
@@ -287,6 +296,44 @@ export function painter(stage: HTMLElement) {
           shape('path', { ...stick, d: 'M-24 -7H24V7H-24Z', fill: '#fff' })
           shape('ellipse', { ...stick, cx: -24, cy: 0, rx: 3.5, ry: 7, fill: color })
         }
+        break
+      }
+      case 'math': {
+        const x = Math.max(0, end - 4 * q)
+        const angle = 'M' + x + ' 0H' + end + 'l-' + q + ' ' + -q + 'v' + q
+        stroke(angle, ink, 5 * scale)
+        stroke(angle, '#fffef7', 3.2 * scale)
+        stroke('M' + (x + q / 2) + ' ' + q * 0.48 + 'h' + q * 0.75, color, 3 * scale)
+        break
+      }
+      case 'art': {
+        const x = Math.max(0, end - 7 * q)
+        const brush =
+          'M' +
+          x +
+          ' 0Q' +
+          (end - 3 * q) +
+          ' ' +
+          -q * 1.2 +
+          ' ' +
+          end +
+          ' ' +
+          -q * 0.8 +
+          'l-' +
+          q * 0.4 +
+          ' ' +
+          q * 0.7 +
+          'l' +
+          q * 0.32 +
+          ' ' +
+          q * 0.79 +
+          'Q' +
+          (end - 2 * q) +
+          ' 0 ' +
+          x +
+          ' 0Z'
+        shape('path', { ...base, d: brush, fill: color, 'stroke-width': 1.8 * scale })
+        stroke('M' + (end - 3 * q) + ' ' + -q * 0.35 + 'l' + q * 2 + ' ' + -q * 0.13, 'white', 2 * scale)
         break
       }
       case 'music': {
@@ -1202,8 +1249,39 @@ export function painter(stage: HTMLElement) {
       }
     }
   }
+  function festival(
+    kind: keyof typeof visual.fxDurationMs,
+    screen: DOMPoint,
+    elapsed: number,
+    reduced: boolean,
+  ) {
+    const duration = visual.fxDurationMs[kind]
+    if (elapsed < 0 || elapsed >= duration) return
+    const { x, y } = point(screen)
+    const p = elapsed / duration
+    const size = (kind === 'mark06' ? 72 : kind === 'echo06' ? 146 : 120) * scale
+    const press = kind === 'seal06' && !reduced ? Math.sin(Math.PI * p) * 0.21 : 0
+    const width = size * (1 + press * 0.5),
+      height = size * (1 - press)
+    const sweep = (kind === 'mark06' || kind === 'paint06' || kind === 'chalk06') && !reduced
+    const amount = sweep ? clamp(p * 2.15) : 1
+    // Draw in the ink as the point moves. The supplied image remains whole
+    // and stationary in reduced motion.
+    shape('image', {
+      href: mintURL('vfx/' + kind + '.svg'),
+      'data-vfx': kind,
+      x: x - width / 2,
+      y: y - height / 2,
+      width,
+      height,
+      preserveAspectRatio: 'none',
+      style: 'clip-path:inset(0 ' + (1 - amount) * 100 + '% 0 0);transform-box:fill-box',
+      opacity: reduced ? 1 : clamp((1 - p) * 4),
+    })
+  }
   return {
     start,
+    festival,
     finish,
     exit,
     preset,

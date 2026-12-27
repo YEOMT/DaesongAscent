@@ -1,7 +1,14 @@
 import { Card041 } from './Card041'
 import { live041 } from './live041'
 import { cardName, cardUI, displayCopy, colors041, upgradeName } from './catalog041'
-import { actionName, isBuildRuleset, runRuleset05, runRulesetC, isCourseRuleset, type Subject } from '../core'
+import {
+  actionName,
+  isBuildRuleset,
+  isAscentRuleset,
+  runRulesetC,
+  isCourseRuleset,
+  type Subject,
+} from '../core'
 import { pairs } from '../content/advanced'
 import { CardCopy, CardRule, liveEffects } from './CardCopy'
 import { Effect, EffectText } from './Effects'
@@ -99,6 +106,8 @@ const subjects: Record<string, string> = {
   PE: '체육',
   KO: '국어',
   MU: '음악',
+  MA: '수학',
+  AR: '미술',
 }
 export function CardInfo({
   id,
@@ -127,7 +136,7 @@ export function CardInfo({
       <div className="info041" style={colors041}>
         {view && (
           <p className="formula">
-            지금 · {view.role} · {view.target} ·{' '}
+            지금 · 정신력 {view.cost} · {view.role} · {view.target} ·{' '}
             <EffectText parts={view.rows.flatMap((line, i) => (i ? [' · ', ...line] : line))} />
           </p>
         )}
@@ -148,7 +157,7 @@ export function CardInfo({
           )}
         </div>
         <CardRule id={id} ruleset={ruleset} />
-        {ruleset !== runRuleset05 && live && formula && formula !== live.summary && (
+        {!isAscentRuleset(ruleset) && live && formula && formula !== live.summary && (
           <details>
             <summary>현재 수치 계산</summary>
             <p>{displayCopy(formula)}</p>
@@ -166,7 +175,7 @@ export function CardInfo({
               : '부품이 부족하면 한 번만 다음 손까지 보류할 수 있습니다.'}
           </p>
         )}
-        {ruleset !== runRuleset05 && tips[id] && <p className="study-tip">{displayCopy(tips[id])}</p>}
+        {!isAscentRuleset(ruleset) && tips[id] && <p className="study-tip">{displayCopy(tips[id])}</p>}
         <p className="lore041">{row.lore}</p>
       </div>
     )
@@ -187,7 +196,7 @@ export function CardInfo({
         {pair
           ? '융합 · ' + pair.subjects.map((k) => subjects[k]).join(' × ')
           : pollution
-            ? ruleset === runRuleset05
+            ? isAscentRuleset(ruleset)
               ? '상태 카드'
               : id === 'MED' || id === 'CRAMP'
                 ? '임시 오염'

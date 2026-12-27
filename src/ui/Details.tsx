@@ -5,7 +5,7 @@ import {
   regularNames,
   advancedStatus,
   isBuildRuleset,
-  runRuleset05,
+  isAscentRuleset,
   type Subject,
 } from '../core'
 import { Effect, EffectText, resolved, strike, tone } from './Effects'
@@ -124,6 +124,12 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'CHARGE_CHANGED':
       return '가속 ' + e.after + '/' + e.threshold
     case 'ADVANCED':
+      if (state.festival && ['CROSS', 'SERIES', 'PAINT', 'DISCOUNT', 'SHEETS', 'ECHO'].includes(e.effect)) {
+        if (e.effect === 'CROSS') return '시험지에 취소선'
+        if (e.effect === 'PAINT') return '밑색 변경'
+        if (e.effect === 'ECHO') return e.amount ? '연결' : '연결 끊김'
+        return (e.effect === 'SERIES' ? '수열 ' : e.effect === 'SHEETS' ? '종이 ' : '할인 ') + (e.amount ?? 0)
+      }
       return (
         <b>
           {relicName(e.effect, state.ruleset)}
@@ -222,7 +228,8 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
       const hits = recordedHits(events, index)
       return (
         <b>
-          {name(e.source)} · 「{actionName(state.ruleset, e.move)}」
+          {name(e.source)}
+          {!state.festival && ' · 「' + actionName(state.ruleset, e.move) + '」'}
           {e.cancelled ? (
             ' 취소'
           ) : hits.length ? (
@@ -235,6 +242,7 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
       )
     }
     case 'INTENT_CHANGED':
+      if (state.festival) return null
       return (
         name(e.target) +
         ' · ' +
@@ -321,7 +329,7 @@ function Piles({ s, initial }: { s: CombatState; initial: 'draw' | 'discard' }) 
                     )}
                   </span>
                   {cardName(id, s.ruleset, upgrade)} ·{' '}
-                  {cardUI[id]?.subject ?? (s.ruleset === runRuleset05 ? '상태 카드' : '오염')} · 정신력{' '}
+                  {cardUI[id]?.subject ?? (isAscentRuleset(s.ruleset) ? '상태 카드' : '오염')} · 정신력{' '}
                   {battleCard(s, uid).cost}
                   {s.cards[uid].processed
                     ? ' · 가공' + (isBuildRuleset(s.ruleset) ? ' +' + s.cards[uid].processed : '')
@@ -362,7 +370,7 @@ export function Details({
       </Modal>
     )
   }
-  if (kind === 'enemy' && s.ruleset === runRuleset05) return null
+  if (kind === 'enemy' && isAscentRuleset(s.ruleset)) return null
   const titles = { piles: '카드 더미', discard: '카드 더미', log: '전투 기록', enemy: '적의 행동 순서' }
   return (
     <Modal title={titles[kind]} close={close}>

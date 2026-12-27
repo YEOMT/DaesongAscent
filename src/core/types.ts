@@ -3,6 +3,51 @@ import type { RegularId, RegularEncounter, RegularMove } from '../content/regula
 export type { RegularId, RegularEncounter, RegularMove } from '../content/regular'
 export const subjects05 = ['EN', 'SC', 'TE', 'PE', 'KO', 'MU'] as const
 export type Subject = (typeof subjects05)[number]
+export const subjects06 = ['KO', 'MA', 'EN', 'SC', 'TE', 'AR', 'MU', 'PE'] as const
+export type Subject06 = (typeof subjects06)[number]
+export type FestivalEncounter =
+  | 'FEST_INTRO'
+  | 'FEST_ECHO'
+  | 'FEST_SWEEP'
+  | `FEST_${1 | 2 | 3 | 4 | 5 | 6 | 7}`
+export interface Exam06 {
+  phase: 'first' | 'second' | 'joint' | 'solo' | 'grade' | 'done'
+  order: Subject06[]
+  crossed: Subject06[]
+  solved?: boolean
+}
+export interface FestivalState {
+  length: number
+  end?: number
+  previous?: number
+  saved: number
+  paid: number
+  color?: CardRole
+  nextColor?: CardRole
+  preserve: number
+  discounts: string[]
+  tickets: string[]
+  exchange?: boolean
+  pending?: {
+    kind: 'MA09' | 'MA16' | 'AR07'
+    uid: string
+    candidates: string[]
+    base: number
+    paid: number
+    bookmark?: boolean
+  }
+  teachers: Subject06[]
+  exam?: Exam06
+  practice: Subject06[]
+  roles: CardRole[]
+  gained: number
+  contacts: number
+  afterGuard?: boolean
+  lost: number
+  healthPaid?: boolean
+  answered?: boolean
+  soloSince?: number
+}
 export type DeckId = Exclude<Subject, 'KO' | 'MU'> | 'BRIDGE' | 'LIMIT'
 export type CardRole = 'ATTACK' | 'BLOCK' | 'SKILL'
 export interface Manuscript {
@@ -16,7 +61,14 @@ export interface Rest05 {
   draw?: number
   dodge?: boolean
 }
-export type EncounterId = VisitorEncounter | RegularEncounter | 'BOOK' | 'RUSH' | 'NOISE' | 'BROADCAST'
+export type EncounterId =
+  | FestivalEncounter
+  | VisitorEncounter
+  | RegularEncounter
+  | 'BOOK'
+  | 'RUSH'
+  | 'NOISE'
+  | 'BROADCAST'
 export type LabId = 'WALL' | 'THRESHOLD' | 'PARTS'
 export type EnemyId =
   | RegularId
@@ -28,6 +80,8 @@ export type EnemyId =
   | 'science'
   | 'technology'
   | 'pe'
+  | 'math'
+  | 'art'
   | 'korean'
   | 'music'
   | 'stand'
@@ -64,6 +118,14 @@ export type Move =
   | 'intro'
   | 'lead'
   | 'ensemble'
+  | 'festival'
+  | 'question'
+  | 'joint'
+  | 'solo'
+  | 'grade'
+  | 'prepare'
+  | 'measure'
+  | 'submit'
 export type Mode =
   | 'keep'
   | 'convert'
@@ -91,7 +153,7 @@ export interface RunCard {
   id: string
   upgrade: 0 | 1
   source?: number | string
-  subject?: Subject
+  subject?: Subject06
   type?: 'basic' | 'subject' | 'fusion' | 'pollution'
   copiedFrom?: string
   groupId?: string
@@ -108,11 +170,18 @@ export interface RunBattleConfig {
   ruleset?: string
   period?: number
   reservedUids?: string[]
-  subject?: Subject
-  enrolled?: Subject[]
+  subject?: Subject06
+  enrolled?: Subject06[]
   link?: string | false
   relics?: string[]
-  effects?: { block?: number; dodge?: boolean; energy?: number; energy2?: number }
+  effects?: {
+    block?: number
+    dodge?: boolean
+    energy?: number
+    energy2?: number
+    enemyBlock?: number
+    exchange?: boolean
+  }
   /** Explicit experimental overrides. Never taken from share links. */
   balance?: { pen: 7 | 8; opening: 1 | 2; elite: 14 | 18; convert?: 6 | 8 }
 }
@@ -135,6 +204,8 @@ export type PlayCommand = {
 }
 export type Command =
   | PlayCommand
+  | { kind: 'CHOOSE'; rev: number; uid: string }
+  | { kind: 'PAINT'; rev: number; color: CardRole }
   | { kind: 'EXCHANGE'; rev: number; uid?: string }
   | { kind: 'HOLD'; rev: number; uid: string }
   | { kind: 'END_TURN'; rev: number }
@@ -174,6 +245,10 @@ export interface Student {
 }
 export type Resource = Exclude<keyof Student, 'counter' | 'reserve' | Device>
 export interface Enemy {
+  subject?: Subject06
+  sheets?: number
+  echo?: boolean
+  stunned?: boolean
   id: EnemyId
   instanceId: string
   hp: number
@@ -215,6 +290,7 @@ export interface PhysicalCard {
   held?: boolean
   holdUsed?: boolean
   temporaryUpgrade?: boolean
+  discount?: number
 }
 export interface AdvancedState {
   manuscript?: Manuscript
@@ -257,7 +333,7 @@ export interface CombatState {
   schemaVersion: 1
   config:
     | BattleConfig
-    | { deck: Subject; encounter: 'EXAM' | EncounterId; seed: number; lab?: never; hp?: never }
+    | { deck: Subject06; encounter: 'EXAM' | EncounterId; seed: number; lab?: never; hp?: never }
   runConfig?: RunBattleConfig
   rngState: number
   calls: number
@@ -276,6 +352,7 @@ export interface CombatState {
   confiscated?: string[]
   review?: boolean
   advanced?: AdvancedState
+  festival?: FestivalState
 }
 export interface Strike {
   relicId?: string

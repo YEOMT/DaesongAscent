@@ -1,6 +1,16 @@
 import { isVisitorId, visitors, shell, visitorGroups } from '../content/visitors'
 import { prepareVisitors } from './visitors'
 import { preparePaper } from './regular'
+import { initFestival06, teacherMove06, scripted06 } from './exam06'
+import {
+  festivalEncounter,
+  slots06,
+  roster06,
+  cards06,
+  upgrades06,
+  fusion06,
+  relics06,
+} from '../content/catalog06'
 import { activeLink, specialCards, standHP, relics } from '../content/advanced'
 import { cards05, upgrades05, fusion05, relics05 } from '../content/catalog05'
 import {
@@ -16,6 +26,8 @@ import {
   runRuleset03,
   runRuleset04,
   runRuleset05,
+  runRuleset06,
+  isAscentRuleset,
   isBuildRuleset,
   isAdvancedRuleset,
   cards04,
@@ -36,7 +48,7 @@ import type {
   Pile,
   RunBattleConfig,
   RunCard,
-  Subject,
+  Subject06,
 } from './types'
 
 const scenarios = {
@@ -55,7 +67,7 @@ export function labConfig(lab: LabId, hp = 45): BattleConfig {
 
 function normalize({ deck, encounter, seed, lab, hp }: BattleConfig): BattleConfig {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new RangeError('시드 범위 오류')
-  if (!Object.hasOwn(decks, deck) || !Object.hasOwn(encounters, encounter))
+  if (festivalEncounter(encounter) || !Object.hasOwn(decks, deck) || !Object.hasOwn(encounters, encounter))
     throw new RangeError('덱·편성 오류')
   if (lab !== undefined) {
     const expected = labConfig(lab, hp)
@@ -85,8 +97,15 @@ function shuffle(s: CombatState, pile: string[]) {
 }
 
 const owner = { source: 'student', target: 'student' }
+export function expireDiscount(s: CombatState, uid: string) {
+  if (!s.cards[uid].discount) return
+  const card = { ...s.cards[uid] }
+  delete card.discount
+  s.cards = { ...s.cards, [uid]: card }
+}
 export function move(s: CombatState, events: CombatEvent[], from: Pile, to: Pile, index = 0) {
   const [uid] = s[from]!.splice(index, 1)
+  if (from === 'hand') expireDiscount(s, uid)
   s[to]!.push(uid)
   events.push({ type: 'CARD_MOVED', ...owner, from, to, uid, cardId: s.cards[uid].id })
   return uid
@@ -106,7 +125,13 @@ export function draw(s: CombatState, events: CombatEvent[], amount: number) {
       s.advanced?.upgradeDraw &&
       !card.upgrade &&
       Object.hasOwn(
-        s.ruleset === runRuleset05 ? upgrades05 : s.ruleset === runRuleset04 ? upgrades04 : upgradesB,
+        s.ruleset === runRuleset06
+          ? upgrades06
+          : s.ruleset === runRuleset05
+            ? upgrades05
+            : s.ruleset === runRuleset04
+              ? upgrades04
+              : upgradesB,
         card.id,
       )
     ) {
@@ -120,7 +145,12 @@ export function draw(s: CombatState, events: CombatEvent[], amount: number) {
 
 function blank(config: CombatState['config'], entryHp: number): CombatState {
   const { encounter, seed, lab } = config
-  const roster = encounter === 'EXAM' ? ['teacher' as const] : encounters[encounter]
+  const roster =
+    encounter === 'EXAM'
+      ? ['teacher' as const]
+      : festivalEncounter(encounter)
+        ? slots06[encounter]
+        : encounters[encounter]
   const slots = roster.map((id, i): Enemy => {
     const { hp } = enemies[id]
     return {
@@ -209,43 +239,64 @@ export function createBattle(input: CombatState['config']): CombatState & { conf
   return { ...state, config }
 }
 
-const teachers: Record<Subject, EnemyId> = {
+const teachers: Record<Subject06, EnemyId> = {
   EN: 'teacher',
   SC: 'science',
   TE: 'technology',
   PE: 'pe',
   KO: 'korean',
   MU: 'music',
+  MA: 'math',
+  AR: 'art',
 }
 export const applicationExamHp = 132
-export function hasSubject(s: CombatState, subject: Subject) {
+export function hasSubject(s: CombatState, subject: Subject06) {
   return isAdvancedRuleset(s.ruleset) ? !!s.runConfig?.enrolled?.includes(subject) : s.config.deck === subject
 }
 
 // Routes are validated by the run. A classroom on the second map, a surprise
 // battle or a detour is not bound to the old B/C period table.
-function validateCourse(input: RunBattleConfig, subject: Subject) {
+function validateCourse(input: RunBattleConfig, subject: Subject06) {
   const enrolled = input.enrolled ?? [subject]
-  const modern = input.ruleset === runRuleset05
+  const modern = isAscentRuleset(input.ruleset)
+  const festival = input.ruleset === runRuleset06
   if (
     enrolled.length < 1 ||
-    enrolled.length > (modern ? 3 : 2) ||
+    enrolled.length > (festival ? 5 : modern ? 3 : 2) ||
     new Set(enrolled).size !== enrolled.length ||
     enrolled.at(-1) !== subject ||
-    enrolled.some((id) => !Object.hasOwn(teachers, id) || (!modern && (id === 'KO' || id === 'MU')))
+    enrolled.some(
+      (id) =>
+        !Object.hasOwn(teachers, id) ||
+        (!festival && (id === 'MA' || id === 'AR')) ||
+        (!modern && (id === 'KO' || id === 'MU')),
+    )
   )
     throw new RangeError('수강 이력과 담당 교사가 일치하지 않습니다.')
   if (modern) {
     const floor = input.period
+    if (festival && floor) {
+      const id = input.encounter
+      const entry = festivalEncounter(id) ? roster06[id] : undefined
+      if (
+        (floor >= 61 && enrolled.length < 2) ||
+        (floor === 61) !== (id === 'FEST_INTRO') ||
+        (floor < 61 && entry) ||
+        (floor > 61 && floor < 80 && !entry) ||
+        (entry?.from && floor < entry.from) ||
+        (entry?.through && floor > entry.through)
+      )
+        throw new RangeError('축제 편성 오류')
+    }
     if (
       !floor ||
       !Number.isInteger(floor) ||
       floor < 1 ||
-      floor > 60 ||
+      floor > (festival ? 80 : 60) ||
       (input.encounter === 'EXAM') !== (floor % 20 === 0) ||
       (floor <= 40 && ['TAXI', 'HUSTLER'].includes(input.encounter))
     )
-      throw new RangeError('0.5 전투 층 오류')
+      throw new RangeError('전투 층 오류')
     return [...enrolled]
   }
   const periods = input.encounter === 'EXAM' ? [20, 40] : [1, 4, 7, 10, 13, 21, 24, 27, 30, 33]
@@ -273,7 +324,7 @@ function validPeriod(encounter: RunBattleConfig['encounter'], period: RunBattleC
 
 export function newEnemy(s: CombatState, id: EnemyId, instanceId: string): Enemy {
   const { hp: baseHp, loop } = enemyData(id, s.ruleset, s.config.encounter)
-  const final = s.ruleset === runRuleset05 && s.runConfig?.period === 60
+  const final = isAscentRuleset(s.ruleset) && s.runConfig?.period === 60
   const hp =
     id === 'stand'
       ? standHP(s)
@@ -313,17 +364,22 @@ export function createRunBattle(input: RunBattleConfig): CombatState {
 function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): CombatState {
   const { seed, deck, hp, reservedUid, encounter } = input
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new RangeError('전투 시드 범위 오류')
-  if (typeof encounter !== 'string' || (encounter !== 'EXAM' && !Object.hasOwn(encounters, encounter)))
+  if (
+    typeof encounter !== 'string' ||
+    (encounter !== 'EXAM' && !festivalEncounter(encounter) && !Object.hasOwn(encounters, encounter))
+  )
     throw new RangeError('등반 편성 오류')
   if (!Number.isInteger(hp) || hp < 1 || hp > base.maxHp) throw new RangeError('등반 진입 체력 오류')
   if (!Array.isArray(deck) || deck.length < base.draw) throw new RangeError('등반 덱 크기 오류')
   const course = isCourseRuleset(input.ruleset)
   const latest = isAdvancedRuleset(input.ruleset)
   const builds = isBuildRuleset(input.ruleset)
-  const modern = input.ruleset === runRuleset05
+  const modern = isAscentRuleset(input.ruleset)
+  const festival = input.ruleset === runRuleset06
+  if (!festival && festivalEncounter(encounter)) throw new RangeError('축제 전용 편성')
   if (!modern && input.reservedUids !== undefined) throw new RangeError('추가 예약 오류')
   if (!builds && input.companionUid !== undefined)
-    throw new RangeError('동반 예약은 0.4에서만 사용할 수 있습니다.')
+    throw new RangeError('동반 예약은 0.4 이후에만 사용할 수 있습니다.')
   if (input.ruleset !== undefined && !course && input.ruleset !== runRuleset)
     throw new RangeError('등반 규칙판 오류')
   if (isRegularEncounter(encounter) && input.ruleset !== runRulesetC && !latest)
@@ -332,6 +388,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   if (
     !subject ||
     !Object.hasOwn(teachers, subject) ||
+    (!festival && (subject === 'MA' || subject === 'AR')) ||
     (!modern && (subject === 'KO' || subject === 'MU')) ||
     (course && !latest && !validPeriod(encounter, input.period))
   )
@@ -350,7 +407,9 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       if (input.relics) {
         if (
           new Set(input.relics).size !== input.relics.length ||
-          input.relics.some((id) => !Object.hasOwn(modern ? relics05 : builds ? relics04 : relics, id))
+          input.relics.some(
+            (id) => !Object.hasOwn(festival ? relics06 : modern ? relics05 : builds ? relics04 : relics, id),
+          )
         )
           throw new RangeError('유물 중복 또는 등록 오류')
         s.runConfig.relics = [...input.relics]
@@ -359,7 +418,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       s.advanced = { ...(link ? { link } : {}), payments: [], counters: [], usedRelics: [] }
       const effects = input.effects
       if (effects) {
-        s.student.energy = Math.max(0, Math.min(6, base.energy + (effects.energy ?? 0)))
+        s.student.energy = Math.max(0, Math.min(festival ? 7 : 6, base.energy + (effects.energy ?? 0)))
         s.student.block = effects.block ?? 0
         if (effects.dodge) {
           s.advanced.schoolDodge = true
@@ -368,8 +427,33 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       }
     }
     if (input.balance) s.runConfig.balance = { ...input.balance }
-    const roster = encounter === 'EXAM' ? [teachers[subject]] : encounters[encounter]
-    s.enemies = roster.map((id, i) => newEnemy(s, id, 'e' + (i + 1)))
+    if (festival) initFestival06(s)
+    const roster =
+      encounter === 'EXAM'
+        ? (s.festival?.teachers ?? [subject]).map((id) => teachers[id])
+        : festivalEncounter(encounter)
+          ? slots06[encounter]
+          : encounters[encounter]
+    s.enemies = roster.map((id, i) => {
+      const e = newEnemy(s, id, 'e' + (i + 1))
+      if (festival) {
+        if (encounter === 'EXAM') {
+          e.subject = s.festival!.teachers[i]
+          if (s.festival!.exam) {
+            e.hp = e.maxHp = 110
+            e.intent = teacherMove06(s.festival!.exam, e.subject)
+            delete e.note
+            delete e.beaker
+            delete e.stamps
+          }
+        } else if (festivalEncounter(encounter)) {
+          e.hp = e.maxHp = roster06[encounter].hp[i]
+          if (scripted06(s)) e.intent = 'festival'
+        }
+        if (i === 0 && input.effects?.enemyBlock) e.block += input.effects.enemyBlock
+      }
+      return e
+    })
     Object.assign(s.student, {
       plays: 0,
       attacks: 0,
@@ -386,8 +470,15 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     if (
       typeof id !== 'string' ||
       !(
-        Object.hasOwn(modern ? upgrades05 : builds ? upgrades04 : course ? upgradesB : upgrades, id) ||
-        (latest && !upgrade && (Object.hasOwn(specialCards, id) || (modern && Object.hasOwn(fusion05, id))))
+        Object.hasOwn(
+          festival ? upgrades06 : modern ? upgrades05 : builds ? upgrades04 : course ? upgradesB : upgrades,
+          id,
+        ) ||
+        (latest &&
+          !upgrade &&
+          (Object.hasOwn(specialCards, id) ||
+            (modern && Object.hasOwn(fusion05, id)) ||
+            (festival && Object.hasOwn(fusion06, id))))
       ) ||
       (upgrade !== 0 && upgrade !== 1)
     )
@@ -403,7 +494,8 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
         id === 'TE08' ||
         id === 'MED' ||
         id === 'BURNT' ||
-        (builds && (modern ? cards05 : cards04)[id]?.ops.some(([op]) => op === 'exhaust')))
+        (builds &&
+          (festival ? cards06 : modern ? cards05 : cards04)[id]?.ops.some(([op]) => op === 'exhaust')))
         ? { exhaust: true }
         : {}),
     }
@@ -472,7 +564,13 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   }
   shuffle(s, s.draw)
   draw(s, [], base.draw - s.hand.length)
+  if (s.festival) {
+    s.festival.gained = s.student.block
+  }
   prepareVisitors(s)
+  // A marked opening would deal 23. The run prefers another formation.
+  // An unavoidable copy of this room has the comic prepare on turn one.
+  if (s.config.encounter === 'FEST_7' && s.enemies[1].marked) s.enemies[1].intent = 'prepare'
   preparePaper(s)
   return s
 }
@@ -501,7 +599,7 @@ function practice(ruleset: string) {
 /** Review uses a private seed and a separate pile partition. No bonus, first
  * reward reservation, meal choice or RNG state is borrowed from a live run. */
 export function createReview(
-  subject: Subject,
+  subject: Subject06,
   deck: readonly RunCard[],
   primaryUid: string,
   partnerUid?: string,

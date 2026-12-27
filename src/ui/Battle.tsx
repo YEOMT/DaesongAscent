@@ -1,3 +1,4 @@
+import { CourseStrip, FieldProps, AfterDraw } from './Festival'
 import { isVisitorId } from '../content/visitors'
 import { useHero, useHeroLock } from './mintCassette/Hero'
 import { MintIcon } from './mintCassette/MintIcon'
@@ -13,7 +14,7 @@ import './classroom04.css'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   isBuildRuleset,
-  runRuleset05,
+  isAscentRuleset,
   enemies,
   projectPlay,
   validate,
@@ -64,7 +65,7 @@ function narration(s: CombatState, events: readonly CombatEvent[]) {
         ? relicName(e.effect, s.ruleset)
         : e.type === 'ENEMY_ACTED'
           ? actor(e.source) +
-            (s.ruleset === runRuleset05 ? '' : ' ' + actionName(s.ruleset, e.move)) +
+            (isAscentRuleset(s.ruleset) ? '' : ' ' + actionName(s.ruleset, e.move)) +
             (e.cancelled ? ' 취소' : '')
           : e.type === 'DAMAGE'
             ? actor(e.target) + ' ' + speech(resolved(e))
@@ -125,7 +126,7 @@ export function Battle(props: Props) {
   const gate = useRef({ rev: s.rev, end: -Infinity, busy: false, alive: true })
   const ended = !busy && (props.review ? isReviewDone(s) : s.phase !== 'PLAYER')
   const b = isCourseRuleset(s.ruleset)
-  const current = s.ruleset === runRuleset05
+  const current = isAscentRuleset(s.ruleset)
   const previewIntent = !current && (b || isRegularEncounter(s.config.encounter))
   const help = useHelp(page, s.rev, busy || ended || !!detail, (uid) => show(uid ? { uid } : 'enemy'))
   const lesson = practice
@@ -166,6 +167,8 @@ export function Battle(props: Props) {
   }, [practice, lesson, busy])
   const live = candidates(s, aim.uid, aim.mode)
   const exchange = !busy && !!s.advanced?.exchange
+  const pending = !!s.festival?.pending
+  const lockTarget = !!s.festival && s.enemies.filter((e) => e.hp).length > 1
   const feint = aim.uid && s.cards[aim.uid].id === 'EN_PE'
   const target = aim.uid ? battleCard(s, aim.uid).target : null
   const pointed = aim.confirmed || aim.over
@@ -245,7 +248,9 @@ export function Battle(props: Props) {
             requestAnimationFrame(() => {
               if (document.activeElement === document.body)
                 page.current
-                  ?.querySelector<HTMLElement>('.card:not(:disabled),[data-testid=end],.result button')
+                  ?.querySelector<HTMLElement>(
+                    '.choose-color button,.card[data-choosing=true],.card:not(:disabled),[data-testid=end],.result button',
+                  )
                   ?.focus({ preventScroll: true })
             })
         }
@@ -255,14 +260,16 @@ export function Battle(props: Props) {
   function fighter(id: string) {
     const self = id === 'student',
       can = live.includes(id)
-    const active = can && (target === 'all' || live.length === 1 || pointed === id)
+    const active = can && (target === 'all' || live.length === 1 || (pointed || controls.chosen) === id)
     return {
       'data-actionable': can,
       'data-aim': active ? 'strong' : can ? 'candidate' : '',
       'data-drop': id,
       'data-testid': id,
+      'aria-pressed': !self && lockTarget ? controls.chosen === id : undefined,
       onClick: (e: { detail: number }) => {
         if (aim.uid) controls.target(id, !e.detail)
+        else if (!self && lockTarget) controls.chooseEnemy(id)
         else if (!self && current)
           stage.current?.querySelector<HTMLButtonElement>(`[data-testid="intent-${id}"]`)?.click()
         else if (!self) show('enemy')
@@ -286,7 +293,9 @@ export function Battle(props: Props) {
           ? '복도'
           : place.zone === 2
             ? '음악실'
-            : '교실'
+            : place.zone === 3
+              ? '축제 전야'
+              : '교실'
   const firstGuard = useRef<number | null>(null)
   const tutorial =
     practice && b && !lesson && s.rev === 0
@@ -316,6 +325,7 @@ export function Battle(props: Props) {
       data-mint-zone={place.zone}
       data-mint-hero={hero}
       data-ascent={current || undefined}
+      data-festival={!!s.festival || undefined}
       data-v041={isBuildRuleset(s.ruleset) || undefined}
       style={colors041}
       data-busy={busy}
@@ -406,6 +416,23 @@ export function Battle(props: Props) {
                 <span>{roomLabel}</span>
               </strong>
             </div>
+            {!!s.draw.length &&
+              s.festival?.exchange &&
+              !s.played.length &&
+              !busy &&
+              !pending &&
+              !exchange && (
+                <div data-mint-panel="">
+                  <button
+                    type="button"
+                    aria-pressed={controls.swap}
+                    data-testid="exchange-open"
+                    onClick={controls.openSwap}
+                  >
+                    교환
+                  </button>
+                </div>
+              )}
             <div data-mint-panel="">
               {busy && (
                 <button
@@ -448,10 +475,12 @@ export function Battle(props: Props) {
             className="field"
             data-visitor={isVisitorId(s.enemies[0].id)}
             data-drop="floor"
-            data-duo={s.enemies.length === 2}
+            data-duo={s.enemies.length >= 2}
+            data-trio={s.enemies.length === 3 || undefined}
           >
             <Classroom state={s} run={course} />
             <div className="stage" ref={stage}>
+              <FieldProps s={s} />
               <div
                 className="fighter player"
                 data-aim={fighter('student')['data-aim']}
@@ -504,7 +533,9 @@ export function Battle(props: Props) {
                     style={{ visibility: hidden ? 'hidden' : undefined }}
                   >
                     {now ? (
-                      e.hp > 0 && !e.sleeping && e.id !== 'stand' && <Intent05 id={id} now={now} />
+                      e.hp > 0 &&
+                      !e.sleeping &&
+                      e.id !== 'stand' && <Intent05 id={id} now={now} s={s} e={e} />
                     ) : (
                       <Intent
                         s={s}
@@ -603,8 +634,19 @@ export function Battle(props: Props) {
                 <span className="mobile-pile">/ {s.discard.length}</span>
               </button>
             </div>
-            <Beats s={s} />
+            <CourseStrip s={s}>
+              <Beats s={s} />
+            </CourseStrip>
             <Hand s={s} c={controls} busy={busy} practice={lesson} />
+            {!busy && pending && <AfterDraw s={s} submit={submit} />}
+            {!busy && controls.swap && (
+              <div className="chips exchange" role="group" aria-label="손패 교환">
+                <span>교환할 카드 한 장</span>
+                <button type="button" onClick={() => void submit({ kind: 'EXCHANGE', rev: s.rev })}>
+                  건너뛰기
+                </button>
+              </div>
+            )}
             {exchange && (
               <div className="chips exchange" role="group" aria-label="영어 과학 연계">
                 <span role="status">
@@ -628,7 +670,7 @@ export function Battle(props: Props) {
                 data-testid="end"
                 className="primary end"
                 data-lit={lesson === 'end' || !!(practice && b && s.student.energy < 1)}
-                disabled={busy || exchange}
+                disabled={busy || exchange || pending || controls.swap}
                 onClick={(e) => {
                   if (e.detail <= 1) {
                     reset()

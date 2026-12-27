@@ -24,7 +24,7 @@ test('국어 첫 전투 · 원고와 방어, 저장된 보상, 세로 지도와 
   await click('new-run')
   await page.fill('#run-seed', '3')
   await click('create-run')
-  await expect(page.locator('.courses05 button')).toHaveCount(6)
+  await expect(page.locator('.courses05 button')).toHaveCount(8)
   await click('course-KO')
   await expect(page.locator('[data-offer]')).toHaveCount(3)
   await expect(page.locator('[data-portrait=korean]')).toBeVisible()

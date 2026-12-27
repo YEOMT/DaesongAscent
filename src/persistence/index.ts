@@ -61,7 +61,8 @@ type AdvanceResult =
 function snapshot(command: Command): Command {
   const { kind, rev } = command
   if (kind === 'END_TURN') return { kind, rev }
-  if (kind === 'HOLD') return { kind, rev, uid: command.uid }
+  if (kind === 'PAINT') return { kind, rev, color: command.color }
+  if (kind === 'HOLD' || kind === 'CHOOSE') return { kind, rev, uid: command.uid }
   if (kind === 'EXCHANGE') return command.uid === undefined ? { kind, rev } : { kind, rev, uid: command.uid }
   const { uid, target, spend, mode, targetUid, waive } = command
   return {

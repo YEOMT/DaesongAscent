@@ -1,29 +1,32 @@
+import scenes06 from '../data06/event-scenes.json'
+import { choose06, settle06, festivalEvent, eligible06 } from './events06'
 import scenes from '../data05/event-scenes.json'
 import outcomes from '../data05/event-outcomes.json'
 import { cards, effectiveCard, type RunCard } from '../core'
-import { relics05 } from '../content/catalog05'
+import { relics06 } from '../content/catalog06'
 import { canReserve } from './economy'
 import { mayRemove, mayUpgrade } from './project'
 import { roll05, sample05, reachable05, guaranteedBattle } from './map05'
 import { drawRelics05, relicPool05, availableCards05, legendary05 } from './pool05'
 import { expose, relics04 } from './profile'
 import { addCard } from './term'
-import type { Run05, Room05, EventId05 } from './types'
+import { is06, type PageRun, type Room05, type EventId05, type EventId06 } from './types'
 
-export function publicEvent05(s: Run05) {
+export function publicEvent05(s: PageRun) {
   const room = s.room
   if (s.phase !== 'SCHOOL' || room?.kind !== 'event' || room.step !== 'choose' || !room.eventId) return null
-  return structuredClone(scenes[room.eventId])
+  return structuredClone(festivalEvent(room.eventId) ? scenes06[room.eventId] : scenes[room.eventId])
 }
-const basic = (s: Run05, c: RunCard) => c.type === 'basic' && mayRemove(s, c.uid)
-const attack = (s: Run05, c: RunCard) =>
+const basic = (s: PageRun, c: RunCard) => c.type === 'basic' && mayRemove(s, c.uid)
+const attack = (s: PageRun, c: RunCard) =>
   mayUpgrade(s, c.uid) &&
   ['ATTACK', 'BY_MODE'].includes(effectiveCard(c.id, c.upgrade, undefined, s.ruleset).kind)
 const original = (c: RunCard) => !c.temporary && !c.copiedFrom && c.type === 'subject'
-const previousCards = (s: Run05) => availableCards05(s, s.enrolled.slice(0, -1))
-const hasReservation = (s: Run05) => !!(s.reservedUid || s.companionUid || s.eventUid || s.bossUid)
-function eligible(s: Run05, id: EventId05, spending: boolean) {
-  if (id >= 'E31' && s.stage !== 3) return false
+const previousCards = (s: PageRun) => availableCards05(s, s.enrolled.slice(0, s.stage === 4 ? 3 : -1))
+const hasReservation = (s: PageRun) =>
+  !!(s.reservedUid || s.companionUid || s.eventUid || s.bossUid || (is06(s) && s.reservedUids.length))
+function eligible(s: PageRun, id: EventId05, spending: boolean) {
+  if (id >= 'E31' && s.stage < 3) return false
   const upgrades = () => s.deck.some((c) => mayUpgrade(s, c.uid))
   switch (id) {
     case 'E01':
@@ -61,11 +64,18 @@ function eligible(s: Run05, id: EventId05, spending: boolean) {
       return s.hp > 4 && !hasReservation(s) && guaranteedBattle(s) && s.deck.some((c) => canReserve(s, c.uid))
   }
 }
-export function candidates05(s: Run05) {
+export function candidates05(s: PageRun) {
   const spending = reachable05(s, 'shop')
   const valid = (Object.keys(scenes) as EventId05[]).filter(
     (id) => !s.seenEvents.includes(id) && eligible(s, id, spending),
   )
+  if (is06(s) && s.stage === 4) {
+    const extra = (Object.keys(scenes06) as EventId06[]).filter(
+      (id) => !s.seenEvents.includes(id) && eligible06(s, id, spending),
+    )
+    if (extra.length && !s.seenEvents.some(festivalEvent)) return extra
+    return [...valid, ...extra]
+  }
   if (s.stage === 3 && !s.seenEvents.some((k) => k >= 'E31')) {
     const fresh = valid.filter((id) => id >= 'E31')
     if (fresh.length) return fresh
@@ -79,7 +89,7 @@ function taskFor(id: EventId05, a: boolean, branch: number): Room05['task'] {
   if (id === 'E12' && a && branch !== 2) return 'COPY'
   if (id === 'E36' && !a) return 'RESERVE'
 }
-function legalTargets(s: Run05, room: Room05) {
+function legalTargets(s: PageRun, room: Room05) {
   return s.deck.filter((c) => {
     switch (room.task) {
       case 'REMOVE':
@@ -95,8 +105,9 @@ function legalTargets(s: Run05, room: Room05) {
     }
   })
 }
-export function choose05(s: Run05, room: Room05, choice: 'A' | 'B') {
+export function choose05(s: PageRun, room: Room05, choice: 'A' | 'B') {
   const id = room.eventId
+  if (id && festivalEvent(id)) return is06(s) && choose06(s, room, id, choice)
   if (!id || room.step !== 'choose' || room.choice || !eligible(s, id, reachable05(s, 'shop'))) return false
   const draw = roll05(s, 'event/' + id + '/' + choice, 0, 100)
   let cutoff = 0
@@ -121,10 +132,11 @@ export function choose05(s: Run05, room: Room05, choice: 'A' | 'B') {
   }
   return settleEvent(s, room)
 }
-export function settleEvent(s: Run05, r: Room05, targetUid?: string, award?: string) {
+export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: string) {
   const id = r.eventId,
     choice = r.choice,
     branch = r.outcomeId
+  if (id && festivalEvent(id)) return is06(s) && settle06(s, r, id, targetUid, award)
   if (!id || r.paid !== false || branch === undefined || (choice !== 'A' && choice !== 'B')) return false
   if (!eligible(s, id, reachable05(s, 'shop'))) return false
   const card = targetUid ? legalTargets(s, r).find((x) => x.uid === targetUid) : undefined
@@ -163,7 +175,7 @@ export function settleEvent(s: Run05, r: Room05, targetUid?: string, award?: str
     const key = drawRelics05(s, 1)[0]
     s.relics.push(key)
     expose(s, [key])
-    items.push(relics04.find((r) => r.id === key)?.name ?? relics05[key].name)
+    items.push(relics04.find((r) => r.id === key)?.name ?? relics06[key].name)
   }
   const remove = () => {
     s.won -= 400

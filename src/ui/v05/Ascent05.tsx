@@ -1,12 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import {
   subjects05,
+  subjects06,
+  is06,
+  type PageRun,
+  type Subject06,
   subjects as original,
   runOpened,
   exportRun,
   publicMap05,
-  starterOptions05,
-  type Run05,
+  starterOptions06,
   type Profile,
   type RunAction,
 } from '../../run'
@@ -24,9 +27,10 @@ import { Review, Pair, copyLabel } from '../Review'
 import { Map05 } from './Map05'
 import { Campus05, Workshop05 } from './Campus05'
 import { Choice05, Links05, Relic05, CardList05, type Actions05 } from './Choices'
+import { DualSelect, DualReward, staff } from './Dual06'
 import './ascent05.css'
+import './festival06.css'
 
-const staff = { EN: 'teacher', SC: 'science', TE: 'technology', PE: 'pe', KO: 'korean', MU: 'music' } as const
 const places: Record<string, string> = {
   intro: '전투',
   battle: '전투',
@@ -40,30 +44,33 @@ const places: Record<string, string> = {
   help: '상담',
   infirmary: '보건실',
 }
-const stages = ['등교', '이동 수업', '방과 후']
+const stages = ['등교', '이동 수업', '방과 후', '축제 전야']
 
 function Register({ s, send }: Actions05) {
   const [after, setAfter] = useState(false)
+  const available: readonly Subject06[] = after ? original : is06(s) ? subjects06 : subjects05
   return (
     <>
       <h1>{after ? '방과 후 연습' : '수강 신청'}</h1>
-      <div className="courses05">
-        {(after ? original : subjects05)
-          .filter((id) => !s.enrolled.includes(id))
+      <div className="courses05" data-eight={!after && is06(s) && s.stage <= 2}>
+        {available
+          .filter((id) => !s.enrolled.some((old) => old === id))
           .map((subject) => (
             <button
               data-testid={'course-' + subject}
               data-course={subject}
               key={subject}
               onClick={() => {
-                if (after && subject !== 'KO' && subject !== 'MU')
+                if (after && subject !== 'KO' && subject !== 'MU' && subject !== 'MA' && subject !== 'AR')
                   send({ kind: 'REGISTER', course: 'afterSchool', subject })
                 else send({ kind: 'CHOOSE_SUBJECT', subject })
               }}
             >
               <Portrait actor={staff[subject]} />
               <span>
-                <MintIcon name={`Subject.${subject}`} />
+                <MintIcon
+                  name={subject === 'MA' ? 'ma06' : subject === 'AR' ? 'ar06' : `Subject.${subject}`}
+                />
                 {subjects[subject]}
               </span>
             </button>
@@ -86,7 +93,7 @@ function Draft({ s, send }: Actions05) {
   const [link, setLink] = useState<string | false | undefined>()
   const course = s.pendingCourse!
   const xp = s.milestones.find((m) => m.period === s.floor)?.points
-  const choices = starter ? (s.starterChoices ?? starterOptions05(course)) : s.offer!.cards
+  const choices = starter ? (s.starterChoices ?? starterOptions06(course)) : s.offer!.cards
   function take(id: string) {
     if (starter)
       send({
@@ -144,6 +151,11 @@ function Draft({ s, send }: Actions05) {
           />
         ))}
       </div>
+      {!starter && is06(s) && s.reroll && (
+        <button data-testid="reroll" onClick={() => send({ kind: 'REROLL', offerId: s.offer!.id })}>
+          다시 뽑기
+        </button>
+      )}
       {!starter && (
         <button
           data-testid="skip-reward"
@@ -173,7 +185,7 @@ function Reward({ s, send }: Actions05) {
 }
 
 type Props = {
-  run: Run05
+  run: PageRun
   profile: Profile
   preferences: SettingsProps
   gear: ReactNode
@@ -184,7 +196,7 @@ type Props = {
 }
 export function Ascent05({ run: s, profile, preferences, gear, home, send, practice, retry }: Props) {
   const [panel, open] = useState<'deck' | 'review' | 'relics' | 'history'>()
-  const [detail, inspect] = useState<Run05['deck'][number]>()
+  const [detail, inspect] = useState<PageRun['deck'][number]>()
   const [selection, review] = useState<[string, string?]>()
   const { phase, stage, floor } = s
   const map = phase === 'MAP'
@@ -193,6 +205,10 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
     return <Review run={s} preferences={preferences} selection={selection} back={() => review(undefined)} />
   function view() {
     switch (phase) {
+      case 'DUAL_SELECT':
+        return is06(s) && <DualSelect s={s} send={send} />
+      case 'REWARD_61':
+        return is06(s) && <DualReward s={s} send={send} />
       case 'ENROLL':
         return <Register s={s} send={send} />
       case 'STARTER':
@@ -212,7 +228,7 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
         return (
           <>
             <MintIcon name={s.result?.won ? 'Room.exam' : 'Preview.tape'} size={56} />
-            <h1>{s.result?.won ? '60층 수료' : floor + '층 · 등반 종료'}</h1>
+            <h1>{s.result?.won ? floor + '층 수료' : floor + '층 · 등반 종료'}</h1>
             <p>
               {s.enrolled.map((id) => subjects[id]).join(' · ')}
               <br />
@@ -234,7 +250,7 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
   }
   return (
     <main className="ascent05" data-phase={phase} style={colors041} data-stage={stage} data-reduced={reduced}>
-      <Scenery {...room('ascent', floor, 'BOOK')} reduced={reduced} />
+      <Scenery {...room(is06(s) ? 'festival' : 'ascent', floor, 'BOOK')} reduced={reduced} />
       <div className="book05">
         <header>
           <button data-testid="home" aria-label="로비로" onClick={home}>
@@ -296,10 +312,16 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
               <p>
                 시드 {s.seed} · {floor}층
               </p>
-              {s.enrolled.map((course, i) => (
+              {s.enrolled.slice(0, 4).map((course, i) => (
                 <details key={course}>
                   <summary>
-                    {stages[i]} · {subjects[course]}
+                    {stages[i]} ·{' '}
+                    {i === 3
+                      ? s.enrolled
+                          .slice(3)
+                          .map((k) => subjects[k])
+                          .join(' · ')
+                      : subjects[course]}
                   </summary>
                   {s.completed
                     .filter((x) => Math.ceil(x.floor / 20) === i + 1)
@@ -327,7 +349,7 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
                 s={s}
                 value={s.selectedLink}
                 change={
-                  ['ENROLL', 'STARTER', 'RESULT'].includes(phase)
+                  ['ENROLL', 'STARTER', 'DUAL_SELECT', 'RESULT'].includes(phase)
                     ? undefined
                     : (pair) => send({ kind: 'LINK', pair })
                 }

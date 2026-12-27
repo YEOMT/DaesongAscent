@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect, type ReactNode } from 'react'
 import { type RunCard } from '../../core'
-import { type Run05, type RunAction, linkOptions05, qualified } from '../../run'
-import { pairs05 } from '../../content/advanced'
+import { type PageRun, type Subject06, is06, type RunAction, linkOptions05, qualified } from '../../run'
+import { pairs06 } from '../../content/advanced'
 import { Card041 } from '../Card041'
 import { CardCopy } from '../CardCopy'
 import { CardInfo } from '../CardInfo'
@@ -12,7 +12,7 @@ import { copyLabel } from '../Review'
 import { Modal, subjects } from '../common'
 import { MintIcon } from '../mintCassette/MintIcon'
 
-export type Actions05 = { s: Run05; send: (a: RunAction) => void }
+export type Actions05 = { s: PageRun; send: (a: RunAction) => void }
 export function Relic05({ id }: { id: string }) {
   const relic = relicUI[id]
   return (
@@ -30,6 +30,7 @@ export function Choice05({
   select,
   label,
   disabled = false,
+  selected,
   testId,
 }: {
   id: string
@@ -37,6 +38,7 @@ export function Choice05({
   select: () => void
   label: string
   disabled?: boolean
+  selected?: boolean
   testId?: string
 }) {
   const [info, inspect] = useState(false)
@@ -67,8 +69,9 @@ export function Choice05({
     <div data-offer={id} className="offer05">
       <button
         className="sample-art"
+        aria-pressed={selected}
         disabled={disabled}
-        aria-label={cardName(id, 'run-0.5.0', plus) + ' ' + label}
+        aria-label={cardName(id, 'run-0.6.0', plus) + ' ' + label}
         data-testid={testId}
         onPointerEnter={(e) => {
           if (e.pointerType === 'mouse') delay(false)
@@ -106,14 +109,14 @@ export function Choice05({
       )}
       <button
         className="info05"
-        aria-label={cardName(id, 'run-0.5.0') + ' 상세'}
+        aria-label={cardName(id, 'run-0.6.0') + ' 상세'}
         onClick={() => inspect(true)}
       >
         <MintIcon name="Icon.info" />
       </button>
       {info && (
-        <Modal title={cardName(id, 'run-0.5.0', plus)} close={() => inspect(false)}>
-          <CardInfo id={id} ruleset="run-0.5.0" upgrade={plus ? 1 : 0} />
+        <Modal title={cardName(id, 'run-0.6.0', plus)} close={() => inspect(false)}>
+          <CardInfo id={id} ruleset="run-0.6.0" upgrade={plus ? 1 : 0} />
         </Modal>
       )}
     </div>
@@ -124,7 +127,7 @@ export function CardList05({
   list = s.deck,
   select,
 }: {
-  s: Run05
+  s: PageRun
   list?: RunCard[]
   select: (c: RunCard) => void
 }) {
@@ -138,7 +141,9 @@ export function CardList05({
           <span>
             <b>{copyLabel(s.deck, c, s.ruleset)}</b>
             {c.uid === s.bossUid && <small> · 보스 시작 손패</small>}
-            {[s.reservedUid, s.companionUid, s.eventUid].includes(c.uid) && <small> · 시작 손패</small>}
+            {[s.reservedUid, s.companionUid, s.eventUid, ...(is06(s) ? s.reservedUids : [])].includes(
+              c.uid,
+            ) && <small> · 시작 손패</small>}
             <CardCopy id={c.id} ruleset={s.ruleset} upgrade={c.upgrade} />
           </span>
         </button>
@@ -154,7 +159,7 @@ export function Pick05({
   close,
   confirm = false,
 }: {
-  s: Run05
+  s: PageRun
   title: string
   list: RunCard[]
   accept: (c: RunCard) => void
@@ -192,12 +197,20 @@ export function Links05({
   change,
   pending = false,
 }: {
-  s: Run05
+  s: PageRun
   value: string | false
   change?: (id: string | false) => void
   pending?: boolean
 }) {
-  const ids = linkOptions05(s, pending ? s.pendingCourse : undefined)
+  const additional = pending ? (is06(s) && s.dual ? s.dual.subjects : s.pendingCourse) : undefined
+  const ids = linkOptions05(s, additional)
+  const list = [...s.enrolled, ...(Array.isArray(additional) ? additional : additional ? [additional] : [])]
+  const [tab, focus] = useState<Subject06>()
+  const selected = tab && list.includes(tab) ? tab : undefined
+  const bySubject = is06(s) && list.length > 2
+  const visible = bySubject
+    ? ids.filter((id) => (selected ? pairs06[id].subjects.includes(selected) : value === id))
+    : ids
   if (!ids.length && !value) return null
   return (
     <section className="links05">
@@ -207,7 +220,20 @@ export function Links05({
       </h3>
       {value && !ids.includes(value) && <p>{cardUI[value].subject} · 일시 정지</p>}
       <div>
-        {ids.map((id) => (
+        {bySubject &&
+          list.map((subject) => (
+            <button
+              key={subject}
+              data-course={subject}
+              aria-pressed={selected === subject}
+              onClick={() => focus(selected === subject ? undefined : subject)}
+            >
+              {subjects[subject]}
+            </button>
+          ))}
+      </div>
+      <div>
+        {visible.map((id) => (
           <button
             key={id}
             disabled={!change || value === id}
@@ -215,7 +241,7 @@ export function Links05({
             onClick={() => change?.(id)}
           >
             <b>{cardUI[id].subject}</b>
-            {pairs05[id].link}
+            {pairs06[id].link}
           </button>
         ))}
         {change && (
@@ -227,11 +253,11 @@ export function Links05({
     </section>
   )
 }
-export function PairCount({ s, id }: { s: Run05; id: string }) {
+export function PairCount({ s, id }: { s: PageRun; id: string }) {
   return (
     <small>
       {s.enrolled
-        .filter((k) => pairs05[id].subjects.includes(k))
+        .filter((k) => pairs06[id].subjects.includes(k))
         .map((k) => subjects[k] + ' ' + qualified(s.deck, k) + '/2종')
         .join(' · ')}
     </small>

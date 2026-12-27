@@ -1,6 +1,6 @@
 import { effectiveCard, type RunCard } from '../core'
 import { fixedLine } from '../core/ascent05'
-import { rules05 } from './types'
+import { rules05, rules06 } from './types'
 import { normalDeck04 } from './pool04'
 
 // Ordinary lines use the same mode-specific table as the combat engine.
@@ -21,7 +21,8 @@ export function manuscriptSources(deck: readonly RunCard[]) {
     if (explicitBlock.has(c.id) || (c.id === 'KO_TE' && part) || c.id === 'EN06') block = true
     if (c.type === 'fusion' || c.id === 'EN06' || (c.id === 'TE13' && !cards.some((c) => c.type === 'basic')))
       continue
-    const card = effectiveCard(c.id, c.upgrade, c.id === 'SC05' ? 'free' : undefined, rules05)
+    const ruleset = c.id.startsWith('MA') || c.id.startsWith('AR') ? rules06 : rules05
+    const card = effectiveCard(c.id, c.upgrade, c.id === 'SC05' ? 'free' : undefined, ruleset)
     const line = fixedLine(card, 0)
     if (line?.kind === 'ATTACK') attack = true
     if (line?.kind === 'BLOCK') block = true

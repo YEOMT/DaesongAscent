@@ -1,3 +1,4 @@
+import { actorOrder06, attack06, scripted06 } from './exam06'
 import { isVisitorMove, moveNames, shell, visitorRules } from '../content/visitors'
 import { regularMoves } from '../content/regular'
 import { visitorPlan, type IntentCounts } from './visitors'
@@ -14,6 +15,13 @@ export function loopOf(s: CombatState, e: Enemy) {
 export const labels: Record<Move, string> = {
   ...moveNames,
   ...regularMoves,
+  prepare: '준비',
+  measure: '기록',
+  submit: '제출',
+  question: '출제',
+  solo: '단독 출제',
+  joint: '공동 채점',
+  festival: '축제',
   read: '강제 독해',
   close: '표지 덮기',
   flip: '페이지 넘기기',
@@ -88,8 +96,11 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
   let base = Array.isArray(value) ? value : []
   const visitor = isVisitorMove(move) ? visitorPlan(s, e, move, base, counts) : undefined
   if (visitor) base = visitor.base
+  if (s.festival) base = attack06(s, e, move, turn) ?? base
   let block = visitor?.block ?? (value && typeof value === 'object' && 'block' in value ? value.block : 0)
   let reason: 'defeated' | 'stopped' | 'landed' | 'fallen' | 'burn' | 'machine' | 'edited' | undefined
+  if (e.stunned && turn === s.turn)
+    return { base: [], hits: [], block: 0, cancelled: true, reason: 'stopped' as const, next: 0 }
   if (visitor?.cancelled) reason = 'fallen'
   if (move === 'edit') {
     if (e.edited) reason = 'edited'
@@ -144,7 +155,7 @@ export interface IntentCandidate {
 }
 function candidates(s: CombatState, e: Enemy): IntentCandidate[] {
   if (e.sleeping && e.hp) return [{ move: 'fizz', hits: current(s, e, 'fizz', s.turn + 1).hits, block: 0 }]
-  if (!e.intent) return []
+  if (!e.intent || scripted06(s)) return []
   const b = isCourseRuleset(s.ruleset)
   const move = e.intent
   const next = nextMove(s, e)
@@ -270,6 +281,7 @@ export function plan(s: CombatState, e: Enemy, counts?: IntentCounts) {
               : undefined,
     linked: move === 'echo' ? (e.linked ?? linkedRush(s, e)?.instanceId) : undefined,
     get candidates() {
+      if (s.festival) return []
       if (action.reason === 'burn' || action.reason === 'machine') return []
       return candidates(s, e)
     },
@@ -287,7 +299,7 @@ export function currentIntent(s: CombatState, e: Enemy) {
   let hp = s.student.hp,
     reduction = s.advanced?.reduce ?? 0
   let lethal = false
-  for (const actor of s.enemies) {
+  for (const actor of actorOrder06(s)) {
     if (!actor.hp || !actor.intent) continue
     const before = hp
     for (let n of actor === e ? hits : current(s, actor, actor.intent, s.turn).hits) {
@@ -307,7 +319,19 @@ export function currentIntent(s: CombatState, e: Enemy) {
       break
     }
   }
-  return { hits, block, cancelled, heavy: !cancelled && (lethal || hits.reduce((a, b) => a + b, 0) >= 18) }
+  const combined =
+    s.festival?.exam?.phase === 'joint' &&
+    s.enemies.reduce(
+      (sum, actor) =>
+        sum + (!actor.hp ? 0 : current(s, actor, actor.intent, s.turn).hits.reduce((a, b) => a + b, 0)),
+      0,
+    ) >= 18
+  return {
+    hits,
+    block,
+    cancelled,
+    heavy: !cancelled && hits.length > 0 && (combined || lethal || hits.reduce((a, b) => a + b, 0) >= 18),
+  }
 }
 export function threatens(s: CombatState, e: Enemy) {
   return current(s, e, e.intent, s.turn).hits.some((n) => n > 0)
@@ -342,6 +366,19 @@ export function spokenAmounts(hits: number[]) {
 }
 
 function headline(s: CombatState, e: Enemy, { move, hits, block, cancelled, next }: ReturnType<typeof plan>) {
+  if (s.festival) {
+    const action = cancelled
+      ? '취소'
+      : hits.length > 1
+        ? '연속 공격'
+        : hits.length
+          ? '공격'
+          : block
+            ? '방어'
+            : '준비'
+    const effect = hits.length ? amounts(hits) + ' 피해' : block ? String(block) : ''
+    return { badge: action, action, effect, title: [action, effect].filter(Boolean).join(' · ') }
+  }
   const action = move
     ? actionName(s.ruleset, move)
     : e.sleeping
@@ -633,6 +670,19 @@ function describeIntent(s: CombatState, e: Enemy, p: ReturnType<typeof plan>, co
 // localized sentence is parsed to recover a number, condition or move.
 export function intentHelp(s: CombatState, e: Enemy, counts?: IntentCounts) {
   const p = plan(s, e, counts)
+  if (s.festival) {
+    const shown = headline(s, e, p)
+    return {
+      ...shown,
+      text: shown.effect,
+      detail: '',
+      next: '',
+      nextHelp: '',
+      warning: '',
+      conditional: false,
+      danger: currentIntent(s, e).heavy,
+    }
+  }
   const help = describeIntent(s, e, p, counts)
   if (p.reason === 'burn' || p.reason === 'machine') return { ...help, nextHelp: '', warning: help.text }
   const candidates = p.candidates

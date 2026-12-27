@@ -1,13 +1,14 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
+import additions from '../src/data06/event-scenes.json'
 import scenes from '../src/data05/event-scenes.json'
 import { Event05 } from '../src/ui/v05/Event05'
 import { start05, blankProfile, publicMap05 } from '../src/run'
 
-it('14개 사건에서 선택 전 장면 외에는 중립적인 행동 이름과 그림만 제공한다', () => {
+it('20개 사건에서 선택 전 장면 외에는 중립적인 행동 이름과 그림만 제공한다', () => {
   const assets = new Set<string>()
-  for (const scene of Object.values(scenes)) {
+  for (const scene of Object.values({ ...scenes, ...additions })) {
     const markup = renderToStaticMarkup(createElement(Event05, { scene, choose: () => {} }))
     expect(markup.replace(/<[^>]+>/g, '').trim()).toBe(scene.title + scene.line)
     expect([...markup.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1])).toEqual([
@@ -20,7 +21,7 @@ it('14개 사건에서 선택 전 장면 외에는 중립적인 행동 이름과
     expect(icons.length).toBe(2)
     for (const icon of icons) assets.add(icon[1])
   }
-  expect(assets.size).toBe(28)
+  expect(assets.size).toBe(40)
 })
 it('지도 데이터에서 숨은 전투와 사건, 텍스트 안내를 제외한다', () => {
   const s = start05(42, 'map', blankProfile('viewer'))

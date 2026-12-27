@@ -32,7 +32,11 @@ export function scene(
   play?: (cue: Cue) => void,
   committed?: CombatState,
 ) {
-  const { cuts, duration, frames, cues, transfers, activations } = storyboard(before, events, committed)
+  const { cuts, duration, frames, cues, transfers, activations, reactions } = storyboard(
+    before,
+    events,
+    committed,
+  )
   const actors: Record<string, Rig> = {}
   for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[data-actor]'))
     actors[svg.dataset.actor!] = rig(svg)
@@ -92,6 +96,21 @@ export function scene(
       pinned = undefined
     }
   }
+  function drawReactions(ms: number, reduced: boolean) {
+    for (const { kind, sheet, target, start } of reactions) {
+      if (ms < start) continue
+      const pos = sheet
+        ? center('[data-sheet06="' + sheet + '"]')
+        : kind === 'echo06'
+          ? (center('.soundwire') ??
+            (actors.e1 && actors.e2 ? midpoint(actors.e1.hurt(), actors.e2.hurt()) : undefined))
+          : actors[target]?.hurt()
+      if (pos) paint.festival(kind, pos, ms - start, reduced)
+    }
+  }
+  function midpoint(a: DOMPoint, b: DOMPoint) {
+    return new DOMPoint((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)
+  }
   function render(ms: number, options: MotionOptions) {
     const { reduced } = options
     if (ms > previous && previous && ms - previous > 36 * options.speed) cheap = true
@@ -116,6 +135,7 @@ export function scene(
           (release ? center('[data-pile="discard"]') : center('[data-confiscated]')) ?? actors.student.hurt()
         paint.transfer(from, target, uid, release, (ms - start) / (end - start), reduced)
       }
+      drawReactions(ms, reduced)
       paint.finish()
       return
     }
@@ -358,6 +378,7 @@ export function scene(
         if (cut.stand.after && !reduced) paint.thread(source.emit(), stand.emit(), clamp(age / 90), '#f9b831')
       }
     }
+    if (!first && cut.stroke) paint.festival(cut.stroke, guard, age, reduced)
     if (!first && id === 'return') paint.mark(source.note(), 'hook', age, reduced)
     if (id === 'chair' || id === 'launcher' || id === 'nextBlock') paint.prop(id, device, age, reduced)
     for (const hit of hits) {
@@ -405,10 +426,13 @@ export function scene(
         } else paint.trail(launch, dest, material, elapsed + impact, impact, move, hit.hit === 2, hit.hit)
       }
       if (elapsed < 0) continue
+      if (before.festival && hit.blocked && !hit.damage && !hit.dodged)
+        paint.festival('seal06', actor.guard(), elapsed, reduced)
       if (!hit.hpAfter && !reduced) paint.exit(actor.hurt(), actor.kind, actor.exit, elapsed, actor.unit())
       if (hit.damage && hit.cause !== 'burn') {
         const hurt = actor.hurt()
-        paint.splash(hurt, material, hit.target, elapsed, heavy, reduced, actor.unit())
+        if (cut.stroke) paint.festival(cut.stroke, hurt, elapsed, reduced)
+        else paint.splash(hurt, material, hit.target, elapsed, heavy, reduced, actor.unit())
         if (id === 'TE04') paint.prop(id, hurt, elapsed, reduced)
       }
       if (id === 'EN05' && block && !reduced) paint.thread(target, guard, clamp(elapsed / 100), '#298cd9')
@@ -434,6 +458,7 @@ export function scene(
         paint.number(target, label, hit, elapsed, reduced)
       }
     }
+    drawReactions(ms, reduced)
     paint.finish()
   }
   return {

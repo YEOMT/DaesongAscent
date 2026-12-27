@@ -193,6 +193,8 @@ export function transition03(s: Run03, c: RunCommand): boolean {
       if (
         s.phase !== 'ENROLL' ||
         !only('subject') ||
+        c.subject === 'MA' ||
+        c.subject === 'AR' ||
         c.subject === 'KO' ||
         c.subject === 'MU' ||
         !subjects.includes(c.subject) ||

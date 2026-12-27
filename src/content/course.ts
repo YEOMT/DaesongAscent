@@ -7,12 +7,18 @@ export const runRulesetC = 'run-0.2-c.1'
 export const runRuleset03 = 'run-0.3.0'
 export const runRuleset04 = 'run-0.4.0'
 export const runRuleset05 = 'run-0.5.0'
-export function isBuildRuleset(value?: string): value is typeof runRuleset04 | typeof runRuleset05 {
-  return value === runRuleset04 || value === runRuleset05
+export const runRuleset06 = 'run-0.6.0'
+export function isAscentRuleset(value?: string): value is typeof runRuleset05 | typeof runRuleset06 {
+  return value === runRuleset05 || value === runRuleset06
+}
+export function isBuildRuleset(
+  value?: string,
+): value is typeof runRuleset04 | typeof runRuleset05 | typeof runRuleset06 {
+  return value === runRuleset04 || isAscentRuleset(value)
 }
 export function isAdvancedRuleset(
   value?: string,
-): value is typeof runRuleset03 | typeof runRuleset04 | typeof runRuleset05 {
+): value is typeof runRuleset03 | typeof runRuleset04 | typeof runRuleset05 | typeof runRuleset06 {
   return value === runRuleset03 || isBuildRuleset(value)
 }
 export function isCourseRuleset(
@@ -22,7 +28,8 @@ export function isCourseRuleset(
   | typeof runRulesetC
   | typeof runRuleset03
   | typeof runRuleset04
-  | typeof runRuleset05 {
+  | typeof runRuleset05
+  | typeof runRuleset06 {
   return value === runRulesetB || value === runRulesetC || isAdvancedRuleset(value)
 }
 const kinds: Record<string, Card['kind']> = { 공격: 'ATTACK', 방어: 'BLOCK', 보조: 'SKILL', 분기: 'BY_MODE' }

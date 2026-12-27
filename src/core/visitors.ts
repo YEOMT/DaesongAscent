@@ -7,7 +7,7 @@ import {
   type VisitorMove,
 } from '../content/visitors'
 import { playOptions, validate } from './command'
-import { runRuleset05 } from '../content/course'
+import { isAscentRuleset } from '../content/course'
 import type { CombatState, Enemy } from './types'
 
 // Counters are tied to the enemy instance, never a global turn or card name.
@@ -32,7 +32,7 @@ export function countCard(s: CombatState, uid: string, attack: boolean, cost: nu
   for (const e of s.enemies) {
     if (!e.hp) continue
     if (e.intent === 'sting' && attack) e.tally = Math.min(4, (e.tally ?? 0) + 1)
-    if (e.intent === 'meter' && s.ruleset !== runRuleset05) e.fare = (e.fare ?? 0) + cost
+    if (e.intent === 'meter' && !isAscentRuleset(s.ruleset)) e.fare = (e.fare ?? 0) + cost
     if (e.intent === 'bookmark' && e.marked === uid) {
       delete e.marked
       bonus = true
@@ -96,19 +96,18 @@ export function visitorPlan(
       hits = [Math.min(24, normal[0] + n)]
       break
     case 'meter':
-      next = s.ruleset === runRuleset05 ? 12 : visitors.taxi.moves.speed[0] + 4 * (e.fare ?? 0)
+      next = isAscentRuleset(s.ruleset) ? 12 : visitors.taxi.moves.speed[0] + 4 * (e.fare ?? 0)
       break
     case 'speed':
-      hits =
-        s.ruleset === runRuleset05
-          ? [Math.min(24, 12 + Math.max(0, (counts?.playedCount ?? s.played.length) - 2) * 4)]
-          : [normal[0] + 4 * (e.fare ?? 0)]
+      hits = isAscentRuleset(s.ruleset)
+        ? [Math.min(24, 12 + Math.max(0, (counts?.playedCount ?? s.played.length) - 2) * 4)]
+        : [normal[0] + 4 * (e.fare ?? 0)]
       break
     case 'chalk':
-      if (s.ruleset !== runRuleset05 && (counts?.playedCount ?? s.played.length) === 3) hits = [24]
+      if (!isAscentRuleset(s.ruleset) && (counts?.playedCount ?? s.played.length) === 3) hits = [24]
       break
     case 'cushion':
-      if (s.ruleset === runRuleset05) hits = normal.slice(Math.min(2, s.student.attacks ?? 0))
+      if (isAscentRuleset(s.ruleset)) hits = normal.slice(Math.min(2, s.student.attacks ?? 0))
       else if ((counts?.playedCount ?? s.played.length) === 3) hits = [4]
       break
   }

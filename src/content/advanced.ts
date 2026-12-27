@@ -1,7 +1,9 @@
 import source from '../../docs/brief/v0.3/data/content.json'
 import fusions from '../data05/pairs05.json'
-import { pairSubjects05, relics05 } from './catalog05'
-import { runRuleset05 } from './course'
+import { pairSubjects05 } from './catalog05'
+import { isAscentRuleset, runRuleset06 } from './course'
+import additions from '../data06/pairs06.json'
+import { pairSubjects06, relics06 } from './catalog06'
 import { courseSubject, relics04 } from './subjects'
 import type { Card } from './index'
 import type { Mode, RunBattleConfig, CombatState } from '../core/types'
@@ -12,6 +14,19 @@ for (const p of fusions)
   pairs05[p.id] = {
     id: p.id,
     subjects: pairSubjects05[p.id],
+    name: p.displayName,
+    cost: p.cost,
+    effect: p.rule,
+    rule: p.rule,
+    example: '',
+    link: p.link,
+    linkLimit: 1,
+  }
+export const pairs06: typeof pairs05 = { ...pairs05 }
+for (const p of additions)
+  pairs06[p.id] = {
+    id: p.id,
+    subjects: pairSubjects06[p.id],
     name: p.displayName,
     cost: p.cost,
     effect: p.rule,
@@ -97,6 +112,8 @@ const subjects: Record<string, string> = {
   PE: '체육',
   KO: '국어',
   MU: '음악',
+  MA: '수학',
+  AR: '미술',
 }
 const labels: Record<string, string> = {
   UPGRADE: '임시 강화',
@@ -109,6 +126,12 @@ const labels: Record<string, string> = {
   BURN: '화상',
   MACHINE: '자동 연필깎이',
   SCRAP: '직접 버리기',
+  CROSS: '취소선',
+  SERIES: '수열',
+  PAINT: '밑색',
+  DISCOUNT: '할인',
+  ECHO: '소리 선',
+  SHEETS: '종이',
   WRITE: '원고 기록',
   ERASE: '원고 지우기',
   STORE: '원고 보관',
@@ -119,8 +142,8 @@ const labels: Record<string, string> = {
   FIRST_HIT: '다음 공격의 첫 타',
 }
 export function advancedLabel(effect: string) {
-  if (pairs05[effect]) return pairs05[effect].subjects.map((id) => subjects[id]).join(' × ') + ' 연계'
-  return relics04[effect]?.name ?? relics05[effect]?.name ?? labels[effect] ?? effect
+  if (pairs06[effect]) return pairs06[effect].subjects.map((id) => subjects[id]).join(' × ') + ' 연계'
+  return relics04[effect]?.name ?? relics06[effect]?.name ?? labels[effect] ?? effect
 }
 export function specialCard(id: string, mode?: Mode): Card {
   const card = specialCards[id]
@@ -131,8 +154,10 @@ export function specialCard(id: string, mode?: Mode): Card {
   return card
 }
 export function activeLink(config: RunBattleConfig) {
-  const current = config.ruleset === runRuleset05
-  const found = (current ? Object.values(pairs05) : source.pairs).find(
+  const current = isAscentRuleset(config.ruleset)
+  const found = (
+    current ? Object.values(config.ruleset === runRuleset06 ? pairs06 : pairs05) : source.pairs
+  ).find(
     (p) =>
       (!current || p.id === config.link) &&
       p.subjects.every(
@@ -151,7 +176,7 @@ export function unspent(s: CombatState) {
 }
 // The cracked hinge takes a flat three after multipliers, once per basic hit.
 export function standBonus(s: CombatState, id?: string, enemy?: string) {
-  return s.ruleset === runRuleset05 && s.runConfig?.period === 60 && enemy === 'stand' && id?.startsWith('BA')
+  return isAscentRuleset(s.ruleset) && s.runConfig?.period === 60 && enemy === 'stand' && id?.startsWith('BA')
     ? 3
     : 0
 }

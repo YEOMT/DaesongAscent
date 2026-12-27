@@ -1,4 +1,5 @@
-import paths from './integration/icons.json'
+import raw from './integration/icons.json'
+const paths = { ...raw, 'Subject.MA': raw.ma06, 'Subject.AR': raw.ar06 }
 export function MintIcon({ name, size = 22 }: { name: keyof typeof paths; size?: number }) {
   return (
     <svg

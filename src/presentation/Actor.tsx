@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { Faculty, Elite } from './Faculty'
-import { currentIntent, runRuleset05, plan, type CombatState, type EnemyId } from '../core'
+import { currentIntent, isAscentRuleset, plan, type CombatState, type EnemyId } from '../core'
 import { useHero } from '../ui/mintCassette/Hero'
 import { anchors } from '../ui/mintCassette/integration/draw'
 import { heroKey, sheet, type ActorID } from '../ui/mintCassette/integration/mint'
@@ -78,8 +78,8 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
   const clip = useId()
   const actor = heroKey(kind, skin)
   const enemy = state?.enemies.find((e) => e.instanceId === id)
-  const ascent = state?.ruleset === runRuleset05
-  const current = ascent && enemy?.intent && enemy.hp ? currentIntent(state, enemy) : undefined
+  const ascent = isAscentRuleset(state?.ruleset)
+  const current = ascent && state && enemy?.intent && enemy.hp ? currentIntent(state, enemy) : undefined
   const action = !ascent && state && enemy?.intent && enemy.hp ? plan(state, enemy) : undefined
   const ready =
     current?.heavy ??

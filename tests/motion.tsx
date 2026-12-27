@@ -7,8 +7,9 @@ import { flushSync } from 'react-dom'
 import { motionB } from './motionB'
 import {
   runRuleset05,
+  runRuleset06,
   runRulesetB,
-  type Subject,
+  type Subject06,
   createBattle,
   createRunBattle,
   applyCommand,
@@ -44,6 +45,8 @@ const names = {
   technology: '기술 선생님',
   pe: '체육 선생님',
   stand: '지지대',
+  math: '수학 선생님',
+  art: '미술 선생님',
   music: '음악 선생님',
   korean: '국어 선생님',
   pollock: '딱딱한 코다리조림',
@@ -95,6 +98,8 @@ const sample = (subject: ActorKind, mode: TestAction) => {
     technology: 'EXAM',
     pe: 'EXAM',
     stand: 'EXAM',
+    math: 'EXAM',
+    art: 'EXAM',
     music: 'EXAM',
     korean: 'EXAM',
     pollock: 'POLLOCK',
@@ -110,10 +115,16 @@ const sample = (subject: ActorKind, mode: TestAction) => {
   }
   const encounter = mode === 'all' ? 'BROADCAST' : encounters[subject]
   const bSubject = (
-    { science: 'SC', technology: 'TE', pe: 'PE', stand: 'TE', music: 'MU', korean: 'KO' } as Record<
-      string,
-      Subject
-    >
+    {
+      science: 'SC',
+      technology: 'TE',
+      pe: 'PE',
+      stand: 'TE',
+      math: 'MA',
+      art: 'AR',
+      music: 'MU',
+      korean: 'KO',
+    } as Record<string, Subject06>
   )[subject]
   const b = !!bSubject || ['BA03', 'BA01'].includes(mode)
   const deck = ['BA01', 'BA02', 'EN06', 'EN07', 'EN08', 'EN05'].map((id, i) => ({
@@ -130,7 +141,13 @@ const sample = (subject: ActorKind, mode: TestAction) => {
         reservedUid: 'c01',
         subject: bSubject ?? 'EN',
         period: encounter === 'EXAM' ? 20 : encounter === 'BOOK' ? 1 : 7,
-        ruleset: bSubject === 'MU' || bSubject === 'KO' ? runRuleset05 : runRulesetB,
+        enrolled: bSubject ? [bSubject] : undefined,
+        ruleset:
+          bSubject === 'MA' || bSubject === 'AR'
+            ? runRuleset06
+            : bSubject === 'MU' || bSubject === 'KO'
+              ? runRuleset05
+              : runRulesetB,
       })
     : encounter === 'EXAM' || mode === 'counterFlip'
       ? createRunBattle({ deck, encounter, seed: 0, hp: 80, reservedUid: 'c01' })

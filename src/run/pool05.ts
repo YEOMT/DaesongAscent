@@ -1,4 +1,4 @@
-import { pairs05 } from '../content/advanced'
+import { pairs05, pairs06 } from '../content/advanced'
 import { base } from '../content'
 import { manuscriptSources, usable05 } from './capabilities05'
 import { effectiveCard, type RunCard } from '../core'
@@ -7,30 +7,38 @@ import { roll05, sample05 } from './map05'
 import { cardTable } from './profile'
 import { partner04, pool04, relicReady } from './pool04'
 import { qualified, normal } from './term'
-import type { Run05, Subject05 } from './types'
+import { is06, type PageRun, type Subject06 } from './types'
+import additions from '../data06/cards06.json'
+import { festivalRelic, hasExpensive } from './capabilities06'
 
-const allPairs = Object.values(pairs05)
+const allPairs = (s: PageRun) => Object.values(is06(s) ? pairs06 : pairs05)
 function inPair(id: string) {
-  return pairs05[id].subjects as Subject05[]
+  return pairs06[id].subjects as Subject06[]
 }
-export function linkOptions05(s: Run05, pending?: Subject05) {
-  return allPairs
+export function linkOptions05(s: PageRun, pending?: Subject06 | readonly Subject06[]) {
+  return allPairs(s)
     .filter((p) =>
-      inPair(p.id).every((k) => k === pending || (s.enrolled.includes(k) && qualified(s.deck, k) > 0)),
+      inPair(p.id).every(
+        (k) =>
+          (Array.isArray(pending) ? pending.includes(k) : k === pending) ||
+          (s.enrolled.some((x) => x === k) && qualified(s.deck, k) > 0),
+      ),
     )
     .map((p) => p.id)
 }
-export function fusionOptions05(s: Run05) {
+export function fusionOptions05(s: PageRun) {
   return s.stage === 1 || !s.currentTeacher
     ? []
-    : allPairs
+    : allPairs(s)
         .filter(
           (p) =>
-            inPair(p.id).includes(s.currentTeacher!) && inPair(p.id).every((k) => s.enrolled.includes(k)),
+            inPair(p.id).some((k) =>
+              is06(s) && s.stage === 4 ? s.teachers.includes(k) : k === s.currentTeacher,
+            ) && inPair(p.id).every((k) => s.enrolled.some((x) => x === k)),
         )
         .map((p) => p.id)
 }
-export function canCraft05(s: Run05, pair: string) {
+export function canCraft05(s: PageRun, pair: string) {
   return (
     !s.projectUsed &&
     fusionOptions05(s).includes(pair) &&
@@ -38,26 +46,36 @@ export function canCraft05(s: Run05, pair: string) {
     inPair(pair).every((k) => qualified(s.deck, k) >= 2)
   )
 }
-export function refreshLink05(s: Run05) {
+export function refreshLink05(s: PageRun) {
   s.activeLink = s.selectedLink && linkOptions05(s).includes(s.selectedLink) ? s.selectedLink : false
 }
-export function partner05(s: Run05) {
-  return course.find((c) => c.id === s.starterId)?.openingCandidate ?? partner04(s)
+export function partner05(s: PageRun) {
+  return (
+    additions.find((c) => c.id === s.starterId)?.openingCandidate ??
+    course.find((c) => c.id === s.starterId)?.openingCandidate ??
+    partner04(s)
+  )
 }
 
-export function pool05(s: Run05, k: Subject05, deck = s.deck) {
+export function pool05(s: PageRun, k: Subject06, deck = s.deck) {
+  if (k === 'MA' || k === 'AR')
+    return is06(s)
+      ? s.unlockedCardIds.filter((id) => id.startsWith(k) && (id !== 'MA12' || hasExpensive(deck, s.hp)))
+      : []
   if (k !== 'KO' && k !== 'MU') return pool04(s, k, deck)
   return s.unlockedCardIds.filter((id) => id.startsWith(k) && (id !== 'KO17' || manuscriptSources(deck).any))
 }
-export function availableCards05(s: Run05, subjects = s.enrolled) {
+export function availableCards05(s: PageRun, subjects: readonly Subject06[] = s.enrolled) {
   return subjects.flatMap((k) => pool05(s, k))
 }
 export const legendary05 = (id: string) =>
   ['EN03', 'EN20', 'SC12', 'SC20', 'TE12', 'TE20', 'PE08', 'PE20'].includes(id) ||
+  additions.some((c) => c.id === id && c.rarity === '전설') ||
   course.some((c) => c.id === id && c.rarity === '전설')
 
-export function relicReady05(s: Run05, id: string) {
+export function relicReady05(s: PageRun, id: string) {
   if (!s.unlockedRelicIds.includes(id)) return false
+  if (is06(s) && /^R3[1-6]$/.test(id)) return festivalRelic(s, id)
   const canUse = (...ids: string[]) => s.deck.some((c) => !c.temporary && ids.includes(c.id))
   const ko = s.enrolled.includes('KO'),
     mu = s.enrolled.includes('MU')
@@ -106,12 +124,12 @@ export function relicReady05(s: Run05, id: string) {
         legal.some(
           ({ c, card }) =>
             c.subject &&
-            s.enrolled.includes(c.subject) &&
+            s.enrolled.some((k) => k === c.subject) &&
             legal.some(
               (x) =>
                 x.c.subject &&
                 x.c.subject !== c.subject &&
-                s.enrolled.includes(x.c.subject) &&
+                s.enrolled.some((k) => k === x.c.subject) &&
                 card.cost + x.card.cost <= base.energy,
             ),
         )
@@ -120,10 +138,10 @@ export function relicReady05(s: Run05, id: string) {
       return false
   }
 }
-export function relicPool05(s: Run05) {
+export function relicPool05(s: PageRun) {
   return s.unlockedRelicIds.filter((id) => !s.relics.includes(id) && relicReady05(s, id))
 }
-export function drawRelics05(s: Run05, count = 2) {
+export function drawRelics05(s: PageRun, count = 2) {
   const pool = relicPool05(s)
   const priority = s.remainingPriority.find((id) => pool.includes(id))
   return priority
@@ -138,10 +156,11 @@ export function drawRelics05(s: Run05, count = 2) {
       ]
     : sample05(s, 'relic', pool, count)
 }
-const style = (id: string) => cardTable[id]?.build ?? course.find((c) => c.id === id)?.role
+const style = (id: string) =>
+  cardTable[id]?.build ?? additions.find((c) => c.id === id)?.build ?? course.find((c) => c.id === id)?.role
 
 // The alternating slot advances on proposal, including declined rewards.
-function older(s: Run05) {
+function older(s: PageRun) {
   const available = s.enrolled.slice(0, -1).filter((k) => pool05(s, k).length)
   const alternate = available.find((k) => k !== s.olderOffers.at(-1)) ?? available[0]
   if (available.length === 2 && s.olderOffers.length >= 2 && s.olderOffers.at(-1) === s.olderOffers.at(-2))
@@ -152,16 +171,16 @@ function older(s: Run05) {
       linked &&
       linked.includes(k) &&
       linked.includes(s.currentTeacher!) &&
-      !s.prioritized.includes(k) &&
+      !s.prioritized.some((x) => x === k) &&
       qualified(s.deck, k) === 1,
   )
-  if (prefer) s.prioritized.push(prefer)
+  if (prefer) (s.prioritized as Subject06[]).push(prefer)
   return prefer ?? alternate
 }
-export function offer05(s: Run05) {
+export function offer05(s: PageRun) {
   const ordinal = s.rewards.filter((r) => r.period > (s.stage - 1) * 20).length + 1
   const prior = s.stage === 1 ? s.currentTeacher : older(s)
-  if (s.stage !== 1 && prior) s.olderOffers.push(prior)
+  if (s.stage !== 1 && prior) (s.olderOffers as Subject06[]).push(prior)
   const stream = { ...s, currentNode: 'reward/' + ordinal }
   const choices: string[] = []
   const held = new Set(s.deck.filter((c) => normal(c) && !c.copiedFrom).map((c) => c.id))

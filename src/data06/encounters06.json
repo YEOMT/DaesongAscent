@@ -1,0 +1,22 @@
+{
+  "single": {
+    "floor": [20,40,60], "hp":[116,132,150],
+    "MA": {"introHit":[6,7,8], "chalkHit":[8,9,10], "exactSpend":4, "passHit":[8,10,12],"failHit":[16,20,26]},
+    "AR": {"introHit":[7,8,9],"paintHit":[5,7,9],"requiredRoles":["attack","block"],"passHit":[8,10,12],"failHit":[16,20,26]}
+  },
+  "dual":{"floor":80,"hpEach":110,"asks":[10,10],"jointBase":12,"jointAfterCross":6,"bothEnergy":1,"soloAsk":10,"soloPass":9,"soloFail":15},
+  "intro":{"floor":61,"place":"indoor","actors":["textbook"],"hp":[58],"turns":[7,9,12],"money":400},
+  "elites":[
+    {"id":"FEST_ECHO","place":"field","actors":["sign","speaker"],"hp":[58,38],"prep":[6,4],"echo":[9,5,5],"rest":[0,7],"solo":{"sign":[7,12],"speaker":[7,4,4]}},
+    {"id":"FEST_SWEEP","place":"indoor","actors":["broom","tornBook"],"hp":[42,60],"shield":8,"broomHit":6,"bookFirst":7,"sheetHit":5,"maxSheets":2,"solo":{"broom":[6,11],"tornBook":[7,11]}}
+  ],
+  "common":[
+    {"from":62,"through":69,"place":"indoor","actors":["chalk","comic"],"hp":[30,34]},
+    {"from":62,"through":69,"place":"field","actors":["cleat","hornet"],"hp":[42,24]},
+    {"from":62,"through":78,"place":"indoor","actors":["pollock","candy"],"hp":[46,26]},
+    {"from":62,"through":78,"place":"alley","actors":["senior"],"hp":[78]},
+    {"from":70,"through":78,"place":"indoor","actors":["paper","broom"],"hp":[42,40]},
+    {"from":70,"through":78,"place":"field","actors":["scooter","sign"],"hp":[48,36]},
+    {"from":70,"through":78,"place":"alley","actors":["hornet","comic"],"hp":[31,50]}
+  ]
+}

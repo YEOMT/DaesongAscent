@@ -1,0 +1,273 @@
+/* Keep the hand register clear of both the gauges and the card fan. */
+.mint-game main.battle[data-festival] .tray {
+  position: relative;
+}
+.mint-game .festival-strip {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -30%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: clamp(11px, 1.1vw, 14px);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 3;
+}
+.mint-game main.battle .tray .festival-strip .beats {
+  position: static;
+  transform: none;
+  font-size: inherit;
+}
+.mint-game .festival-strip > :is(.series, .pigment),
+.mint-game .status06,
+.mint-game .exam-sheet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  padding: 0.25em 0.4em;
+  border: 1.7px solid var(--ink);
+  border-radius: 5px;
+  box-shadow: 1px 1px var(--ink);
+  color: var(--ink);
+  background: var(--mi-sheet);
+  line-height: 1.05;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.mint-game .festival-strip .series {
+  background: #d5def9;
+}
+.mint-game .festival-strip .pigment {
+  background: #ffdabc;
+}
+.mint-game .status06 {
+  font-weight: 710;
+  font-size: clamp(12px, 1.2vw, 16px);
+}
+.mint-game .status06[data-ruler] {
+  gap: 2px;
+}
+.mint-game .status06[data-ruler] i {
+  width: 0.4em;
+  height: 0.85em;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  transform: skewX(-11deg);
+}
+.mint-game .status06[data-ruler] i[data-filled='true'] {
+  background: var(--ink);
+}
+.mint-game :is(.status06, .festival-strip, .practice-sheets) svg {
+  width: 1.22em;
+  height: 1.22em;
+}
+.mint-game .pigment-chip {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 0.14em solid var(--ink);
+  background: #58b0f2;
+  border-radius: 1.5px;
+}
+.mint-game [data-pigment='SKILL'] {
+  border-radius: 50%;
+  background: #ffcd4d;
+}
+.mint-game [data-pigment='ATTACK'] {
+  border: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: var(--ink);
+}
+.mint-game [data-pigment='ATTACK']::after {
+  content: '';
+  display: block;
+  clip-path: inherit;
+  background: #f46651;
+  width: 100%;
+  height: 100%;
+  transform: scale(0.65) translateY(0.1em);
+}
+.mint-game .practice-sheets {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--head) + 4px);
+  right: 10px;
+  display: flex;
+  gap: 0.4em;
+  font-size: clamp(14px, 1.2vw, 18px);
+  pointer-events: none;
+}
+.mint-game .exam-sheet[data-crossed='true'] {
+  color: #a92d34;
+  background: #ffe3dc;
+}
+.mint-game main.battle[data-festival] .fighter .intent:has(.exam-sheet) {
+  flex-direction: row;
+  gap: 0.18em;
+}
+.mint-game .intent .exam-sheet {
+  font-size: 0.85em;
+  padding: 0.19em;
+}
+.mint-game .intent .exam-sheet svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.mint-game main.battle .current-intent .now [data-glyph='guard06'] {
+  color: var(--fx-guard);
+}
+.mint-game main.battle .current-intent .now [data-glyph='attack06'] {
+  color: var(--fx-hit);
+}
+.mint-game .soundwire {
+  position: absolute;
+  left: 68%;
+  width: 15%;
+  top: calc(100% - var(--baseline) - var(--fig) * 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+}
+.mint-game main.battle .fighter .target[aria-pressed='true'] {
+  outline: 2px dashed var(--ink);
+  outline-offset: -4px;
+  border-radius: 16%;
+}
+.mint-game .price041 s[data-base-cost] {
+  position: absolute;
+  top: 68%;
+  right: -24%;
+  display: grid;
+  place-items: center;
+  min-width: 13cqw;
+  height: 13cqw;
+  font-size: 9cqw;
+  line-height: 1;
+  background: #fffef9;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 3cqw;
+}
+.mint-game main.battle .choose-color button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 44px;
+  padding: 0 0.7em;
+}
+.mint-game main.battle .card[data-choosing='false'] {
+  filter: saturate(0.32);
+  opacity: 0.74;
+}
+
+@media (max-width: 720px) {
+  .mint-game .festival-strip {
+    font-size: 10.5px;
+    gap: 3px;
+  }
+  .mint-game main.battle .field[data-duo='true'] .fighter .intent:has(.exam-sheet) {
+    font-size: min(5vw, 22px);
+  }
+  .mint-game .practice-sheets {
+    gap: 0.3em;
+  }
+
+  .mint-game .exam-sheet {
+    padding: 0.24em;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mint-game .festival-strip {
+    font-size: 10px;
+    transform: translate(-50%, -20%);
+  }
+}
+/* Splitting a sweet in the fourth stage leaves the first foe in place. */
+.mint-game main.battle .field[data-trio] {
+  --pw: 14%;
+  --ep: 41%;
+  --vitals: min(20vw, 186px);
+}
+.mint-game main.battle .field[data-trio] .stage {
+  --fig: min(21vw, calc(100cqh - var(--baseline) - var(--head)));
+}
+.mint-game main.battle .field[data-trio] .stage .slot1 {
+  left: 64%;
+}
+.mint-game main.battle .field[data-trio] .stage .slot2 {
+  left: 87%;
+}
+.mint-game main.battle .field[data-trio] .fighter .intent {
+  font-size: clamp(15px, 2.8vw, 24px);
+}
+.mint-game main.battle .field:has(.practice-sheets) .resources {
+  max-width: min(44vw, calc(100vw - 144px));
+}
+
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+  .mint-game main.battle[data-festival] .field {
+    --pw: 25vw;
+    --rack: calc(100vw - 12px);
+  }
+  .mint-game main.battle[data-festival] .field[data-duo='true'] {
+    --pw: 16.8vw;
+  }
+  .mint-game main.battle[data-festival] .field[data-trio] {
+    --pw: 13vw;
+    --ep: 38%;
+    --vitals: 23.5vw;
+  }
+  .mint-game main.battle[data-festival] .field[data-trio] .slot1 {
+    left: 62.5%;
+  }
+  .mint-game main.battle[data-festival] .field[data-trio] .slot2 {
+    left: 87%;
+  }
+  .mint-game main.battle[data-festival] .field[data-trio] .fighter .intent .now {
+    font-size: min(4.2vw, 19px);
+  }
+  .mint-game main.battle[data-festival] .field[data-trio] .vital {
+    font-size: 12px;
+  }
+  .mint-game main.battle[data-festival] .field[data-trio] .vital .actor-name {
+    max-width: none;
+    width: 100%;
+    white-space: nowrap;
+    font-size: min(2.9vw, 13px);
+    letter-spacing: -0.04em;
+  }
+  .mint-game main.battle[data-festival] .field:has(.practice-sheets) {
+    --rack: calc(100vw - 128px);
+  }
+  .mint-game main.battle[data-festival] .field .stage .fighter.player .resources {
+    left: calc(50% - var(--pw) + 6px);
+    transform: none;
+    width: max-content;
+    max-width: var(--rack);
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .mint-game main.battle[data-festival] .field .stage .player .resources .current-effects {
+    max-width: var(--rack);
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+
+.mint-game .status06 .exam-sketch {
+  width: 2.75em;
+  height: 1.32em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mint-game
+    main.battle[data-festival][data-reduced='false']
+    .field
+    [data-ready]:not([data-playing])
+    [data-sprite] {
+    transform-origin: 128px 227px;
+    transform: translate(4px, 3px) rotate(2.7deg);
+  }
+}
