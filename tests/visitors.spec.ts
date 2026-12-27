@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-test('열 가지 전투실 편성과 행동 예고를 직접 선택할 수 있다', async ({ page }) => {
+test('열 가지 전투실 편성과 행동 예고를 직접 선택할 수 있다', { tag: '@smoke' }, async ({ page }) => {
   test.setTimeout(150_000)
   const errors: string[] = []
   let overwrite = false
@@ -22,7 +22,24 @@ test('열 가지 전투실 편성과 행동 예고를 직접 선택할 수 있�
     await page.getByTestId('start').click()
     if (overwrite) await page.getByTestId('overwrite').click()
     overwrite = true
-    await expect(page.locator('#gate-sky')).toHaveCount(['SENIOR', 'TAXI', 'HUSTLER'].includes(key) ? 1 : 0)
+    // Test the displayed plate independently of the game's room selector.
+    const place = ['SENIOR', 'TAXI', 'HUSTLER'].includes(key)
+      ? 'alley'
+      : ['CLEAT', 'SIGN'].includes(key)
+        ? 'field'
+        : 'indoor'
+    const room = page.locator('.battle .mint-room')
+    await expect(room).toHaveAttribute('data-place', place)
+    const plate = room.locator('image.mint-plate')
+    await expect(plate).toBeInViewport()
+    const image = await plate.evaluate(async (el: SVGImageElement) => {
+      const img = new Image()
+      img.src = el.href.baseVal
+      await img.decode()
+      return { path: new URL(img.src).pathname, size: [img.naturalWidth, img.naturalHeight] }
+    })
+    expect(image.path, key).toBe(`/src/ui/mintCassette/mint/rooms/${place}/01-morning.png`)
+    expect(image.size, key).toEqual([2001, 786])
     await expect(page.getByTestId('e1')).toHaveAccessibleName(new RegExp(name))
     const icon = page.getByTestId('intent-e1')
     const tip = page.getByRole('tooltip')

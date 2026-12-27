@@ -149,10 +149,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('0.4.2 · 웹과 빈 폴더의 오프라인 HTML에서 같은 덱의 과목·융합·유물·외곽 그림을 읽는다', async ({
-  page,
-  context,
-}, testInfo) => {
+test('0.4.2 · 웹·오프라인 원화 170개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(

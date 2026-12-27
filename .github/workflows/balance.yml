@@ -1,7 +1,7 @@
 name: Paired ascent measurements
 on:
   push:
-    branches: [codex/v0.2-b-four-subjects]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,11 +16,7 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - name: Run paired comparisons
         if: matrix.subject != 'A'
         run: npm run simulate:b -- --seeds 1000 --subject ${{ matrix.subject }} --workers 2 --out .cache/b/${{ matrix.subject }}
@@ -39,10 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - uses: actions/download-artifact@v4
         with:
           path: .cache/b

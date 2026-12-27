@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import type { ActorID, Pose } from '../src/ui/mintCassette/integration/mint'
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
-const out = 'docs/verification/v0.2-b/motion'
+const evidence = process.env.EVIDENCE_DIR || 'docs/verification'
+const out = evidence + '/v0.2-b/motion'
 const record = process.env.MOTION_EVIDENCE === '1'
 
 test('B06 · 체력의 경계에서 핵분열로 오른쪽 적을 공격한다', async ({ page }, info) => {
@@ -142,7 +143,7 @@ for (const actor of [
     expect(await parts(2)).not.toEqual(await parts(3))
     expect(await parts(5)).not.toEqual(await parts(6))
     expect(await parts(9)).not.toEqual(await parts(11))
-    const folder = visitors.includes(actor) ? 'docs/verification/visitors/motion' : out
+    const folder = visitors.includes(actor) ? evidence + '/visitors/motion' : out
     if (record) await mkdir(folder, { recursive: true })
     const path = record ? folder + '/' + actor + '.png' : info.outputPath(actor + '.png')
     await page.locator('main').screenshot({ path })
@@ -533,7 +534,7 @@ for (const [width, height, speed] of [
   })
 }
 
-const outC = 'docs/verification/v0.2-c/motion'
+const outC = evidence + '/v0.2-c/motion'
 for (const actor of ['candy', 'piece', 'chalk', 'paper']) {
   test('C02 · ' + actor + ' · 발동, 접촉, 피격, 퇴장', async ({ page }) => {
     const errors: string[] = []
@@ -713,6 +714,27 @@ test('C02 · 다른 사본을 두고 표시된 실물만 압수하고 반환한�
   expect(clips.map((c) => c.cue)).toEqual(['clip.close', 'clip.open'])
 })
 
+// Compare with the actual viewport scale. Reading getCTM does not rewrite the
+// live transform list, and Chromium SVGMatrix has no isIdentity property.
+function gradingPose(page: Page) {
+  return page.locator('.battle .stage svg[data-actor]').evaluateAll((actors) =>
+    actors.map((actor) => {
+      const sprite = actor.querySelector<SVGGElement>('[data-sprite]')!
+      const matrix = (node: SVGGElement) => {
+        const { a, b, c, d, e, f } = node.getCTM()!
+        return [a, b, c, d, e, f]
+      }
+      return {
+        id: actor.dataset.actor,
+        frame: sprite.dataset.frame,
+        body: matrix(sprite),
+        shadow: matrix(actor.querySelector<SVGGElement>('[data-shadow]')!),
+        shake: actor.style.translate,
+      }
+    }),
+  )
+}
+
 for (const prefs of [
   soundOn,
   { speed: 2, reduced: true, masterMuted: true },
@@ -724,6 +746,7 @@ for (const prefs of [
       '× ' +
       (prefs.reduced ? '모션 감소' : '') +
       (prefs.masterMuted ? ' 무음' : ''),
+    prefs.reduced && prefs.speed === 2 ? { tag: '@smoke' } : {},
     async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 })
       const { wait, end, heard, play } = await classroom(page, 'GRADING', prefs)
@@ -732,21 +755,26 @@ for (const prefs of [
       await play('BA02', 'student')
       await wait()
       await expect(page.locator('[data-dust-slot]')).toHaveAttribute('data-alert', 'true')
+      const rest = prefs.reduced ? await gradingPose(page) : undefined
+      if (rest)
+        expect(rest).toMatchObject([
+          { id: 'student', frame: 'idle' },
+          { id: 'e1', frame: 'idle' },
+          { id: 'e2', frame: 'idle' },
+        ])
       await play('BA01', 'e1')
       if (prefs.speed) {
         await wait(64)
         await expect(page.locator('[data-dust=cancel]').first()).toBeVisible()
-        if (prefs.reduced)
-          expect(
-            await page.locator('[data-sprite]').evaluateAll((nodes) =>
-              nodes.every((node) => {
-                const matrix = (node as SVGGraphicsElement).transform.baseVal.consolidate()?.matrix
-                return !matrix || matrix.isIdentity
-              }),
-            ),
-          ).toBe(true)
+        if (rest)
+          expect(await gradingPose(page)).toEqual([
+            { ...rest[0], frame: 'attack' },
+            { ...rest[1], frame: 'hurt' },
+            rest[2],
+          ])
       }
       await wait()
+      if (rest) expect(await gradingPose(page)).toEqual(rest)
       await expect(page.locator('.powder-meter')).toHaveAttribute('data-dust', 'cancelled')
       const s = (await saved(page)).state
       expect(s.enemies.map((e) => e.hp)).toEqual([20, 20])

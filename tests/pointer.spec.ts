@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
-test('I04 I05 · 가로 스크롤, 접촉 중단과 실제 터치 드롭', async ({ page, context }) => {
+test('I04 I05 · 가로 스크롤, 접촉 중단과 실제 터치 드롭', { tag: '@smoke' }, async ({ page, context }) => {
   const session = await context.newCDPSession(page)
   const touch = async (
     type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',

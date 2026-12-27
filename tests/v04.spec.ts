@@ -7,7 +7,7 @@ async function look(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: '.local-tools/04-' + name + '.png', animations: 'disabled' })
 }
-test('정규 기술 · 대표 선택부터 첫 짝꿍, 직접 버리기, 연구점 보존까지', async ({ page }) => {
+test('정규 기술 · 첫 짝꿍과 직접 버리기, 연구점 보존', { tag: '@smoke' }, async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.addInitScript(() => {
@@ -26,6 +26,7 @@ test('정규 기술 · 대표 선택부터 첫 짝꿍, 직접 버리기, 연구�
   }
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
+  await expect(page.locator('img.mint-title-art')).toBeInViewport()
   await click('new-run')
   await page.locator('#run-seed').fill('3')
   for (const step of ['create-run', 'course-TE', 'enroll']) await click(step)
@@ -53,7 +54,9 @@ test('정규 기술 · 대표 선택부터 첫 짝꿍, 직접 버리기, 연구�
   await page.reload()
   await click('resume-run')
   await click('reward-TE14')
+  await expect(page.locator('main[data-phase="MAP"]')).toBeVisible()
   await click('enter-battle')
+  await expect(page.locator('.room-label')).toContainText('4교시')
   await expect(card('TE14')).toBeVisible()
   await expect(card('TE11')).toBeVisible()
   await expect(card('TE14').locator('.effects')).toContainText('7 피해')

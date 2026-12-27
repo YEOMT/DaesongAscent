@@ -49,7 +49,7 @@ test.beforeEach(async ({ page }) => {
   })
   await page.goto('/')
 })
-test('0.3 전투 · 첫 등반에서 7 피해 예고와 완전 방어', async ({ page }) => {
+test('0.3 전투 · 첫 등반에서 7 피해 예고와 완전 방어', { tag: '@smoke' }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await legacyTerm(page, 3)
   for (const id of ['course-EN', 'enroll', 'starter-EN06', 'intent-e1']) await click(page, id)

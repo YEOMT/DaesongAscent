@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'vite'
 import { strict as assert } from 'node:assert'
 
-const out = 'docs/verification/v0.2-b'
+const out = process.env.EVIDENCE_DIR || 'docs/verification/v0.2-b'
 const root = 'http://127.0.0.1:12672'
 const server = await createServer({
   server: { host: '127.0.0.1', port: 12672, strictPort: true, hmr: false, watch: null },
@@ -124,18 +124,20 @@ async function screens() {
       await p.getByTestId('course-SC').click()
       await shot(p, 'enrollment')
       await p.getByTestId('enroll').click()
-      await p.getByTestId('starter-SC03').waitFor()
+      // The lobby starts the current regular course, unlike the B fixtures below.
+      const starter = 'SC04'
+      await p.getByTestId('starter-' + starter).waitFor()
       await shot(p, 'starter')
-      await p.getByTestId('starter-SC03').click()
+      await p.getByTestId('starter-' + starter).click()
       await p.getByTestId('skip-practice').click()
-      await p.locator('.hand .card[data-id=SC03]').waitFor()
+      await p.locator('.hand .card[data-id=' + starter + ']').waitFor()
       await shot(p, 'first-hand')
       await go(p, 'scene=book')
       await p.locator('.intent').hover()
       await p.waitForSelector('[role=tooltip]')
       await shot(p, 'intent')
       await p.getByTestId('card-0').hover()
-      await p.waitForSelector('[role=tooltip][data-origin=mouse] strong:text-is("필통 후려치기")')
+      await p.waitForSelector('[role=tooltip][data-origin=mouse] strong:text-is("필통 후려치기 · 공격")')
       await shot(p, 'card')
       await interact(p, 'BA03')
       await p.mouse.move(5, 70)

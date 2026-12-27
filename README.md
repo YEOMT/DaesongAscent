@@ -74,7 +74,24 @@ npm run replay:run -- daesong-run.json
 
 ## 검증
 
-0.4 개발 중에는 변경부에 해당하는 테스트와 전투·성장·학교 세 장면을 확인한다. 마무리에는 `npm run typecheck`와 `npm run build`를 실행한다. `npx playwright test tests/mint.spec.ts tests/v04.spec.ts tests/hand041.spec.ts tests/art041.spec.ts tests/offline.spec.ts tests/school042.spec.ts --project=chromium`으로 기술 짝꿍, 연구 도감, 좁은 손패와 단일 파일의 새 그림을 확인한다. `tests/semester.spec.ts`는 실제 명령으로 만든 중간 저장에서 출발한다. 아래는 전체 회귀나 밸런스 비교가 필요할 때 쓰는 명령이다.
+개발 중에는 변경한 기능과 직접 연결된 테스트를 먼저 실행한다. PR 직전에는 `npm run check`, `npm run test:golden`, `npm run test:smoke`로 확인한다. 브라우저가 없다면 `npx playwright install --only-shell chromium webkit`으로 준비한다. Linux에서는 `--with-deps`도 사용한다.
+
+### GitHub Actions
+
+[Battle lab](.github/workflows/check.yml)은 기존 `verify` 체크를 유지한다. 작업 브랜치의 push는 별도 실행을 만들지 않는다. 새 커밋은 같은 PR에서 실행하던 이전 검사만 취소한다.
+
+| 실행 시점 | 범위 |
+|---|---|
+| PR · Fast CI | 설계·오디오 자료, 타입·린트, 전체 단위 테스트, 전투실 13개와 Golden 40개, 웹과 단일 HTML, 두 브라우저의 `@smoke` 검사 |
+| main push 또는 Actions → Battle lab → Run workflow · Full CI | 같은 기본 검사와 Playwright 전체 회귀·모션 검사를 실행한다. 별도 작업에서 전투 1,000시드, 등반 1,000시드와 보조 50시드, 기기별 화면 검수를 병렬로 수행한다. |
+
+스모크 검사는 실제 수강부터 전투·보상·시간표와 이어하기, 공격과 완전 방어, 터치 입력을 다룬다. 교외 배경과 모션 감소, 빌드에 포함된 그림 170개의 웹·오프라인 로드도 확인한다. 전체 회귀에 같은 시나리오가 포함되므로 Full CI에서 스모크를 다시 실행하지 않는다.
+
+CI는 npm 다운로드 캐시를 재사용한다. 브라우저는 실행에 필요한 Chromium 헤드리스 셸과 WebKit을 설치한다. `build:web` 직후 배포 폴더에 오프라인 파일이 없음을 검사하고, 같은 번들을 `build:portable`로 변환한다. 실패 시 테스트별 trace와 오류 자료를 보존한다. 전체 검사에서는 이번 실행이 만든 화면과 동작 자료만 올린다.
+
+### 추가 검수 명령
+
+아래 목록에서는 필요한 검사만 골라 실행한다. B·C의 과목별 비교는 각각 별도 워크플로에서 수동으로 실행할 수 있다.
 
 ```sh
 node docs/brief/tools/check-pack.mjs
@@ -95,7 +112,7 @@ npm run evidence
 npm run build:web
 ```
 
-`check`는 `typecheck`, `lint`, `npm test`, `build`를 순서대로 실행한다. 브라우저 검사는 빌드 후 실행하며 루프백의 12573·12574 포트를 쓴다. Linux에서는 Playwright 설치 시 `--with-deps`를 사용한다. `UI_EVIDENCE=1`이면 기기별 검사용 캡처를 `test-results/screens`에 남긴다. `MOTION_EVIDENCE=1`은 동작 검수용 영상과 자세표를 갱신한다. 실제 화면 캡처 스크립트는 12609 포트에서 정적 빌드를 읽는다. 마지막 `build:web`은 배포용 디렉터리에서 단일 HTML을 제외한다. 오프라인 파일도 다시 만들려면 `npm run build`를 실행한다.
+`check`는 `typecheck`, `lint`, `npm test`, `build`를 순서대로 실행한다. 브라우저 검사는 빌드 후 실행하며 루프백의 12573·12574 포트를 쓴다. `UI_EVIDENCE=1`이면 기기별 검사용 캡처를 `test-results/screens`에 남긴다. `MOTION_EVIDENCE=1`은 동작 검수용 영상과 자세표를 갱신한다. `EVIDENCE_DIR`로 동작 검수와 `npm run evidence -- --screens`의 출력 위치를 지정할 수 있다. 실제 화면 캡처 스크립트는 12609 포트에서 정적 빌드를 읽는다. 마지막 `build:web`은 배포용 디렉터리에서 단일 HTML을 제외한다. 오프라인 파일도 다시 만들려면 `npm run build`를 실행한다.
 
 기존 여덟 경로를 비교하는 B의 100개 시드 빠른 검사는 `npm run simulate:b -- --seeds 100 --workers 4 --out .cache/quick`로 실행한다. [실측 및 예시 명령](docs/verification/v0.2-b/simulation/README.md)과 [브라우저·모션 검증](docs/verification/v0.2-b/README.md)을 함께 검토한다. 이전 [A 결과](docs/verification/v0.2-a/README.md)와 구분한다.
 
