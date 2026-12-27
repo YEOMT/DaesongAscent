@@ -10,6 +10,7 @@ import {
   type RunAction,
 } from '../run'
 import { cards, type Subject } from '../core'
+import { copyLabel } from './Review'
 import { Opponents } from './Offers'
 import { encounterNames, Icon, subjects } from './common'
 import { Actor } from '../presentation'
@@ -76,9 +77,8 @@ export function Reservation({ s }: { s: Run03 }) {
   return card ? (
     <span className="term-note">
       {s.reservation === 'lunch' ? '시험' : s.reservation === 'reward' ? '다음 수업' : '다음 전투'} 첫 손 ·{' '}
-      {cards[card.id].name}
-      {card.upgrade ? ' +' : ''}
-      {companion && ' + ' + cards[companion.id].name}
+      {is04(s) ? copyLabel(s.deck, card, s.ruleset) : cards[card.id].name + (card.upgrade ? ' +' : '')}
+      {companion && ' + ' + copyLabel(s.deck, companion, s.ruleset)}
     </span>
   ) : null
 }

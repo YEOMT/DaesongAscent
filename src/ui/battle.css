@@ -351,34 +351,74 @@
   touch-action: none;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
-  --accent: #9dc2db;
-  --tint: #e0ecf0;
-  --rim: #d8ae66;
+}
+:root {
+  --ba-accent: #9dc2db;
+  --ba-tint: #e0ecf0;
+  --ba-rim: #d8ae66;
+  --en-accent: #58c7ff;
+  --en-tint: #dcf3ff;
+  --en-rim: #3273bc;
+  --sc-accent: #65d79b;
+  --sc-tint: #d4f8df;
+  --sc-rim: #25946d;
+  --pe-accent: #ff674d;
+  --pe-tint: #ffdbb3;
+  --pe-rim: #cb5037;
+  --te-accent: #ffb340;
+  --te-tint: #fff0ba;
+  --te-rim: #b76524;
+}
+.card,
+.card041 {
+  --accent: var(--ba-accent);
+  --tint: var(--ba-tint);
+  --rim: var(--ba-rim);
   --corner: 0deg;
 }
-.card[data-subject='EN'] {
-  --accent: #58c7ff;
-  --tint: #dcf3ff;
-  --rim: #3273bc;
+:is(.card, .card041)[data-subject='EN'] {
+  --accent: var(--en-accent);
+  --tint: var(--en-tint);
+  --rim: var(--en-rim);
   --corner: 30deg;
 }
-.card[data-subject='SC'] {
-  --accent: #65d79b;
-  --tint: #d4f8df;
-  --rim: #25946d;
+:is(.card, .card041)[data-subject='SC'] {
+  --accent: var(--sc-accent);
+  --tint: var(--sc-tint);
+  --rim: var(--sc-rim);
   --corner: 60deg;
 }
-.card[data-subject='PE'] {
-  --accent: #ff674d;
-  --tint: #ffdbb3;
-  --rim: #cb5037;
+:is(.card, .card041)[data-subject='PE'] {
+  --accent: var(--pe-accent);
+  --tint: var(--pe-tint);
+  --rim: var(--pe-rim);
   --corner: 90deg;
 }
-.card[data-subject='TE'] {
-  --accent: #ffb340;
-  --tint: #fff0ba;
-  --rim: #b76524;
+:is(.card, .card041)[data-subject='TE'] {
+  --accent: var(--te-accent);
+  --tint: var(--te-tint);
+  --rim: var(--te-rim);
   --corner: 135deg;
+}
+.card041[data-partner='EN'] {
+  --rim2: var(--en-rim);
+  --accent2: var(--en-accent);
+  --tint2: var(--en-tint);
+}
+.card041[data-partner='SC'] {
+  --rim2: var(--sc-rim);
+  --accent2: var(--sc-accent);
+  --tint2: var(--sc-tint);
+}
+.card041[data-partner='TE'] {
+  --rim2: var(--te-rim);
+  --accent2: var(--te-accent);
+  --tint2: var(--te-tint);
+}
+.card041[data-partner='PE'] {
+  --rim2: var(--pe-rim);
+  --accent2: var(--pe-accent);
+  --tint2: var(--pe-tint);
 }
 .face {
   position: absolute;

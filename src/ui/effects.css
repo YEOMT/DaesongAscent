@@ -17,15 +17,15 @@
   --fx-paper: #18263f;
   --fx-ink: #f7f9ff;
   --fx-quiet: #c7d5eb;
-  --fx-hit: #ff8582;
-  --fx-guard: #84bfff;
-  --fx-control: #ffe261;
-  --fx-dot: #69e798;
-  --fx-debuff: #cca9ff;
-  --fx-heal: #ff9fd3;
-  --fx-resource: #ffb15b;
-  --fx-flow: #65def3;
-  --fx-pay: #ff99ac;
+  --fx-hit: var(--dark-hit, #ff8582);
+  --fx-guard: var(--dark-guard, #84bfff);
+  --fx-control: var(--dark-control, #ffe261);
+  --fx-dot: var(--dark-dot, #69e798);
+  --fx-debuff: var(--dark-debuff, #cca9ff);
+  --fx-heal: var(--dark-heal, #ff9fd3);
+  --fx-resource: var(--dark-resource, #ffb15b);
+  --fx-flow: var(--dark-flow, #65def3);
+  --fx-pay: var(--dark-pay, #ff99ac);
 }
 [data-tone='ink'] {
   --tone-color: var(--fx-ink);

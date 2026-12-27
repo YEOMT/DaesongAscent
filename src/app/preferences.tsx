@@ -1,3 +1,4 @@
+import { cardName } from '../ui/catalog041'
 import { defaultAudio, connected, type AudioPrefs } from '../audio/sound'
 import { useLayoutEffect, useState } from 'react'
 import { Modal } from '../ui/common'
@@ -60,7 +61,8 @@ export function Settings({
   change,
   close,
   practice,
-}: { close: () => void; practice: () => void } & SettingsProps) {
+  ruleset,
+}: { close: () => void; practice: () => void; ruleset?: string } & SettingsProps) {
   return (
     <Modal title="설정" close={close}>
       <h3>연출 속도</h3>
@@ -143,9 +145,9 @@ export function Settings({
         방어는 학생을, 전체 공격은 적 하나를 누르세요. 빈 곳이나 느린 재탭으로 취소합니다.
       </p>
       <p>
-        칩으로 소비량을 정합니다. 목적어 자리 바꾸기는 학생을 누르면 방어를 유지하고, 적을 누르면 방어를 써서
-        공격합니다. 카드에 1초 머물면 요약이 보입니다. 길게 누른 뒤 한 번 더 탭하거나 우클릭 또는 I로 상세를
-        여세요. 의도와 상태는 가리키거나 눌러 보세요.
+        칩으로 소비량을 정합니다. {cardName('EN06', ruleset)}는 학생을 누르면 방어를 유지하고, 적을 누르면
+        방어를 써서 공격합니다. 카드에 1초 머물면 요약이 보입니다. 길게 누른 뒤 한 번 더 탭하거나 우클릭 또는
+        I로 상세를 여세요. 의도와 상태는 가리키거나 눌러 보세요.
       </p>
       <button data-testid="practice" className="primary" onClick={practice}>
         조작 연습

@@ -1,0 +1,2725 @@
+{
+  "BA01": {
+    "id": "BA01",
+    "displayName": "펜 찌르기",
+    "legacyName": "펜 찌르기",
+    "subject": "기본",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|7 피해]",
+      ""
+    ],
+    "plusFace": [
+      "[hit|10 피해]",
+      ""
+    ],
+    "detail": "적 하나를 한 번 공격한다.",
+    "lore": "필기보다 찌르기에 적합하다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|7 피해]",
+      ""
+    ],
+    "plusHand": [
+      "[hit|10 피해]",
+      ""
+    ]
+  },
+  "BA02": {
+    "id": "BA02",
+    "displayName": "교과서 방어",
+    "legacyName": "교과서 방어",
+    "subject": "기본",
+    "rarity": "일반",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 2,
+    "face": [
+      "[guard|방어 8]",
+      ""
+    ],
+    "plusFace": [
+      "[guard|방어 11]",
+      ""
+    ],
+    "detail": "이번 적 턴에 받을 피해를 막는다.",
+    "lore": "교과서는 두꺼울수록 좋다. 오늘만큼은.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 8]",
+      ""
+    ],
+    "plusHand": [
+      "[guard|방어 11]",
+      ""
+    ]
+  },
+  "BA03": {
+    "id": "BA03",
+    "displayName": "필통 후려치기",
+    "legacyName": "필통 후려치기",
+    "subject": "기본",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|4 피해] · [debuff|빈틈 1]",
+      "이번 턴 후속 직접 공격 [hit|피해 +50%]"
+    ],
+    "plusFace": [
+      "[hit|4 피해] · [debuff|빈틈 2]",
+      "다음 내 턴까지 후속 직접 공격 [hit|피해 +50%]"
+    ],
+    "detail": "첫 4 피해 뒤에 빈틈을 남긴다. 이후 직접 공격은 타격마다 피해가 50% 늘어난다. 소수점은 버린다.",
+    "lore": "필통 안에 뭐 넣고 다니냐?",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|4 피해] · [debuff|빈틈 1]",
+      "후속 공격 [hit|+50%]"
+    ],
+    "plusHand": [
+      "[hit|4 피해] · [debuff|빈틈 2]",
+      "후속 공격 [hit|+50%]"
+    ]
+  },
+  "EN01": {
+    "id": "EN01",
+    "displayName": "지각동사",
+    "legacyName": "지각동사",
+    "subject": "영어",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|6 피해] · [flow|1장 뽑기]",
+      ""
+    ],
+    "plusFace": [
+      "[hit|8 피해] · [flow|1장 뽑기]",
+      ""
+    ],
+    "detail": "손패는 최대 9장.",
+    "lore": "늦었다는 뜻은 아니다. 일단 뛰자.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|6 피해]",
+      "[flow|1장 뽑기]"
+    ],
+    "plusHand": [
+      "[hit|8 피해]",
+      "[flow|1장 뽑기]"
+    ]
+  },
+  "EN02": {
+    "id": "EN02",
+    "displayName": "수동태",
+    "legacyName": "수동태",
+    "subject": "영어",
+    "rarity": "희귀",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "직접 쌓고 남은 만큼 [guard|방어] 추가",
+      ""
+    ],
+    "plusFace": [
+      "직접 쌓고 남은 만큼 [guard|방어] 추가",
+      "[guard|방어 3] 추가"
+    ],
+    "detail": "직접 쌓은 방어 중 남은 양만 센다. 이미 늘린 방어와 장치로 얻은 방어는 다시 늘릴 수 없다.",
+    "lore": "오늘도 주어가 당했다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|남은 방어]만큼 더",
+      "직접 쌓은 양만"
+    ],
+    "plusHand": [
+      "[guard|남은 방어]만큼 더",
+      "직접 쌓은 양만 · [guard|+3]"
+    ]
+  },
+  "EN03": {
+    "id": "EN03",
+    "displayName": "본문 해석",
+    "legacyName": "본문 해석",
+    "subject": "영어",
+    "rarity": "전설",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[guard|방어]를 다 써서 그만큼 [hit|피해]",
+      ""
+    ],
+    "plusFace": [
+      "[guard|방어]를 다 써서 그만큼 [hit|피해]",
+      "[hit|4 피해] 추가"
+    ],
+    "detail": "방어 1 이상이 필요하다. 유물로 돌려받는 방어는 공격에 더하지 않는다.",
+    "lore": "자, 맨 뒷줄부터 한 문장씩.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어]만큼 [hit|피해]",
+      "[guard|방어 전부 사용]"
+    ],
+    "plusHand": [
+      "[guard|방어]만큼 [hit|피해] [hit|+4]",
+      "[guard|방어 전부 사용]"
+    ]
+  },
+  "EN04": {
+    "id": "EN04",
+    "displayName": "간접 의문문",
+    "legacyName": "간접 의문문",
+    "subject": "영어",
+    "rarity": "고급",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 2,
+    "face": [
+      "[guard|방어 5] · [guard|한 타 회피]",
+      ""
+    ],
+    "plusFace": [
+      "[guard|방어 8] · [guard|한 타 회피]",
+      ""
+    ],
+    "detail": "처음 날아오는 타격을 피한다. 연타 전체를 피할 수는 없다.",
+    "lore": "직접 물어보진 못했다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 5]",
+      "[guard|한 타 회피]"
+    ],
+    "plusHand": [
+      "[guard|방어 8]",
+      "[guard|한 타 회피]"
+    ]
+  },
+  "EN05": {
+    "id": "EN05",
+    "displayName": "주어 찾기",
+    "legacyName": "주어 찾기",
+    "subject": "영어",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|5 피해]",
+      "적이 공격을 예고하면 [guard|방어 4]"
+    ],
+    "plusFace": [
+      "[hit|7 피해]",
+      "적이 공격을 예고하면 [guard|방어 4]"
+    ],
+    "detail": "적을 고른 순간의 행동을 본다. 조건부 복제 공격도 포함한다.",
+    "lore": "주어는 없고 범인은 있다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|5 피해]",
+      "적 공격 예고 시 [guard|방어 4]"
+    ],
+    "plusHand": [
+      "[hit|7 피해]",
+      "적 공격 예고 시 [guard|방어 4]"
+    ]
+  },
+  "EN06": {
+    "id": "EN06",
+    "displayName": "목적어 바꾸기",
+    "legacyName": "목적어 자리 바꾸기",
+    "subject": "영어",
+    "rarity": "일반",
+    "role": "공격·방어",
+    "kind04": "선택",
+    "target": "학생·단일",
+    "cost": 1,
+    "face": [
+      "[guard|방어 6]",
+      "적을 고르면 그중 [guard|5]를 써서 [hit|8 피해]"
+    ],
+    "plusFace": [
+      "[guard|방어 6]",
+      "적을 고르면 그중 [guard|5]를 써서 [hit|11 피해]"
+    ],
+    "detail": "나를 고르면 방어를 모두 남긴다. 적을 고른 경우에만 직접 공격으로 센다.",
+    "lore": "내가 영어를 공부하는가. 영어가 나를 공부하는가.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "나 [guard|방어 6]",
+      "적 [hit|8 피해] · 내 [guard|방어 +1]"
+    ],
+    "plusHand": [
+      "나 [guard|방어 6]",
+      "적 [hit|11 피해] · 내 [guard|방어 +1]"
+    ]
+  },
+  "EN07": {
+    "id": "EN07",
+    "displayName": "빈칸 추론",
+    "legacyName": "빈칸 추론",
+    "subject": "영어",
+    "rarity": "고급",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "첫 타를 다 막으면 [hit|10 반격 피해]",
+      "이번 적 턴만"
+    ],
+    "plusFace": [
+      "첫 타를 다 막으면 [hit|14 반격 피해]",
+      "이번 적 턴만"
+    ],
+    "detail": "첫 타를 피하거나 일부만 막으면 기회가 사라진다. 같은 반격을 중첩할 수 없다.",
+    "lore": "모르면 3번. 근거는 없다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|10 반격 피해]",
+      "첫 타 전부 막기"
+    ],
+    "plusHand": [
+      "[hit|14 반격 피해]",
+      "첫 타 전부 막기"
+    ]
+  },
+  "EN08": {
+    "id": "EN08",
+    "displayName": "시험 범위 밖",
+    "legacyName": "시험 범위 밖 숙어",
+    "subject": "영어",
+    "rarity": "희귀",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[guard|방어 8] · 적 턴이 끝나면",
+      "[guard|방어]를 최대 [guard|8] 써서 그만큼 [hit|피해]"
+    ],
+    "plusFace": [
+      "[guard|방어 8] · 적 턴이 끝나면",
+      "[guard|방어]를 최대 [guard|12] 써서 그만큼 [hit|피해]"
+    ],
+    "detail": "미리 고른 적에게만 발동한다. 적이 쓰러지면 취소된다. [debuff|빈틈]과 근육 펌핑은 적용되지 않는다.",
+    "lore": "선생님, 여기까지 안 했는데요.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 8]",
+      "남으면 최대 [hit|8 피해]"
+    ],
+    "plusHand": [
+      "[guard|방어 8]",
+      "남으면 최대 [hit|12 피해]"
+    ]
+  },
+  "EN09": {
+    "id": "EN09",
+    "displayName": "교과서 엄폐",
+    "legacyName": "칠판 가리기",
+    "subject": "영어",
+    "rarity": "일반",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 7]",
+      ""
+    ],
+    "plusFace": [
+      "[guard|방어 10]",
+      ""
+    ],
+    "detail": "본문 해석에 쓸 방어를 만든다. 방어를 쓰지 않으면 그대로 막는다.",
+    "lore": "눈만 안 마주치면 된다.",
+    "art": "assets/cards/EN09.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 7]",
+      ""
+    ],
+    "plusHand": [
+      "[guard|방어 10]",
+      ""
+    ]
+  },
+  "EN10": {
+    "id": "EN10",
+    "displayName": "듣기 평가",
+    "legacyName": "듣기 평가",
+    "subject": "영어",
+    "rarity": "고급",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 4]",
+      "이번 적 턴에 막을 때마다 [hit|3 반격 피해]"
+    ],
+    "plusFace": [
+      "[guard|방어 7]",
+      "이번 적 턴에 막을 때마다 [hit|3 반격 피해]"
+    ],
+    "detail": "한 타에서 방어를 1만 써도 공격자에게 한 번 반격한다. 회피는 제외. 다시 써도 반격은 겹치지 않는다.",
+    "lore": "다음을 듣고 맞는 사람을 고르시오.",
+    "art": "assets/cards/EN10.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 4]",
+      "막을 때마다 [hit|3 반격 피해]"
+    ],
+    "plusHand": [
+      "[guard|방어 7]",
+      "막을 때마다 [hit|3 반격 피해]"
+    ]
+  },
+  "EN11": {
+    "id": "EN11",
+    "displayName": "말 끊기",
+    "legacyName": "말 끊기",
+    "subject": "영어",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|5 피해]",
+      "[guard|회피 1회]가 있으면 써서 대신 [hit|15 피해]"
+    ],
+    "plusFace": [
+      "[hit|8 피해]",
+      "[guard|회피 1회]가 있으면 써서 대신 [hit|18 피해]"
+    ],
+    "detail": "회피가 있으면 한 번을 자동으로 쓴다. 회피 성공으로 세지 않는다. 적이 강하게 치면 이 카드를 아끼자.",
+    "lore": "But!",
+    "art": "assets/cards/EN11.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|5 피해]",
+      "[guard|회피] 쓰면 [hit|15 피해]"
+    ],
+    "plusHand": [
+      "[hit|8 피해]",
+      "[guard|회피] 쓰면 [hit|18 피해]"
+    ]
+  },
+  "EN12": {
+    "id": "EN12",
+    "displayName": "직역",
+    "legacyName": "직역",
+    "subject": "영어",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|4 피해] + [guard|방어]만큼 [hit|추가 피해]",
+      "최대 [hit|8 추가] · 방어 유지"
+    ],
+    "plusFace": [
+      "[hit|6 피해] + [guard|방어]만큼 [hit|추가 피해]",
+      "최대 [hit|8 추가] · 방어 유지"
+    ],
+    "detail": "방어 5면 9 피해다. 강화하면 11 피해다. 방어를 쓸 카드보다 먼저 낸다.",
+    "lore": "나는 어제 사과를 먹은 상태에 있다.",
+    "art": "assets/cards/EN12.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|4 피해] + [guard|방어]",
+      "최대 [hit|8 추가]"
+    ],
+    "plusHand": [
+      "[hit|6 피해] + [guard|방어]",
+      "최대 [hit|8 추가]"
+    ]
+  },
+  "EN13": {
+    "id": "EN13",
+    "displayName": "받아쓰기",
+    "legacyName": "받아쓰기",
+    "subject": "영어",
+    "rarity": "일반",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 6]",
+      "한 타를 다 막으면 다음 턴 [flow|1장 더 뽑기]"
+    ],
+    "plusFace": [
+      "[guard|방어 9]",
+      "한 타를 다 막으면 다음 턴 [flow|1장 더 뽑기]"
+    ],
+    "detail": "이번 적 턴 한 번만. 여러 장 써도 추가 뽑기는 1장이다. 회피는 제외한다.",
+    "lore": "한 번만 더 읽어 주세요.",
+    "art": "assets/cards/EN13.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 6]",
+      "한 타 다 막으면 다음 턴 [flow|+1장]"
+    ],
+    "plusHand": [
+      "[guard|방어 9]",
+      "한 타 다 막으면 다음 턴 [flow|+1장]"
+    ]
+  },
+  "EN14": {
+    "id": "EN14",
+    "displayName": "쉼표",
+    "legacyName": "쉼표",
+    "subject": "영어",
+    "rarity": "고급",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|한 타 회피] · [flow|소멸]",
+      ""
+    ],
+    "plusFace": [
+      "[guard|한 타 회피] · [flow|소멸]",
+      "[guard|방어 4]"
+    ],
+    "detail": "이번 적 턴 한 타를 피한다. 소멸한 카드는 다음 전투에 돌아온다.",
+    "lore": "숨 좀 쉬고.",
+    "art": "assets/cards/EN14.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|한 타 회피]",
+      "[flow|소멸]"
+    ],
+    "plusHand": [
+      "[guard|한 타 회피] · [guard|방어 4]",
+      "[flow|소멸]"
+    ]
+  },
+  "EN15": {
+    "id": "EN15",
+    "displayName": "괄호 열기",
+    "legacyName": "괄호 열기",
+    "subject": "영어",
+    "rarity": "일반",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "지금 [guard|방어 5] · 다음 턴 [guard|방어 4]",
+      ""
+    ],
+    "plusFace": [
+      "지금 [guard|방어 8] · 다음 턴 [guard|방어 4]",
+      ""
+    ],
+    "detail": "이번 턴에 방어를 전부 써도 다음 턴에 4를 받는다. 나중에 받는 4는 증폭할 수 없다.",
+    "lore": "닫는 괄호는 다음 시간에.",
+    "art": "assets/cards/EN15.png",
+    "unlockPoints": 2,
+    "hand": [
+      "[guard|방어 5]",
+      "다음 턴 [guard|방어 4]"
+    ],
+    "plusHand": [
+      "[guard|방어 8]",
+      "다음 턴 [guard|방어 4]"
+    ]
+  },
+  "EN16": {
+    "id": "EN16",
+    "displayName": "복도까지 들리게",
+    "legacyName": "큰 소리로 읽기",
+    "subject": "영어",
+    "rarity": "고급",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 2,
+    "face": [
+      "[guard|방어 11]",
+      "한 타를 다 막으면 [hit|9 반격 피해]"
+    ],
+    "plusFace": [
+      "[guard|방어 14]",
+      "한 타를 다 막으면 [hit|9 반격 피해]"
+    ],
+    "detail": "이번 적 턴에 처음 전부 막은 한 타에만 반격한다. 부분 방어는 기회를 쓰지 않는다. 중첩 불가.",
+    "lore": "옆 반이 먼저 대답했다.",
+    "art": "assets/cards/EN16.png",
+    "unlockPoints": 2,
+    "hand": [
+      "[guard|방어 11]",
+      "한 타 다 막으면 [hit|9 반격]"
+    ],
+    "plusHand": [
+      "[guard|방어 14]",
+      "한 타 다 막으면 [hit|9 반격]"
+    ]
+  },
+  "EN17": {
+    "id": "EN17",
+    "displayName": "다음 페이지요",
+    "legacyName": "슬쩍 넘기기",
+    "subject": "영어",
+    "rarity": "고급",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|8 피해] · [guard|한 타 회피]",
+      ""
+    ],
+    "plusFace": [
+      "[hit|11 피해] · [guard|한 타 회피]",
+      ""
+    ],
+    "detail": "이번 적 턴의 공격 한 타를 피한다. 이번 턴 말 끊기에 써도 된다.",
+    "lore": "모르는 단어는 문맥상 넘어간다.",
+    "art": "assets/cards/EN17.png",
+    "unlockPoints": 7,
+    "hand": [
+      "[hit|8 피해]",
+      "[guard|한 타 회피]"
+    ],
+    "plusHand": [
+      "[hit|11 피해]",
+      "[guard|한 타 회피]"
+    ]
+  },
+  "EN18": {
+    "id": "EN18",
+    "displayName": "동시통역",
+    "legacyName": "동시통역",
+    "subject": "영어",
+    "rarity": "희귀",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "전체",
+    "cost": 2,
+    "face": [
+      "[guard|방어 최대 10] 사용",
+      "모든 적에게 쓴 만큼 [hit|피해]"
+    ],
+    "plusFace": [
+      "[guard|방어 최대 14] 사용",
+      "모든 적에게 쓴 만큼 [hit|피해]"
+    ],
+    "detail": "방어가 1 이상 필요하다. 방어는 한 번만 쓴다. 한 명을 노릴 때는 본문 해석이 더 유리할 수 있다.",
+    "lore": "다 같이 틀리면 덜 창피하다.",
+    "art": "assets/cards/EN18.png",
+    "unlockPoints": 7,
+    "hand": [
+      "쓴 [guard|방어]만큼 [hit|피해]",
+      "모두 · [guard|최대 10 사용]"
+    ],
+    "plusHand": [
+      "쓴 [guard|방어]만큼 [hit|피해]",
+      "모두 · [guard|최대 14 사용]"
+    ]
+  },
+  "EN19": {
+    "id": "EN19",
+    "displayName": "따라 읽기",
+    "legacyName": "메아리 연습",
+    "subject": "영어",
+    "rarity": "희귀",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "이번 적 턴 첫 [hit|반격 피해 +8]",
+      "[flow|1장 뽑기]"
+    ],
+    "plusFace": [
+      "이번 적 턴 첫 [hit|반격 피해 +12]",
+      "[flow|1장 뽑기]"
+    ],
+    "detail": "먼저 반격할 수단을 준비한다. 반격이 없으면 카드만 뽑는다. 같은 보너스는 큰 값 하나만 남는다.",
+    "lore": "리핏 애프터 미. 미.",
+    "art": "assets/cards/EN19.png",
+    "unlockPoints": 10,
+    "hand": [
+      "첫 [hit|반격 +8]",
+      "[flow|1장 뽑기]"
+    ],
+    "plusHand": [
+      "첫 [hit|반격 +12]",
+      "[flow|1장 뽑기]"
+    ]
+  },
+  "EN20": {
+    "id": "EN20",
+    "displayName": "듣기평가 음소거",
+    "legacyName": "무음 방송",
+    "subject": "영어",
+    "rarity": "전설",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 2,
+    "face": [
+      "[guard|두 타 회피] · [flow|소멸]",
+      "피할 때마다 [hit|6 반격 피해] · 최대 2번"
+    ],
+    "plusFace": [
+      "[guard|두 타 회피] · [flow|소멸]",
+      "피할 때마다 [hit|9 반격 피해] · 최대 2번"
+    ],
+    "detail": "이번 적 턴에 실제로 피한 첫 두 타에 각각 반격한다. 회피를 써버리면 반격 기회도 줄어든다. 중첩 불가.",
+    "lore": "듣기 평가 중 스피커가 묵비권을 행사했다.",
+    "art": "assets/cards/EN20.png",
+    "unlockPoints": 18,
+    "hand": [
+      "[guard|두 타 회피]",
+      "피할 때 [hit|6 반격] · [flow|소멸]"
+    ],
+    "plusHand": [
+      "[guard|두 타 회피]",
+      "피할 때 [hit|9 반격] · [flow|소멸]"
+    ]
+  },
+  "SC01": {
+    "id": "SC01",
+    "displayName": "핵분열",
+    "legacyName": "핵분열",
+    "subject": "과학",
+    "rarity": "희귀",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|14 피해] · 이미 열이 있으면 대신 [hit|20 피해]",
+      "[pay|체력 5 지불] · [resource|열 +1]"
+    ],
+    "plusFace": [
+      "[hit|17 피해] · 이미 열이 있으면 대신 [hit|23 피해]",
+      "[pay|체력 5 지불] · [resource|열 +1]"
+    ],
+    "detail": "체력을 내고도 1 이상 남아야 한다. 비용을 면제하면 열이 오르지 않는다.",
+    "lore": "수행평가 규모가 너무 커졌다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|14 피해] · 열 있으면 [hit|20]",
+      "[pay|체력 −5] · [resource|열 +1]"
+    ],
+    "plusHand": [
+      "[hit|17 피해] · 열 있으면 [hit|23]",
+      "[pay|체력 −5] · [resource|열 +1]"
+    ]
+  },
+  "SC02": {
+    "id": "SC02",
+    "displayName": "화산 모형 발표",
+    "legacyName": "화산 모형 발표",
+    "subject": "과학",
+    "rarity": "고급",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "전체",
+    "cost": 2,
+    "face": [
+      "모두에게 [hit|5 피해] · [resource|열 전부 사용]",
+      "[resource|열 1]당 [hit|4 피해] 추가"
+    ],
+    "plusFace": [
+      "모두에게 [hit|7 피해] · [resource|열 전부 사용]",
+      "[resource|열 1]당 [hit|4 피해] 추가"
+    ],
+    "detail": "[resource|열 0]에서도 쓸 수 있다. 대상마다 [debuff|빈틈]을 따로 적용한다.",
+    "lore": "모형이라고 했잖아.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "모두 [hit|5 피해]",
+      "[resource|열 전부] · 1당 [hit|+4]"
+    ],
+    "plusHand": [
+      "모두 [hit|7 피해]",
+      "[resource|열 전부] · 1당 [hit|+4]"
+    ]
+  },
+  "SC03": {
+    "id": "SC03",
+    "displayName": "수도꼭지 잠갔니?",
+    "legacyName": "수도꼭지 잠갔니",
+    "subject": "과학",
+    "rarity": "일반",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 6]",
+      "[resource|열 1]을 쓰면 대신 [guard|방어 11]"
+    ],
+    "plusFace": [
+      "[guard|방어 8]",
+      "[resource|열 1]을 쓰면 대신 [guard|방어 13]"
+    ],
+    "detail": "열을 아끼려면 소모 없이 사용한다. 열이 가득 찼을 때 식히면 과열을 막을 수 있다.",
+    "lore": "집에 와서 생각났다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 6]",
+      "[resource|열 1] 쓰면 [guard|방어 11]"
+    ],
+    "plusHand": [
+      "[guard|방어 8]",
+      "[resource|열 1] 쓰면 [guard|방어 13]"
+    ]
+  },
+  "SC04": {
+    "id": "SC04",
+    "displayName": "작용 반작용",
+    "legacyName": "작용 반작용",
+    "subject": "과학",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|10 피해] · [pay|체력 3 지불]",
+      "열이 없으면 [resource|열 +2], 있으면 [resource|열 +1]"
+    ],
+    "plusFace": [
+      "[hit|13 피해] · [pay|체력 3 지불]",
+      "열이 없으면 [resource|열 +2], 있으면 [resource|열 +1]"
+    ],
+    "detail": "체력을 내고도 1 이상 남아야 한다. 비용을 면제하면 열이 오르지 않는다.",
+    "lore": "때린 내 손도 아프다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|10 피해] · [pay|체력 −3]",
+      "[resource|열 +1] · 없었다면 [resource|+2]"
+    ],
+    "plusHand": [
+      "[hit|13 피해] · [pay|체력 −3]",
+      "[resource|열 +1] · 없었다면 [resource|+2]"
+    ]
+  },
+  "SC05": {
+    "id": "SC05",
+    "displayName": "실험복 단추 발사",
+    "legacyName": "실험복 단추 하나",
+    "subject": "과학",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|6 피해]",
+      "[pay|체력 2]를 내면 대신 [hit|11 피해] · [resource|열 +1]"
+    ],
+    "plusFace": [
+      "[hit|6 피해]",
+      "[pay|체력 2]를 내면 대신 [hit|13 피해] · [resource|열 +1]"
+    ],
+    "detail": "체력이 2 이하면 지불할 수 없다. 체력을 내지 않으면 열도 오르지 않는다.",
+    "lore": "맨 위 단추가 궤도에 진입했다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|6 피해]",
+      "[pay|체력 −2]면 [hit|11] · [resource|열 +1]"
+    ],
+    "plusHand": [
+      "[hit|6 피해]",
+      "[pay|체력 −2]면 [hit|13] · [resource|열 +1]"
+    ]
+  },
+  "SC06": {
+    "id": "SC06",
+    "displayName": "재실험 사유서",
+    "legacyName": "재실험 사유서",
+    "subject": "과학",
+    "rarity": "일반",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[flow|1장 뽑기] · 이번 턴 다음 체력 지불 시",
+      "다음 턴 [guard|방어] = 낸 체력 + [guard|3]"
+    ],
+    "plusFace": [
+      "[flow|1장 뽑기] · 이번 턴 다음 체력 지불 시",
+      "다음 턴 [guard|방어] = 낸 체력 + [guard|6]"
+    ],
+    "detail": "지불하지 않으면 예약이 사라진다. 적에게 잃은 체력은 제외하며 이 방어는 증폭할 수 없다.",
+    "lore": "결과가 마음에 안 들어서요.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[flow|1장 뽑기]",
+      "낸 체력 [guard|+3]만큼 다음 턴 방어"
+    ],
+    "plusHand": [
+      "[flow|1장 뽑기]",
+      "낸 체력 [guard|+6]만큼 다음 턴 방어"
+    ]
+  },
+  "SC07": {
+    "id": "SC07",
+    "displayName": "얼음물 중탕",
+    "legacyName": "얼음물 중탕",
+    "subject": "과학",
+    "rarity": "고급",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[flow|2장 뽑기] · [resource|열 1 사용]",
+      ""
+    ],
+    "plusFace": [
+      "[flow|2장 뽑기] · [resource|열 1 사용]",
+      "[guard|방어 3]"
+    ],
+    "detail": "[resource|열 1] 이상이 필요하다. 열이 가득 찼을 때 식히면 과열을 막을 수 있다.",
+    "lore": "시험관보다 손이 먼저 얼었다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[flow|2장 뽑기]",
+      "[resource|열 −1]"
+    ],
+    "plusHand": [
+      "[flow|2장 뽑기]",
+      "[resource|열 −1] · [guard|방어 3]"
+    ]
+  },
+  "SC08": {
+    "id": "SC08",
+    "displayName": "도시락통 강타",
+    "legacyName": "단열 용기",
+    "subject": "과학",
+    "rarity": "고급",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|9 피해]",
+      "[resource|열 2] 이상이면 대신 [hit|17 피해] · 열 유지"
+    ],
+    "plusFace": [
+      "[hit|9 피해]",
+      "[resource|열 2] 이상이면 대신 [hit|21 피해] · 열 유지"
+    ],
+    "detail": "사용 후에도 열이 가득 차 있으면 턴을 넘기기 전에 식혀 두자.",
+    "lore": "어제 국이 아직도 뜨겁다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|9 피해]",
+      "[resource|열 2] 이상 [hit|17 피해]"
+    ],
+    "plusHand": [
+      "[hit|9 피해]",
+      "[resource|열 2] 이상 [hit|21 피해]"
+    ]
+  },
+  "SC09": {
+    "id": "SC09",
+    "displayName": "압력계 강타",
+    "legacyName": "압력계",
+    "subject": "과학",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|5 피해] + [resource|열 1]당 [hit|3 피해]",
+      "열 유지"
+    ],
+    "plusFace": [
+      "[hit|7 피해] + [resource|열 1]당 [hit|3 피해]",
+      "열 유지"
+    ],
+    "detail": "열을 쓰지 않는다. 열 2면 11 피해, 강화하면 13 피해다.",
+    "lore": "바늘이 눈금을 졸업했다.",
+    "art": "assets/cards/SC09.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|5 피해]",
+      "[resource|열 1]당 [hit|+3] · 유지"
+    ],
+    "plusHand": [
+      "[hit|7 피해]",
+      "[resource|열 1]당 [hit|+3] · 유지"
+    ]
+  },
+  "SC10": {
+    "id": "SC10",
+    "displayName": "급속 냉각",
+    "legacyName": "급속 냉각",
+    "subject": "과학",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|6 피해]",
+      "열이 있으면 [resource|1 사용] · [guard|방어 7]"
+    ],
+    "plusFace": [
+      "[hit|8 피해]",
+      "열이 있으면 [resource|1 사용] · [guard|방어 9]"
+    ],
+    "detail": "열이 있으면 1을 자동으로 쓴다. 열이 없어도 공격할 수 있다.",
+    "lore": "순식간에 분위기가 싸해졌다.",
+    "art": "assets/cards/SC10.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|6 피해]",
+      "열 있으면 [resource|−1] · [guard|방어 7]"
+    ],
+    "plusHand": [
+      "[hit|8 피해]",
+      "열 있으면 [resource|−1] · [guard|방어 9]"
+    ]
+  },
+  "SC11": {
+    "id": "SC11",
+    "displayName": "마그네슘 리본",
+    "legacyName": "마그네슘 리본",
+    "subject": "과학",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|3 피해] · [dot|화상 3] × [dot|2턴]",
+      ""
+    ],
+    "plusFace": [
+      "[hit|5 피해] · [dot|화상 4] × [dot|2턴]",
+      ""
+    ],
+    "detail": "적이 행동하기 직전에 두 번, 화상 수치만큼 피해를 준다. 방어를 먼저 깎는다.",
+    "lore": "교실 뒤에서도 해가 떴다.",
+    "art": "assets/cards/SC11.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|3 피해]",
+      "[dot|화상 3] · [dot|2턴]"
+    ],
+    "plusHand": [
+      "[hit|5 피해]",
+      "[dot|화상 4] · [dot|2턴]"
+    ]
+  },
+  "SC12": {
+    "id": "SC12",
+    "displayName": "뚜껑 발사",
+    "legacyName": "압력 폭발",
+    "subject": "과학",
+    "rarity": "전설",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|10 피해] · [resource|열 전부 사용]",
+      "[resource|열 1]당 [hit|5 피해] 추가"
+    ],
+    "plusFace": [
+      "[hit|13 피해] · [resource|열 전부 사용]",
+      "[resource|열 1]당 [hit|5 피해] 추가"
+    ],
+    "detail": "적 하나에게 열을 몰아 쓴다. 열 3이면 25 피해, 강화하면 28 피해다.",
+    "lore": "과학실 천장의 동그란 자국.",
+    "art": "assets/cards/SC12.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|10 피해]",
+      "[resource|열 전부] · 1당 [hit|+5]"
+    ],
+    "plusHand": [
+      "[hit|13 피해]",
+      "[resource|열 전부] · 1당 [hit|+5]"
+    ]
+  },
+  "SC13": {
+    "id": "SC13",
+    "displayName": "불꽃 실험",
+    "legacyName": "불꽃 실험",
+    "subject": "과학",
+    "rarity": "희귀",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "전체",
+    "cost": 2,
+    "face": [
+      "모두에게 [hit|4 피해]",
+      "각각 [dot|화상 2] × [dot|2턴]"
+    ],
+    "plusFace": [
+      "모두에게 [hit|6 피해]",
+      "각각 [dot|화상 3] × [dot|2턴]"
+    ],
+    "detail": "각각 살아남은 기존 표적에게 화상을 남긴다. 새로 갈라진 조각으로 옮기지 않는다.",
+    "lore": "분명 한 모둠씩 하랬다.",
+    "art": "assets/cards/SC13.png",
+    "unlockPoints": 0,
+    "hand": [
+      "모두 [hit|4 피해]",
+      "[dot|화상 2] · [dot|2턴]"
+    ],
+    "plusHand": [
+      "모두 [hit|6 피해]",
+      "[dot|화상 3] · [dot|2턴]"
+    ]
+  },
+  "SC14": {
+    "id": "SC14",
+    "displayName": "부채질",
+    "legacyName": "부채질",
+    "subject": "과학",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|6 피해]",
+      "적이 불타면 대신 [hit|12 피해]"
+    ],
+    "plusFace": [
+      "[hit|8 피해]",
+      "적이 불타면 대신 [hit|15 피해]"
+    ],
+    "detail": "화상이 남은 적에게 더 세게 친다. 화상은 줄지 않는다.",
+    "lore": "불난 데 부채질은 과학이었다.",
+    "art": "assets/cards/SC14.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|6 피해]",
+      "[dot|화상] 있는 적 [hit|12 피해]"
+    ],
+    "plusHand": [
+      "[hit|8 피해]",
+      "[dot|화상] 있는 적 [hit|15 피해]"
+    ]
+  },
+  "SC15": {
+    "id": "SC15",
+    "displayName": "보온병 방패",
+    "legacyName": "보온병",
+    "subject": "과학",
+    "rarity": "고급",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 5] + [resource|열 1]당 [guard|방어 3]",
+      "열 유지"
+    ],
+    "plusFace": [
+      "[guard|방어 8] + [resource|열 1]당 [guard|방어 3]",
+      "열 유지"
+    ],
+    "detail": "열을 쓰지 않는다. 열 3을 그대로 들고 턴을 끝내면 과열된다.",
+    "lore": "겉은 차갑고 안은 용암이다.",
+    "art": "assets/cards/SC15.png",
+    "unlockPoints": 2,
+    "hand": [
+      "[guard|방어 5]",
+      "[resource|열 1]당 [guard|+3] · 유지"
+    ],
+    "plusHand": [
+      "[guard|방어 8]",
+      "[resource|열 1]당 [guard|+3] · 유지"
+    ]
+  },
+  "SC16": {
+    "id": "SC16",
+    "displayName": "창문 열어!",
+    "legacyName": "창문 열기",
+    "subject": "과학",
+    "rarity": "희귀",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 0,
+    "face": [
+      "[flow|1장 뽑기] · [resource|열 1 사용] · [flow|소멸]",
+      ""
+    ],
+    "plusFace": [
+      "[flow|1장 뽑기] · [resource|열 1 사용] · [flow|소멸]",
+      "[guard|방어 4]"
+    ],
+    "detail": "열 1이 필요하다. 마지막 정신력까지 썼을 때도 과열을 막을 수 있다.",
+    "lore": "실험 성공 여부는 냄새로 알 수 있다.",
+    "art": "assets/cards/SC16.png",
+    "unlockPoints": 2,
+    "hand": [
+      "[flow|1장 뽑기]",
+      "[resource|열 −1] · [flow|소멸]"
+    ],
+    "plusHand": [
+      "[flow|1장 뽑기] · [guard|방어 4]",
+      "[resource|열 −1] · [flow|소멸]"
+    ]
+  },
+  "SC17": {
+    "id": "SC17",
+    "displayName": "냉각 코일",
+    "legacyName": "냉각 코일",
+    "subject": "과학",
+    "rarity": "고급",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 7]",
+      "열이 있으면 [resource|1 사용] · [flow|1장 뽑기]"
+    ],
+    "plusFace": [
+      "[guard|방어 10]",
+      "열이 있으면 [resource|1 사용] · [flow|1장 뽑기]"
+    ],
+    "detail": "열이 있으면 자동으로 1을 쓴다. 열이 없으면 방어만 얻는다.",
+    "lore": "에어컨 리모컨보다 귀하다.",
+    "art": "assets/cards/SC17.png",
+    "unlockPoints": 7,
+    "hand": [
+      "[guard|방어 7]",
+      "열 있으면 [resource|−1] · [flow|1장 뽑기]"
+    ],
+    "plusHand": [
+      "[guard|방어 10]",
+      "열 있으면 [resource|−1] · [flow|1장 뽑기]"
+    ]
+  },
+  "SC18": {
+    "id": "SC18",
+    "displayName": "손발전기 돌리기",
+    "legacyName": "손바닥 발전기",
+    "subject": "과학",
+    "rarity": "고급",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|7 피해] · [flow|1장 뽑기]",
+      "[pay|체력 2 지불] · [resource|열 +1]"
+    ],
+    "plusFace": [
+      "[hit|10 피해] · [flow|1장 뽑기]",
+      "[pay|체력 2 지불] · [resource|열 +1]"
+    ],
+    "detail": "체력이 3 이상이거나 비용 면제가 필요하다. 면제하면 열은 생기지 않는다.",
+    "lore": "전기는 생겼고 팔은 사라졌다.",
+    "art": "assets/cards/SC18.png",
+    "unlockPoints": 7,
+    "hand": [
+      "[hit|7 피해] · [flow|1장 뽑기]",
+      "[pay|체력 −2] · [resource|열 +1]"
+    ],
+    "plusHand": [
+      "[hit|10 피해] · [flow|1장 뽑기]",
+      "[pay|체력 −2] · [resource|열 +1]"
+    ]
+  },
+  "SC19": {
+    "id": "SC19",
+    "displayName": "수증기 분사",
+    "legacyName": "수증기 분사",
+    "subject": "과학",
+    "rarity": "희귀",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|5 피해]",
+      "열이 있으면 [resource|1 사용] · [debuff|빈틈 1]"
+    ],
+    "plusFace": [
+      "[hit|8 피해]",
+      "열이 있으면 [resource|1 사용] · [debuff|빈틈 1]"
+    ],
+    "detail": "열이 있으면 1을 자동으로 쓴다. 이번 턴 다음 공격부터 강해진다.",
+    "lore": "안경 쓴 사람은 이미 졌다.",
+    "art": "assets/cards/SC19.png",
+    "unlockPoints": 10,
+    "hand": [
+      "[hit|5 피해]",
+      "열 있으면 [resource|−1] · [debuff|빈틈 1]"
+    ],
+    "plusHand": [
+      "[hit|8 피해]",
+      "열 있으면 [resource|−1] · [debuff|빈틈 1]"
+    ]
+  },
+  "SC20": {
+    "id": "SC20",
+    "displayName": "산소 과다 공급",
+    "legacyName": "산소 공급",
+    "subject": "과학",
+    "rarity": "전설",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|10 피해]",
+      "남은 [dot|화상 피해]를 지금 전부 주기"
+    ],
+    "plusFace": [
+      "[hit|13 피해]",
+      "남은 [dot|화상 피해]를 지금 전부 주기"
+    ],
+    "detail": "공격 후 화상 수치와 남은 횟수를 곱해 한 번 주고 화상을 지운다. 빈틈은 첫 공격에만 적용한다.",
+    "lore": "조금만 열랬지.",
+    "art": "assets/cards/SC20.png",
+    "unlockPoints": 18,
+    "hand": [
+      "[hit|10 피해]",
+      "남은 [dot|화상] 지금 전부"
+    ],
+    "plusHand": [
+      "[hit|13 피해]",
+      "남은 [dot|화상] 지금 전부"
+    ]
+  },
+  "TE01": {
+    "id": "TE01",
+    "displayName": "책상 다리 받치기",
+    "legacyName": "책상 다리 수평 맞추기",
+    "subject": "기술",
+    "rarity": "일반",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 6] · [resource|부품 +1]",
+      ""
+    ],
+    "plusFace": [
+      "[guard|방어 8] · [resource|부품 +1]",
+      ""
+    ],
+    "detail": "[resource|부품 4개]까지 모을 수 있다.",
+    "lore": "수학책이 딱 맞았다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 6]",
+      "[resource|부품 +1]"
+    ],
+    "plusHand": [
+      "[guard|방어 8]",
+      "[resource|부품 +1]"
+    ]
+  },
+  "TE02": {
+    "id": "TE02",
+    "displayName": "급조한 투석기",
+    "legacyName": "급조한 투석기",
+    "subject": "기술",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|11 피해] + [resource|부품 1개]당 [hit|4 피해]",
+      "[resource|0~2개] 골라 쓰기"
+    ],
+    "plusFace": [
+      "[hit|11 피해] + [resource|부품 1개]당 [hit|5 피해]",
+      "[resource|0~2개] 골라 쓰기"
+    ],
+    "detail": "필요한 만큼만 쓴다. 부품 없이도 공격할 수 있다.",
+    "lore": "지우개는 돌아오지 않았다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|11 피해]",
+      "[resource|부품 0~2] · 1개당 [hit|+4]"
+    ],
+    "plusHand": [
+      "[hit|11 피해]",
+      "[resource|부품 0~2] · 1개당 [hit|+5]"
+    ]
+  },
+  "TE03": {
+    "id": "TE03",
+    "displayName": "아치 방벽",
+    "legacyName": "아치 구조",
+    "subject": "기술",
+    "rarity": "고급",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 2,
+    "face": [
+      "[guard|방어 11]",
+      "[resource|부품 1개]를 쓰면 대신 [guard|방어 17]"
+    ],
+    "plusFace": [
+      "[guard|방어 14]",
+      "[resource|부품 1개]를 쓰면 대신 [guard|방어 20]"
+    ],
+    "detail": "부품을 아끼려면 소모 없이 사용한다.",
+    "lore": "책상 두 개와 근거 없는 자신감.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 11]",
+      "[resource|부품 1개] 쓰면 [guard|17]"
+    ],
+    "plusHand": [
+      "[guard|방어 14]",
+      "[resource|부품 1개] 쓰면 [guard|20]"
+    ]
+  },
+  "TE04": {
+    "id": "TE04",
+    "displayName": "나노 로봇 출동",
+    "legacyName": "나노 로봇",
+    "subject": "기술",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|6 피해] · [resource|부품 +1]",
+      ""
+    ],
+    "plusFace": [
+      "[hit|9 피해] · [resource|부품 +1]",
+      ""
+    ],
+    "detail": "[resource|부품 4개]가 있으면 더 얻지 못한다.",
+    "lore": "수업 끝나고 몇 대가 없어졌다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|6 피해]",
+      "[resource|부품 +1]"
+    ],
+    "plusHand": [
+      "[hit|9 피해]",
+      "[resource|부품 +1]"
+    ]
+  },
+  "TE05": {
+    "id": "TE05",
+    "displayName": "글루건 떡칠",
+    "legacyName": "글루건 예열",
+    "subject": "기술",
+    "rarity": "일반",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신·손패",
+    "cost": 1,
+    "face": [
+      "[resource|부품 +1]",
+      "원하면 [resource|1개]로 기본기 하나 [resource|가공 +6]"
+    ],
+    "plusFace": [
+      "[resource|부품 +1]",
+      "원하면 [resource|1개]로 기본기 하나 [resource|가공 +9]"
+    ],
+    "detail": "나를 고르면 부품을 저장한다. 손의 기본기 한 장을 가공하면 버려도 효과가 유지된다. 필통은 피해만 늘어난다. 중첩 불가.",
+    "lore": "교탁이 바닥에서 안 떨어진다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[resource|부품 +1]",
+      "1개로 [resource|가공 +6] 가능"
+    ],
+    "plusHand": [
+      "[resource|부품 +1]",
+      "1개로 [resource|가공 +9] 가능"
+    ]
+  },
+  "TE06": {
+    "id": "TE06",
+    "displayName": "자동 방어 의자",
+    "legacyName": "과학실 의자 자동 복귀",
+    "subject": "기술",
+    "rarity": "고급",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 2,
+    "face": [
+      "2턴간 첫 타 직전 [guard|방어 12]",
+      "[resource|부품 3개 사용] · [flow|소멸]"
+    ],
+    "plusFace": [
+      "2턴간 첫 타 직전 [guard|방어 16]",
+      "[resource|부품 3개 사용] · [flow|소멸]"
+    ],
+    "detail": "이번과 다음 적 턴에 각각 한 번. 회피 전에 발동하고 공격이 없어도 한 턴이 지난다. 부품이 부족하면 전투 중 한 번 다음 손까지 보류할 수 있다.",
+    "lore": "종이 쳐도 못 일어난다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "첫 타 전 [guard|방어 12]",
+      "2턴 · [resource|부품 −3] · [flow|소멸]"
+    ],
+    "plusHand": [
+      "첫 타 전 [guard|방어 16]",
+      "2턴 · [resource|부품 −3] · [flow|소멸]"
+    ]
+  },
+  "TE07": {
+    "id": "TE07",
+    "displayName": "선풍기 뜯기",
+    "legacyName": "고장 난 선풍기 분해",
+    "subject": "기술",
+    "rarity": "일반",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "손패",
+    "cost": 1,
+    "face": [
+      "[flow|다른 카드 1장 버리기] · [resource|부품 +2]",
+      ""
+    ],
+    "plusFace": [
+      "[flow|다른 카드 1장 버리기] · [resource|부품 +2]",
+      "[guard|방어 4]"
+    ],
+    "detail": "버릴 카드를 직접 고른다. 손에 다른 카드가 없으면 쓸 수 없다.",
+    "lore": "7월부터는 금지다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[resource|부품 +2]",
+      "[flow|다른 1장 버리기]"
+    ],
+    "plusHand": [
+      "[resource|부품 +2] · [guard|방어 4]",
+      "[flow|다른 1장 버리기]"
+    ]
+  },
+  "TE08": {
+    "id": "TE08",
+    "displayName": "고무줄 발사대",
+    "legacyName": "고무줄 발사대",
+    "subject": "기술",
+    "rarity": "희귀",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "한 타를 다 막으면 [hit|18 반격 피해]",
+      "[resource|부품 3개 사용] · [flow|소멸]"
+    ],
+    "plusFace": [
+      "한 타를 다 막으면 [hit|24 반격 피해]",
+      "[resource|부품 3개 사용] · [flow|소멸]"
+    ],
+    "detail": "회피하거나 일부만 막아도 다음 타격에 기회가 남는다. 부품이 부족하면 전투 중 한 번 다음 손까지 보류할 수 있다.",
+    "lore": "뒤에 앉은 사람만 안다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "다 막으면 [hit|18 반격]",
+      "[resource|부품 −3] · [flow|소멸]"
+    ],
+    "plusHand": [
+      "다 막으면 [hit|24 반격]",
+      "[resource|부품 −3] · [flow|소멸]"
+    ]
+  },
+  "TE09": {
+    "id": "TE09",
+    "displayName": "볼트 조이기",
+    "legacyName": "볼트 조이기",
+    "subject": "기술",
+    "rarity": "일반",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 4] · [resource|부품 +2]",
+      ""
+    ],
+    "plusFace": [
+      "[guard|방어 7] · [resource|부품 +2]",
+      ""
+    ],
+    "detail": "부품은 4개까지만 모인다. 다음 장치에 쓰려고 조금만 막는다.",
+    "lore": "아무리 돌려도 두 개가 남는다.",
+    "art": "assets/cards/TE09.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 4]",
+      "[resource|부품 +2]"
+    ],
+    "plusHand": [
+      "[guard|방어 7]",
+      "[resource|부품 +2]"
+    ]
+  },
+  "TE10": {
+    "id": "TE10",
+    "displayName": "불량 판정",
+    "legacyName": "마감 검사",
+    "subject": "기술",
+    "rarity": "고급",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|6 피해]",
+      "이번 턴 [resource|가공한 카드]를 냈다면 대신 [hit|13 피해]"
+    ],
+    "plusFace": [
+      "[hit|8 피해]",
+      "이번 턴 [resource|가공한 카드]를 냈다면 대신 [hit|16 피해]"
+    ],
+    "detail": "가공한 기본기를 실제로 쓴 뒤에 강해진다. 가공만 하면 아직 6 피해다.",
+    "lore": "선생님은 뒷면부터 보신다.",
+    "art": "assets/cards/TE10.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|6 피해]",
+      "[resource|가공한 카드] 썼으면 [hit|13]"
+    ],
+    "plusHand": [
+      "[hit|8 피해]",
+      "[resource|가공한 카드] 썼으면 [hit|16]"
+    ]
+  },
+  "TE11": {
+    "id": "TE11",
+    "displayName": "분리수거",
+    "legacyName": "분리수거",
+    "subject": "기술",
+    "rarity": "일반",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "손패",
+    "cost": 1,
+    "face": [
+      "[guard|방어 7]",
+      "[flow|1장 버리고 1장 뽑기]"
+    ],
+    "plusFace": [
+      "[guard|방어 10]",
+      "[flow|1장 버리고 1장 뽑기]"
+    ],
+    "detail": "다른 손패 한 장을 골라야 한다. 버린 장은 분리수거가 끝날 때까지 다시 뽑지 않는다.",
+    "lore": "종이는 이쪽. 수학 시험지도 이쪽.",
+    "art": "assets/cards/TE11.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 7]",
+      "[flow|1장 버리고 1장 뽑기]"
+    ],
+    "plusHand": [
+      "[guard|방어 10]",
+      "[flow|1장 버리고 1장 뽑기]"
+    ]
+  },
+  "TE12": {
+    "id": "TE12",
+    "displayName": "폭주 연필깎이",
+    "legacyName": "자동 연필깎이",
+    "subject": "기술",
+    "rarity": "전설",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 2,
+    "face": [
+      "3턴간 모두에게 [hit|4 피해]씩",
+      "[resource|부품 2개 사용] · [flow|소멸]"
+    ],
+    "plusFace": [
+      "3턴간 모두에게 [hit|6 피해]씩",
+      "[resource|부품 2개 사용] · [flow|소멸]"
+    ],
+    "detail": "이번 턴부터 내 턴이 끝날 때 한 번씩 자동 공격한다. 중첩 불가. 부품이 부족하면 한 번 보류할 수 있다.",
+    "lore": "연필은 다 깎였는데 왜 안 멈추지?",
+    "art": "assets/cards/TE12.png",
+    "unlockPoints": 0,
+    "hand": [
+      "모두 [hit|4 피해]씩",
+      "3턴 · [resource|부품 −2] · [flow|소멸]"
+    ],
+    "plusHand": [
+      "모두 [hit|6 피해]씩",
+      "3턴 · [resource|부품 −2] · [flow|소멸]"
+    ]
+  },
+  "TE13": {
+    "id": "TE13",
+    "displayName": "코팅 방패",
+    "legacyName": "코팅 필름",
+    "subject": "기술",
+    "rarity": "고급",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "손패",
+    "cost": 1,
+    "face": [
+      "[guard|방어 4] · 기본기 하나 [resource|가공 +4]",
+      ""
+    ],
+    "plusFace": [
+      "[guard|방어 6] · 기본기 하나 [resource|가공 +6]",
+      ""
+    ],
+    "detail": "아직 가공하지 않은 기본기를 고른다. 부품을 쓰지 않는다. 전투에서 한 번 쓸 때까지 유지한다.",
+    "lore": "급식표가 방탄이 됐다.",
+    "art": "assets/cards/TE13.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 4]",
+      "기본기 하나 [resource|가공 +4]"
+    ],
+    "plusHand": [
+      "[guard|방어 6]",
+      "기본기 하나 [resource|가공 +6]"
+    ]
+  },
+  "TE14": {
+    "id": "TE14",
+    "displayName": "캔 던지기",
+    "legacyName": "찌그러진 캔",
+    "subject": "기술",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|7 피해]",
+      "골라 버리면 대신 모두에게 [hit|5 피해]"
+    ],
+    "plusFace": [
+      "[hit|10 피해]",
+      "골라 버리면 대신 모두에게 [hit|7 피해]"
+    ],
+    "detail": "직접 내면 적 하나만 공격한다. 손에서 골라 버릴 때만 모든 적에게 준다. 턴이 끝나면 발동하지 않는다.",
+    "lore": "분리수거는 정확한 조준부터.",
+    "art": "assets/cards/TE14.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|7 피해]",
+      "골라 버리면 모두 [hit|5 피해]"
+    ],
+    "plusHand": [
+      "[hit|10 피해]",
+      "골라 버리면 모두 [hit|7 피해]"
+    ]
+  },
+  "TE15": {
+    "id": "TE15",
+    "displayName": "망치 내려치기",
+    "legacyName": "못 박는 망치",
+    "subject": "기술",
+    "rarity": "희귀",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|10 피해]",
+      "[resource|부품 2개]가 있으면 써서 대신 [hit|21 피해]"
+    ],
+    "plusFace": [
+      "[hit|13 피해]",
+      "[resource|부품 2개]가 있으면 써서 대신 [hit|25 피해]"
+    ],
+    "detail": "2개 이상이면 자동으로 2개를 쓴다. 1개면 쓰지 않는다. 장치를 만들려면 망치를 아끼자.",
+    "lore": "못 하나에 교실 전체가 조용해졌다.",
+    "art": "assets/cards/TE15.png",
+    "unlockPoints": 2,
+    "hand": [
+      "[hit|10 피해]",
+      "[resource|부품 2개] 있으면 써서 [hit|21]"
+    ],
+    "plusHand": [
+      "[hit|13 피해]",
+      "[resource|부품 2개] 있으면 써서 [hit|25]"
+    ]
+  },
+  "TE16": {
+    "id": "TE16",
+    "displayName": "공구 대여",
+    "legacyName": "공구 대여",
+    "subject": "기술",
+    "rarity": "희귀",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "손에 든 기본기 전부 [resource|가공 +3]",
+      "[resource|부품 +1] · [flow|소멸]"
+    ],
+    "plusFace": [
+      "손에 든 기본기 전부 [resource|가공 +5]",
+      "[resource|부품 +1] · [flow|소멸]"
+    ],
+    "detail": "이미 가공한 카드는 그대로 둔다. 공격은 피해, 방어는 방어가 한 번 늘어난다.",
+    "lore": "빌려 간 사람은 졸업했다.",
+    "art": "assets/cards/TE16.png",
+    "unlockPoints": 2,
+    "hand": [
+      "손의 기본기 [resource|가공 +3]",
+      "[resource|부품 +1] · [flow|소멸]"
+    ],
+    "plusHand": [
+      "손의 기본기 [resource|가공 +5]",
+      "[resource|부품 +1] · [flow|소멸]"
+    ]
+  },
+  "TE17": {
+    "id": "TE17",
+    "displayName": "합판 방패",
+    "legacyName": "남은 합판",
+    "subject": "기술",
+    "rarity": "고급",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 8]",
+      "골라 버리면 대신 [guard|방어 5]"
+    ],
+    "plusFace": [
+      "[guard|방어 11]",
+      "골라 버리면 대신 [guard|방어 8]"
+    ],
+    "detail": "직접 내거나 다른 카드로 버린다. 둘을 동시에 받지 않는다.",
+    "lore": "작년 축제 포토존의 마지막 모습.",
+    "art": "assets/cards/TE17.png",
+    "unlockPoints": 7,
+    "hand": [
+      "[guard|방어 8]",
+      "골라 버리면 [guard|방어 5]"
+    ],
+    "plusHand": [
+      "[guard|방어 11]",
+      "골라 버리면 [guard|방어 8]"
+    ]
+  },
+  "TE18": {
+    "id": "TE18",
+    "displayName": "톱니바퀴 펀치",
+    "legacyName": "기어 맞물리기",
+    "subject": "기술",
+    "rarity": "고급",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|6 피해]",
+      "장치가 켜졌다면 대신 [hit|6×2 피해]"
+    ],
+    "plusFace": [
+      "[hit|9 피해]",
+      "장치가 켜졌다면 대신 [hit|9×2 피해]"
+    ],
+    "detail": "의자·고무줄 발사대·폭주 연필깎이 중 하나가 작동 중이면 두 번 친다. 장치 수만큼 늘어나지는 않는다.",
+    "lore": "손 넣지 말랬지.",
+    "art": "assets/cards/TE18.png",
+    "unlockPoints": 7,
+    "hand": [
+      "[hit|6 피해]",
+      "장치 작동 중 [hit|6×2 피해]"
+    ],
+    "plusHand": [
+      "[hit|9 피해]",
+      "장치 작동 중 [hit|9×2 피해]"
+    ]
+  },
+  "TE19": {
+    "id": "TE19",
+    "displayName": "사포질",
+    "legacyName": "사포질",
+    "subject": "기술",
+    "rarity": "희귀",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "손패",
+    "cost": 0,
+    "face": [
+      "기본기 하나 [resource|가공 +5]",
+      "[flow|소멸]"
+    ],
+    "plusFace": [
+      "기본기 하나 [resource|가공 +8]",
+      "[flow|소멸]"
+    ],
+    "detail": "가공하지 않은 기본기 한 장을 고른다. 다음 한 번만 피해 또는 방어가 오른다.",
+    "lore": "펜 끝에서 빛이 난다.",
+    "art": "assets/cards/TE19.png",
+    "unlockPoints": 10,
+    "hand": [
+      "기본기 하나 [resource|가공 +5]",
+      "[flow|소멸]"
+    ],
+    "plusHand": [
+      "기본기 하나 [resource|가공 +8]",
+      "[flow|소멸]"
+    ]
+  },
+  "TE20": {
+    "id": "TE20",
+    "displayName": "고철 압축기",
+    "legacyName": "고철 압축기",
+    "subject": "기술",
+    "rarity": "전설",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "전체",
+    "cost": 1,
+    "face": [
+      "모두에게 [hit|5 피해]",
+      "이번 턴 [flow|골라 버린 카드]마다 [hit|5 피해] 추가"
+    ],
+    "plusFace": [
+      "모두에게 [hit|7 피해]",
+      "이번 턴 [flow|골라 버린 카드]마다 [hit|5 피해] 추가"
+    ],
+    "detail": "카드 효과로 직접 버린 횟수만 센다. 2장 버렸다면 각각 15 피해다.",
+    "lore": "졸업 작품의 최후.",
+    "art": "assets/cards/TE20.png",
+    "unlockPoints": 18,
+    "hand": [
+      "모두 [hit|5 피해]",
+      "[flow|골라 버린 카드]마다 [hit|+5]"
+    ],
+    "plusHand": [
+      "모두 [hit|7 피해]",
+      "[flow|골라 버린 카드]마다 [hit|+5]"
+    ]
+  },
+  "PE01": {
+    "id": "PE01",
+    "displayName": "셔틀런",
+    "legacyName": "셔틀런",
+    "subject": "체육",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 0,
+    "face": [
+      "[hit|3 피해]",
+      "매 턴 첫 셔틀런은 [flow|1장 뽑기]"
+    ],
+    "plusFace": [
+      "[hit|5 피해]",
+      "매 턴 첫 셔틀런은 [flow|1장 뽑기]"
+    ],
+    "detail": "다른 카드를 먼저 써도 이번 턴의 첫 셔틀런이라면 한 장 뽑는다.",
+    "lore": "삑. 삑. 삑. 나만 빨라지는 것 같다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|3 피해]",
+      "첫 셔틀런 [flow|1장 뽑기]"
+    ],
+    "plusHand": [
+      "[hit|5 피해]",
+      "첫 셔틀런 [flow|1장 뽑기]"
+    ]
+  },
+  "PE02": {
+    "id": "PE02",
+    "displayName": "근육 펌핑",
+    "legacyName": "근육 펌핑",
+    "subject": "체육",
+    "rarity": "희귀",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "다음 직접 공격 [hit|피해 2배]",
+      "이번 턴만"
+    ],
+    "plusFace": [
+      "다음 직접 공격 [hit|피해 2배]",
+      "이번 턴만 · 지금 [flow|1장 뽑기]"
+    ],
+    "detail": "이 턴이 끝나면 효과가 사라진다. 반격과 예약 공격에는 적용되지 않는다. 중첩 불가.",
+    "lore": "체육복 소매가 비명을 질렀다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "다음 직접 공격 [hit|2배]",
+      "이번 턴만"
+    ],
+    "plusHand": [
+      "다음 직접 공격 [hit|2배]",
+      "이번 턴만 · [flow|1장 뽑기]"
+    ]
+  },
+  "PE03": {
+    "id": "PE03",
+    "displayName": "강스파이크",
+    "legacyName": "강 스파이크",
+    "subject": "체육",
+    "rarity": "고급",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|13 피해]",
+      "[resource|역전] 중이면 대신 [hit|26 피해]"
+    ],
+    "plusFace": [
+      "[hit|16 피해]",
+      "[resource|역전] 중이면 대신 [hit|32 피해]"
+    ],
+    "detail": "체력이 절반 이하거나 지난 적 턴에 체력을 8 이상 잃으면 역전이다. 작전 시간으로도 켤 수 있다.",
+    "lore": "피구공인데요, 쌤.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|13 피해]",
+      "[resource|역전] 중 [hit|26 피해]"
+    ],
+    "plusHand": [
+      "[hit|16 피해]",
+      "[resource|역전] 중 [hit|32 피해]"
+    ]
+  },
+  "PE04": {
+    "id": "PE04",
+    "displayName": "매트 착지",
+    "legacyName": "매트 착지",
+    "subject": "체육",
+    "rarity": "고급",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|4×2 피해] · [resource|기세 전부 사용]",
+      "[resource|기세 1]당 매 타격 [hit|2 피해] 추가"
+    ],
+    "plusFace": [
+      "[hit|5×2 피해] · [resource|기세 전부 사용]",
+      "[resource|기세 1]당 매 타격 [hit|2 피해] 추가"
+    ],
+    "detail": "기세가 없어도 두 번 공격한다. 이 공격으로는 기세를 얻지 않는다.",
+    "lore": "첫 번째는 착지. 두 번째는 튕긴 거다.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|4×2 피해]",
+      "[resource|기세 전부] · 1당 매 타 [hit|+2]"
+    ],
+    "plusHand": [
+      "[hit|5×2 피해]",
+      "[resource|기세 전부] · 1당 매 타 [hit|+2]"
+    ]
+  },
+  "PE05": {
+    "id": "PE05",
+    "displayName": "도움닫기 킥",
+    "legacyName": "세 걸음 도움닫기",
+    "subject": "체육",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|5 피해]",
+      "이번 턴 첫 직접 공격이면 [resource|기세 +1] 추가"
+    ],
+    "plusFace": [
+      "[hit|8 피해]",
+      "이번 턴 첫 직접 공격이면 [resource|기세 +1] 추가"
+    ],
+    "detail": "첫 직접 공격일 때 기본 획득분과 합쳐 [resource|기세 +2]. [resource|기세 3]이 상한이다.",
+    "lore": "세 걸음이면 충분했다. 유리창까지.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|5 피해]",
+      "첫 공격 [resource|기세 +1] 추가"
+    ],
+    "plusHand": [
+      "[hit|8 피해]",
+      "첫 공격 [resource|기세 +1] 추가"
+    ]
+  },
+  "PE06": {
+    "id": "PE06",
+    "displayName": "넘어져도 득점",
+    "legacyName": "넘어져도 득점",
+    "subject": "체육",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|11 피해]",
+      "[resource|역전] 중이면 [guard|방어 8]"
+    ],
+    "plusFace": [
+      "[hit|14 피해]",
+      "[resource|역전] 중이면 [guard|방어 8]"
+    ],
+    "detail": "체력이 절반 이하거나 지난 적 턴에 체력을 8 이상 잃으면 역전이다. 작전 시간으로도 켤 수 있다.",
+    "lore": "넘어지는 것도 작전이었다고 해 줘.",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|11 피해]",
+      "[resource|역전] 중 [guard|방어 8]"
+    ],
+    "plusHand": [
+      "[hit|14 피해]",
+      "[resource|역전] 중 [guard|방어 8]"
+    ]
+  },
+  "PE07": {
+    "id": "PE07",
+    "displayName": "낙법 구르기",
+    "legacyName": "구르기로 마무리",
+    "subject": "체육",
+    "rarity": "일반",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 4] · [resource|기세 전부 사용]",
+      "[resource|기세 1]당 [guard|방어 +3]"
+    ],
+    "plusFace": [
+      "[guard|방어 6] · [resource|기세 전부 사용]",
+      "[resource|기세 1]당 [guard|방어 +3]"
+    ],
+    "detail": "기세가 없어도 쓸 수 있다. 이후에 직접 공격을 하면 기세를 다시 모을 수 있다.",
+    "lore": "교문까지 굴러가면 하교 인정인가요?",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 4]",
+      "[resource|기세 전부] · 1당 [guard|+3]"
+    ],
+    "plusHand": [
+      "[guard|방어 6]",
+      "[resource|기세 전부] · 1당 [guard|+3]"
+    ]
+  },
+  "PE08": {
+    "id": "PE08",
+    "displayName": "버저비터",
+    "legacyName": "버저비터",
+    "subject": "체육",
+    "rarity": "전설",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|4 피해] + [resource|기세 1]당 [hit|7 피해]",
+      "[resource|기세 전부 사용] · 이번 턴 [control|공격 끝]"
+    ],
+    "plusFace": [
+      "[hit|4 피해] + [resource|기세 1]당 [hit|8 피해]",
+      "[resource|기세 전부 사용] · 이번 턴 [control|공격 끝]"
+    ],
+    "detail": "이후에도 방어와 유틸 카드는 쓸 수 있다. 이 공격으로는 기세를 얻지 않는다.",
+    "lore": "수업 종도 버저로 쳐 주나요?",
+    "art": null,
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|4 피해] + [resource|기세]당 [hit|7]",
+      "[resource|기세 전부] · [control|공격 끝]"
+    ],
+    "plusHand": [
+      "[hit|4 피해] + [resource|기세]당 [hit|8]",
+      "[resource|기세 전부] · [control|공격 끝]"
+    ]
+  },
+  "PE09": {
+    "id": "PE09",
+    "displayName": "줄넘기 채찍",
+    "legacyName": "줄넘기",
+    "subject": "체육",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|3×2 피해]",
+      "[resource|기세 2] 이상이면 대신 [hit|3×3 피해]"
+    ],
+    "plusFace": [
+      "[hit|4×2 피해]",
+      "[resource|기세 2] 이상이면 대신 [hit|4×3 피해]"
+    ],
+    "detail": "쓰기 전 기세로 타수를 정한다. 기세는 쓰지 않고 공격이 끝난 뒤 1만 쌓는다.",
+    "lore": "한 명이 걸리면 다 같이 다시.",
+    "art": "assets/cards/PE09.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|3×2 피해]",
+      "[resource|기세 2] 이상 [hit|3×3 피해]"
+    ],
+    "plusHand": [
+      "[hit|4×2 피해]",
+      "[resource|기세 2] 이상 [hit|4×3 피해]"
+    ]
+  },
+  "PE10": {
+    "id": "PE10",
+    "displayName": "작전 시간",
+    "legacyName": "작전 시간",
+    "subject": "체육",
+    "rarity": "고급",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 2,
+    "face": [
+      "[guard|방어 6] · 이번 턴 [resource|역전]",
+      ""
+    ],
+    "plusFace": [
+      "[guard|방어 9] · 이번 턴 [resource|역전]",
+      ""
+    ],
+    "detail": "체력이 높아도 이번 턴에 역전 효과를 쓸 수 있다. 실제 체력을 줄이지 않는다.",
+    "lore": "작전은 하나야. 잘하자.",
+    "art": "assets/cards/PE10.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 6]",
+      "이번 턴 [resource|역전]"
+    ],
+    "plusHand": [
+      "[guard|방어 9]",
+      "이번 턴 [resource|역전]"
+    ]
+  },
+  "PE11": {
+    "id": "PE11",
+    "displayName": "사이드 스텝",
+    "legacyName": "사이드 스텝",
+    "subject": "체육",
+    "rarity": "일반",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 6]",
+      "[hit|공격] 바로 뒤면 [flow|1장 뽑기]"
+    ],
+    "plusFace": [
+      "[guard|방어 9]",
+      "[hit|공격] 바로 뒤면 [flow|1장 뽑기]"
+    ],
+    "detail": "같은 턴에 바로 전에 낸 카드가 공격이면 뽑는다. 자동 피해는 세지 않는다.",
+    "lore": "피구에서 제일 오래 살아남는 법.",
+    "art": "assets/cards/PE11.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 6]",
+      "[hit|공격] 뒤 [flow|1장 뽑기]"
+    ],
+    "plusHand": [
+      "[guard|방어 9]",
+      "[hit|공격] 뒤 [flow|1장 뽑기]"
+    ]
+  },
+  "PE12": {
+    "id": "PE12",
+    "displayName": "준비, 땅!",
+    "legacyName": "출발 신호",
+    "subject": "체육",
+    "rarity": "고급",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[resource|기세 +2] · [flow|소멸]",
+      ""
+    ],
+    "plusFace": [
+      "[resource|기세 +2] · [flow|소멸]",
+      "[flow|1장 뽑기]"
+    ],
+    "detail": "공격하지 않고 기세를 만든다. 첫 공격 보너스를 남길 수 있다.",
+    "lore": "아직 준비라고만 했는데.",
+    "art": "assets/cards/PE12.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[resource|기세 +2]",
+      "[flow|소멸]"
+    ],
+    "plusHand": [
+      "[resource|기세 +2]",
+      "[flow|소멸] · [flow|1장 뽑기]"
+    ]
+  },
+  "PE13": {
+    "id": "PE13",
+    "displayName": "백스텝",
+    "legacyName": "백스텝",
+    "subject": "체육",
+    "rarity": "고급",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 5]",
+      "[hit|공격] 바로 뒤면 [guard|한 타 회피]"
+    ],
+    "plusFace": [
+      "[guard|방어 8]",
+      "[hit|공격] 바로 뒤면 [guard|한 타 회피]"
+    ],
+    "detail": "이번 적 턴에 한 타를 피한다. 행동 예고가 방어라면 다른 카드부터 쓴다.",
+    "lore": "뒷걸음질도 기술이다.",
+    "art": "assets/cards/PE13.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[guard|방어 5]",
+      "[hit|공격] 뒤 [guard|한 타 회피]"
+    ],
+    "plusHand": [
+      "[guard|방어 8]",
+      "[hit|공격] 뒤 [guard|한 타 회피]"
+    ]
+  },
+  "PE14": {
+    "id": "PE14",
+    "displayName": "받아치기",
+    "legacyName": "받아치기",
+    "subject": "체육",
+    "rarity": "일반",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|6 피해]",
+      "[guard|방어 카드] 바로 뒤면 대신 [hit|12 피해]"
+    ],
+    "plusFace": [
+      "[hit|8 피해]",
+      "[guard|방어 카드] 바로 뒤면 대신 [hit|15 피해]"
+    ],
+    "detail": "직전에 낸 카드의 종류를 본다. 방어가 붙은 공격은 방어 카드로 세지 않는다.",
+    "lore": "체육쌤의 서브를 넘겼다. 퇴근이 늦어졌다.",
+    "art": "assets/cards/PE14.png",
+    "unlockPoints": 0,
+    "hand": [
+      "[hit|6 피해]",
+      "[guard|방어] 뒤 [hit|12 피해]"
+    ],
+    "plusHand": [
+      "[hit|8 피해]",
+      "[guard|방어] 뒤 [hit|15 피해]"
+    ]
+  },
+  "PE15": {
+    "id": "PE15",
+    "displayName": "멀리뛰기 킥",
+    "legacyName": "멀리뛰기",
+    "subject": "체육",
+    "rarity": "고급",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|5 피해] · [resource|기세 전부 사용]",
+      "[resource|기세 1]당 [hit|4 피해] 추가"
+    ],
+    "plusFace": [
+      "[hit|8 피해] · [resource|기세 전부 사용]",
+      "[resource|기세 1]당 [hit|4 피해] 추가"
+    ],
+    "detail": "정신력이 1만 남았을 때 쓴다. 착지 후 기세가 다시 쌓이지 않는다.",
+    "lore": "모래만 멀리 갔다.",
+    "art": "assets/cards/PE15.png",
+    "unlockPoints": 2,
+    "hand": [
+      "[hit|5 피해]",
+      "[resource|기세 전부] · 1당 [hit|+4]"
+    ],
+    "plusHand": [
+      "[hit|8 피해]",
+      "[resource|기세 전부] · 1당 [hit|+4]"
+    ]
+  },
+  "PE16": {
+    "id": "PE16",
+    "displayName": "무릎 보호대",
+    "legacyName": "무릎 보호대",
+    "subject": "체육",
+    "rarity": "일반",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 6]",
+      "[resource|역전] 중이면 대신 [guard|방어 13]"
+    ],
+    "plusFace": [
+      "[guard|방어 9]",
+      "[resource|역전] 중이면 대신 [guard|방어 16]"
+    ],
+    "detail": "역전이 켜져 있을 때 체력을 더 잃지 않도록 버틴다.",
+    "lore": "무릎보다 먼저 바닥을 걱정한다.",
+    "art": "assets/cards/PE16.png",
+    "unlockPoints": 2,
+    "hand": [
+      "[guard|방어 6]",
+      "[resource|역전] 중 [guard|방어 13]"
+    ],
+    "plusHand": [
+      "[guard|방어 9]",
+      "[resource|역전] 중 [guard|방어 16]"
+    ]
+  },
+  "PE17": {
+    "id": "PE17",
+    "displayName": "막판 추격",
+    "legacyName": "막판 추격",
+    "subject": "체육",
+    "rarity": "희귀",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|6 피해]",
+      "[resource|역전] 중이면 [flow|2장 뽑기]"
+    ],
+    "plusFace": [
+      "[hit|9 피해]",
+      "[resource|역전] 중이면 [flow|2장 뽑기]"
+    ],
+    "detail": "체력이 절반 이하거나 직전 적 턴에 체력을 8 이상 잃으면 역전이다. 작전 시간으로도 켤 수 있다.",
+    "lore": "매점 문 닫기 10초 전.",
+    "art": "assets/cards/PE17.png",
+    "unlockPoints": 7,
+    "hand": [
+      "[hit|6 피해]",
+      "[resource|역전] 중 [flow|2장 뽑기]"
+    ],
+    "plusHand": [
+      "[hit|9 피해]",
+      "[resource|역전] 중 [flow|2장 뽑기]"
+    ]
+  },
+  "PE18": {
+    "id": "PE18",
+    "displayName": "원반 던지기",
+    "legacyName": "회전 던지기",
+    "subject": "체육",
+    "rarity": "희귀",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "전체",
+    "cost": 2,
+    "face": [
+      "모두에게 [hit|5 피해] · [resource|기세 전부 사용]",
+      "[resource|기세 1]당 [hit|4 피해] 추가"
+    ],
+    "plusFace": [
+      "모두에게 [hit|8 피해] · [resource|기세 전부 사용]",
+      "[resource|기세 1]당 [hit|4 피해] 추가"
+    ],
+    "detail": "기세를 한 번만 쓴다. 적이 여럿일 때 쓰고 한 명뿐이면 매트 착지를 노린다.",
+    "lore": "옆 학교에서 주워 왔다.",
+    "art": "assets/cards/PE18.png",
+    "unlockPoints": 7,
+    "hand": [
+      "모두 [hit|5 피해]",
+      "[resource|기세 전부] · 1당 [hit|+4]"
+    ],
+    "plusHand": [
+      "모두 [hit|8 피해]",
+      "[resource|기세 전부] · 1당 [hit|+4]"
+    ]
+  },
+  "PE19": {
+    "id": "PE19",
+    "displayName": "끝내기 슛",
+    "legacyName": "끝내기 슛",
+    "subject": "체육",
+    "rarity": "희귀",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|12 피해]",
+      "[resource|역전] 중이면 대신 [hit|12×2 피해]"
+    ],
+    "plusFace": [
+      "[hit|16 피해]",
+      "[resource|역전] 중이면 대신 [hit|16×2 피해]"
+    ],
+    "detail": "두 번 때려도 기세는 한 번 쌓인다. 단발 강화와 타격마다 붙는 효과를 구분한다.",
+    "lore": "한 골만 더 하면 진짜 집에 간다.",
+    "art": "assets/cards/PE19.png",
+    "unlockPoints": 10,
+    "hand": [
+      "[hit|12 피해]",
+      "[resource|역전] 중 [hit|12×2 피해]"
+    ],
+    "plusHand": [
+      "[hit|16 피해]",
+      "[resource|역전] 중 [hit|16×2 피해]"
+    ]
+  },
+  "PE20": {
+    "id": "PE20",
+    "displayName": "원투 패스",
+    "legacyName": "원투 패스",
+    "subject": "체육",
+    "rarity": "전설",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 2,
+    "face": [
+      "[hit|7×2 피해]",
+      "[guard|방어 카드] 바로 뒤면 [guard|방어 10]"
+    ],
+    "plusFace": [
+      "[hit|9×2 피해]",
+      "[guard|방어 카드] 바로 뒤면 [guard|방어 13]"
+    ],
+    "detail": "방어 뒤에 쓰면 다음 사이드 스텝을 위한 공격으로 이어진다.",
+    "lore": "패스해! 다시 줘!",
+    "art": "assets/cards/PE20.png",
+    "unlockPoints": 18,
+    "hand": [
+      "[hit|7×2 피해]",
+      "[guard|방어] 뒤 [guard|방어 10]"
+    ],
+    "plusHand": [
+      "[hit|9×2 피해]",
+      "[guard|방어] 뒤 [guard|방어 13]"
+    ]
+  },
+  "TE_EN": {
+    "id": "TE_EN",
+    "displayName": "패시브 하우스",
+    "legacyName": "패시브 하우스",
+    "subject": "기술 × 영어",
+    "rarity": "융합",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[guard|방어 4] · [guard|최대 12] 써서 그만큼 [hit|피해]",
+      "다음 턴에 쓴 [guard|방어] 돌려받기"
+    ],
+    "plusFace": null,
+    "detail": "방어 4를 더한 뒤 최대 12를 쓴다. 기존 방어가 8이면 방어를 12 써서 12 피해를 주고 지금은 방어가 남지 않는다. 실제 피해와 관계없이 다음 턴에 쓴 만큼 돌려받으며, 이 방어는 다시 늘릴 수 없다.",
+    "lore": "집이 지어졌다. 수동태다.",
+    "art": "assets/cards/TE_EN.png",
+    "unlockPoints": null,
+    "hand": [
+      "[guard|방어 +4] · 써서 [hit|피해]",
+      "최대 12 · 다음 턴 반환"
+    ],
+    "plusHand": null
+  },
+  "SC_PE": {
+    "id": "SC_PE",
+    "displayName": "젖산 역치",
+    "legacyName": "젖산 역치",
+    "subject": "과학 × 체육",
+    "rarity": "융합",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|9 피해] · 이번 턴 [pay|낸 체력 최대 6]만큼",
+      "[heal|회복] 또는 [hit|추가 피해] 선택"
+    ],
+    "plusFace": null,
+    "detail": "이번 턴에 카드로 낸 체력만 센다. 이미 쓰거나 돌려받기로 한 양은 뺀다. 5를 냈다면 14 피해를 주거나 9 피해를 준 뒤 체력 5를 회복한다. 낸 체력이 없어도 9 피해를 준다.",
+    "lore": "다리는 멈췄는데 기록은 뛰고 있다.",
+    "art": "assets/cards/SC_PE.png",
+    "unlockPoints": null,
+    "hand": [
+      "[hit|9 피해]",
+      "낸 체력으로 [heal|회복] 또는 [hit|피해]"
+    ],
+    "plusHand": null
+  },
+  "TE_SC": {
+    "id": "TE_SC",
+    "displayName": "안전 밸브",
+    "legacyName": "안전 밸브",
+    "subject": "기술 × 과학",
+    "rarity": "융합",
+    "role": "유틸",
+    "kind04": "보조",
+    "target": "자신",
+    "cost": 1,
+    "face": [
+      "[guard|방어 7] · 이번 턴 다음 [pay|체력 비용]은",
+      "[pay|면제] 또는 내고 다음 턴 [guard|방어 9]"
+    ],
+    "plusFace": null,
+    "detail": "이번 턴 다음 체력 비용을 낼 때 고른다. 면제하면 열이나 체력을 내야 얻는 추가 효과가 생기지 않는다. 직접 내면 체력이 1 이상 남아야 한다. 선택 비용을 건너뛰면 기회가 남는다.",
+    "lore": "돌리지 말라고 쓴 쪽으로 잘 돌아간다.",
+    "art": "assets/cards/TE_SC.png",
+    "unlockPoints": null,
+    "hand": [
+      "[guard|방어 7]",
+      "체력 면제 또는 내고 [guard|방어 예약]"
+    ],
+    "plusHand": null
+  },
+  "EN_SC": {
+    "id": "EN_SC",
+    "displayName": "가정법 실험",
+    "legacyName": "가정법 실험",
+    "subject": "영어 × 과학",
+    "rarity": "융합",
+    "role": "공격",
+    "kind04": "공격",
+    "target": "단일",
+    "cost": 1,
+    "face": [
+      "[hit|17 피해] · [pay|체력 4 지불] · [resource|열 +1]",
+      "매 타격을 [guard|다 막으면] [heal|체력 4 돌려받기]"
+    ],
+    "plusFace": null,
+    "detail": "이번 적 턴에 적이 한 번 이상 때리고 모든 타격을 방어로 전부 막아야 한다. 회피하거나 적을 전멸시키면 돌려받지 못한다. 낸 체력은 다른 회복에 쓸 수 없다. 비용을 면제하면 피해만 준다.",
+    "lore": "만약 내가 실험복을 입었더라면.",
+    "art": "assets/cards/EN_SC.png",
+    "unlockPoints": null,
+    "hand": [
+      "[hit|17 피해] · [pay|체력 −4]",
+      "[resource|열 +1] · 다 막으면 [heal|반환]"
+    ],
+    "plusHand": null
+  },
+  "TE_PE": {
+    "id": "TE_PE",
+    "displayName": "탄성 바닥",
+    "legacyName": "탄성 바닥",
+    "subject": "기술 × 체육",
+    "rarity": "융합",
+    "role": "방어",
+    "kind04": "방어",
+    "target": "자신",
+    "cost": 2,
+    "face": [
+      "[guard|방어 10] · 처음 [guard|다 막은 한 타]만큼",
+      "공격자에게 [hit|반격 피해] · 최대 [hit|15]"
+    ],
+    "plusFace": null,
+    "detail": "이번 적 턴에 피하거나 일부만 막은 타격은 건너뛴다. 4 피해를 두 번 막으면 처음 4만 돌려준다. 18 피해를 한 번에 다 막으면 15로 반격한다.",
+    "lore": "체육관 바닥에 떨어진 공이 아직 안 내려왔다.",
+    "art": "assets/cards/TE_PE.png",
+    "unlockPoints": null,
+    "hand": [
+      "[guard|방어 10]",
+      "첫 완전 방어만큼 [hit|반격]"
+    ],
+    "plusHand": null
+  },
+  "EN_PE": {
+    "id": "EN_PE",
+    "displayName": "페인트 모션",
+    "legacyName": "페인트 모션",
+    "subject": "영어 × 체육",
+    "rarity": "융합",
+    "role": "공격·유틸",
+    "kind04": "선택",
+    "target": "학생·단일",
+    "cost": 1,
+    "face": [
+      "적에게 [hit|7 피해] 또는 나에게 [guard|한 타 −8]",
+      "나에게 쓰면 다음 공격도 [hit|타격당 +6]"
+    ],
+    "plusFace": null,
+    "detail": "나에게 쓰면 유틸 카드로 센다. 이번 적 턴에 피하지 않은 첫 타를 방어 전에 최대 8 줄인다. 0으로 줄인 타격은 방어로 막은 것으로 세지 않는다. 다음 내 턴이 끝나기 전까지 처음 쓰는 직접 공격 카드의 매 타격에 6 피해를 더한다. 두 효과는 따로 발동한다.",
+    "lore": "왼쪽을 보랬지, 왼쪽으로 간다곤 안 했다.",
+    "art": "assets/cards/EN_PE.png",
+    "unlockPoints": null,
+    "hand": [
+      "적 [hit|7 피해]",
+      "나 [guard|한 타 −8] · 다음 [hit|타격당 +6]"
+    ],
+    "plusHand": null
+  }
+}

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Actor } from '../presentation'
 import { cards, enemies, effectiveCard, type CombatState } from '../core'
 import { afterSchool } from '../run/afterSchool'
-import { Kind } from './Kind'
+import { Card041 } from './Card041'
+import { cardUI, cardName, targetName } from './catalog041'
 import {
   is04,
   partner04,
@@ -86,6 +87,16 @@ const entry: Record<string, string> = {
   PE06: '위험할 때 역전',
   PE11: '공격과 방어를 번갈아',
 }
+// One interactive card per choice, even when rotating a tablet. Compact
+// layouts move the summary beside the illustration instead of shrinking it.
+const narrowDraft = () =>
+  window.matchMedia('(max-width: 720px) and (orientation: portrait), (max-width: 559px)')
+function watchWidth(changed: () => void) {
+  const query = narrowDraft()
+  query.addEventListener('change', changed)
+  return () => query.removeEventListener('change', changed)
+}
+const compact = () => narrowDraft().matches
 export function Offers({
   run: s,
   select,
@@ -96,13 +107,18 @@ export function Offers({
   select: (id: string | null) => void
 }) {
   const current = is04(s)
+  const row = useSyncExternalStore(watchWidth, compact, () => false)
   const partner = current && s.phase === 'REWARD' && (s.period === 1 || s.period === 21) ? partner04(s) : null
   const first = s.phase === 'STARTER'
   const [inspect, show] = useState<string>()
   const preview = isC(s) && s.phase === 'REWARD' && s.period === 1 ? previewLesson(s, 4) : null
   const choices = first ? s.starterChoices! : s.offer!.cards
   return (
-    <div className="teacher-offer" data-course={s.subject ?? 'EN'}>
+    <div
+      className="teacher-offer"
+      data-course={s.subject ?? 'EN'}
+      data-draft041={current ? (row ? 'row' : 'sheet') : undefined}
+    >
       {preview && (
         <div className="upcoming">
           <b>다음 · 4교시</b>
@@ -147,29 +163,47 @@ export function Offers({
                 disabled={invalid}
                 onClick={() => select(id)}
               >
-                <span className="sample-art">
-                  <CardArt id={id} />
-                  {current && <Kind kind={card.id === 'SC05' ? 'ATTACK' : card.kind} />}
-                  <span className="cost" aria-label={'정신력 ' + card.cost}>
-                    {card.cost}
+                {current ? (
+                  <span className="sample-art">
+                    <Card041 id={id} size={row ? 'mini' : 'full'} upgrade={0} />
                   </span>
-                </span>
-                <span className="draft-description">
-                  <b>{card.name}</b>
-                  {id === partner && <strong className="partner">첫 짝꿍</strong>}
-                  {invalid && <span className="bad">마지막 공격 수단을 남겨 주세요.</span>}
-                  <span>
-                    <CardCopy id={id} ruleset={s.ruleset} />
+                ) : (
+                  <span className="sample-art">
+                    <CardArt id={id} />
+                    <span className="cost" aria-label={'정신력 ' + card.cost}>
+                      {card.cost}
+                    </span>
                   </span>
-                  {current && first && <strong className="entry">{entry[id]}</strong>}
-                  {first && (id === 'TE02' || id === 'SC03') && (
-                    <em>첫 전투 · {id === 'TE02' ? '부품' : '열'} +1</em>
-                  )}
-                </span>
+                )}
+                {(!current || row || first || invalid || id === partner) && (
+                  <span className="draft-description">
+                    {(!current || row) && (
+                      <b className={current ? 'name041' : undefined}>{cardName(id, s.ruleset)}</b>
+                    )}
+                    {current && row && (
+                      <small>
+                        <span className="sr">{cardUI[id].rarity} · </span>
+                        {cardUI[id].subject} · {cardUI[id].role} · {targetName(cardUI[id].target)} · 정신력{' '}
+                        {card.cost}
+                      </small>
+                    )}
+                    {id === partner && <strong className="partner">첫 짝꿍</strong>}
+                    {invalid && <span className="bad">마지막 공격 수단을 남겨 주세요.</span>}
+                    {(!current || row) && (
+                      <span>
+                        <CardCopy id={id} ruleset={s.ruleset} />
+                      </span>
+                    )}
+                    {current && first && <strong className="entry">{entry[id]}</strong>}
+                    {first && (id === 'TE02' || id === 'SC03') && (
+                      <em>첫 전투 · {id === 'TE02' ? '부품' : '열'} +1</em>
+                    )}
+                  </span>
+                )}
               </button>
               <button
                 className="inspect-starter"
-                aria-label={card.name + ' 상세 보기'}
+                aria-label={cardName(id, s.ruleset) + ' 상세 보기'}
                 onClick={() => show(id)}
               >
                 상세 보기 <Icon name="right" size={14} />
@@ -184,7 +218,10 @@ export function Offers({
         </button>
       )}
       {inspect && (
-        <Modal title={cards[inspect].name} close={() => show(undefined)}>
+        <Modal
+          title={current ? cardName(inspect, s.ruleset) : cards[inspect].name}
+          close={() => show(undefined)}
+        >
           <CardInfo id={inspect} ruleset={s.ruleset} />
         </Modal>
       )}

@@ -1,7 +1,7 @@
+import { cardUI } from './catalog041'
 import { Fragment } from 'react'
 import {
   effectiveCard,
-  subjectCatalog,
   runRuleset04,
   isCourseRuleset,
   runRulesetC,
@@ -183,19 +183,17 @@ export function CardCopy({
   ruleset?: string
   compare?: boolean
 }) {
+  const entry = ruleset === runRuleset04 ? cardUI[id] : undefined
+  if (entry)
+    return (
+      <span className="static-copy">
+        <Rich text={(upgrade && entry.plusFace ? entry.plusFace : entry.face).filter(Boolean)} />
+      </span>
+    )
   const pair = advanced.pairs[id as keyof typeof advanced.pairs]
   if (pair) return <Rich text={pair.lines} />
   const card = effectiveCard(id, upgrade, undefined, ruleset)
   if (!isCourseRuleset(ruleset)) return <>{card.text}</>
-  const entry = ruleset === runRuleset04 ? subjectCatalog[id] : undefined
-  if (entry) {
-    const copy = (upgrade ? entry.plus : entry.base).replace('두 번까지 최대 두 번,', '최대 두 번,')
-    return (
-      <span className="static-copy">
-        <Rich text={copy.split('\n')} />
-      </span>
-    )
-  }
   const rows = baseline(card)
   const prev = compare && upgrade ? baseline(effectiveCard(id, 0, undefined, ruleset)) : []
   return (
@@ -230,7 +228,7 @@ export function CardCopy({
   )
 }
 export function CardRule({ id, ruleset }: { id: string; ruleset?: string }) {
-  const guide = (ruleset === runRuleset04 && subjectCatalog[id]) || guides.find((item) => item.id === id)
+  const guide = (ruleset === runRuleset04 && cardUI[id]) || guides.find((item) => item.id === id)
   return guide ? (
     <p>
       <Rich text={guide.detail} />

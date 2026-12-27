@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420" preserveAspectRatio="none" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+ <linearGradient id="frame" x2="0" y2="100%">
+  <stop stop-color="#e3ebf0"/><stop offset=".055" stop-color="#9AA7B8"/><stop offset=".32" stop-color="#9AA7B8"/><stop offset=".4" stop-color="#e3ebf0"/><stop offset=".47" stop-color="#9AA7B8"/><stop offset=".88" stop-color="#9AA7B8"/><stop offset="1" stop-color="#637189"/>
+ </linearGradient>
+ <linearGradient id="face" x2="40%" y2="100%">
+  <stop stop-color="#e3ebf0"/><stop offset=".5" stop-color="#9AA7B8"/><stop offset=".85" stop-color="#637189"/><stop offset="1" stop-color="#9AA7B8"/>
+ </linearGradient></defs><rect x="8" y="8" width="284" height="404" rx="17" fill="none" stroke="#15233c" stroke-width="16"/><rect x="8" y="8" width="284" height="404" rx="17" fill="none" stroke="#9AA7B8" stroke-width="11"/><rect x="4" y="4" width="292" height="412" rx="21" fill="none" stroke="#e3ebf0" stroke-width="1.6"/>
+ <rect x="13.7" y="13.7" width="272.6" height="392.6" rx="11.3" fill="none" stroke="#23334f" stroke-width="1.6"/></svg>

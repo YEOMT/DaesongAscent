@@ -1,3 +1,4 @@
+import { activateRelic, stopRelics } from './relics'
 import { isVisitorId } from '../content/visitors'
 import type { CombatEvent, CombatState } from '../core'
 import { playSfx, stopSfx } from '../audio/sound'
@@ -29,7 +30,7 @@ export function scene(
   onFrame: (s: CombatState) => void,
   play?: (cue: Cue) => void,
 ) {
-  const { cuts, duration, frames, cues, transfers } = storyboard(before, events)
+  const { cuts, duration, frames, cues, transfers, activations } = storyboard(before, events)
   const actors: Record<string, Rig> = {}
   for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[data-actor]'))
     actors[svg.dataset.actor!] = rig(svg)
@@ -61,6 +62,7 @@ export function scene(
   const defeated = cuts.flatMap((c) =>
     c.hits.filter((h) => !h.hpAfter).map((h) => ({ id: h.target, end: c.end })),
   )
+  let nextRelic = 0
   let lastFrame = -1,
     lastCue = -1,
     cheap = false,
@@ -79,6 +81,10 @@ export function scene(
     if (ms > previous && previous && ms - previous > 36 * options.speed) cheap = true
     previous = ms
     while (lastFrame + 1 < frames.length && frames[lastFrame + 1][0] <= ms) onFrame(frames[++lastFrame][1])
+    while (nextRelic < activations.length && activations[nextRelic].at <= ms) {
+      const entry = activations[nextRelic++]
+      if (play && !reduced) activateRelic(stage, entry)
+    }
     while (lastCue + 1 < cues.length && cues[lastCue + 1].at <= ms) {
       const cue = cues[++lastCue]
       if (play) play(cue)
@@ -177,10 +183,6 @@ export function scene(
       foot = source.foot()
     const ratio = clamp(stage.clientWidth / 800 + 0.2)
     const device = shift(foot, (id === 'chair' || id === 'nextBlock' ? 140 : 83) * ratio, -19 * ratio)
-    for (const id of cut.relics) {
-      const relic = center(`[data-relic="${id}"]`)
-      if (relic) paint.pulse(relic, id, age, reduced)
-    }
     if (before.advanced) {
       const student = actors.student
       const pad = shift(student.guard(), 0, -34 * ratio)
@@ -381,7 +383,10 @@ export function animateBattle(
     cancelAnimationFrame(handle)
     try {
       animation?.dispose()
-      if (cancel) stopSfx()
+      if (cancel) {
+        stopSfx()
+        stopRelics(stage)
+      }
       onFrame(after)
     } finally {
       resolve()
@@ -435,6 +440,7 @@ export function animateBattle(
     skip,
     setOptions(value: MotionOptions) {
       current = value
+      if (value.reduced) stopRelics(stage)
       if (!value.speed) skip()
     },
   }

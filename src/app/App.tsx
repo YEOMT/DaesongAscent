@@ -1,4 +1,5 @@
-import { createPracticeB, createPracticeC } from '../core'
+import { openingRelics } from '../presentation/relics'
+import { createPracticeB, createPracticeC, runRuleset04 } from '../core'
 import {
   isCourseRun,
   isC,
@@ -7,7 +8,6 @@ import {
   rulesC,
   runOpened,
   unlocks04,
-  relics04,
   cardTable,
   blankProfile,
   start04,
@@ -16,7 +16,7 @@ import {
   type Device,
   type RunSlot,
 } from '../run'
-import { Gallery } from '../ui/Gallery'
+import { Gallery, itemName } from '../ui/Gallery'
 import { scene } from '../audio/music'
 import { useSound } from '../audio/sound'
 import { useEffect, useRef, useState } from 'react'
@@ -253,7 +253,7 @@ export function App() {
           const milestone = next.milestones.at(-1)!
           const subject = cardTable[milestone.subject + '01'].subject
           const ids = runOpened(next).slice(runOpened(run).length, runOpened(run).length + 2)
-          const names = ids.map((id) => cardTable[id]?.name ?? relics04.find((r) => r.id === id)?.name)
+          const names = ids.map(itemName)
           const total = saved.profile.xp[milestone.subject]
           const threshold = Object.keys(unlocks04[milestone.subject])
             .map(Number)
@@ -388,6 +388,8 @@ export function App() {
     }
     if (result.combat) return { after: result.combat, events: result.events, finish }
     finish()
+    if (initial.phase !== 'BATTLE' && result.state.phase === 'BATTLE' && result.state.battle)
+      openingRelics(result.state.battle, prefs.prefs)
   }
   async function complete(skip: boolean) {
     if (pending.current || stale) return
@@ -641,6 +643,7 @@ export function App() {
       )}
       {settings && (
         <Settings
+          ruleset={inRun ? run?.ruleset : view === 'lab' ? record?.state.ruleset : runRuleset04}
           {...prefs}
           close={() => configure(false)}
           practice={() => {

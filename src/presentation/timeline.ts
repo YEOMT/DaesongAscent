@@ -1,3 +1,4 @@
+import type { RelicCue } from './relics'
 import type { CombatEvent, CombatState, Strike } from '../core'
 import type { SoundKey } from '../audio/sound'
 import { EXIT } from './rig'
@@ -167,7 +168,6 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
     hits.some((h) => h.damage > 0 && (h.hit - firstHit) * gap === delay)
   return {
     action,
-    relics: entries.flatMap((e) => (e.type === 'ADVANCED' && /^R\d\d$/.test(e.effect) ? [e.effect] : [])),
     refund: entries.some((e) => e.type === 'ADVANCED' && e.effect === 'REFUND'),
     waived: entries.some((e) => e.type === 'ADVANCED' && e.effect === 'WAIVE'),
     id,
@@ -199,6 +199,8 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
   const events = split(input)
   const cuts: Cut[] = []
   const cues: Cue[] = []
+  const activations: RelicCue[] = []
+  const sparks = new Set<string>()
   const transfers: { uid: string; start: number; end: number; release: boolean }[] = []
   const display = structuredClone(before)
   const frames = new Map<number, CombatState>()
@@ -260,8 +262,15 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
           }
           if (event.effect === 'SCRAP') display.advanced.scraps = event.amount
           if (event.effect === display.advanced.link) display.advanced.linkUsed = true
-          if (display.runConfig?.relics?.includes(event.effect))
-            display.advanced.usedRelics.push(event.effect)
+          if (
+            display.runConfig?.relics?.includes(event.effect) &&
+            !display.advanced.usedRelics.includes(event.effect)
+          ) {
+            const id = event.effect
+            display.advanced.usedRelics.push(id)
+            if (id === 'R09' || id === 'R11' || id === 'R22') sparks.add(id)
+            activations.push({ id, at, icon: true, target: sparks.has(id) ? undefined : 'student' })
+          }
         }
         break
       case 'SPLIT':
@@ -401,6 +410,10 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
           const scooter = display.enemies.find((e) => e.instanceId === event.source)
           if (scooter) scooter.fallen = !event.damage
         }
+        if (event.relicId && sparks.has(event.relicId))
+          activations.push({ at, id: event.relicId, icon: false, target: event.target })
+        if (event.direct && sparks.delete('R22'))
+          activations.push({ at, id: 'R22', icon: false, target: event.target })
         const key = verdict(event)
         const scale = cut?.hits.some((h) => h.target !== event.target) ? 0.62 : cut?.heavy ? 1 : 0.85
         if (key) cue(event, key, at, scale, !event.blockAfter)
@@ -447,6 +460,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
     cuts,
     duration,
     transfers,
+    activations: activations.sort((a, b) => a.at - b.at),
     cues: cues.sort((a, b) => a.at - b.at),
     frames: [...frames.entries()].sort(([a], [b]) => a - b),
   }

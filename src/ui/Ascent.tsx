@@ -3,10 +3,12 @@ import { Workshop, RelicOffer, Synergy } from './Projects'
 import { Timetable, Reservation } from './Timetable'
 import { Research, TermReport, Recommendations } from './Gallery'
 import { is04, isTermRun, runOpened, type Profile, isCourseRun, isC, removalWarnings } from '../run'
-import { actionName, type Subject } from '../core'
+import { actionName, runRuleset04, type Subject } from '../core'
+import { cardName, cardUI, colors041 } from './catalog041'
+import { Card041 } from './Card041'
 import { SubjectArt } from './CardArt'
 import { Offers, Branches } from './Offers'
-import { Review, Pair, copyLabel } from './Review'
+import { Review, Pair, copyLabel, CardMeta } from './Review'
 import type { SettingsProps } from '../app/preferences'
 import './growth.css'
 import { Glyph } from './Glyph'
@@ -57,10 +59,28 @@ const subjects = {
 }
 const edits = { UPGRADE: '강화', REMOVE: '제거', COPY: '복사', RESERVE: '첫 손 예약' }
 type Edit = keyof typeof edits
-function Book({ deck, reserved, ruleset }: { ruleset: string; deck: RunCard[]; reserved: string | null }) {
+function Book({
+  deck,
+  reserved,
+  companion,
+  ruleset,
+}: {
+  ruleset: string
+  deck: RunCard[]
+  reserved: string | null
+  companion?: string
+}) {
   const groups = new Map<string, RunCard[]>()
   for (const c of deck) {
-    const key = [c.id, c.upgrade, c.uid === reserved, !!c.copiedFrom, c.groupId, c.temporary].join(':')
+    const key = [
+      c.id,
+      c.upgrade,
+      c.uid === reserved,
+      c.uid === companion,
+      !!c.copiedFrom,
+      c.groupId,
+      c.temporary,
+    ].join(':')
     const row = groups.get(key) ?? []
     row.push(c)
     groups.set(key, row)
@@ -69,18 +89,39 @@ function Book({ deck, reserved, ruleset }: { ruleset: string; deck: RunCard[]; r
     <ul className="list bookshelf-list">
       {[...groups.values()].map((copies) => {
         const c = copies[0]
+        const updated = ruleset === runRuleset04 && cardUI[c.id]
         return (
           <li key={c.uid}>
             <details>
               <summary>
-                <span className="book-icon">
-                  <CardArt id={c.id} upgrade={c.upgrade} />
-                </span>
-                {cards[c.id].name}
-                {c.upgrade ? ' +' : ''}
-                {c.copiedFrom ? ' · 사본' : ''}
-                {c.temporary ? ' · 다음 전투만' : ''}
-                {reserved === c.uid ? ' · 예약' : ''}
+                {updated ? (
+                  <>
+                    <span className="mini041">
+                      <Card041 id={c.id} upgrade={c.upgrade} size="mini" />
+                    </span>
+                    <span className="book-label041">
+                      <span className="name041">{cardName(c.id, ruleset, c.upgrade)}</span>
+                      <CardMeta card={c} />
+                      {c.copiedFrom ? ' · 사본' : ''}
+                      {c.temporary ? ' · 다음 전투만' : ''}
+                      {reserved === c.uid || companion === c.uid ? ' · 예약' : ''}
+                      <small>
+                        <CardCopy id={c.id} ruleset={ruleset} upgrade={c.upgrade} />
+                      </small>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="book-icon">
+                      <CardArt id={c.id} upgrade={c.upgrade} />
+                    </span>
+                    {cards[c.id].name}
+                    {c.upgrade ? ' +' : ''}
+                    {c.copiedFrom ? ' · 사본' : ''}
+                    {c.temporary ? ' · 다음 전투만' : ''}
+                    {reserved === c.uid ? ' · 예약' : ''}
+                  </>
+                )}
                 <strong>×{copies.length}</strong>
               </summary>
               <CardInfo ruleset={ruleset} {...c} />
@@ -327,7 +368,7 @@ export function Ascent({
                     .filter((c) => c.type === 'basic')
                     .map((c) => (
                       <option key={c.uid} value={c.uid}>
-                        {copyLabel(s.deck, c)} 대신 넣기
+                        {copyLabel(s.deck, c, s.ruleset)} 대신 넣기
                       </option>
                     ))}
                 </select>
@@ -338,7 +379,8 @@ export function Ascent({
               basics === 1 &&
               (latest.pendingCourse === 'TE' || s.deck.some((c) => c.id === 'TE05')) && (
                 <p className="bad">
-                  마지막 기본기를 교체하면 글루건 예열로 부품만 얻어요. 글루건의 첫 짝꿍은 투석기로 바뀌어요.
+                  마지막 기본기를 교체하면 {cardName('TE05', s.ruleset)}로 부품만 얻어요. 첫 짝꿍은{' '}
+                  {cardName('TE02', s.ruleset)}로 바뀌어요.
                 </p>
               )}
             <Offers
@@ -560,7 +602,9 @@ export function Ascent({
                     {o.chosen
                       ? o.chosen.startsWith('VOUCHER-')
                         ? '개조권'
-                        : cards[o.chosen].name
+                        : latest
+                          ? cardName(o.chosen, s.ruleset)
+                          : cards[o.chosen].name
                       : '받지 않음'}
                   </div>
                 ))
@@ -579,7 +623,7 @@ export function Ascent({
     }
   }
   return (
-    <main className="ascent" data-phase={phase}>
+    <main className="ascent" data-phase={phase} style={latest ? colors041 : undefined}>
       <Classroom />
       <header className="top">
         <div>
@@ -717,7 +761,12 @@ export function Ascent({
                   <Icon name="retry" />두 턴 복습
                 </button>
               )}
-              <Book ruleset={s.ruleset} deck={s.deck} reserved={s.reservedUid} />
+              <Book
+                ruleset={s.ruleset}
+                deck={s.deck}
+                reserved={s.reservedUid}
+                companion={latest?.companionUid}
+              />
               <Export run data={exportRun(s)} />
             </>
           )}
@@ -733,12 +782,13 @@ export function Ascent({
         >
           {selected ? (
             <>
-              <h3>{copyLabel(s.deck, selected)}</h3>
+              <h3>{copyLabel(s.deck, selected, s.ruleset)}</h3>
               <CardInfo ruleset={s.ruleset} {...selected} />
               {warnings.length > 0 && (
                 <p className="bad">
-                  마지막 공급 카드입니다. 제거하면 {warnings.map((id) => cards[id].name).join(', ')} 사용이
-                  어려워집니다.
+                  마지막 공급 카드입니다. 제거하면{' '}
+                  {warnings.map((id) => (latest ? cardName(id, s.ruleset) : cards[id].name)).join(', ')}{' '}
+                  사용이 어려워집니다.
                 </p>
               )}
               <div className="row wrap">
@@ -748,7 +798,8 @@ export function Ascent({
                   data-testid="confirm-edit"
                   onClick={() => onAction({ kind: edit, uid: selected.uid })}
                 >
-                  {cards[selected.id].name} {edit === 'REMOVE' ? '영구 ' : ''}
+                  {latest ? cardName(selected.id, s.ruleset, selected.upgrade) : cards[selected.id].name}{' '}
+                  {edit === 'REMOVE' ? '영구 ' : ''}
                   {edits[edit]} · {change}
                 </button>
               </div>
@@ -762,11 +813,15 @@ export function Ascent({
                   disabled={!matches(edit, c)}
                   onClick={() => pick(c)}
                 >
-                  <span>
-                    <CardArt upgrade={c.upgrade} id={c.id} />
+                  <span className={latest && cardUI[c.id] ? 'mini041' : undefined}>
+                    {latest && cardUI[c.id] ? (
+                      <Card041 id={c.id} size="mini" upgrade={c.upgrade} />
+                    ) : (
+                      <CardArt upgrade={c.upgrade} id={c.id} />
+                    )}
                   </span>
                   <span>
-                    {copyLabel(s.deck, c)}
+                    {copyLabel(s.deck, c, s.ruleset)}
                     {s.reservedUid === c.uid ? ' · 예약' : ''}
                     <small>
                       <CardCopy id={c.id} upgrade={c.upgrade} ruleset={s.ruleset} />
