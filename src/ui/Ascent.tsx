@@ -3,9 +3,10 @@ import { Workshop, RelicOffer, Synergy } from './Projects'
 import { Timetable, Reservation } from './Timetable'
 import { Research, TermReport, Recommendations } from './Gallery'
 import { is04, isTermRun, runOpened, type Profile, isCourseRun, isC, removalWarnings } from '../run'
-import { actionName, runRuleset04, type Subject } from '../core'
+import { actionName, runRuleset04 } from '../core'
 import { cardName, cardUI, colors041 } from './catalog041'
 import { Card041 } from './Card041'
+import type { Subject } from '../run'
 import { SubjectArt } from './CardArt'
 import { Offers, Branches } from './Offers'
 import { Review, Pair, copyLabel, CardMeta, PrintedCard } from './Review'
@@ -208,6 +209,7 @@ export function Ascent({
         }}
       />
     )
+  if (s.subject === 'KO' || s.subject === 'MU') throw Error('구판 과목 오류')
   const lesson = (phase === 'STARTER' && term?.pendingCourse) || s.subject || 'EN'
   const subjectName = title[lesson]
   const warnings = selected && edit === 'REMOVE' && b ? removalWarnings(s, selected.uid) : []
@@ -517,7 +519,7 @@ export function Ascent({
       case 'STUDY':
         return (
           <>
-            {phase === 'STUDY' && <Teacher course={s.subject} />}
+            {phase === 'STUDY' && <Teacher course={lesson} />}
             <p>
               {s.maintenance === 'used'
                 ? '정비를 이미 사용했습니다. 덱과 예약을 확인하세요.'

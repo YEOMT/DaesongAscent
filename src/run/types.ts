@@ -8,6 +8,11 @@ export type Subject = (typeof subjects)[number]
 export const rulesA = 'run-0.2-a.1'
 export const rulesB = 'run-0.2-b.1'
 export const rulesC = 'run-0.2-c.1'
+export const subjects05 = [...subjects, 'KO', 'MU'] as const
+export type Subject05 = (typeof subjects05)[number]
+export const rules05 = 'run-0.5.0'
+export const is05 = (s: RunState): s is Run05 => s.ruleset === rules05
+export const isProfileRun = (s: RunState): s is Run04 | Run05 => is04(s) || is05(s)
 export const rules03 = 'run-0.3.0'
 export const rules04 = 'run-0.4.0'
 export const is03 = (state: RunState): state is Run03 & { ruleset: typeof rules03 } =>
@@ -17,8 +22,18 @@ export const isTermRun = (state: RunState): state is Run03 => is03(state) || is0
 export const isB = (state: { ruleset: string }) => state.ruleset === rulesB
 export const isC = (state: { ruleset: string }) => state.ruleset === rulesC
 export const isCourseRun = (state: { ruleset: string }) =>
-  isB(state) || isC(state) || state.ruleset === rules03 || state.ruleset === rules04
-export type RunRuleset = typeof rulesA | typeof rulesB | typeof rulesC | typeof rules03 | typeof rules04
+  isB(state) ||
+  isC(state) ||
+  state.ruleset === rules03 ||
+  state.ruleset === rules04 ||
+  state.ruleset === rules05
+export type RunRuleset =
+  | typeof rulesA
+  | typeof rulesB
+  | typeof rulesC
+  | typeof rules03
+  | typeof rules04
+  | typeof rules05
 export type Period = (typeof periods)[number] | 21 | 24 | 27 | 30 | 33 | 37 | 40
 export type Route = 'NOISE' | 'BROADCAST' | 'GRADING' | 'CAMPUS' | 'STREET'
 export type RegularEncounters = { four: 'RUSH' | 'M02' | 'M05' | 'M07'; elite: 'BROADCAST' | 'GRADING' }
@@ -46,12 +61,13 @@ export type RunPhase =
 
 export type RunAction =
   | SchoolAction
-  | { kind: 'CHOOSE_SUBJECT'; subject: Subject }
-  | { kind: 'COMMIT_COURSE'; id: string; replaceUid?: string; tutorial: boolean }
+  | { kind: 'CHOOSE_SUBJECT'; subject: Subject05 }
+  | { kind: 'COMMIT_COURSE'; id: string; replaceUid?: string; tutorial: boolean; link?: string | false }
   | { kind: 'ENTER'; nodeId: string }
-  | { kind: 'LINK'; enabled: boolean }
+  | { kind: 'LINK'; enabled: boolean; pair?: never }
+  | { kind: 'LINK'; pair: string | false; enabled?: never }
   | { kind: 'RELIC'; id: string | null; visitId: string }
-  | { kind: 'CRAFT' | 'PASS'; visitId: string }
+  | { kind: 'CRAFT' | 'PASS'; visitId: string; pair?: string }
   | { kind: 'REGISTER'; subject: Subject; course?: 'afterSchool' }
   | { kind: 'PICK_STARTER'; id: string; tutorial: boolean }
   // Accepted on the original A/A.1 and single-step B saves.
@@ -64,7 +80,7 @@ export type RunAction =
   | { kind: 'READY' | 'DEFER' | 'LEAVE' | 'HEAL' | 'EXAM' | 'FALLBACK' | 'SKIP_BONUS'; visitId?: string }
 
 export type RunCommand = RunAction & { runId: string; rev: number; phase: RunPhase }
-export type Offer = { id: string; period: Period; cards: string[] }
+export type Offer = { id: string; period: number; cards: string[] }
 export type RunState = {
   schemaVersion: 1
   course?: 'afterSchool'
@@ -72,10 +88,10 @@ export type RunState = {
   runId: string
   seed: number
   rev: number
-  period: Period
+  period: number
   phase: RunPhase
   decisions: Decision[]
-  subject?: Subject
+  subject?: Subject05
   starterId?: string
   starterChoices?: string[]
   tutorial?: boolean
@@ -122,6 +138,8 @@ export type MapNode = {
 }
 export type UnknownKind = 'event' | 'help' | 'shop' | 'empty' | 'battle'
 export type Run03 = RunState & {
+  subject?: Subject
+  period: Period
   room?: SchoolRoom
   ruleset: typeof rules03 | typeof rules04
   region: 1 | 2
@@ -157,7 +175,8 @@ export type Run03 = RunState & {
   streak: number
 }
 
-export type XP = Record<Subject, number>
+export type XP = Record<Subject, number> & Partial<Record<'KO' | 'MU', number>>
+export type XP05 = Record<Subject05, number>
 export type Profile = {
   schema: 1
   profileId: string
@@ -167,7 +186,7 @@ export type Profile = {
   gallerySeen: string[]
 }
 export type RunMode = 'regular' | 'practice' | 'guest'
-export type Milestone = { period: 1 | 20 | 21 | 40; subject: Subject; points: number }
+export type Milestone = { period: 1 | 20 | 21 | 40 | 41 | 60; subject: Subject05; points: number }
 export type Run04 = Run03 & {
   ruleset: typeof rules04
   mode: RunMode
@@ -182,3 +201,81 @@ export type Run04 = Run03 & {
   companionUid?: string
   milestones: Milestone[]
 }
+export type Node05 = { id: string; floor: number; x: number; kind: MapKind; next: string[] }
+export type EventId05 = keyof typeof import('../data05/event-scenes.json')
+export type Room05 = Omit<SchoolRoom, 'step' | 'eventId'> & {
+  step: SchoolRoom['step'] | 'target'
+  eventId?: EventId05
+  line?: string
+  task?: 'REMOVE' | 'UPGRADE' | 'COPY' | 'RESERVE'
+  outcomeId?: number
+  paid?: boolean
+}
+export type Stage05 = 1 | 2 | 3
+export type Run05 = RunState &
+  Pick<
+    Run04,
+    | 'mode'
+    | 'profileId'
+    | 'unlockedCardIds'
+    | 'unlockedRelicIds'
+    | 'priorityIds'
+    | 'remainingPriority'
+    | 'starterUid'
+    | 'companionUid'
+    | 'milestones'
+    | 'currentNode'
+    | 'visitId'
+    | 'path'
+    | 'seenEvents'
+    | 'seenEncounters'
+    | 'won'
+    | 'shopRemovals'
+    | 'activeLink'
+    | 'madePairs'
+    | 'relics'
+    | 'relicOffer'
+    | 'projectUsed'
+    | 'studyUsed'
+    | 'reselectTo'
+    | 'reselectFrom'
+    | 'pendingEffects'
+    | 'lastUnknown'
+    | 'resolvedUnknown'
+    | 'emptyRooms'
+  > & {
+    ruleset: typeof rules05
+    catalogVersion: '05.1'
+    previousXp: XP05
+    graphVersion: 2
+    graph: Node05[][]
+    previousGraphs: Node05[][][]
+    floor: number
+    local: number
+    stage: Stage05
+    room?: Room05
+    roomComplete: boolean
+    completed: { nodeId: string; kind: string; floor: number }[]
+    resolvedPath: string[]
+    questionFight: boolean
+    encounter?: EncounterId | 'EXAM'
+    enrolled: Subject05[]
+    currentTeacher?: Subject05
+    pendingCourse?: Subject05
+    starterBySubject: Partial<Record<Subject05, string>>
+    cashGain: number
+    selectedLink: string | false
+    bossUid?: string
+    eventUid?: string
+    usedServices: Room05['services']
+    olderOffers: Subject05[]
+    prioritized: Subject05[]
+    eventHistory: {
+      id: EventId05
+      choice: string
+      outcomeId: number
+      line: string
+      result: string
+      visitId: string
+    }[]
+  }

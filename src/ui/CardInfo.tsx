@@ -1,7 +1,7 @@
 import { Card041 } from './Card041'
 import { live041 } from './live041'
 import { cardName, cardUI, displayCopy, colors041, upgradeName } from './catalog041'
-import { actionName, runRuleset04, runRulesetC, isCourseRuleset, type Subject } from '../core'
+import { actionName, isBuildRuleset, runRuleset05, runRulesetC, isCourseRuleset, type Subject } from '../core'
 import { pairs } from '../content/advanced'
 import { CardCopy, CardRule, liveEffects } from './CardCopy'
 import { Effect, EffectText } from './Effects'
@@ -91,7 +91,15 @@ const targets = {
   one: '적 하나',
   'student-or-one': '학생 또는 적 하나',
 }
-const subjects: Record<string, string> = { EN: '영어', BA: '기본', SC: '과학', TE: '기술', PE: '체육' }
+const subjects: Record<string, string> = {
+  EN: '영어',
+  BA: '기본',
+  SC: '과학',
+  TE: '기술',
+  PE: '체육',
+  KO: '국어',
+  MU: '음악',
+}
 export function CardInfo({
   id,
   upgrade = 0,
@@ -111,7 +119,7 @@ export function CardInfo({
   const physical = uid ? s?.cards[uid] : undefined
   const acquired = uid ? s?.runConfig?.deck.find((c) => c.uid === uid) : undefined
   const pair = pairs[id]
-  if (ruleset === runRuleset04 && cardUI[id]) {
+  if (isBuildRuleset(ruleset) && cardUI[id]) {
     const row = cardUI[id]
     const state = upgradeName(id, upgrade, physical?.temporaryUpgrade)
     const view = s && uid && s.hand.includes(uid) ? live041(s, uid, { uid }) : undefined
@@ -140,13 +148,13 @@ export function CardInfo({
           )}
         </div>
         <CardRule id={id} ruleset={ruleset} />
-        {live && formula && formula !== live.summary && (
+        {ruleset !== runRuleset05 && live && formula && formula !== live.summary && (
           <details>
             <summary>현재 수치 계산</summary>
             <p>{displayCopy(formula)}</p>
           </details>
         )}
-        {pair && (
+        {(pair || id.includes('_')) && (
           <p>제작할 때 두 과목의 원본은 모두 덱에 남습니다. 강화·복사·융합 재료로는 쓸 수 없습니다.</p>
         )}
         {acquired?.copiedFrom && <p>사본 · {cardName(id, ruleset)}의 원형과 이름을 공유합니다.</p>}
@@ -158,7 +166,7 @@ export function CardInfo({
               : '부품이 부족하면 한 번만 다음 손까지 보류할 수 있습니다.'}
           </p>
         )}
-        {tips[id] && <p className="study-tip">{displayCopy(tips[id])}</p>}
+        {ruleset !== runRuleset05 && tips[id] && <p className="study-tip">{displayCopy(tips[id])}</p>}
         <p className="lore041">{row.lore}</p>
       </div>
     )
@@ -179,9 +187,11 @@ export function CardInfo({
         {pair
           ? '융합 · ' + pair.subjects.map((k) => subjects[k]).join(' × ')
           : pollution
-            ? id === 'MED' || id === 'CRAMP'
-              ? '임시 오염'
-              : '지속 오염'
+            ? ruleset === runRuleset05
+              ? '상태 카드'
+              : id === 'MED' || id === 'CRAMP'
+                ? '임시 오염'
+                : '지속 오염'
             : subjects[id.slice(0, 2)]}
         {blocked ? (
           <Effect kind="control"> · 사용 불가</Effect>
@@ -314,6 +324,7 @@ const examChanges = {
   ),
 }
 export function Exam({ course, advanced }: { course?: Subject; advanced?: boolean }) {
+  if (course === 'KO' || course === 'MU') return null
   if (course)
     return (
       <section className="exam">

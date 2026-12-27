@@ -2,12 +2,15 @@ import { visitors, visitorSlots, type VisitorEncounter } from './visitors'
 import { regularEnemies, regularSlots, type RegularEncounter } from './regular'
 import source from '../../docs/brief/fixtures/combat.json'
 import { specialCards, specialCard } from './advanced'
+import { cards05, upgrades05, fusion05 } from './catalog05'
+export { cards05, upgrades05, relics05 } from './catalog05'
 import {
   cardsB,
   upgradesB,
   isCourseRuleset,
   runRulesetC,
   runRuleset04,
+  runRuleset05,
   isAdvancedRuleset,
   reactionC,
   variants,
@@ -21,6 +24,8 @@ export {
   runRulesetC,
   runRuleset03,
   runRuleset04,
+  runRuleset05,
+  isBuildRuleset,
   isAdvancedRuleset,
   isCourseRuleset,
   upgradeDescription,
@@ -97,6 +102,7 @@ export type Op = [
     | 'valve'
     | 'feint'
     | 'pollution'
+    | 'ascent'
   ),
   ...number[],
 ]
@@ -304,6 +310,20 @@ export const enemies: Record<EnemyId, EnemyData> = {
     loop: ['jump', 'spike', 'land'],
     moves: { jump: [6], spike: [18], land: [18] },
   },
+  korean: {
+    id: 'korean',
+    name: '국어 선생님',
+    hp: 116,
+    loop: ['dictation', 'edit', 'recital'],
+    moves: { dictation: [7], edit: [], recital: [16] },
+  },
+  music: {
+    id: 'music',
+    name: '음악 선생님',
+    hp: 116,
+    loop: ['intro', 'lead', 'ensemble'],
+    moves: { intro: [7], lead: [4, 4], ensemble: [4, 4, 4] },
+  },
   stand: { id: 'stand', name: '지지대', hp: 11, loop: [], moves: {} },
 }
 
@@ -339,7 +359,8 @@ function withText(def: Omit<Card, 'text'>): Card {
 }
 
 export const cards: Record<string, Card> = {
-  ...cards04,
+  ...cards05,
+  ...fusion05,
   ...specialCards,
   ...cardsB,
   ...lab.cards,
@@ -414,6 +435,16 @@ export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode, rules
     if (upgrade || (ruleset && !isAdvancedRuleset(ruleset)))
       throw new RangeError('특수 카드의 규칙판·강화 오류')
     return specialCard(id, mode)
+  }
+  const added = Object.hasOwn(fusion05, id) || cards05[id]?.ops?.[0][0] === 'ascent'
+  if (added && ruleset && ruleset !== runRuleset05) throw new RangeError('현재 판본에 없는 카드 ' + id)
+  if (ruleset === runRuleset05 || added) {
+    if (Object.hasOwn(fusion05, id) && !upgrade) return fusion05[id]
+    if (!Object.hasOwn(cards05, id)) throw new RangeError('등록되지 않은 0.5 과목 카드 ' + id)
+    const card = (upgrade ? upgrades05 : cards05)[id]
+    if (id === 'KO19' && mode === 'keep') return { ...card, kind: 'BLOCK', target: 'self' }
+    if (id === 'KO19' && mode === 'convert') return { ...card, kind: 'ATTACK', target: 'one' }
+    return (mode && variants[upgrade][id]?.[mode]) || card
   }
   if (ruleset === runRuleset04) {
     if (!Object.hasOwn(cards04, id)) throw new RangeError('등록되지 않은 과목 카드 ' + id)

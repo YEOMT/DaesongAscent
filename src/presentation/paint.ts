@@ -14,6 +14,10 @@ const palette: Record<string, string> = {
   BA: ink,
   BA03: '#ff6740',
   EN: '#BDE2F7',
+  KO: '#f2cfdf',
+  korean: '#d53d35',
+  MU: '#d7d1f6',
+  music: '#d7d1f6',
   TE: '#F7D99B',
   SC: '#A6E1C7',
   PE: '#FFB6A5',
@@ -179,6 +183,7 @@ export function painter(stage: HTMLElement) {
     impactTime: number,
     id = '',
     second = false,
+    hitNo = 1,
   ) {
     const age = elapsed - impactTime
     const progress = clamp(1 + age / (impactTime === 190 ? 100 : 50))
@@ -282,6 +287,44 @@ export function painter(stage: HTMLElement) {
           shape('path', { ...stick, d: 'M-24 -7H24V7H-24Z', fill: '#fff' })
           shape('ellipse', { ...stick, cx: -24, cy: 0, rx: 3.5, ry: 7, fill: color })
         }
+        break
+      }
+      case 'music': {
+        // A small closing crescent at each actual baton beat. Never draw
+        // a beam between figures. The after-image shortens over the phrase.
+        const r = q * Math.max(0.88, 2.6 - (hitNo - 1) * 0.42)
+        const arc =
+          'M' + (end - r * 0.36) + ' ' + -r + 'q' + r * (1.1 - progress * 0.45) + ' ' + r + ' 0 ' + 2 * r
+        stroke(arc, ink, q * 0.5)
+        stroke(arc, color, q * 0.29)
+        if (age <= 0)
+          shape('circle', { ...base, cx: 0, cy: 0, r: q * 0.36, fill: paper, 'stroke-width': 1.6 })
+        break
+      }
+      case 'korean': {
+        const span = q * 2.2 * progress
+        // Keep the checking stroke nearly horizontal in screen space.
+        shape('path', {
+          ...base,
+          transform: 'translate(' + (from.x + dx * progress) + ' ' + (from.y + dy * progress) + ')',
+          d:
+            'M' +
+            -span +
+            ' ' +
+            q * 0.45 +
+            'L' +
+            span +
+            ' ' +
+            -q * 0.16 +
+            ' ' +
+            -span * 0.58 +
+            ' ' +
+            q * 0.87 +
+            'Z',
+          fill: color,
+          stroke: paper,
+          'stroke-width': 1.25,
+        })
         break
       }
       case 'teacher': {
@@ -457,16 +500,23 @@ export function painter(stage: HTMLElement) {
         stroke(`M${end - q * 4} ${-q * 2}L${end - q * 2} ${q * 2} ${end} 0`, paper, q * 0.37)
         shape('circle', { ...base, cx: end, cy: 0, r, fill: ink })
         shape('circle', { ...base, cx: end, cy: 0, r: r * 0.64, stroke: 'none', fill: paper })
-        for (const dy of [-0.2, 0.2])
-          shape('circle', {
-            ...base,
-            cx: end,
-            cy: r * dy,
-            r: r * 0.2,
-            stroke: ink,
-            'stroke-width': 1.6,
-            fill: 'none',
-          })
+        if (id === 'cushion')
+          stroke(
+            'M' + (end - r * 0.31) + ' ' + -r * 0.35 + 'h' + r * 0.62 + 'l' + -r * 0.39 + ' ' + r * 0.75,
+            ink,
+            r * 0.18,
+          )
+        else
+          for (const dy of [-0.2, 0.2])
+            shape('circle', {
+              ...base,
+              cx: end,
+              cy: r * dy,
+              r: r * 0.2,
+              stroke: ink,
+              'stroke-width': 1.6,
+              fill: 'none',
+            })
         break
       }
       case 'speaker':
@@ -542,6 +592,10 @@ export function painter(stage: HTMLElement) {
       else if (material === 'hornet' || material === 'tornBook')
         shape('path', { ...part, d: 'M-12 -5 15 0 -12 5 -7 0Z' })
       else if (material === 'hustler' || material === 'broom') shape('circle', { ...part, r: j % 2 ? 5 : 8 })
+      else if (material === 'music' || material === 'MU')
+        shape('path', { ...part, d: 'M-2-9Q11 0-2 9', fill: 'none', stroke: '#7765a8', 'stroke-width': 4 })
+      else if (material === 'korean' || material === 'KO')
+        shape('path', { ...part, d: 'M-7-8H2L7-3V7H-7ZM2-8V-3H7', fill: j % 2 ? color : paper })
       else if (material === 'SC') shape('circle', { ...part, r: j % 2 ? 6 : 9, 'fill-opacity': 0.75 })
       else if (material === 'TE') shape('path', { ...part, d: 'M-7 -4 -3 -8 4 -8 8 0 4 8 -4 8 -7 4Z' })
       else if (material === 'EN' || material === 'teacher')

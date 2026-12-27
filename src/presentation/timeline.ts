@@ -1,5 +1,5 @@
 import type { RelicCue } from './relics'
-import type { CombatEvent, CombatState, Strike } from '../core'
+import { currentIntent, runRuleset05, type CombatEvent, type CombatState, type Strike } from '../core'
 import type { SoundKey } from '../audio/sound'
 import { EXIT } from './rig'
 
@@ -44,6 +44,8 @@ function launch(action: Action, before: CombatState): SoundKey | undefined {
         science: 'launch.teacherSC',
         technology: 'launch.teacherTE',
         pe: 'launch.teacherPE',
+        korean: 'launch.teacherEN',
+        music: 'launch.speaker',
         stand: 'launch.device',
         pollock: 'launch.SC',
         cleat: 'launch.cool',
@@ -62,9 +64,16 @@ function launch(action: Action, before: CombatState): SoundKey | undefined {
   if (id === 'BA01') return 'launch.pen'
   if (id === 'BA03') return 'launch.case'
   if ((id === 'SC03' && action.spend) || id === 'SC07') return 'launch.cool'
-  return ({ EN: 'launch.EN', SC: 'launch.SC', TE: 'launch.TE', PE: 'launch.PE' } as Record<string, SoundKey>)[
-    id.slice(0, 2)
-  ]
+  return (
+    {
+      KO: 'launch.paper',
+      MU: 'launch.speaker',
+      EN: 'launch.EN',
+      SC: 'launch.SC',
+      TE: 'launch.TE',
+      PE: 'launch.PE',
+    } as Record<string, SoundKey>
+  )[id.slice(0, 2)]
 }
 
 /** A chair fires before the first incoming attack. Both counters may
@@ -110,7 +119,13 @@ function starts(event: CombatEvent, i: number, events: readonly CombatEvent[]): 
   )
 }
 
-function cutOf(events: readonly CombatEvent[], i: number, action: Action, start: number) {
+function cutOf(
+  events: readonly CombatEvent[],
+  i: number,
+  action: Action,
+  start: number,
+  before: CombatState,
+) {
   let last = i + 1
   while (last < events.length && !starts(events[last], last, events)) last++
   const entries = events.slice(i, last)
@@ -137,17 +152,23 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
           ? action.cause
           : 'nextBlock'
   const firstHit = hits[0]?.hit ?? 1
-  const heavy = hits.some(
-    (e) =>
-      e.raw > 0 &&
-      (e.raw >= 25 ||
-        e.condition > 1 ||
-        id === 'rush' ||
-        id === 'speed' ||
-        id === 'spike' ||
-        id === 'weakRush' ||
-        (e.raw >= 20 && ['writing', 'explosion', 'drop', 'land'].includes(id))),
-  )
+  const actor =
+    action.type === 'ENEMY_ACTED' &&
+    before.ruleset === runRuleset05 &&
+    before.enemies.find((e) => e.instanceId === action.source)
+  const heavy = actor
+    ? firstHit === 1 && !!hits.length && currentIntent(before, actor).heavy
+    : hits.some(
+        (e) =>
+          e.raw > 0 &&
+          (e.raw >= 25 ||
+            e.condition > 1 ||
+            id === 'rush' ||
+            id === 'speed' ||
+            id === 'spike' ||
+            id === 'weakRush' ||
+            (e.raw >= 20 && ['writing', 'explosion', 'drop', 'land'].includes(id))),
+      )
   const impact = heavy ? 190 : 105
   const pause = heavy ? 65 : id === 'BA03' ? 28 : 20
   const delay = gap * Math.max(0, ...hits.map((h) => h.hit - firstHit))
@@ -203,7 +224,7 @@ export type Cut = ReturnType<typeof cutOf>
 
 /** Schedule display snapshots and sound from already confirmed events only.
  * The clock can seek ahead without re-running combat or consuming RNG. */
-export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
+export function storyboard(before: CombatState, input: readonly CombatEvent[], committed?: CombatState) {
   const events = split(input)
   const cuts: Cut[] = []
   const cues: Cue[] = []
@@ -236,7 +257,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
     const enemy = actor && 'instanceId' in actor ? actor : undefined
     if (starts(event, i, events)) {
       at = duration
-      cut = cutOf(events, i, event, at)
+      cut = cutOf(events, i, event, at, before)
       duration = cut.end
       cuts.push(cut)
       nextHit = cut.firstHit
@@ -263,6 +284,21 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
     switch (event.type) {
       case 'ADVANCED':
         if (display.advanced) {
+          // Only a resolved step can update grade marks and saved manuscripts.
+          // No hover simulation or second evaluation of course rules.
+          if (committed?.ruleset === runRuleset05) {
+            if (['WRITE', 'STORE', 'ERASE'].includes(event.effect)) {
+              at = impact
+              display.advanced.manuscript = committed.advanced?.manuscript
+            }
+            if (event.effect === 'REST') display.advanced.rest = committed.advanced?.rest
+            if (event.effect === 'GRADE' && enemy) {
+              const done = committed.enemies.find((e) => e.instanceId === enemy.instanceId)
+              enemy.edited = done?.edited
+              enemy.recordedKind = done?.recordedKind
+              enemy.thirdKind = done?.thirdKind
+            }
+          }
           if (event.effect === 'BURN' && enemy && event.amount && event.uid) {
             at = impact
             enemy.burn = { amount: event.amount, uid: event.uid, turns: 2 }
@@ -458,6 +494,10 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
         at = duration
         display.turn = event.after
         display.played = []
+        if (committed?.ruleset === runRuleset05) {
+          display.student.attacks = 0
+          display.advanced = committed.advanced
+        }
         if (display.student.plays !== undefined) display.student.plays = 0
         break
       default:

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { cards, relics04, runRuleset04, type Subject } from '../core'
-import { builds04, cardsData04, subjects as courses, unlocks04, type Profile, type Run04 } from '../run'
+import { runRuleset05, type Subject } from '../core'
+import { builds04, subjects05 as courses, unlocks05, type Profile, type Run04, type Run05 } from '../run'
 import { subjects, Modal, Icon } from './common'
 import { RoomArt } from './SchoolArt'
 import { MintIcon } from './mintCassette/MintIcon'
@@ -24,7 +24,7 @@ import './gallery.css'
 import './outside041.css'
 
 export function itemName(id: string) {
-  return relics04[id] ? relicName(id, runRuleset04) : cardName(id, runRuleset04)
+  return relicUI[id] ? relicName(id, runRuleset05) : cardName(id, runRuleset05)
 }
 const searchKey = (name: string) =>
   name
@@ -33,7 +33,11 @@ const searchKey = (name: string) =>
     .replace(/[\s!?,.]/g, '')
 // Basics are searchable, but are not unlocks or a research subject.
 const basics = ['BA01', 'BA02', 'BA03'].map((id) => ({ id, subject: '기본', level: 0 }))
-const catalog = [...cardsData04, ...Object.values(relics04), ...basics]
+const cardsData = Object.values(cardUI)
+  .filter((c) => c.unlockPoints !== null && !c.id.startsWith('BA'))
+  .map((c) => ({ ...c, level: c.unlockPoints ?? 0 }))
+const relics = Object.values(relicUI).map((c) => ({ ...c, level: c.unlockPoints }))
+const catalog = [...cardsData, ...relics, ...basics]
 const searchIndex = new Map(
   catalog.map(({ id }) => [
     id,
@@ -43,7 +47,7 @@ const searchIndex = new Map(
   ]),
 )
 function nextUnlock(subject: Subject, points: number) {
-  const next = Object.entries(unlocks04[subject]).find(([level]) => Number(level) > points)
+  const next = Object.entries(unlocks05[subject]).find(([level]) => Number(level) > points)
   return next
     ? next[1].map(itemName).join(' · ') + '까지 ' + (Number(next[0]) - points) + '점'
     : '모든 연구 완료'
@@ -93,12 +97,12 @@ function useShelf(rows: { id: string }[]) {
 }
 function Illustration({ id, ready = true }: { id: string; ready?: boolean }) {
   return (
-    <span className={relics04[id] ? 'legend041' : 'mini041'}>
-      {ready && (relics04[id] ? <RelicPicture id={id} lazy /> : <Card041 id={id} size="mini" upgrade={0} />)}
+    <span className={relicUI[id] ? 'legend041' : 'mini041'}>
+      {ready && (relicUI[id] ? <RelicPicture id={id} lazy /> : <Card041 id={id} size="mini" upgrade={0} />)}
     </span>
   )
 }
-export function TermReport({ s, profile, opened }: { s: Run04; profile: Profile; opened: string[] }) {
+export function TermReport({ s, profile, opened }: { s: Run04 | Run05; profile: Profile; opened: string[] }) {
   if (s.mode !== 'regular') return <p>연습 · 연구점 0점</p>
   return (
     <section className="term-report" data-testid="research-result">
@@ -106,7 +110,7 @@ export function TermReport({ s, profile, opened }: { s: Run04; profile: Profile;
         <Research
           key={subject}
           subject={subject}
-          xp={profile.xp[subject]}
+          xp={profile.xp[subject] ?? 0}
           gain={s.milestones.filter((m) => m.subject === subject).reduce((sum, m) => sum + m.points, 0)}
         />
       ))}
@@ -178,18 +182,17 @@ export function Gallery({
   const entries = term
     ? catalog.filter((c) => searchIndex.get(c.id)!.some((name) => name.includes(term)))
     : legends
-      ? Object.values(relics04)
-      : cardsData04.filter((c) => c.id.startsWith(subject))
-  const points = (title: string) => profile.xp[courses.find((s) => subjects[s] === title) ?? subject]
+      ? relics
+      : cardsData.filter((c) => c.id.startsWith(subject))
+  const points = (title: string) => profile.xp[courses.find((s) => subjects[s] === title) ?? subject] ?? 0
   const newItem = ({ level, id, subject }: { level: number; id: string; subject: string }) =>
     level > 0 && points(subject) >= level && !profile.gallerySeen.includes(id)
   const waiting = entries.filter(newItem)
   const visible = unread ? waiting : entries
   const { shelf, ready } = useShelf(visible)
-  const relic = relics04[inspect]
+  const relic = relics.find((r) => r.id === inspect)
   const listed = catalog.find(({ id }) => id === inspect)
   const extra = listed ? listed.level - points(listed.subject) : 0
-  const partners = Object.values(buildUI).filter((b) => [b.starter, b.partner].includes(inspect))
   const alias = (relicUI[inspect] ?? cardUI[inspect])?.legacyName
   const count = entries.filter((row) => points(row.subject) >= row.level).length
   return (
@@ -232,7 +235,7 @@ export function Gallery({
               onlyNew(false)
             }}
           >
-            학교 전설
+            유물
           </button>
         </nav>
         {!legends && !term && (
@@ -251,25 +254,15 @@ export function Gallery({
                   }}
                 >
                   {subjects[k]}
-                  {cardsData04.some((c) => c.id.startsWith(k) && newItem(c)) && <i aria-label="새 카드" />}
+                  {cardsData.some((c) => c.id.startsWith(k) && newItem(c)) && <i aria-label="새 카드" />}
                 </button>
               ))}
             </nav>
             <div className="gallery-study">
               <RoomArt id="research" />
               <div>
-                <Research subject={subject} xp={profile.xp[subject]} />
-                <small>첫 수업 승리 +1점 · 시험 승리 +2점</small>
-                <details className="partners">
-                  <summary>첫 짝꿍 보기</summary>
-                  {Object.values(buildUI)
-                    .filter((b) => b.id.startsWith(subject))
-                    .map((b) => (
-                      <div key={b.id}>
-                        <b>{b.name}</b> {itemName(b.starter)} + {itemName(b.partner)}
-                      </div>
-                    ))}
-                </details>
+                <Research subject={subject} xp={profile.xp[subject] ?? 0} />
+                <small>스테이지 첫 전투 +1점 · 보스 승리 +2점</small>
               </div>
             </div>
           </>
@@ -290,7 +283,7 @@ export function Gallery({
           {visible.map((row) => {
             const left = row.level - points(row.subject)
             const fresh = newItem(row)
-            const artifact = relics04[row.id]
+            const artifact = relicUI[row.id]
             return (
               <button
                 key={row.id}
@@ -315,7 +308,7 @@ export function Gallery({
                     ) : (
                       '열림'
                     )}
-                    {!artifact ? ' · ' + cardUI[row.id].role + ' · 정신력 ' + cards[row.id].cost : ''}
+                    {!artifact ? ' · ' + cardUI[row.id].role + ' · 정신력 ' + cardUI[row.id].cost : ''}
                   </small>
                   <b>{itemName(row.id)}</b>
                   {!artifact && (
@@ -323,12 +316,12 @@ export function Gallery({
                       {cardUI[row.id].rarity} · {targetName(cardUI[row.id].target)}
                     </span>
                   )}
-                  {term && <small>{artifact ? '학교 전설' : row.subject + ' 카드'}</small>}
+                  {term && <small>{artifact ? '유물' : row.subject + ' 카드'}</small>}
                   <span>
                     {artifact ? (
                       <Rich text={relicUI[row.id].effectText} />
                     ) : (
-                      <CardCopy id={row.id} ruleset={runRuleset04} />
+                      <CardCopy id={row.id} ruleset={runRuleset05} />
                     )}
                   </span>
                 </span>
@@ -362,13 +355,9 @@ export function Gallery({
                 </small>
               </div>
             ) : (
-              <CardInfo id={inspect} ruleset={runRuleset04} />
+              <CardInfo id={inspect} ruleset={runRuleset05} />
             )}
-            {partners.map((b) => (
-              <p key={b.id}>
-                <b>{b.name} · 첫 짝꿍</b> {itemName(b.starter)} + {itemName(b.partner)}
-              </p>
-            ))}
+
             <button data-mint-button="secondary" onClick={() => pick('')}>
               <Icon name="left" />
               도감으로

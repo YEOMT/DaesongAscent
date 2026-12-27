@@ -150,7 +150,7 @@ test('0.4.1 도감의 이전 이름 검색과 세로 화면 수강 제안', asyn
   }
   await search.clear()
   await page.keyboard.press('Escape')
-  for (const id of ['new-run', 'create-run', 'course-TE', 'enroll']) await click(id)
+  for (const id of ['new-run', 'create-run', 'course-TE']) await click(id)
   await expect(page.locator('[data-offer] .card041')).toHaveCount(3)
   await expect(page.getByTestId('starter-TE05')).toContainText('글루건 떡칠')
   await page.evaluate(() => document.fonts.ready)

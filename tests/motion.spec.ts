@@ -89,6 +89,8 @@ for (const actor of [
   'science',
   'technology',
   'pe',
+  'music',
+  'korean',
   ...visitors,
 ]) {
   test('B06 · ' + actor + ' 공격, 피격, 퇴장', async ({ page }, info) => {
@@ -109,7 +111,11 @@ for (const actor of [
       await expectFrame(
         current,
         actor === 'student' ? 'boy' : (actor as ActorID),
-        pose === 'attack' ? 'attack' : 'hurt',
+        pose === 'attack'
+          ? 'attack'
+          : pose === 'death' && ['music', 'korean'].includes(actor)
+            ? 'idle'
+            : 'hurt',
       )
     }
     const target = node === 'student' ? 'e1' : 'student'

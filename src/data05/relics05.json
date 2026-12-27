@@ -1,0 +1,50 @@
+[
+  {
+    "id": "R25",
+    "displayName": "빨간 볼펜",
+    "subject": "국어",
+    "unlockPoints": 0,
+    "rule": "원고를 처음 지워 사용하면 카드 한 장을 뽑는다.",
+    "perBattle": 1
+  },
+  {
+    "id": "R26",
+    "displayName": "지우개",
+    "subject": "국어",
+    "unlockPoints": 4,
+    "rule": "공격 원고를 지워 방어를 얻으면 방어 5 추가.",
+    "perBattle": 1
+  },
+  {
+    "id": "R27",
+    "displayName": "끝내 못 낸 백일장 원고",
+    "subject": "국어",
+    "unlockPoints": 14,
+    "rule": "턴 끝에 사라질 원고를 한 번 다음 턴에 보관한다. 이미 보관했다면 소모하지 않는다.",
+    "perBattle": 1
+  },
+  {
+    "id": "R28",
+    "displayName": "메트로놈",
+    "subject": "음악",
+    "unlockPoints": 0,
+    "rule": "처음 셋째 박자에 공격 카드를 내면 그 첫 타에 4 피해 추가.",
+    "perBattle": 1
+  },
+  {
+    "id": "R29",
+    "displayName": "보면대",
+    "subject": "음악",
+    "unlockPoints": 4,
+    "rule": "두 장만 내고 턴을 끝내면 다음 턴 방어 6.",
+    "perBattle": 1
+  },
+  {
+    "id": "R30",
+    "displayName": "방송실에 감춰 둔 B면",
+    "subject": "음악",
+    "unlockPoints": 14,
+    "rule": "서로 다른 수강 과목의 정규 카드를 연달아 내면 다음 턴 정신력 +1.",
+    "perBattle": 1
+  }
+]

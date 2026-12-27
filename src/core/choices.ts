@@ -2,9 +2,19 @@ import { effectiveCard, isCourseRuleset, primeFactor, runRulesetC } from '../con
 import { battleCard, playOptions, validate } from './command'
 import { paymentHeat, powerOf, rawPower } from './power'
 import type { CombatState, Mode } from './types'
-import { attackBonus, unspent, pairs, specialCards, relics, advancedLabel } from '../content/advanced'
-import { plain, relics04, subjectCatalog } from '../content/subjects'
-import { runRuleset04 } from '../content/course'
+import {
+  attackBonus,
+  unspent,
+  pairs05,
+  specialCards,
+  relics,
+  advancedLabel,
+  standBonus,
+} from '../content/advanced'
+import { plain, subjectCatalog } from '../content/subjects'
+import { relics05, cards05, fusion05 } from '../content/catalog05'
+import { runRuleset04, runRuleset05, isBuildRuleset } from '../content/course'
+import { face05 } from './face05'
 import { firstTarget } from './subject-step'
 
 /** A process target can be eligible even if not playable with the energy
@@ -89,18 +99,24 @@ export function choiceInfo(
       if (kind === 'launch') cost = '부품 ' + (spend ?? 0)
       if (kind === 'convert') cost = '방어 −' + a
       const terms = powerOf(op, p, spend ?? 0)
-      damage = rawPower(
-        kind === 'house' ? Math.min(a, p.block + block) : terms.base,
-        (waive && card.id === 'SC05' ? 0 : terms.bonus) +
-          attackBonus(s) +
-          firstTarget(s, enemy, card.target === 'all') +
-          (kind === 'lactate' && mode === 'boost' ? Math.min(op[2], unspent(s)) : 0),
-        terms.condition,
-        p.primed ? primeFactor : 1,
-        opening,
-        s.cards[uid].processed,
-      )
+      damage =
+        rawPower(
+          kind === 'house' ? Math.min(a, p.block + block) : terms.base,
+          (waive && card.id === 'SC05' ? 0 : terms.bonus) +
+            attackBonus(s) +
+            firstTarget(s, enemy, card.target === 'all') +
+            (kind === 'lactate' && mode === 'boost' ? Math.min(op[2], unspent(s)) : 0),
+          terms.condition,
+          p.primed ? primeFactor : 1,
+          opening,
+          s.cards[uid].processed,
+        ) + standBonus(s, card.id, enemy?.id)
     }
+  }
+  if (card.ops[0][0] === 'ascent') {
+    const face = face05(s, uid, target, mode)
+    damage = face.hits[0] ?? face.all[0] ?? 0
+    block = face.block
   }
   const effect = damage ? damage + ' 피해' : '방어 ' + block
   const label = [cost, effect, heatGain ? '열 +' + heatGain : ''].filter(Boolean).join(' · ')
@@ -150,7 +166,7 @@ export function advancedStatus(s: CombatState) {
   const lines: string[] = []
   const e = s.enemies[0]
   if (!a) return lines
-  if (e.application || e.applicationNext) {
+  if (s.ruleset !== runRuleset05 && (e.application || e.applicationNext)) {
     const goal = (
       {
         teacher: '첫 카드로 공격',
@@ -162,7 +178,7 @@ export function advancedStatus(s: CombatState) {
     lines.push((e.application ? '응용 · ' : '다음 주기 응용 · ') + goal)
   }
   if (a.link)
-    lines.push(advancedLabel(a.link) + ' ' + (a.linkUsed ? '0/1' : '1/1') + ' · ' + pairs[a.link].link)
+    lines.push(advancedLabel(a.link) + ' ' + (a.linkUsed ? '0/1' : '1/1') + ' · ' + pairs05[a.link].link)
   if (a.nextGuard) lines.push('다음 턴 방어 +' + a.nextGuard)
   if (a.machine)
     lines.push(
@@ -186,8 +202,8 @@ export function advancedStatus(s: CombatState) {
   if (s.turn === 1 && s.runConfig?.effects?.energy2)
     lines.push('2턴 정신력 −' + Math.abs(s.runConfig.effects.energy2))
   for (const id of s.runConfig?.relics ?? []) {
-    if (s.ruleset === runRuleset04) {
-      const row = relics04[id]
+    if (isBuildRuleset(s.ruleset)) {
+      const row = relics05[id]
       lines.push(row.name + ' ' + (a.usedRelics.includes(id) ? '0/1' : '1/1') + ' · ' + plain(row.text))
       continue
     }
@@ -210,10 +226,15 @@ export function advancedStatus(s: CombatState) {
 export function offerSummary(
   id: string,
   upgrade: 0 | 1 = 0,
-  ruleset: string = subjectCatalog[id]?.legacy === false ? runRuleset04 : runRulesetC,
+  ruleset: string = cards05[id]?.ops[0][0] === 'ascent' || fusion05[id]
+    ? runRuleset05
+    : subjectCatalog[id]?.legacy === false
+      ? runRuleset04
+      : runRulesetC,
 ) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
-  if (specialCards[id] || subjectCatalog[id]?.legacy === false) return card.text
+  if (card.ops[0][0] === 'ascent' || specialCards[id] || subjectCatalog[id]?.legacy === false)
+    return card.text
   // The lab and A have different operations for the same names. In particular,
   // their pencil case disrupts a hit, and their arch never consumes parts.
   if (!isCourseRuleset(ruleset)) return card.text

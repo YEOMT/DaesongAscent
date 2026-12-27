@@ -13,8 +13,11 @@ import { rules03, subjects, type RunCommand, type Run03, type RunState, type Map
 const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
 export const firstExamRecovery = (hp: number) => Math.ceil((80 - hp) / 2)
 export function initial03(base: RunState): Run03 {
+  const { subject, ...fresh } = base
+  if (subject !== undefined || fresh.period !== 1) throw Error('새 등반만 시작할 수 있습니다.')
   const s: Run03 = {
-    ...base,
+    ...fresh,
+    period: 1,
     ruleset: rules03,
     region: 1,
     enrolled: [],
@@ -190,6 +193,8 @@ export function transition03(s: Run03, c: RunCommand): boolean {
       if (
         s.phase !== 'ENROLL' ||
         !only('subject') ||
+        c.subject === 'KO' ||
+        c.subject === 'MU' ||
         !subjects.includes(c.subject) ||
         s.enrolled.includes(c.subject)
       )

@@ -1,0 +1,306 @@
+import { useState } from 'react'
+import {
+  canCopy,
+  canRemove,
+  canUpgrade,
+  canReserve,
+  canCraft05,
+  fusionOptions05,
+  publicEvent05,
+  type SchoolAction,
+} from '../../run'
+import { itemPrice } from '../../run/school'
+import type { RunCard } from '../../core'
+import { RoomArt } from '../SchoolArt'
+import { Event05 } from './Event05'
+import { Action05, Choice05, PairCount, Pick05, type Actions05 } from './Choices'
+import { MintIcon } from '../mintCassette/MintIcon'
+import { cardUI, displayCopy } from '../catalog041'
+import { Card041 } from '../Card041'
+import { Modal } from '../common'
+
+const verbs = { REMOVE: '제거', UPGRADE: '강화', RESERVE: '시작 손패 지정', COPY: '복사', TRANSFORM: '교환' }
+type Request = { title: string; list: RunCard[]; accept: (c: RunCard) => void; confirm?: boolean }
+
+export function Workshop05({ s, send }: Actions05) {
+  const project = s.phase === 'PROJECT',
+    voucher = s.phase === 'VOUCHER',
+    reserve = s.phase === 'RESELECT'
+  const [request, pick] = useState<Request>()
+  const [craft, select] = useState(false)
+  const visitId = s.visitId
+  const upgrades = s.deck.filter((c) => canUpgrade(s, c.uid))
+  const removal = s.deck.filter((c) => canRemove(s, c.uid))
+  const reserveList = s.deck.filter((c) => canReserve(s, c.uid))
+  const options = project ? fusionOptions05(s) : []
+  const title = reserve
+    ? s.reselectFrom === 'event'
+      ? '시작 손패 지정'
+      : '보스 시작 손패 지정'
+    : voucher
+      ? '카드 강화'
+      : project
+        ? '특별 정비'
+        : '자습'
+  const edit = (kind: 'REMOVE' | 'UPGRADE' | 'RESERVE', list: RunCard[]) =>
+    pick({
+      title: kind === 'RESERVE' ? '보스 시작 손패 지정' : verbs[kind],
+      list,
+      confirm: kind === 'REMOVE',
+      accept: (c) => send({ kind, visitId, uid: c.uid }),
+    })
+  const fallback = !upgrades.length && !removal.length && !options.some((id) => canCraft05(s, id))
+  return (
+    <>
+      <RoomArt id="study" />
+      <h1>{title}</h1>
+      {reserve || voucher ? (
+        <Pick05
+          s={s}
+          list={reserve ? reserveList : upgrades}
+          title=""
+          accept={(c) => send({ kind: reserve ? 'RESERVE' : 'UPGRADE', visitId, uid: c.uid })}
+        />
+      ) : (
+        <div className="actions05">
+          {!!options.length && (
+            <Action05 icon="Grade.융합" onClick={() => select(true)}>
+              카드 융합
+            </Action05>
+          )}
+          {!!upgrades.length && (
+            <Action05 icon="Glyph.up" onClick={() => edit('UPGRADE', upgrades)}>
+              강화
+            </Action05>
+          )}
+          {!!removal.length && (
+            <Action05 icon="UI.trash" onClick={() => edit('REMOVE', removal)}>
+              제거
+            </Action05>
+          )}
+          {!project && (
+            <Action05 icon="UI.hand" onClick={() => edit('RESERVE', reserveList)}>
+              보스 시작 손패 지정
+            </Action05>
+          )}
+          {project && fallback && (
+            <Action05 icon="Icon.heart" onClick={() => send({ kind: 'FALLBACK', visitId })}>
+              체력 8 회복
+            </Action05>
+          )}
+        </div>
+      )}
+      {project ? (
+        s.local !== 19 && <button onClick={() => send({ kind: 'DEFER', visitId })}>미루기</button>
+      ) : (
+        <button onClick={() => send({ kind: 'PASS', visitId })}>건너뛰기</button>
+      )}
+      {request && <Pick05 {...request} s={s} close={() => pick(undefined)} />}
+      {craft && (
+        <Modal title="카드 융합" close={() => select(false)}>
+          <p>과목마다 서로 다른 카드 2종 · 복사본 제외</p>
+          <div className="fusion05">
+            {options.map((id) => (
+              <button
+                key={id}
+                disabled={!canCraft05(s, id)}
+                onClick={() => send({ kind: 'CRAFT', visitId, pair: id })}
+              >
+                <Card041 id={id} />
+                <PairCount s={s} id={id} />
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}
+
+export function Campus05({ s, send }: Actions05) {
+  const [request, pick] = useState<Request>()
+  const [convert, exchange] = useState<RunCard>()
+  const r = s.room!
+  const act = (action: SchoolAction['action'], uid?: string, id?: string) =>
+    send({ kind: 'SCHOOL', visitId: r.visitId, action, ...(uid ? { uid } : {}), ...(id ? { id } : {}) })
+  const leave = (
+    <button data-testid="leave" onClick={() => act('LEAVE')}>
+      나가기 <MintIcon name="Icon.right" />
+    </button>
+  )
+  if (r.step === 'receipt')
+    return (
+      <div className="receipt05" role="status">
+        <MintIcon name="Preview.check" size={42} />
+        <h2>{r.line}</h2>
+        <p>{displayCopy(r.result ?? '')}</p>
+        {leave}
+      </div>
+    )
+  if (r.step === 'award')
+    return (
+      <>
+        <h2>{r.line}</h2>
+        <div className="picks05">
+          {r.stock.map((id) => (
+            <Choice05 id={id} plus label="받기" key={id} select={() => act('AWARD', undefined, id)} />
+          ))}
+        </div>
+      </>
+    )
+  if (r.step === 'extra' || r.step === 'target') {
+    const extra = r.step === 'extra'
+    return (
+      <>
+        {r.line && <p>{r.line}</p>}
+        <Pick05
+          s={s}
+          title={extra ? '추가 강화' : verbs[r.task!]}
+          list={s.deck.filter((c) => (extra ? canUpgrade(s, c.uid) : r.targets.includes(c.uid)))}
+          confirm={r.task === 'REMOVE'}
+          accept={(c) => act(extra ? 'EXTRA' : 'TARGET', c.uid)}
+        />
+        {extra && <button onClick={() => act('LEAVE')}>건너뛰기</button>}
+      </>
+    )
+  }
+  if (r.kind === 'event') return <Event05 scene={publicEvent05(s)!} choose={(option) => act(option)} />
+  const remove = s.deck.filter((c) => canRemove(s, c.uid))
+  const status = s.deck.filter((c) => c.type === 'pollution')
+  const lunch = r.kind === 'lunch',
+    nurse = r.kind === 'infirmary',
+    help = r.kind === 'help',
+    shop = r.kind === 'shop'
+  return (
+    <>
+      {!shop && <RoomArt id={r.kind} />}
+      <h1>{shop ? '매점' : help ? '상담' : nurse ? '보건실' : lunch ? '급식' : '빈 교실'}</h1>
+      {shop ? (
+        <div className="shop05">
+          {r.stock.map((id, i) => {
+            const cost = itemPrice(s, r, id)
+            const sold = r.sold.includes(id)
+            const label = sold ? '판매 완료' : cost.toLocaleString('ko-KR') + '원'
+            const disabled = sold || s.won < cost
+            const buy = (uid?: string) => act('BUY', uid, id)
+            return cardUI[id] ? (
+              <Choice05
+                id={id}
+                plus={i === 1}
+                key={id}
+                label={label}
+                disabled={disabled}
+                select={() => buy()}
+                testId={'buy-' + id}
+              />
+            ) : id === 'bread' ? (
+              <button
+                key={id}
+                disabled={disabled || s.hp === 80}
+                data-testid="buy-bread"
+                onClick={() => buy()}
+              >
+                <RoomArt id="lunch" />빵 · 체력 12 회복<b>{label}</b>
+              </button>
+            ) : (
+              <button
+                key={id}
+                disabled={disabled || !remove.length}
+                data-testid="buy-removal"
+                onClick={() =>
+                  pick({ title: '제거 · ' + label, list: remove, confirm: true, accept: (c) => buy(c.uid) })
+                }
+              >
+                <RoomArt id="help" />
+                카드 제거<b>{label}</b>
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="actions05">
+          {help &&
+            r.services.map((service) => (
+              <Action05
+                key={service}
+                icon={service === 'REMOVE' ? 'UI.trash' : service === 'COPY' ? 'Icon.cards' : 'Icon.retry'}
+                onClick={() =>
+                  pick({
+                    title: verbs[service],
+                    confirm: service === 'REMOVE',
+                    list: s.deck.filter((c) =>
+                      service === 'TRANSFORM'
+                        ? r.offers[c.uid]?.length
+                        : service === 'COPY'
+                          ? canCopy(s, c.uid)
+                          : canRemove(s, c.uid),
+                    ),
+                    accept: (c) => {
+                      if (service === 'TRANSFORM') {
+                        pick(undefined)
+                        exchange(c)
+                      } else act(service, c.uid)
+                    },
+                  })
+                }
+              >
+                {verbs[service]}
+              </Action05>
+            ))}
+          {(!help || !r.services.length) && s.hp < 80 && (
+            <Action05 icon="Icon.heart" testId="school-heal" onClick={() => act('HEAL')}>
+              체력 {nurse ? 12 : lunch ? 8 : 4} 회복
+            </Action05>
+          )}
+          {lunch && (
+            <Action05
+              icon="UI.hand"
+              onClick={() =>
+                pick({
+                  title: '보스 시작 손패 지정',
+                  list: s.deck.filter((c) => canReserve(s, c.uid)),
+                  accept: (c) => act('RESERVE', c.uid),
+                })
+              }
+            >
+              보스 시작 손패 지정
+            </Action05>
+          )}
+          {nurse && !!status.length && (
+            <Action05
+              icon="UI.trash"
+              onClick={() =>
+                pick({ title: '상태 카드 제거', list: status, accept: (c) => act('CLEAN', c.uid) })
+              }
+            >
+              상태 카드 제거
+            </Action05>
+          )}
+          {!lunch && !nurse && !r.services.length && (
+            <Action05 icon="Icon.shield" onClick={() => act('BLOCK')}>
+              다음 전투 방어 5
+            </Action05>
+          )}
+        </div>
+      )}
+      {r.result && <p role="status">{displayCopy(r.result)}</p>}
+      {leave}
+      {request && <Pick05 {...request} s={s} close={() => pick(undefined)} />}
+      {convert && (
+        <Modal title="교환" close={() => exchange(undefined)}>
+          <div className="picks05">
+            {r.offers[convert.uid].map((id) => (
+              <Choice05
+                key={id}
+                id={id}
+                plus={!!convert.upgrade}
+                label="교환"
+                select={() => act('TRANSFORM', convert.uid, id)}
+              />
+            ))}
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}

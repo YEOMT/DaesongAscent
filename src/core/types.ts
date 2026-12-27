@@ -1,8 +1,21 @@
 import type { VisitorId, VisitorEncounter, VisitorMove } from '../content/visitors'
 import type { RegularId, RegularEncounter, RegularMove } from '../content/regular'
 export type { RegularId, RegularEncounter, RegularMove } from '../content/regular'
-export type Subject = 'EN' | 'TE' | 'SC' | 'PE'
-export type DeckId = Subject | 'BRIDGE' | 'LIMIT'
+export const subjects05 = ['EN', 'SC', 'TE', 'PE', 'KO', 'MU'] as const
+export type Subject = (typeof subjects05)[number]
+export type DeckId = Exclude<Subject, 'KO' | 'MU'> | 'BRIDGE' | 'LIMIT'
+export type CardRole = 'ATTACK' | 'BLOCK' | 'SKILL'
+export interface Manuscript {
+  kind: 'ATTACK' | 'BLOCK'
+  value: number
+  saved?: 'pending' | 'stored'
+}
+export interface Rest05 {
+  energy?: number
+  block?: number
+  draw?: number
+  dodge?: boolean
+}
 export type EncounterId = VisitorEncounter | RegularEncounter | 'BOOK' | 'RUSH' | 'NOISE' | 'BROADCAST'
 export type LabId = 'WALL' | 'THRESHOLD' | 'PARTS'
 export type EnemyId =
@@ -15,6 +28,8 @@ export type EnemyId =
   | 'science'
   | 'technology'
   | 'pe'
+  | 'korean'
+  | 'music'
   | 'stand'
 export type Move =
   | RegularMove
@@ -43,6 +58,12 @@ export type Move =
   | 'jump'
   | 'spike'
   | 'land'
+  | 'dictation'
+  | 'edit'
+  | 'recital'
+  | 'intro'
+  | 'lead'
+  | 'ensemble'
 export type Mode =
   | 'keep'
   | 'convert'
@@ -85,7 +106,8 @@ export interface RunBattleConfig {
   reservedUid?: string
   companionUid?: string
   ruleset?: string
-  period?: 1 | 4 | 7 | 10 | 13 | 17 | 20 | 21 | 24 | 27 | 30 | 33 | 37 | 40
+  period?: number
+  reservedUids?: string[]
   subject?: Subject
   enrolled?: Subject[]
   link?: string | false
@@ -179,6 +201,9 @@ export interface Enemy {
   landing?: number
   application?: boolean
   applicationNext?: boolean
+  recordedKind?: CardRole
+  edited?: boolean
+  thirdKind?: CardRole
   lockedBeaker?: boolean
   burn?: { amount: number; turns: number; uid: string }
 }
@@ -192,6 +217,12 @@ export interface PhysicalCard {
   temporaryUpgrade?: boolean
 }
 export interface AdvancedState {
+  manuscript?: Manuscript
+  rest?: Rest05
+  nextEnergy?: number
+  firstHitBonus?: number
+  musicBox?: { uid: string; target: string; amount: number }[]
+  ensembleCounter?: { uid: string; amount: number }
   scraps?: number
   modified?: boolean
   lastKind?: 'ATTACK' | 'BLOCK' | 'SKILL'
@@ -224,7 +255,9 @@ export type Pile = 'hand' | 'draw' | 'discard' | 'exhaust' | 'resolving' | 'conf
 export interface CombatState {
   ruleset: string
   schemaVersion: 1
-  config: BattleConfig | { deck: Subject; encounter: 'EXAM'; seed: number; lab?: never; hp?: never }
+  config:
+    | BattleConfig
+    | { deck: Subject; encounter: 'EXAM' | EncounterId; seed: number; lab?: never; hp?: never }
   runConfig?: RunBattleConfig
   rngState: number
   calls: number

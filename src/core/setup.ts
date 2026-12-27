@@ -2,6 +2,7 @@ import { isVisitorId, visitors, shell, visitorGroups } from '../content/visitors
 import { prepareVisitors } from './visitors'
 import { preparePaper } from './regular'
 import { activeLink, specialCards, standHP, relics } from '../content/advanced'
+import { cards05, upgrades05, fusion05, relics05 } from '../content/catalog05'
 import {
   base,
   decks,
@@ -14,6 +15,8 @@ import {
   runRulesetC,
   runRuleset03,
   runRuleset04,
+  runRuleset05,
+  isBuildRuleset,
   isAdvancedRuleset,
   cards04,
   upgrades04,
@@ -102,7 +105,10 @@ export function draw(s: CombatState, events: CombatEvent[], amount: number) {
     if (
       s.advanced?.upgradeDraw &&
       !card.upgrade &&
-      Object.hasOwn(s.ruleset === runRuleset04 ? upgrades04 : upgradesB, card.id)
+      Object.hasOwn(
+        s.ruleset === runRuleset05 ? upgrades05 : s.ruleset === runRuleset04 ? upgrades04 : upgradesB,
+        card.id,
+      )
     ) {
       delete s.advanced.upgradeDraw
       s.cards = { ...s.cards, [uid]: { ...card, upgrade: 1, temporaryUpgrade: true } }
@@ -180,7 +186,8 @@ function blank(config: CombatState['config'], entryHp: number): CombatState {
 
 export function createBattle(input: CombatState['config']): CombatState & { config: BattleConfig } {
   if (input.encounter === 'EXAM') throw new RangeError('시험은 등반에서만 시작할 수 있습니다.')
-  const config = normalize(input)
+  if (input.deck === 'KO' || input.deck === 'MU') throw new RangeError('전투실 덱 오류')
+  const config = normalize(input as BattleConfig)
   const { deck, lab } = config
   const state = blank(config, config.hp ?? base.hp)
   decks[deck].forEach((id, i) => {
@@ -202,7 +209,14 @@ export function createBattle(input: CombatState['config']): CombatState & { conf
   return { ...state, config }
 }
 
-const teachers: Record<Subject, EnemyId> = { EN: 'teacher', SC: 'science', TE: 'technology', PE: 'pe' }
+const teachers: Record<Subject, EnemyId> = {
+  EN: 'teacher',
+  SC: 'science',
+  TE: 'technology',
+  PE: 'pe',
+  KO: 'korean',
+  MU: 'music',
+}
 export const applicationExamHp = 132
 export function hasSubject(s: CombatState, subject: Subject) {
   return isAdvancedRuleset(s.ruleset) ? !!s.runConfig?.enrolled?.includes(subject) : s.config.deck === subject
@@ -212,14 +226,28 @@ export function hasSubject(s: CombatState, subject: Subject) {
 // battle or a detour is not bound to the old B/C period table.
 function validateCourse(input: RunBattleConfig, subject: Subject) {
   const enrolled = input.enrolled ?? [subject]
+  const modern = input.ruleset === runRuleset05
   if (
     enrolled.length < 1 ||
-    enrolled.length > 2 ||
+    enrolled.length > (modern ? 3 : 2) ||
     new Set(enrolled).size !== enrolled.length ||
     enrolled.at(-1) !== subject ||
-    enrolled.some((id) => !Object.hasOwn(teachers, id))
+    enrolled.some((id) => !Object.hasOwn(teachers, id) || (!modern && (id === 'KO' || id === 'MU')))
   )
     throw new RangeError('수강 이력과 담당 교사가 일치하지 않습니다.')
+  if (modern) {
+    const floor = input.period
+    if (
+      !floor ||
+      !Number.isInteger(floor) ||
+      floor < 1 ||
+      floor > 60 ||
+      (input.encounter === 'EXAM') !== (floor % 20 === 0) ||
+      (floor <= 40 && ['TAXI', 'HUSTLER'].includes(input.encounter))
+    )
+      throw new RangeError('0.5 전투 층 오류')
+    return [...enrolled]
+  }
   const periods = input.encounter === 'EXAM' ? [20, 40] : [1, 4, 7, 10, 13, 21, 24, 27, 30, 33]
   if (!input.period || !periods.includes(input.period)) throw new RangeError('등반 교시 오류')
   return [...enrolled]
@@ -245,12 +273,15 @@ function validPeriod(encounter: RunBattleConfig['encounter'], period: RunBattleC
 
 export function newEnemy(s: CombatState, id: EnemyId, instanceId: string): Enemy {
   const { hp: baseHp, loop } = enemyData(id, s.ruleset, s.config.encounter)
+  const final = s.ruleset === runRuleset05 && s.runConfig?.period === 60
   const hp =
     id === 'stand'
       ? standHP(s)
-      : isAdvancedRuleset(s.ruleset) && s.runConfig?.period === 40
-        ? applicationExamHp
-        : baseHp
+      : final
+        ? 150
+        : isAdvancedRuleset(s.ruleset) && s.runConfig?.period === 40
+          ? applicationExamHp
+          : baseHp
   const first = loop[0]
   return {
     id,
@@ -264,6 +295,7 @@ export function newEnemy(s: CombatState, id: EnemyId, instanceId: string): Enemy
     fallen: false,
     ...(id === 'teacher' ? { note: 0 } : {}),
     ...(id === 'science' ? { beaker: 0, stamps: [] } : {}),
+    ...(final && ['teacher', 'science', 'technology', 'pe'].includes(id) ? { application: true } : {}),
     ...(id === 'scooter'
       ? {
           chargeLoss: 0,
@@ -287,7 +319,9 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   if (!Array.isArray(deck) || deck.length < base.draw) throw new RangeError('등반 덱 크기 오류')
   const course = isCourseRuleset(input.ruleset)
   const latest = isAdvancedRuleset(input.ruleset)
-  const builds = input.ruleset === runRuleset04
+  const builds = isBuildRuleset(input.ruleset)
+  const modern = input.ruleset === runRuleset05
+  if (!modern && input.reservedUids !== undefined) throw new RangeError('추가 예약 오류')
   if (!builds && input.companionUid !== undefined)
     throw new RangeError('동반 예약은 0.4에서만 사용할 수 있습니다.')
   if (input.ruleset !== undefined && !course && input.ruleset !== runRuleset)
@@ -298,6 +332,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   if (
     !subject ||
     !Object.hasOwn(teachers, subject) ||
+    (!modern && (subject === 'KO' || subject === 'MU')) ||
     (course && !latest && !validPeriod(encounter, input.period))
   )
     throw new RangeError('수강 또는 교시 오류')
@@ -315,7 +350,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       if (input.relics) {
         if (
           new Set(input.relics).size !== input.relics.length ||
-          input.relics.some((id) => !Object.hasOwn(builds ? relics04 : relics, id))
+          input.relics.some((id) => !Object.hasOwn(modern ? relics05 : builds ? relics04 : relics, id))
         )
           throw new RangeError('유물 중복 또는 등록 오류')
         s.runConfig.relics = [...input.relics]
@@ -351,8 +386,8 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     if (
       typeof id !== 'string' ||
       !(
-        Object.hasOwn(builds ? upgrades04 : course ? upgradesB : upgrades, id) ||
-        (latest && !upgrade && Object.hasOwn(specialCards, id))
+        Object.hasOwn(modern ? upgrades05 : builds ? upgrades04 : course ? upgradesB : upgrades, id) ||
+        (latest && !upgrade && (Object.hasOwn(specialCards, id) || (modern && Object.hasOwn(fusion05, id))))
       ) ||
       (upgrade !== 0 && upgrade !== 1)
     )
@@ -368,7 +403,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
         id === 'TE08' ||
         id === 'MED' ||
         id === 'BURNT' ||
-        (builds && cards04[id]?.ops.some(([op]) => op === 'exhaust')))
+        (builds && (modern ? cards05 : cards04)[id]?.ops.some(([op]) => op === 'exhaust')))
         ? { exhaust: true }
         : {}),
     }
@@ -386,7 +421,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     if (index < 0) throw new RangeError('덱에 없는 예약 실물')
     s.runConfig.reservedUid = reservedUid
     move(s, [], 'draw', 'hand', index)
-    if (course && (input.period === 1 || input.period === 21)) {
+    if (course && (input.period === 1 || input.period === 21 || (modern && input.period === 41))) {
       if (!builds && subject === 'SC' && s.cards[reservedUid].id === 'SC03') s.student.heat = 1
       if (subject === 'TE' && s.cards[reservedUid].id === 'TE02') s.student.parts = 1
     }
@@ -399,12 +434,23 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     s.runConfig.companionUid = input.companionUid
     move(s, [], 'draw', 'hand', index)
   }
+  if (modern && !reviewHand && input.reservedUids) {
+    if (!Array.isArray(input.reservedUids)) throw new RangeError('추가 예약 형식 오류')
+    s.runConfig.reservedUids = [...input.reservedUids]
+    for (const uid of input.reservedUids) {
+      const index = s.draw.indexOf(uid)
+      if (index < 0 || s.hand.length >= base.draw) throw new RangeError('추가 예약 오류')
+      move(s, [], 'draw', 'hand', index)
+    }
+  }
   if (latest && !reviewHand) {
     const index = s.draw.findIndex((uid) => ['MED', 'CRAMP'].includes(s.cards[uid].id))
+    if (index >= 0 && s.hand.length >= base.draw) throw new RangeError('시작 손패 예약 초과')
     if (index >= 0) move(s, [], 'draw', 'hand', index)
     if (
       builds &&
       input.companionUid &&
+      s.hand.length < base.draw &&
       ['TE05', 'TE10'].every((id) => s.hand.some((uid) => s.cards[uid].id === id))
     ) {
       const target = s.draw.findIndex((uid) => s.cards[uid].id.startsWith('BA'))

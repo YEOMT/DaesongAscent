@@ -47,7 +47,7 @@ export function anchors(id: ActorID) {
     hurt,
     guard: [player ? 179 : 75, hurt[1]],
     note: [player ? 168 : 153, hurt[1] - 19],
-    second: [emit[0], emit[1] - 14],
+    second: id === 'music' || id === 'korean' ? emit : [emit[0], emit[1] - 14],
     case: [178, 138],
     fist: [176, 120],
     book: [171, 131],

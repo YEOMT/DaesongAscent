@@ -4,13 +4,13 @@ import {
   isCourseRun,
   isC,
   isTermRun,
-  is04,
+  is05,
+  isProfileRun,
   rulesC,
   runOpened,
-  unlocks04,
-  cardTable,
+  unlocks05,
   blankProfile,
-  start04,
+  start05,
   samePractice,
   applyRun,
   type Device,
@@ -39,7 +39,8 @@ import { Lobby } from '../ui/Lobby'
 import { Battle } from '../ui/Battle'
 import { HeroProvider } from '../ui/mintCassette/Hero'
 import { Ascent } from '../ui/Ascent'
-import { Export, Icon, Modal } from '../ui/common'
+import { Ascent05 } from '../ui/v05/Ascent05'
+import { Export, Icon, Modal, subjects } from '../ui/common'
 import '../ui/ascent.css'
 
 const key = 'daesongAscent.tutorial.v1'
@@ -209,7 +210,7 @@ export function App() {
   }
   function memory(next: RunState, unavailable = false) {
     let state = next
-    if (is04(next) && next.mode === 'regular') {
+    if (isProfileRun(next) && next.mode === 'regular') {
       state = samePractice(next, next.runId)
       for (const cmd of next.commands) {
         const step = applyRun(state, cmd)
@@ -225,7 +226,7 @@ export function App() {
     if (pending.current || stale || latest.current !== slot || !disk.current) return
     pending.current = true
     try {
-      if ((sessionOnly && next.rev > 0) || (is04(next) && next.mode !== 'regular'))
+      if ((sessionOnly && next.rev > 0) || (isProfileRun(next) && next.mode !== 'regular'))
         return memory(next, slot.unavailable || disk.current.unavailable)
       const saved = await commitDevice(disk.current, next, permittedLegacy.current)
       if (!saved) {
@@ -244,18 +245,18 @@ export function App() {
         refresh(latest.current)
         if (
           run &&
-          is04(run) &&
-          is04(next) &&
+          isProfileRun(run) &&
+          isProfileRun(next) &&
           next.mode === 'regular' &&
           run.runId === next.runId &&
           next.milestones.length > run.milestones.length
         ) {
           const milestone = next.milestones.at(-1)!
-          const subject = cardTable[milestone.subject + '01'].subject
+          const subject = subjects[milestone.subject]
           const ids = runOpened(next).slice(runOpened(run).length, runOpened(run).length + 2)
           const names = ids.map(itemName)
-          const total = saved.profile.xp[milestone.subject]
-          const threshold = Object.keys(unlocks04[milestone.subject])
+          const total = saved.profile.xp[milestone.subject] ?? 0
+          const threshold = Object.keys(unlocks05[milestone.subject])
             .map(Number)
             .find((level) => level > total)
           const first = Object.values(saved.profile.xp).reduce((n, a) => n + a, 0) === 1
@@ -266,7 +267,7 @@ export function App() {
               : threshold
                 ? '다음 해금까지 ' + (threshold - total) + '점'
                 : '연구 완료'
-          if (milestone.points) notify(subject + ' +' + milestone.points + ' · ' + detail)
+          if (milestone.points && !is05(next)) notify(subject + ' +' + milestone.points + ' · ' + detail)
         }
       }
     } catch {
@@ -285,7 +286,7 @@ export function App() {
   async function start(n: number, guest = false) {
     if (!profile) return
     const done = await persist(
-      start04(n, newRunId(), guest ? blankProfile(newRunId()) : profile, guest ? 'guest' : 'regular'),
+      start05(n, newRunId(), guest ? blankProfile(newRunId()) : profile, guest ? 'guest' : 'regular'),
     )
     if (done) enterRun(done)
   }
@@ -305,7 +306,7 @@ export function App() {
   async function step(action: RunAction, confirmed?: string) {
     if (!run || stale || pending.current || latest.current !== slot) return
     if (
-      is04(run) &&
+      isProfileRun(run) &&
       !sessionOnly &&
       run.rev === 0 &&
       action.kind === 'REGISTER' &&
@@ -326,7 +327,10 @@ export function App() {
     }
     // The separate 20-period after-school course keeps the original v0.2-C rules.
     const initial =
-      isTermRun(run) && run.rev === 0 && action.kind === 'REGISTER' && action.course === 'afterSchool'
+      (isTermRun(run) || is05(run)) &&
+      run.rev === 0 &&
+      action.kind === 'REGISTER' &&
+      action.course === 'afterSchool'
         ? createRun(run.seed, run.runId, rulesC)
         : run
     const result = advanceRun(initial, action)
@@ -427,8 +431,9 @@ export function App() {
           {run.phase === 'RESULT'
             ? '결과 보기'
             : run.phase === 'STARTER'
-              ? '첫 카드 선택'
-              : '이어하기'} · {run.period}교시
+              ? '시작 카드 선택'
+              : '이어하기'} · {run.period}
+          {is05(run) ? '층' : '교시'}
         </button>
       )}
       {sessionOnly && device?.slot.state && (
@@ -447,7 +452,7 @@ export function App() {
         data-testid="new-run"
         data-mint-button={run ? 'standard' : 'primary'}
         className={run ? '' : 'primary'}
-        onClick={() => propose('20261226')}
+        onClick={() => propose(String(freshSeed(run?.seed ?? 0)))}
       >
         <Icon name="play" />
         {run ? '새 등반' : '첫 등반'}
@@ -482,7 +487,7 @@ export function App() {
           run.phase === 'TUTORIAL' ? (
             <Practice
               modern={isCourseRun(run)}
-              current={isC(run) || isTermRun(run)}
+              current={isC(run) || isTermRun(run) || is05(run)}
               preferences={prefs}
               finish={complete}
             />
@@ -495,12 +500,28 @@ export function App() {
               home={home}
               execute={(cmd: Command) => step({ kind: 'COMBAT', command: cmd })}
             />
+          ) : is05(run) ? (
+            <Ascent05
+              key={run.runId + '-' + (run.phase === 'MAP' ? 'map' + run.floor : run.rev)}
+              {...{ run, gear, home }}
+              profile={profile!}
+              preferences={prefs}
+              send={(action) => void step(action)}
+              practice={() => enterRun(memory(samePractice(run, newRunId())))}
+              retry={() => {
+                const n = freshSeed(run.seed)
+                if (sessionOnly && existing) {
+                  go('lobby')
+                  propose(String(n))
+                } else void start(n)
+              }}
+            />
           ) : (
             <Ascent
               key={run.runId + '-' + run.rev}
               {...{ run, gear, home }}
               profile={profile!}
-              practice={is04(run) ? () => enterRun(memory(samePractice(run, newRunId()))) : undefined}
+              practice={isProfileRun(run) ? () => enterRun(memory(samePractice(run, newRunId()))) : undefined}
               preferences={prefs}
               onAction={(action) => void step(action)}
               enroll={(starterId?: string, course?: 'afterSchool', replaceUid?: string) => {
@@ -521,7 +542,7 @@ export function App() {
                 )
               }}
               retry={() => {
-                const seed = is04(run) ? freshSeed(run.seed) : run.seed
+                const seed = isProfileRun(run) ? freshSeed(run.seed) : run.seed
                 if (sessionOnly && existing) {
                   go('lobby')
                   propose(String(seed))
@@ -566,7 +587,7 @@ export function App() {
             {seed !== undefined && (
               <Modal title="등반 준비 · 과목 연구" close={() => propose(undefined)}>
                 <p>
-                  과목마다 첫 수업 승리 +1점, 시험 승리 +2점. 연구로 열린 카드와 유물은 다음 등반부터 나와요.
+                  스테이지 첫 전투 승리 +1점, 보스 승리 +2점. 연구로 열린 카드와 유물은 다음 등반부터 나와요.
                 </p>
                 <label htmlFor="run-seed">등반 시드</label>{' '}
                 <input

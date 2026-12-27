@@ -1,5 +1,5 @@
 import { cards, type RunCard } from '../core'
-import type { Run03, MapNode, Subject } from './types'
+import type { Run03, Run05, Room05, MapNode, Subject } from './types'
 import { is04 } from './types'
 import { pool04, relicsFor04 } from './pool04'
 import { expose, relics04 } from './profile'
@@ -32,11 +32,23 @@ export type SchoolRoom = {
 export type SchoolAction = {
   kind: 'SCHOOL'
   visitId: string
-  action: Service | 'LEAVE' | 'A' | 'B' | 'HEAL' | 'BLOCK' | 'RESERVE' | 'CLEAN' | 'BUY' | 'AWARD' | 'EXTRA'
+  action:
+    | Service
+    | 'LEAVE'
+    | 'A'
+    | 'B'
+    | 'HEAL'
+    | 'BLOCK'
+    | 'RESERVE'
+    | 'CLEAN'
+    | 'BUY'
+    | 'AWARD'
+    | 'EXTRA'
+    | 'TARGET'
   uid?: string
   id?: string
 }
-export const removalCost = (s: Run03) => 1200 + s.shopRemovals * 400
+export const removalCost = (s: Run03 | Run05) => 1200 + s.shopRemovals * 400
 const pool = (s: Run03, subject: Subject) =>
   is04(s) ? pool04(s, subject) : Array.from({ length: 8 }, (_, i) => subject + '0' + (i + 1))
 function sample(s: Run03, stream: string, values: string[], count: number) {
@@ -54,10 +66,10 @@ function conversions(s: Run03, c: RunCard) {
   const candidates = is04(s)
     ? pool04(
         s,
-        c.subject,
+        c.subject as Subject,
         s.deck.filter((x) => x.uid !== c.uid),
       )
-    : pool(s, c.subject)
+    : pool(s, c.subject as Subject)
   return candidates.filter(
     (id) =>
       id !== c.id &&
@@ -206,7 +218,7 @@ export function eventTargets(s: Run03, r: SchoolRoom, choice: 'A' | 'B') {
 export function needsTarget(id: EventId, choice: 'A' | 'B') {
   return id === 'E08' || (choice === 'A' && (id === 'E11' || id === 'E12'))
 }
-export function itemPrice(s: Run03, r: SchoolRoom, id: string) {
+export function itemPrice(s: Run03 | Run05, r: SchoolRoom | Room05, id: string) {
   if (!r.stock.includes(id)) return Infinity
   return id === 'bread' ? 600 : id === 'removal' ? removalCost(s) : id === r.stock[0] ? 700 : 900
 }

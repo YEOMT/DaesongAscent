@@ -1,0 +1,355 @@
+import { useState, type ReactNode } from 'react'
+import {
+  subjects05,
+  subjects as original,
+  runOpened,
+  exportRun,
+  publicMap05,
+  starterOptions05,
+  type Run05,
+  type Profile,
+  type RunAction,
+} from '../../run'
+import { Portrait } from '../../presentation/Actor'
+import type { SettingsProps } from '../../app/preferences'
+import { HeroChoice } from '../mintCassette/Hero'
+import { MintIcon } from '../mintCassette/MintIcon'
+import { Scenery } from '../mintCassette/Scenery'
+import { room } from '../mintCassette/integration/mint'
+import { Export, Icon, Modal, subjects } from '../common'
+import { TermReport } from '../Gallery'
+import { CardInfo } from '../CardInfo'
+import { colors041, displayCopy } from '../catalog041'
+import { Review, Pair, copyLabel } from '../Review'
+import { Map05 } from './Map05'
+import { Campus05, Workshop05 } from './Campus05'
+import { Choice05, Links05, Relic05, CardList05, type Actions05 } from './Choices'
+import './ascent05.css'
+
+const staff = { EN: 'teacher', SC: 'science', TE: 'technology', PE: 'pe', KO: 'korean', MU: 'music' } as const
+const places: Record<string, string> = {
+  intro: '전투',
+  battle: '전투',
+  event: '사건',
+  empty: '빈 교실',
+  shop: '매점',
+  elite: '정예',
+  exam: '보스',
+  study: '자습',
+  lunch: '급식',
+  help: '상담',
+  infirmary: '보건실',
+}
+const stages = ['등교', '이동 수업', '방과 후']
+
+function Register({ s, send }: Actions05) {
+  const [after, setAfter] = useState(false)
+  return (
+    <>
+      <h1>{after ? '방과 후 연습' : '수강 신청'}</h1>
+      <div className="courses05">
+        {(after ? original : subjects05)
+          .filter((id) => !s.enrolled.includes(id))
+          .map((subject) => (
+            <button
+              data-testid={'course-' + subject}
+              data-course={subject}
+              key={subject}
+              onClick={() => {
+                if (after && subject !== 'KO' && subject !== 'MU')
+                  send({ kind: 'REGISTER', course: 'afterSchool', subject })
+                else send({ kind: 'CHOOSE_SUBJECT', subject })
+              }}
+            >
+              <Portrait actor={staff[subject]} />
+              <span>
+                <MintIcon name={`Subject.${subject}`} />
+                {subjects[subject]}
+              </span>
+            </button>
+          ))}
+      </div>
+      {s.stage === 1 && (
+        <div className="row wrap">
+          <HeroChoice />
+          <button data-testid="enroll-after" onClick={() => setAfter(!after)}>
+            {after ? '정규 등반' : '방과 후 연습'}
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
+function Draft({ s, send }: Actions05) {
+  const starter = s.phase === 'STARTER'
+  const [swap, replace] = useState('')
+  const [link, setLink] = useState<string | false | undefined>()
+  const course = s.pendingCourse!
+  const xp = s.milestones.find((m) => m.period === s.floor)?.points
+  const choices = starter ? (s.starterChoices ?? starterOptions05(course)) : s.offer!.cards
+  function take(id: string) {
+    if (starter)
+      send({
+        kind: 'COMMIT_COURSE',
+        id,
+        tutorial: false,
+        ...(swap ? { replaceUid: swap } : {}),
+        ...(link === undefined ? {} : { link }),
+      })
+    else send({ kind: 'REWARD', offerId: s.offer!.id, card: id })
+  }
+  return (
+    <>
+      <h1>
+        {starter ? (
+          <>
+            <Portrait actor={staff[course]} />
+            {subjects[course]} · 시작 카드
+          </>
+        ) : (
+          <>
+            카드 보상{' '}
+            <small>
+              +{s.cashGain}원 {!!xp && ' · 연구점 +' + xp}
+            </small>
+          </>
+        )}
+      </h1>
+      {starter && s.stage > 1 && (
+        <>
+          <label>
+            덱에{' '}
+            <select data-testid="replace-choice" value={swap} onChange={(e) => replace(e.target.value)}>
+              <option value="">추가</option>
+              {s.deck
+                .filter((c) => c.type === 'basic')
+                .map((c) => (
+                  <option key={c.uid} value={c.uid}>
+                    {copyLabel(s.deck, c, s.ruleset)} 교체
+                  </option>
+                ))}
+            </select>
+          </label>
+          <Links05 s={s} pending value={link ?? s.selectedLink} change={setLink} />
+        </>
+      )}
+      <div className="picks05">
+        {choices.map((id) => (
+          <Choice05
+            key={id}
+            id={id}
+            label={starter ? '선택' : '받기'}
+            select={() => take(id)}
+            testId={(starter ? 'starter-' : 'reward-') + id}
+          />
+        ))}
+      </div>
+      {!starter && (
+        <button
+          data-testid="skip-reward"
+          onClick={() => send({ kind: 'REWARD', offerId: s.offer!.id, card: null })}
+        >
+          건너뛰기
+        </button>
+      )}
+    </>
+  )
+}
+function Reward({ s, send }: Actions05) {
+  const choose = (id: string | null) => send({ kind: 'RELIC', id, visitId: s.visitId })
+  return (
+    <>
+      <h1>유물 선택 {s.local === 20 && <small>+{s.cashGain}원</small>}</h1>
+      <div className="relics05">
+        {s.relicOffer.map((id) => (
+          <button key={id} data-testid={'relic-' + id} onClick={() => choose(id)}>
+            <Relic05 id={id} />
+          </button>
+        ))}
+      </div>
+      <button onClick={() => choose(null)}>건너뛰기</button>
+    </>
+  )
+}
+
+type Props = {
+  run: Run05
+  profile: Profile
+  preferences: SettingsProps
+  gear: ReactNode
+  send: (a: RunAction) => void
+  home: () => void
+  retry: () => void
+  practice: () => void
+}
+export function Ascent05({ run: s, profile, preferences, gear, home, send, practice, retry }: Props) {
+  const [panel, open] = useState<'deck' | 'review' | 'relics' | 'history'>()
+  const [detail, inspect] = useState<Run05['deck'][number]>()
+  const [selection, review] = useState<[string, string?]>()
+  const { phase, stage, floor } = s
+  const map = phase === 'MAP'
+  const reduced = preferences.prefs.reduced
+  if (selection)
+    return <Review run={s} preferences={preferences} selection={selection} back={() => review(undefined)} />
+  function view() {
+    switch (phase) {
+      case 'ENROLL':
+        return <Register s={s} send={send} />
+      case 'STARTER':
+      case 'REWARD':
+        return <Draft s={s} send={send} />
+      case 'EXAM_GIFT':
+      case 'RELIC':
+        return <Reward s={s} send={send} />
+      case 'SCHOOL':
+        return <Campus05 s={s} send={send} />
+      case 'VOUCHER':
+      case 'PROJECT':
+      case 'MAINTENANCE':
+      case 'RESELECT':
+        return <Workshop05 s={s} send={send} />
+      case 'RESULT':
+        return (
+          <>
+            <MintIcon name={s.result?.won ? 'Room.exam' : 'Preview.tape'} size={56} />
+            <h1>{s.result?.won ? '60층 수료' : floor + '층 · 등반 종료'}</h1>
+            <p>
+              {s.enrolled.map((id) => subjects[id]).join(' · ')}
+              <br />
+              {s.stats.battles}전투 · {s.stats.turns}턴 · 카드 {s.stats.cardsPlayed}장 사용
+            </p>
+            <TermReport s={s} profile={profile} opened={runOpened(s)} />
+            <div className="row wrap">
+              <button data-testid="retry-run" className="primary" onClick={retry}>
+                새 등반
+              </button>
+              <button data-testid="same-practice" onClick={practice}>
+                같은 시드 연습
+              </button>
+              <button onClick={() => open('history')}>기록</button>
+            </div>
+          </>
+        )
+    }
+  }
+  return (
+    <main className="ascent05" data-phase={phase} style={colors041} data-stage={stage} data-reduced={reduced}>
+      <Scenery {...room('ascent', floor, 'BOOK')} reduced={reduced} />
+      <div className="book05">
+        <header>
+          <button data-testid="home" aria-label="로비로" onClick={home}>
+            <Icon name="home" />
+          </button>
+          <b>
+            <small>{s.mode === 'regular' ? '스테이지 ' + stage : '연습 ' + stage}</small>
+            {stages[stage - 1]} · {floor}층
+          </b>
+          <span>
+            <Icon name="heart" size={18} fill="#F27555" />
+            {s.hp}
+          </span>
+          <span data-testid="balance">
+            <MintIcon name="Preview.coin" size={19} />
+            {s.won.toLocaleString('ko-KR')}원
+          </span>
+          <button
+            data-testid="run-deck"
+            aria-label={'덱 ' + s.deck.length + '장'}
+            onClick={() => open('deck')}
+          >
+            <Icon name="cards" />
+            {s.deck.length}
+          </button>
+          <button aria-label="유물" onClick={() => open('relics')}>
+            <MintIcon name="UI.relic" />
+          </button>
+          {gear}
+        </header>
+        {map ? (
+          <Map05
+            page={publicMap05(s)}
+            reduced={reduced}
+            enter={(nodeId) => send({ kind: 'ENTER', nodeId })}
+          />
+        ) : (
+          <div className="content05">
+            <div>{view()}</div>
+          </div>
+        )}
+      </div>
+      {panel && (
+        <Modal
+          title={
+            {
+              deck: '덱 · ' + s.deck.length + '장',
+              relics: '유물',
+              review: '두 턴 복습',
+              history: '등반 기록',
+            }[panel]
+          }
+          close={() => open(undefined)}
+        >
+          {panel === 'review' ? (
+            <Pair run={s} start={(a, b) => review([a, b])} />
+          ) : panel === 'history' ? (
+            <>
+              <p>
+                시드 {s.seed} · {floor}층
+              </p>
+              {s.enrolled.map((course, i) => (
+                <details key={course}>
+                  <summary>
+                    {stages[i]} · {subjects[course]}
+                  </summary>
+                  {s.completed
+                    .filter((x) => Math.ceil(x.floor / 20) === i + 1)
+                    .map((x) => (
+                      <div key={x.nodeId}>
+                        {x.floor}층 · {places[x.kind]}
+                      </div>
+                    ))}
+                </details>
+              ))}
+              {s.eventHistory.map((e) => (
+                <p key={e.visitId}>
+                  {e.line} {displayCopy(e.result)}
+                </p>
+              ))}
+              <Export run data={exportRun(s)} />
+            </>
+          ) : panel === 'relics' ? (
+            <div className="relics05">
+              {s.relics.length ? s.relics.map((id) => <Relic05 key={id} id={id} />) : '아직 유물이 없습니다.'}
+            </div>
+          ) : (
+            <>
+              <Links05
+                s={s}
+                value={s.selectedLink}
+                change={
+                  ['ENROLL', 'STARTER', 'RESULT'].includes(phase)
+                    ? undefined
+                    : (pair) => send({ kind: 'LINK', pair })
+                }
+              />
+              <div className="row wrap">
+                {!!s.enrolled.length && (
+                  <button data-testid="review" onClick={() => open('review')}>
+                    두 턴 복습
+                  </button>
+                )}
+                <button onClick={() => open('history')}>기록</button>
+              </div>
+              <CardList05 s={s} select={inspect} />
+              {detail && (
+                <Modal title={copyLabel(s.deck, detail, s.ruleset)} close={() => inspect(undefined)}>
+                  <CardInfo {...detail} ruleset={s.ruleset} />
+                </Modal>
+              )}
+            </>
+          )}
+        </Modal>
+      )}
+    </main>
+  )
+}

@@ -5,7 +5,8 @@ import { cardName, cardUI } from './catalog041'
 import { help } from './Help'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
-  runRuleset04,
+  isBuildRuleset,
+  runRuleset05,
   processPreview,
   scrapPreview,
   cardKind,
@@ -94,7 +95,7 @@ export function Hand({
     panel.addEventListener('scroll', align)
     return () => panel.removeEventListener('scroll', align)
   }, [floating])
-  const modern = s.ruleset === runRuleset04
+  const modern = isBuildRuleset(s.ruleset)
   const branch = !modern && aim.uid && s.cards[aim.uid].id === 'EN06' ? cardFace(s, aim.uid).effects : null
   const dragged = ghost && modern && cardUI[s.cards[ghost.uid].id] ? handView(s, ghost.uid, aim) : undefined
   const drop = ghost && resolveGesture(s, aim, aim.over ?? '')
@@ -120,7 +121,7 @@ export function Hand({
                   text: view.summary,
                   detail: cue || view.detail,
                 })}
-                data-triggered={view.active || undefined}
+                data-triggered={(s.ruleset !== runRuleset05 && view.active) || undefined}
                 data-actionable={actionable}
                 data-processed={instance.processed}
                 data-held={instance.held}
@@ -210,7 +211,15 @@ export function Hand({
                 text: blocked ? reason : scrapHint || (live.length ? live : short || card.text),
                 detail: blocked
                   ? ''
-                  : [marked ? '빨간 줄 · 남기면 다음 턴 압수' : '', constraint, context]
+                  : [
+                      marked
+                        ? s.ruleset === runRuleset05
+                          ? '빨간 줄'
+                          : '빨간 줄 · 남기면 다음 턴 압수'
+                        : '',
+                      constraint,
+                      context,
+                    ]
                       .filter(Boolean)
                       .join(' · '),
               })}
@@ -236,7 +245,13 @@ export function Hand({
                 1 +
                 '번 ' +
                 name +
-                (marked ? ' 빨간 줄 · 남기면 다음 턴 압수' : bookmarked ? ' 책갈피' : '') +
+                (marked
+                  ? s.ruleset === runRuleset05
+                    ? ' 빨간 줄'
+                    : ' 빨간 줄 · 남기면 다음 턴 압수'
+                  : bookmarked
+                    ? ' 책갈피'
+                    : '') +
                 (s.cards[uid].temporaryUpgrade ? ' 임시 강화' : up ? ' 강화' : '') +
                 ', 정신력 ' +
                 card.cost +

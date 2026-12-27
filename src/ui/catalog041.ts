@@ -1,5 +1,6 @@
+import { newCards, newRelics } from './v05/catalog'
 import type { CSSProperties } from 'react'
-import { cards, advancedLabel, runRuleset04 } from '../core'
+import { cards, advancedLabel, isBuildRuleset } from '../core'
 import names from './v041/data/cards.ui.json'
 import relics from './v041/data/relics.ui.json'
 import builds from './v041/data/builds.ui.json'
@@ -17,8 +18,8 @@ export function getDisplayHero() {
 export const penAliases = ['펜 찌르기', '연필 내려긋기'] as const
 
 // Display metadata is deliberately independent of offer pools, replay IDs and unlock thresholds.
-export const cardUI: Record<string, (typeof names)[keyof typeof names]> = names
-export const relicUI: Record<string, (typeof relics)[keyof typeof relics]> = relics
+export const cardUI: Record<string, (typeof names)[keyof typeof names]> = { ...names, ...newCards }
+export const relicUI: Record<string, (typeof relics)[keyof typeof relics]> = { ...relics, ...newRelics }
 export const buildUI: Record<string, (typeof builds)[keyof typeof builds]> = builds
 export const colors041 = Object.fromEntries(
   Object.entries(tokens).flatMap(([key, { light, dark }]) => [
@@ -41,12 +42,12 @@ export function upgradeName(id: string, upgrade = 0, temporaryUpgrade = false) {
   return temporaryUpgrade ? '임시' : upgrade ? '강화' : ''
 }
 export function cardName(id: string, ruleset?: string, up: number | boolean = 0) {
-  const current = ruleset === runRuleset04 && cardUI[id]
+  const current = isBuildRuleset(ruleset) && cardUI[id]
   const name = skinName(id, displayHero, current ? current.displayName : (cards[id]?.name ?? id))
   return name + (upgradeName(id, Number(up)) && !name.endsWith('+') ? '+' : '')
 }
 export function relicName(id: string, ruleset?: string) {
-  return ruleset === runRuleset04 && relicUI[id] ? relicUI[id].displayName : advancedLabel(id)
+  return isBuildRuleset(ruleset) && relicUI[id] ? relicUI[id].displayName : advancedLabel(id)
 }
 
 // Only called on legacy rule descriptions. Never use translated strings for comparisons.

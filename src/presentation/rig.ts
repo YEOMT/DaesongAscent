@@ -122,7 +122,9 @@ export function rig(svg: SVGSVGElement) {
       'transform',
       `translate(${f.x} 0) translate(128 227) scale(${f.sx * (1 - clamp(-f.y / 150) * 0.35)} 1) translate(-128 -227)`,
     )
-    host.style.opacity = shadow.style.opacity = String(f.opacity)
+    host.style.opacity = String(f.opacity)
+    const teacher = id === 'music' || id === 'korean'
+    shadow.style.opacity = String(teacher && pose === 'death' ? f.opacity * f.opacity : f.opacity)
   }
   function reset() {
     if (svg.dataset.pose) {
@@ -237,6 +239,15 @@ export function rig(svg: SVGSVGElement) {
       }
       if (id === 'sign' || id === 'comic') f.rotate = 9 * w - 10 * p
       if (id === 'senior' || id === 'hustler') f.rotate = 3 * w - 4 * p
+      if (id === 'korean' || id === 'music') {
+        // Hold a single attack drawing across repeated contacts. The little
+        // rebound hinges at the wrist, without scaling the figure.
+        const red = id === 'korean'
+        f.sx = f.sy = 1
+        f.rotate = (red ? 4 : 2.8) * w - (red ? 3 : 1.5) * p + 2.6 * pulse
+        f.x += (red ? -8 : -2) * p + 3 * pulse
+        f.y -= red ? 3 * w : 2 * pulse
+      }
       if (id === 'teacher' || id === 'science') f.rotate = 2 * w - 4 * p
     }
     if (girl && held === 'case' && f.pose !== 'attack') f.pose = 'guard'
@@ -266,6 +277,18 @@ export function rig(svg: SVGSVGElement) {
     const elapsed = fatal ? age : Math.max(0, age - pause)
     const f = recoil(id, elapsed, fatal, reduced, EXIT)
     if (reduced) f.pose = 'hurt'
+    else if (id === 'music' || id === 'korean') {
+      const path = clamp((elapsed - 45) / EXIT)
+      const fall = ease(elapsed / 35) * (1 - ease((elapsed - 62) / 115))
+      f.sx = f.sy = 1
+      f.rotate = 3.4 * fall
+      if (fatal && path > 0.22) {
+        const step = ease((path - 0.22) / 0.78)
+        f.pose = 'idle'
+        f.rotate = (id === 'korean' ? -9 : 2.7) * Math.sin(Math.PI * step)
+        f.y = -4 * Math.sin(Math.PI * step)
+      }
+    }
     sample(f, fatal ? 'death' : 'hit', fatal ? 'defeat' : 'hurtFace')
   }
   return {

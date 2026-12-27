@@ -11,6 +11,8 @@ import { version } from '../../package.json'
 import { cards, decks, encounters, enemies, type DeckId, type EncounterId } from '../core'
 export const label = '대송 등반 · ' + (version === '0.2.0-alpha.3' ? 'v0.2-C' : 'v' + version)
 export const deckNames = {
+  KO: '국어',
+  MU: '음악',
   EN: '영어',
   TE: '기술',
   SC: '과학',

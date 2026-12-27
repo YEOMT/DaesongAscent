@@ -3,15 +3,26 @@ import { cardKey, type Hero } from '../ui/mintCassette/integration/mint'
 import type { Cut } from './timeline'
 import { clamp } from './rig'
 
-export type Preset = keyof typeof fx.presets
+export type Preset = keyof typeof fx.presets | 'manuscript' | 'reel'
+const studio: Record<string, Preset> = {
+  KO: 'manuscript',
+  MU: 'reel',
+  EN: 'read',
+  PE: 'ball',
+  SC: 'steam',
+  TE: 'gear',
+}
 export function presets(cut: Cut, skin: Hero, legacy: boolean): Preset[] {
   const { action, id } = cut
   if (action.type === 'TRIGGERED') {
+    if (action.cardId?.includes('MU')) return ['reel']
     if (action.cardId === 'TE_PE') return ['land']
     if (action.cause === 'counter') return [action.cardId === 'EN20' ? 'pause' : 'release']
     return []
   }
   if (action.type !== 'CARD_PLAYED') return []
+  if (id.includes('KO') || id.includes('MU'))
+    return id.split('_').map((subject) => studio[subject.slice(0, 2)])
   if (id === 'TE_PE') return ['brace']
   if (id === 'EN_PE' && action.mode === 'evade') return ['dash']
   if (id === 'TE05' && !cut.processed) return ['gear']
@@ -92,6 +103,21 @@ export function drawPreset(
   const bolt = (x: number, y: number, rot: number) =>
     path(hex, gold, ink, 2.6, ` translate(${x} ${y}) rotate(${rot}) scale(.48)`)
   switch (name) {
+    case 'manuscript':
+      path('M-22-19H12L23-9V20H-22Z', '#f2cfdf')
+      path('M12-19V-9H23', paper, ink, 1.9)
+      path('M-14-5H15V10H-14ZM-14 3H15M-4-5V10M6-5V10', 'none', '#9a516a', 1.5)
+      lines('M-18 14l' + 36 * p + ' -3', '#d53d35', 2)
+      break
+    case 'reel':
+      path('M-25-13Q-25-19-19-19H17Q24-19 24-13V14Q24 19 19 19H-19Q-25 19-25 14Z', '#d7d1f6')
+      path('M-13 18L-10 11H10L13 18', paper, ink, 1.8)
+      for (const x of [-11, 11]) {
+        ring(x, -3, 8.2, 8.2, paper)
+        path('M-5 0H5M0-5V5', 'none', ink, 2.4, ' translate(' + x + ' -3) rotate(' + p * 240 + ')')
+      }
+      lines('M28-10Q36-1 28 8', '#d7d1f6', 2)
+      break
     case 'ink':
       if (girl && material === 'BA') path('M-61-82Q-15-50 22 29Q-19-27-61-82Z', coral, ink, 1.8)
       else lines('M-41 1L0 0', paper, 2)

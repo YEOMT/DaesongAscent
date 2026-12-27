@@ -3,7 +3,12 @@ import type { CombatState, Enemy } from './types'
 import { comeback } from './power'
 
 export function firstHit(s: CombatState) {
-  return s.runConfig?.relics?.includes('R22') && !s.advanced?.usedRelics.includes('R22') ? 4 : 0
+  const unused = (id: string) => s.runConfig?.relics?.includes(id) && !s.advanced?.usedRelics.includes(id)
+  return (
+    (unused('R22') ? 4 : 0) +
+    (s.advanced?.firstHitBonus ?? 0) +
+    (s.played.length % 3 === 2 && unused('R28') ? 4 : 0)
+  )
 }
 export function firstTarget(s: CombatState, target: Enemy | undefined, area: boolean) {
   return !area || s.enemies.find((e) => e.hp) === target ? firstHit(s) : 0

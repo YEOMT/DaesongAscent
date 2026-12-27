@@ -1,10 +1,12 @@
-import { effectiveCard, isCourseRuleset, runRuleset04 } from '../content'
+import { effectiveCard, isCourseRuleset, isBuildRuleset } from '../content'
+import { target05, retainable } from './ascent05'
 import { unspent } from '../content/advanced'
 import type { CombatState, Command, ErrorCode, Mode, PlayCommand } from './types'
 
 export function battleCard(s: CombatState, uid: string, mode?: Mode) {
   const { id, upgrade } = s.cards[uid]
   const card = effectiveCard(id, upgrade, mode, s.ruleset)
+  if (card.ops[0][0] === 'ascent') return target05(s, uid, card)
   const balance = s.runConfig?.balance
   if (!balance || upgrade) return card
   if (id === 'BA01' && balance.pen === 8) return { ...card, ops: [['hit', 8]] as typeof card.ops }
@@ -19,7 +21,7 @@ export function battleCard(s: CombatState, uid: string, mode?: Mode) {
 export function cardKind(s: CombatState, uid: string, target?: string, mode?: Mode) {
   const base = battleCard(s, uid, mode)
   if (base.kind !== 'BY_MODE' || !target) return base.kind
-  if (target === 'student') return base.id === 'EN06' ? 'BLOCK' : 'SKILL'
+  if (target === 'student') return base.id === 'EN06' || base.id === 'KO19' ? 'BLOCK' : 'SKILL'
   return s.enemies.some((e) => e.instanceId === target && e.hp) ? 'ATTACK' : 'BY_MODE'
 }
 
@@ -42,6 +44,7 @@ export function canHold(s: CombatState, uid: string) {
 
 function canTargetCard(s: CombatState, uid: string, other: string, process: boolean) {
   if (other === uid || !s.hand.includes(other)) return false
+  if (s.cards[uid].id === 'MU20') return retainable(s, other)
   const card = s.cards[other]
   return !process || (card.id.startsWith('BA') && !card.processed)
 }
@@ -60,18 +63,19 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   if (c.kind === 'HOLD') return Object.keys(c).length === 3 && canHold(s, c.uid) ? undefined : 'CONDITION'
   if (c.kind !== 'PLAY') return 'CHOICE'
   if (
-    s.ruleset === runRuleset04 &&
+    isBuildRuleset(s.ruleset) &&
     Object.keys(c).some(
       (k) => !['kind', 'rev', 'uid', 'mode', 'spend', 'target', 'targetUid', 'waive'].includes(k),
     )
   )
     return 'CHOICE'
   const { id } = s.cards[c.uid]
+  if (id === 'KO17' && !s.advanced?.manuscript) return 'CONDITION'
   if (id === 'EN_PE') {
     if (c.mode !== 'attack' && c.mode !== 'evade') return 'CHOICE'
   } else if (id === 'SC_PE' && unspent(s)) {
     if (c.mode !== 'boost' && c.mode !== 'heal') return 'CHOICE'
-  } else if (id === 'EN06') {
+  } else if (id === 'EN06' || (id === 'KO19' && s.advanced?.manuscript)) {
     if (c.mode !== 'keep' && c.mode !== 'convert') return 'CHOICE'
   } else if (id === 'SC05') {
     if (c.mode !== 'paid' && c.mode !== 'free') return 'CHOICE'

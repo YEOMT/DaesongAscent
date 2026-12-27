@@ -15,8 +15,8 @@ import {
   type CombatState,
   type Command,
   type RunBattleConfig,
-  type Subject,
 } from '../src/core'
+import type { Subject } from '../src/run'
 import {
   moveNames,
   visitorGroups,

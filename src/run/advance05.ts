@@ -1,0 +1,468 @@
+import { createRunBattle, type EncounterId } from '../core'
+import { visitorGroups } from '../content/visitors'
+import { canReserve } from './economy'
+import { addCard, validDeck } from './term'
+import { editPossible, mayUpgrade, mayRemove } from './project'
+import { expose, fullXp, markMilestone, snapshot05, starterOptions05, validateProfile } from './profile'
+import {
+  linkOptions05,
+  refreshLink05,
+  canCraft05,
+  fusionOptions05,
+  offer05,
+  partner05,
+  drawRelics05,
+  relicPool05,
+} from './pool05'
+import { makePage, nextNodes05, roll05, reachable05 } from './map05'
+import { openSchool05, resolveUnknown05, schoolStep05 } from './school05'
+import {
+  rules05,
+  subjects05,
+  type Profile,
+  type Run05,
+  type RunMode,
+  type RunState,
+  type Node05,
+  type RunCommand,
+} from './types'
+
+export function initial05(base: RunState, p: Profile, mode: RunMode): Run05 {
+  validateProfile(p)
+  if (!['regular', 'practice', 'guest'].includes(mode)) throw Error('잘못된 등반 모드입니다.')
+  const catalog = snapshot05(p.xp)
+  const s: Run05 = {
+    ...base,
+    ruleset: rules05,
+    stage: 1,
+    local: 1,
+    floor: 1,
+    graphVersion: 2,
+    graph: makePage(base.seed, 1),
+    previousGraphs: [],
+    currentNode: '',
+    visitId: '',
+    path: [],
+    completed: [],
+    resolvedPath: [],
+    questionFight: false,
+    roomComplete: false,
+    mode,
+    profileId: p.profileId,
+    previousXp: fullXp(p.xp),
+    catalogVersion: '05.1',
+    unlockedCardIds: catalog.cards,
+    unlockedRelicIds: catalog.relics,
+    priorityIds: [...p.newlyAvailable],
+    remainingPriority: [...p.newlyAvailable],
+    milestones: [],
+    enrolled: [],
+    starterBySubject: {},
+    seenEvents: [],
+    eventHistory: [],
+    seenEncounters: [],
+    won: 300,
+    cashGain: 0,
+    shopRemovals: 0,
+    activeLink: false,
+    selectedLink: false,
+    madePairs: [],
+    relics: [],
+    relicOffer: [],
+    projectUsed: false,
+    studyUsed: false,
+    pendingEffects: {},
+    emptyRooms: 0,
+    usedServices: [],
+    olderOffers: [],
+    prioritized: [],
+  }
+  for (const id of ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']) addCard(s, id, 'starter')
+  return s
+}
+
+function encounter(s: Run05, kind: 'intro' | 'battle' | 'exam' | 'elite'): EncounterId | 'EXAM' {
+  if (kind === 'exam') return 'EXAM'
+  if (kind === 'elite') {
+    const elites: EncounterId[] = s.stage === 3 ? ['TAXI', 'HUSTLER'] : ['BROADCAST', 'GRADING']
+    const first = roll05({ ...s, currentNode: 'elite' }, 'order', 0, 2)
+    return elites[s.local <= 7 ? first : 1 - first]
+  }
+  if (s.floor === 1) return 'BOOK'
+  const pool: EncounterId[] =
+    s.local <= 4
+      ? ['M02', 'M05', 'M07', 'RUSH']
+      : ['RUSH', 'NOISE', 'M02', 'M05', 'M07', ...visitorGroups.classroom, ...visitorGroups.campus]
+  if (s.stage === 3 && s.local >= 8 && s.local <= 15) pool.push('SENIOR')
+  const choices = pool.filter((id) => id !== s.seenEncounters.at(-1))
+  const fresh = choices.filter((id) => !s.seenEncounters.slice(-4).includes(id))
+  const from = fresh.length ? fresh : choices
+  return from[roll05(s, 'enemy', 0, from.length)]
+}
+
+function enter(s: Run05, n: Node05) {
+  s.floor = s.period = n.floor
+  s.local = n.floor - 20 * (s.stage - 1)
+  s.currentNode = n.id
+  s.visitId = s.runId + '-' + n.id
+  s.roomComplete = false
+  s.path.push(n.id)
+  s.cashGain = 0
+  s.events = []
+  delete s.resolvedUnknown
+  delete s.room
+  if (s.pendingEffects.lunch && n.kind !== 'lunch' && !reachable05(s, 'lunch')) delete s.pendingEffects.lunch
+  const kind = n.kind === 'unknown' ? (s.resolvedUnknown = resolveUnknown05(s)) : n.kind
+  if (s.resolvedUnknown) {
+    s.lastUnknown = s.resolvedUnknown
+    if (kind === 'battle') s.questionFight = true
+    if (kind === 'empty') s.emptyRooms++
+  }
+  if (kind === 'intro' || kind === 'battle' || kind === 'elite' || kind === 'exam') {
+    refreshLink05(s)
+    s.encounter = encounter(s, kind)
+    if (s.encounter !== 'EXAM') s.seenEncounters.push(s.encounter)
+    const boss = kind === 'exam'
+    const reservedUid = boss ? s.bossUid : (s.reservedUid ?? s.companionUid)
+    const companionUid = !boss && s.reservedUid ? s.companionUid : undefined
+    const effects = { ...s.pendingEffects }
+    delete effects.lunch
+    s.battle = createRunBattle({
+      deck: s.deck,
+      hp: s.hp,
+      seed: roll05(s, 'combat', 0, 2 ** 32),
+      period: s.floor,
+      ruleset: rules05,
+      encounter: s.encounter,
+      subject: s.currentTeacher,
+      enrolled: [...s.enrolled],
+      link: s.activeLink,
+      relics: [...s.relics],
+      effects,
+      ...(reservedUid ? { reservedUid } : {}),
+      ...(companionUid ? { companionUid } : {}),
+      ...(!boss && s.eventUid ? { reservedUids: [s.eventUid] } : {}),
+    })
+    s.pendingEffects = s.pendingEffects.lunch ? { lunch: true } : {}
+    if (boss) delete s.bossUid
+    else {
+      s.reservedUid = null
+      delete s.companionUid
+      delete s.eventUid
+    }
+    s.stats.turns++
+    s.stats.battles++
+    s.phase = 'BATTLE'
+  } else if (kind === 'study') {
+    s.phase = s.projectUsed ? 'MAINTENANCE' : 'PROJECT'
+  } else {
+    s.phase = 'SCHOOL'
+    s.room = openSchool05(s, kind)
+  }
+}
+
+function kindHere(s: Run05) {
+  return s.resolvedUnknown ?? s.graph[s.local - 1]?.find((n) => n.id === s.currentNode)?.kind
+}
+function complete(s: Run05) {
+  const kind = kindHere(s)
+  if (!kind || s.roomComplete || s.resolvedPath.length !== s.local - 1)
+    throw Error('완료할 수 없는 층입니다.')
+  s.completed = [...s.completed, { nodeId: s.currentNode, kind, floor: s.floor }]
+  s.resolvedPath = [...s.resolvedPath, kind]
+  s.roomComplete = true
+  s.phase = 'MAP'
+  delete s.room
+}
+function nextStage(s: Run05) {
+  complete(s)
+  s.previousGraphs = [...s.previousGraphs, s.graph]
+  s.stage = s.stage === 1 ? 2 : 3
+  s.floor = s.period = 20 * (s.stage - 1) + 1
+  s.local = 1
+  s.graph = makePage(s.seed, s.stage)
+  s.currentNode = s.visitId = ''
+  s.resolvedPath = []
+  s.olderOffers = []
+  s.prioritized = []
+  s.usedServices = []
+  s.roomComplete = s.projectUsed = s.studyUsed = s.questionFight = false
+  s.pendingEffects = {}
+  s.reservedUid = null
+  delete s.starterId
+  delete s.starterUid
+  delete s.companionUid
+  delete s.eventUid
+  delete s.bossUid
+  delete s.resolvedUnknown
+  delete s.lastUnknown
+  s.phase = 'ENROLL'
+}
+function afterRelic(s: Run05) {
+  if (s.local === 20) nextStage(s)
+  else if (s.projectUsed) complete(s)
+  else s.phase = 'PROJECT'
+}
+function relic(s: Run05) {
+  s.relicOffer = drawRelics05(s)
+  if (s.relicOffer.length) {
+    expose(s, s.relicOffer)
+    s.phase = s.local === 20 ? 'EXAM_GIFT' : 'RELIC'
+  } else {
+    s.won += 300
+    s.cashGain += 300
+    afterRelic(s)
+  }
+}
+function afterReward(s: Run05) {
+  if (kindHere(s) === 'elite') relic(s)
+  else complete(s)
+}
+export function victory05(s: Run05) {
+  s.deck = s.deck.filter((c) => !c.temporary)
+  markMilestone(s)
+  if (s.floor === 60) {
+    complete(s)
+    s.phase = 'RESULT'
+    s.result = { won: true }
+    return
+  }
+  s.battle = null
+  if (s.local === 20) {
+    s.hp += Math.ceil((80 - s.hp) / 2)
+    s.won += 500
+    s.cashGain = 500
+    relic(s)
+    return
+  }
+  s.cashGain = s.local === 1 ? 400 : kindHere(s) === 'elite' ? 450 : 250
+  s.won += s.cashGain
+  s.olderOffers = [...s.olderOffers]
+  s.prioritized = [...s.prioritized]
+  s.offer = { id: s.visitId + '-reward', period: s.floor, cards: offer05(s) }
+  expose(s, s.offer.cards)
+  s.phase = 'REWARD'
+}
+
+// Only the physical reservation whose card disappeared is released. A paid
+// selection returns to the interrupted step after replacement or a pass.
+function checkReservations(s: Run05) {
+  const missing = (uid?: string | null) => uid && !canReserve(s, uid)
+  if (missing(s.reservedUid)) s.reservedUid = null
+  if (missing(s.companionUid)) delete s.companionUid
+  if (missing(s.bossUid) || missing(s.eventUid)) {
+    const boss = missing(s.bossUid)
+    if (boss) delete s.bossUid
+    else delete s.eventUid
+    s.reselectFrom = boss ? 'lunch' : 'event'
+    s.reselectTo = s.phase === 'MAP' ? 'MAP' : s.phase === 'SCHOOL' ? 'SCHOOL' : 'MAINTENANCE'
+    s.phase = 'RESELECT'
+  }
+}
+function service(s: Run05, c: RunCommand) {
+  if (s.phase === 'RESELECT') {
+    if (c.kind === 'RESERVE') {
+      if (!canReserve(s, c.uid)) return false
+      if (s.reselectFrom === 'lunch') s.bossUid = c.uid
+      else s.eventUid = c.uid
+    } else if (c.kind !== 'PASS') return false
+    s.phase = s.reselectTo!
+    delete s.reselectTo
+    delete s.reselectFrom
+    // One physical card may be assigned to different future battles.
+    checkReservations(s)
+    return true
+  }
+  if (s.phase === 'VOUCHER') {
+    if (c.kind === 'UPGRADE' && mayUpgrade(s, c.uid)) s.deck.find((x) => x.uid === c.uid)!.upgrade = 1
+    else if (c.kind !== 'PASS') return false
+    afterReward(s)
+    return true
+  }
+  const project = s.phase === 'PROJECT',
+    study = s.local === 19
+  if (
+    project
+      ? s.projectUsed || (!study && kindHere(s) !== 'elite')
+      : s.phase !== 'MAINTENANCE' || s.studyUsed || !study
+  )
+    return false
+  switch (c.kind) {
+    case 'PASS':
+      if (project) return false
+      break
+    case 'DEFER':
+      if (!project || study) return false
+      complete(s)
+      return true
+    case 'FALLBACK':
+      if (!project || editPossible(s) || fusionOptions05(s).some((k) => canCraft05(s, k))) return false
+      s.hp = Math.min(80, s.hp + 8)
+      break
+    case 'CRAFT':
+      if (!project || !c.pair || !canCraft05(s, c.pair)) return false
+      s.madePairs.push(c.pair)
+      addCard(s, c.pair, 'project')
+      break
+    case 'UPGRADE':
+      if (!mayUpgrade(s, c.uid)) return false
+      s.deck.find((x) => x.uid === c.uid)!.upgrade = 1
+      break
+    case 'REMOVE': {
+      if (!mayRemove(s, c.uid)) return false
+      const chosen = s.deck.find((x) => x.uid === c.uid)!
+      const group = study && chosen.id === 'BLANK' && chosen.groupId
+      s.deck = s.deck.filter((x) => x.uid !== c.uid && !(group && x.id === 'BLANK' && x.groupId === group))
+      break
+    }
+    case 'RESERVE':
+      if (project || !canReserve(s, c.uid)) return false
+      s.bossUid = c.uid
+      break
+    default:
+      return false
+  }
+  if (project) s.projectUsed = true
+  else s.studyUsed = true
+  if (project && study) s.phase = 'MAINTENANCE'
+  else complete(s)
+  checkReservations(s)
+  return true
+}
+
+export function transition05(s: Run05, c: RunCommand): boolean {
+  const only = (...extra: string[]) =>
+    Object.keys(c).every((k) => ['kind', 'phase', 'runId', 'rev', ...extra].includes(k))
+  const visit = (...extra: string[]) => 'visitId' in c && c.visitId === s.visitId && only('visitId', ...extra)
+  switch (c.kind) {
+    case 'CHOOSE_SUBJECT':
+      if (
+        s.phase !== 'ENROLL' ||
+        s.enrolled.length !== s.stage - 1 ||
+        !only('subject') ||
+        !subjects05.includes(c.subject) ||
+        s.enrolled.includes(c.subject)
+      )
+        return false
+      s.subject = s.pendingCourse = c.subject
+      s.starterChoices = starterOptions05(c.subject)
+      s.phase = 'STARTER'
+      return true
+    case 'COMMIT_COURSE': {
+      const subject = s.pendingCourse
+      if (
+        s.phase !== 'STARTER' ||
+        !subject ||
+        s.enrolled.includes(subject) ||
+        s.enrolled.length !== s.stage - 1 ||
+        !only('id', 'replaceUid', 'tutorial', 'link') ||
+        typeof c.tutorial !== 'boolean' ||
+        (c.tutorial && s.stage > 1) ||
+        !s.starterChoices?.includes(c.id) ||
+        !starterOptions05(subject).includes(c.id)
+      )
+        return false
+      if ('replaceUid' in c) {
+        if (
+          s.stage === 1 ||
+          !s.deck.some((x) => x.type === 'basic' && x.uid === c.replaceUid && !x.temporary)
+        )
+          return false
+        s.deck = s.deck.filter((x) => x.uid !== c.replaceUid)
+      }
+      s.decisions.push({ newSubjects: [subject] })
+      s.enrolled.push(subject)
+      s.currentTeacher = subject
+      s.starterId = s.starterBySubject[subject] = c.id
+      s.starterUid = s.reservedUid = addCard(s, c.id, 'starter')
+      if (!validDeck(s.deck, rules05)) return false
+      delete s.pendingCourse
+      delete s.starterChoices
+      if ('link' in c) {
+        if (c.link !== false && (!c.link || !linkOptions05(s).includes(c.link))) return false
+        s.selectedLink = c.link
+      }
+      refreshLink05(s)
+      if (s.stage === 1) s.tutorial = c.tutorial
+      if (c.tutorial) s.phase = 'TUTORIAL'
+      else enter(s, s.graph[0][0])
+      return true
+    }
+    case 'READY':
+      if (s.phase !== 'TUTORIAL' || !only()) return false
+      enter(s, s.graph[0][0])
+      return true
+    case 'ENTER': {
+      if (!only('nodeId')) return false
+      const node = nextNodes05(s).find((n) => n.id === c.nodeId)
+      if (!node) return false
+      enter(s, node)
+      return true
+    }
+    case 'LINK':
+      if (
+        !only('pair') ||
+        ['BATTLE', 'STARTER', 'ENROLL', 'TUTORIAL', 'RESULT'].includes(s.phase) ||
+        s.selectedLink === c.pair ||
+        (c.pair !== false && (!c.pair || !linkOptions05(s).includes(c.pair)))
+      )
+        return false
+      s.selectedLink = c.pair
+      return true
+    case 'SCHOOL': {
+      if (s.phase !== 'SCHOOL' || !s.room || s.visitId !== c.visitId || s.room.visitId !== s.visitId)
+        return false
+      const result = schoolStep05(s, c)
+      if (!result || !validDeck(s.deck, rules05) || s.hp < 1 || s.hp > 80 || s.won < 0) return false
+      if (result === 'done') complete(s)
+      checkReservations(s)
+      return true
+    }
+    case 'REWARD': {
+      if (
+        s.phase !== 'REWARD' ||
+        !s.offer ||
+        !only('card', 'offerId') ||
+        c.offerId !== s.offer.id ||
+        s.offer.period !== s.floor ||
+        (c.card !== null && !s.offer.cards.includes(c.card))
+      )
+        return false
+      const voucher = c.card?.startsWith('VOUCHER-')
+      if (c.card && !voucher) {
+        const uid = addCard(s, c.card, s.floor)
+        if (s.local === 1) {
+          s.reservedUid = uid
+          if (c.card === partner05(s) && s.deck.some((x) => x.uid === s.starterUid))
+            s.companionUid = s.starterUid
+        }
+      }
+      s.rewards.push({ ...s.offer, chosen: c.card })
+      s.offer = null
+      if (voucher) s.phase = 'VOUCHER'
+      else afterReward(s)
+      return true
+    }
+    case 'RELIC':
+      if (!['EXAM_GIFT', 'RELIC'].includes(s.phase) || !visit('id')) return false
+      if (c.id !== null) {
+        if (!s.relicOffer.includes(c.id) || !relicPool05(s).includes(c.id)) return false
+        s.relics.push(c.id)
+      }
+      s.relicOffer = []
+      afterRelic(s)
+      return true
+    case 'CRAFT':
+      return visit('pair') && service(s, c)
+    case 'REMOVE':
+    case 'UPGRADE':
+    case 'RESERVE':
+      return visit('uid') && typeof c.uid === 'string' && service(s, c)
+    case 'DEFER':
+    case 'FALLBACK':
+    case 'PASS':
+      return visit() && service(s, c)
+    default:
+      return false
+  }
+}

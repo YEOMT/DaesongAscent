@@ -1,7 +1,7 @@
-import { applyRun, start04 } from './engine'
-import { blankProfile, openedAt, settlement, validateProfile } from './profile'
+import { applyRun, start04, start05 } from './engine'
+import { blankProfile, fullXp, openedAt, settlement, validateProfile } from './profile'
 import { RUN_KEY, commitRun, exportRun, loadRun, newRunId, replayRun, type RunSlot } from './save'
-import { is04, isC, subjects, type Profile, type RunState } from './types'
+import { isProfileRun, is05, isC, subjects, subjects05, type Profile, type RunState } from './types'
 
 const name = 'daesongAscent'
 const key = 'current'
@@ -52,7 +52,9 @@ function transact<T>(
               result = fn(p, undefined, tx)
             } else {
               validateProfile(first.result)
-              result = fn(first.result, second.result, tx)
+              const expanded = { ...first.result, xp: fullXp(first.result.xp) }
+              if (Object.keys(first.result.xp).length === 4) profiles.put(expanded, key)
+              result = fn(expanded, second.result, tx)
             }
           } catch (error) {
             tx.abort()
@@ -103,16 +105,16 @@ export async function loadDevice(): Promise<Device> {
   try {
     const state = replayRun(a.raw)
     if (
-      !is04(state) ||
+      !isProfileRun(state) ||
       state.mode !== 'regular' ||
       state.runId !== a.runId ||
       state.rev !== a.rev ||
       state.profileId !== disk.profile.profileId
     )
       throw Error('정규 등반 정보가 맞지 않습니다.')
-    const xp = { ...state.previousXp }
+    const xp = fullXp(state.previousXp)
     for (const m of state.milestones) xp[m.subject] += m.points
-    if (subjects.some((sub) => xp[sub] !== disk.profile.xp[sub]))
+    if ((is05(state) ? subjects05 : subjects).some((sub) => xp[sub] !== disk.profile.xp[sub]))
       throw Error('연구점과 승리 기록이 다릅니다.')
     return { ...disk, slot: { state, raw: a.raw, error: null, unavailable: false } }
   } catch (error) {
@@ -141,7 +143,7 @@ function matchesLegacy(d: Device) {
   return d.active?.raw != null || d.slot.unavailable || localStorage.getItem(RUN_KEY) === d.slot.raw
 }
 export async function markSeen(d: Device, id: string): Promise<Device | null> {
-  if (d.profile.gallerySeen.includes(id) || !subjects.some((s) => openedAt(d.profile.xp, s).includes(id)))
+  if (d.profile.gallerySeen.includes(id) || !subjects05.some((s) => openedAt(d.profile.xp, s).includes(id)))
     return d
   const saved = await transact((p, a, tx) => {
     if (!current(d, p, a)) return null
@@ -162,8 +164,8 @@ export async function commitDevice(
   replaceLegacy: string | null = null,
 ): Promise<Device | null> {
   const previous = d.slot.state
-  if (!is04(next)) {
-    if (!previous || !is04(previous)) {
+  if (!isProfileRun(next)) {
+    if (!previous || !isProfileRun(previous)) {
       if (!d.unavailable && !(await transact((p, a) => current(d, p, a)))) return null
       const slot = await commitRun(d.slot, next)
       return slot && { ...d, slot }
@@ -192,12 +194,15 @@ export async function commitDevice(
   const raw = exportRun(next)
   let update: ReturnType<typeof settlement> | undefined
   if (next.rev === 0) {
-    if (next.runId === previous?.runId || exportRun(start04(next.seed, next.runId, d.profile)) !== raw)
+    if (
+      next.runId === previous?.runId ||
+      exportRun((is05(next) ? start05 : start04)(next.seed, next.runId, d.profile)) !== raw
+    )
       return null
   } else {
     if (
       !previous ||
-      !is04(previous) ||
+      !isProfileRun(previous) ||
       previous.runId !== next.runId ||
       d.active?.raw !== exportRun(previous) ||
       d.active.rev !== previous.rev ||

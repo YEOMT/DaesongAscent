@@ -9,7 +9,7 @@ import {
   type MapNode,
   type RunAction,
 } from '../run'
-import { type Subject } from '../core'
+import { type Subject } from '../run'
 import { copyLabel } from './Review'
 import { Opponents } from './Offers'
 import { encounterNames, Icon, subjects } from './common'

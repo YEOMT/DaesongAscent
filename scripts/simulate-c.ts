@@ -81,7 +81,7 @@ function read(folder: string, seeds: number, subjectsToLoad: Subject[]) {
       !s.result?.won ||
       !s.subject ||
       s.ruleset !== rulesC ||
-      !subjectsToLoad.includes(s.subject) ||
+      !subjectsToLoad.some((k) => k === s.subject) ||
       s.seed >= seeds ||
       name !== s.starterId + '-' + (s.route === 'GRADING' ? 'BROADCAST' : s.route) + '.json'
     )

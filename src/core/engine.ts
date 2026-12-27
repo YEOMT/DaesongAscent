@@ -5,17 +5,19 @@ import {
   primeFactor,
   isCourseRuleset,
   isRegularEncounter,
-  runRuleset04,
+  runRuleset05,
+  isBuildRuleset,
   courseSubject,
   type Card,
 } from '../content'
 import { subjectStep } from './subject-step'
+import { action05, fixedLine, type Action05 } from './ascent05'
 import { cardPlayed, clearLine, preparePaper, setDust } from './regular'
 import { battleCard, validate } from './command'
 import { isRush, nextMove, plan, threatens, loopOf, pressure } from './intent'
 import { createBattle, createRunBattle, draw, move, newEnemy, hasSubject } from './setup'
 import { powerOf, rawPower, comeback, paymentHeat } from './power'
-import { attackBonus, unspent, standHit } from '../content/advanced'
+import { attackBonus, unspent, standHit, standBonus } from '../content/advanced'
 import type {
   Cause,
   Device,
@@ -79,7 +81,10 @@ class Resolution {
     return isCourseRuleset(this.s.ruleset)
   }
   private get builds() {
-    return this.s.ruleset === runRuleset04
+    return isBuildRuleset(this.s.ruleset)
+  }
+  private get modern() {
+    return this.s.ruleset === runRuleset05
   }
   private spentGuard = false
   private burnt = false
@@ -109,6 +114,174 @@ class Resolution {
     a.usedRelics.push(id)
     this.signal(id)
     return true
+  }
+
+  private marker(effect: string, amount: number, target = 'student') {
+    this.events.push({ type: 'ADVANCED', effect, amount, ...this.origin, target })
+  }
+
+  private diaryCards() {
+    const s = this.s
+    const pending = s.advanced?.manuscript?.saved === 'pending'
+    for (const uid of s.hand) {
+      const card = s.cards[uid]
+      if (card.id !== 'KO06' || card.holdUsed) continue
+      if (pending === !!card.held) continue
+      // This is a reservation until cleanup. A same-turn edit that spends
+      // the manuscript releases it without consuming the physical diary.
+      const copy = { ...card }
+      if (pending) copy.held = true
+      else delete copy.held
+      s.cards = { ...s.cards, [uid]: copy }
+      this.events.push({
+        type: 'HELD',
+        source: 'student',
+        target: 'student',
+        uid,
+        cardId: card.id,
+        active: pending,
+      })
+    }
+  }
+
+  private applyAscent(
+    card: Card,
+    c: Play,
+    action: Action05,
+    extra: number,
+    multiplier: number,
+    selected?: Enemy,
+  ) {
+    const { s, events } = this,
+      a = s.advanced!,
+      p = s.student
+    if (action.heat) this.change('heat', p.heat - action.heat)
+    if (action.parts) this.change('parts', p.parts - action.parts)
+    if (action.erase) {
+      delete a.manuscript
+      this.marker('ERASE', action.erase.value)
+    }
+    if (action.edit) {
+      a.manuscript = action.edit
+      this.marker(action.edit.saved === 'pending' ? 'STORE' : 'WRITE', action.edit.value)
+    }
+    if (action.block) this.block(action.block)
+    if (action.draw) draw(s, events, action.draw)
+    if (action.bonus) {
+      a.firstHitBonus = (a.firstHitBonus ?? 0) + action.bonus
+      this.marker('FIRST_HIT', a.firstHitBonus)
+    }
+    if (action.nextDraw) a.bonusDraw = (a.bonusDraw ?? 0) + action.nextDraw
+    if (action.nextEnergy) a.nextEnergy = (a.nextEnergy ?? 0) + action.nextEnergy
+    if (action.rest) {
+      a.rest = { ...a.rest, ...action.rest }
+      this.marker('REST', s.played.length)
+    }
+    if (action.keep && c.targetUid) this.hold(c.targetUid)
+    if (action.counter) {
+      a.ensembleCounter = { uid: c.uid, amount: action.counter }
+      this.prepared('counter', c.uid, 'student', action.counter)
+    }
+    if (action.musicBox && selected) {
+      ;(a.musicBox ??= []).push({ uid: c.uid, target: selected.instanceId, amount: action.musicBox })
+      this.marker('MUSIC_BOX', action.musicBox, selected.instanceId)
+    }
+    // MU01 explicitly hits the selected target first. MU14 adds its solo
+    // only after the group hit. A new wave takes a fresh roster of survivors.
+    const numbers = new Map<Enemy, number>()
+    const hit = (e: Enemy, n: number) => {
+      if (!e.hp || s.phase !== 'RESOLVING') return
+      const index = (numbers.get(e) ?? 0) + 1
+      numbers.set(e, index)
+      this.strike(e, index, n, { bonus: extra, multiplier })
+    }
+    const solo = () => {
+      if (selected) for (const n of action.hits ?? []) hit(selected, n)
+    }
+    if (card.id !== 'MU14') solo()
+    for (const n of action.all ?? []) for (const e of s.enemies) hit(e, n)
+    if (card.id === 'MU14') solo()
+    if (action.opening && selected?.hp && selected.id !== 'stand' && s.phase === 'RESOLVING')
+      this.opening(selected, Math.max(action.opening, selected.openingTurns ?? 0))
+  }
+
+  private afterAscent(card: Card, action: Action05 | undefined, processed: number, startingParts: number) {
+    const { s, events } = this,
+      p = s.student,
+      a = s.advanced!
+    const third = s.played.length % 3 === 0
+    const draft = action?.erase
+    const ko = hasSubject(s, 'KO')
+    const line = ko && !a.manuscript?.saved ? (action ? action.write : fixedLine(card, processed)) : undefined
+    if (line) {
+      a.manuscript = line
+      this.marker('WRITE', line.value)
+    }
+    // A link only spends its charge when the corresponding change exists.
+    const canDraw = () => s.hand.length < base.handLimit && !!(s.draw.length + s.discard.length)
+    if (draft?.kind === 'BLOCK' && canDraw() && this.link('KO_EN')) draw(s, events, 1)
+    if (draft && p.heat && this.link('KO_SC')) {
+      this.change('heat', p.heat - 1)
+      this.block(6, false)
+    }
+    if (line && processed && card.id.startsWith('BA') && p.parts < 4 && this.link('KO_TE'))
+      this.change('parts', p.parts + 1)
+    if (draft?.kind === 'ATTACK' && p.momentum < 3 && this.link('KO_PE'))
+      this.change('momentum', p.momentum + 1)
+    if (third) {
+      if (card.kind === 'BLOCK' && this.link('EN_MU')) this.block(6, false)
+      if (p.heat && this.link('SC_MU')) {
+        this.change('heat', p.heat - 1)
+        draw(s, events, 1)
+      }
+      if (
+        (p.parts < startingParts || card.ops.some(([op]) => op === 'process')) &&
+        p.parts < 4 &&
+        this.link('TE_MU')
+      )
+        this.change('parts', p.parts + 1)
+      if (card.kind === 'ATTACK' && p.momentum < 3 && this.link('PE_MU'))
+        this.change('momentum', p.momentum + 1)
+      if (draft && canDraw() && this.link('KO_MU')) draw(s, events, 1)
+    }
+    if (draft && this.relic('R25')) draw(s, events, 1)
+    if (draft?.kind === 'ATTACK' && action?.block && this.relic('R26')) this.block(5, false)
+    const previous = s.played.at(-2)
+    const prior = previous ? courseSubject(s.cards[previous].id) : undefined,
+      current = courseSubject(card.id)
+    if (
+      prior &&
+      current &&
+      prior !== current &&
+      hasSubject(s, prior) &&
+      hasSubject(s, current) &&
+      this.relic('R30')
+    )
+      a.nextEnergy = (a.nextEnergy ?? 0) + 1
+  }
+
+  private finishBeat() {
+    const { s } = this,
+      a = s.advanced!
+    if (s.played.length === 2) {
+      const { energy, draw, block, dodge } = a.rest ?? {}
+      if (energy) a.nextEnergy = (a.nextEnergy ?? 0) + energy
+      if (draw) a.bonusDraw = (a.bonusDraw ?? 0) + draw
+      if (block) this.delay(block)
+      if (dodge) this.change('dodge', s.student.dodge + 1)
+      if (this.relic('R29')) this.delay(6)
+    }
+    delete a.rest
+    delete a.firstHitBonus
+    const line = a.manuscript
+    if (!line) return
+    if (!line.saved && this.relic('R27')) {
+      a.manuscript = { ...line, saved: 'pending' }
+      this.marker('STORE', line.value)
+      this.diaryCards()
+    }
+    if (a.manuscript?.saved === 'pending') a.manuscript = { ...line, saved: 'stored' }
+    else delete a.manuscript
   }
 
   private afterCard(
@@ -193,6 +366,7 @@ class Resolution {
     move(s, events, 'hand', 'resolving', s.hand.indexOf(uid))
     draw(s, events, 1)
     move(s, events, 'resolving', 'draw')
+    if (this.modern) this.diaryCards()
   }
 
   private change<K extends Resource>(resource: K, after: Required<Student>[K]) {
@@ -305,7 +479,16 @@ class Resolution {
     const beforeOpening = enemy.openingTurns ?? 0
     const opening = direct && beforeOpening && enemy.id !== 'stand' ? 1.5 : 1
     if (direct && this.builds && this.relic('R22')) bonus += 4
-    const raw = rawPower(power, bonus, condition, multiplier, opening, processed)
+    if (direct && this.modern) {
+      const a = s.advanced!
+      if (a.firstHitBonus) {
+        bonus += a.firstHitBonus
+        delete a.firstHitBonus
+      }
+      if (s.played.length % 3 === 0 && this.relic('R28')) bonus += 4
+    }
+    const hinge = direct ? standBonus(s, this.origin.cardId, enemy.id) : 0
+    const raw = rawPower(power, bonus, condition, multiplier, opening, processed) + hinge
     let incoming = Math.max(0, raw - disrupted)
     const dodged = !!move && incoming > 0 && s.student.dodge > 0
     if (move && incoming && !dodged && s.advanced?.reduce) {
@@ -362,7 +545,7 @@ class Resolution {
     })
     if (
       !move &&
-      s.runConfig?.period === 40 &&
+      (s.runConfig?.period === 40 || (this.modern && s.runConfig?.period === 60)) &&
       enemy === s.enemies[0] &&
       actor.hp > 0 &&
       actor.hp * 2 <= enemy.maxHp &&
@@ -574,8 +757,23 @@ class Resolution {
     this.events.push({ type: 'BEAKER_CHANGED', ...this.origin, target: e.instanceId, before, after })
   }
 
-  private gradeCard(id: string, attack: boolean) {
+  private gradeCard(card: Card) {
+    const { id, kind } = card
+    const attack = kind === 'ATTACK'
     const e = this.s.enemies[0]
+    if (this.modern && kind !== 'BY_MODE') {
+      const position = this.s.played.length
+      if (position === 1 && e.intent === 'dictation') {
+        e.recordedKind = kind
+        this.marker('GRADE', 1, e.instanceId)
+      } else if (position === 1 && e.intent === 'edit') {
+        e.edited = kind !== e.recordedKind
+        this.marker('GRADE', e.edited ? 1 : 0, e.instanceId)
+      } else if (position === 3 && e.intent === 'ensemble') {
+        e.thirdKind = kind
+        this.marker('GRADE', kind === 'BLOCK' ? 2 : 4, e.instanceId)
+      }
+    }
     if (e.intent === 'return' && this.s.student.plays === (e.application ? 1 : 2)) this.revision(e, attack)
     if (e.intent === 'switch' && e.application && attack && e.stamps?.length === 1 && e.stamps[0] === id)
       e.lockedBeaker = true
@@ -623,6 +821,16 @@ class Resolution {
       case 'land':
         delete e.landing
         break
+      case 'recital':
+        delete e.recordedKind
+        delete e.edited
+        break
+      case 'edit':
+        e.edited ??= false
+        break
+      case 'ensemble':
+        delete e.thirdKind
+        break
     }
     if (this.s.turn === 6 || this.s.turn === 9)
       this.events.push({
@@ -640,6 +848,7 @@ class Resolution {
     const cardId = s.cards[uid].id
     const upgrade = s.cards[uid].upgrade
     const card = battleCard(s, uid, c.mode)
+    const action = card.ops[0][0] === 'ascent' ? action05(s, card) : undefined
     const processed = s.cards[uid].processed ?? 0
     const startingHeat = p.heat
     const wasComeback = comeback(p)
@@ -674,6 +883,13 @@ class Resolution {
     if (this.course) {
       p.plays = (p.plays ?? 0) + 1
       if (card.kind === 'ATTACK') p.attacks = (p.attacks ?? 0) + 1
+    }
+    if (this.modern) {
+      if (hasSubject(s, 'MU')) this.marker('BEAT', ((s.played.length - 1) % 3) + 1)
+      if (s.played.length === 3 && adv?.rest) {
+        delete adv.rest
+        this.marker('REST', 0)
+      }
     }
     this.change('energy', p.energy - card.cost)
     const bookmark = countCard(s, uid, card.kind === 'ATTACK', card.cost)
@@ -713,6 +929,9 @@ class Resolution {
       }
       const power = powerOf(tuple, p, spent, startingHeat)
       switch (op) {
+        case 'ascent':
+          this.applyAscent(card, c, action!, extra, multiplier, selected)
+          break
         case 'exhaust':
         case 'onScrapBlock':
         case 'onScrapAll':
@@ -948,11 +1167,22 @@ class Resolution {
     if (s.cards[uid].temporaryUpgrade) this.clearUpgrade(uid)
     if (adv && s.phase === 'RESOLVING') {
       if (processed && this.link('TE_PE')) this.block(4, false)
-      this.afterCard(card, startingHeat, startingParts, startingMomentum, processed, wasComeback, empty)
+      const bodyHeat = p.heat,
+        bodyParts = p.parts
+      if (this.modern) this.afterAscent(card, action, processed, startingParts)
+      this.afterCard(
+        card,
+        startingHeat + (p.heat - bodyHeat),
+        startingParts + (p.parts - bodyParts),
+        startingMomentum,
+        processed,
+        wasComeback,
+        empty,
+      )
+      if (this.modern) this.diaryCards()
       if (!s.hand.length) delete adv.exchange
     }
-    if (this.course && s.phase === 'RESOLVING' && s.config.encounter === 'EXAM')
-      this.gradeCard(card.id, card.kind === 'ATTACK')
+    if (this.course && s.phase === 'RESOLVING' && s.config.encounter === 'EXAM') this.gradeCard(card)
     if (
       !this.course &&
       s.phase === 'RESOLVING' &&
@@ -1066,6 +1296,8 @@ class Resolution {
           item.uid,
         )
     }
+    if (full && e.hp && a?.ensembleCounter)
+      this.automatic(e, a.ensembleCounter.amount, 'counter', a.ensembleCounter.uid)
     if (full && this.link('TE_EN')) a!.bonusDraw = (a!.bonusDraw ?? 0) + 1
     if (dodged && this.link('EN_PE')) a!.nextBonus = 2
     if (full && this.relic('R01')) this.delay(3)
@@ -1108,6 +1340,7 @@ class Resolution {
       if (s.phase !== 'ENEMY') return
     }
     // Read hand size and armour while the public intent is still on screen.
+    if (this.modern) this.finishBeat()
     const announced = s.enemies.map((e) => (isVisitorMove(e.intent) ? plan(s, e) : undefined))
     s.phase = 'ENEMY'
     let drawPenalty = 0
@@ -1126,9 +1359,11 @@ class Resolution {
       fullyBlocked = 0
     let shield = !!s.student.chair
     for (const e of s.enemies) if (e.openingTurns) this.opening(e, e.openingTurns - 1)
+    let retained = 0
     for (let i = 0; i < s.hand.length; ) {
       const uid = s.hand[i]
       if (s.cards[uid].held) {
+        if (this.modern) retained++
         this.hold(uid, false)
         i++
       } else move(s, events, 'hand', 'discard', i)
@@ -1281,6 +1516,7 @@ class Resolution {
     if (this.course) this.change('lastLoss', hpBefore - s.student.hp)
     if (adv) {
       if (this.builds) {
+        delete adv.ensembleCounter
         delete adv.boostCounter
         delete adv.counterFull
         delete adv.thorns
@@ -1310,7 +1546,9 @@ class Resolution {
       delete adv.nextBonus
     }
     const adjustment = adv && s.turn === 1 ? (s.runConfig?.effects?.energy2 ?? 0) : 0
-    this.change('energy', Math.max(0, Math.min(base.energy, base.energy - (overheat ? 1 : 0) + adjustment)))
+    const energy = base.energy - (overheat ? 1 : 0) + adjustment + (adv?.nextEnergy ?? 0)
+    this.change('energy', Math.max(0, Math.min(this.modern ? 6 : base.energy, energy)))
+    if (adv) delete adv.nextEnergy
     s.played = []
     s.turn++
     events.push({
@@ -1328,8 +1566,20 @@ class Resolution {
       this.block(adv.nextGuard, false)
       delete adv.nextGuard
     }
+    if (adv?.musicBox) {
+      const boxes = adv.musicBox
+      delete adv.musicBox
+      for (const box of boxes) {
+        const target = s.enemies.find((e) => e.instanceId === box.target)
+        if (!target?.hp) continue
+        for (let n = 0; n < 2 && target.hp; n++) {
+          this.automatic(target, box.amount, 'machine', box.uid)
+          if (s.phase !== 'ENEMY') return
+        }
+      }
+    }
     if (!s.review || s.turn <= 2) {
-      draw(s, events, base.draw - drawPenalty + (adv?.bonusDraw ?? 0))
+      draw(s, events, base.draw - retained - drawPenalty + (adv?.bonusDraw ?? 0))
       if (s.turn === 2 && this.relic('R24')) draw(s, events, 2)
     }
     if (adv) delete adv.bonusDraw
@@ -1463,7 +1713,7 @@ export function projectPlay(s: CombatState, c: Command) {
     hits: strikes(result.events, true),
     blockSpent,
     // Keep older rulesets' public projections unchanged.
-    ...(s.ruleset === runRuleset04
+    ...(isBuildRuleset(s.ruleset)
       ? {
           dodgeSpent: used('dodge'),
           partsSpent: used('parts'),

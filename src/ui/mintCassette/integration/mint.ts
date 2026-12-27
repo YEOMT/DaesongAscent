@@ -5,7 +5,7 @@ export type Hero = 'boy' | 'girl'
 export type ActorID = keyof typeof actorData
 export type Place = 'indoor' | 'field' | 'alley'
 export type Pose = 'idle' | 'windup' | 'attack' | 'follow' | 'guard' | 'hurt'
-export type Source = 'regular' | 'afterSchool' | 'preview' | 'lab'
+export type Source = 'ascent' | 'regular' | 'afterSchool' | 'preview' | 'lab'
 type Rect = { src: number[]; dst: number[] }
 export function sheet(id: ActorID, pose: Pose = 'idle') {
   const actor = actorData[id]
@@ -22,7 +22,7 @@ export function room(
   teacher?: ActorID,
   previewPlace?: Place,
 ) {
-  const max = { regular: 40, afterSchool: 20, preview: 100, lab: 1 }[source]
+  const max = { ascent: 60, regular: 40, afterSchool: 20, preview: 100, lab: 1 }[source]
   if (!max || !Number.isInteger(period) || period < 1 || period > max)
     throw new RangeError('Invalid period for ' + source)
   const zone = source === 'afterSchool' ? 2 : Math.floor((period - 1) / 20)

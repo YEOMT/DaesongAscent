@@ -240,3 +240,58 @@
     background: none;
   }
 }
+
+/* The beat counter belongs to the hand. Only committed plays change a notch. */
+.mint-game main.battle .tray:has(.beats) {
+  position: relative;
+}
+.mint-game main.battle .tray .beats {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -57%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28em;
+  font-size: clamp(10px, 1.4vw, 14px);
+  padding: 0.32em 0.52em;
+  width: max-content;
+  background: #d7d1f6;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 1px 1px var(--ink);
+  color: var(--ink);
+  pointer-events: none;
+  z-index: 1;
+}
+.mint-game main.battle .tray .beats i {
+  border: 2px solid var(--ink);
+  width: 0.84em;
+  height: 0.84em;
+  border-radius: 50%;
+  background: #faf9f2;
+  box-shadow:
+    inset 0 0 0 0.125em #faf9f2,
+    inset 0 0 0 0.25em var(--ink);
+}
+.mint-game main.battle .tray .beats b {
+  width: 1.08em;
+  height: 0.8em;
+  border-radius: 2px;
+  border: 1.5px solid var(--ink);
+  background: #faf9f2;
+}
+.mint-game main.battle .tray .beats b[data-on='true'] {
+  background: var(--ink);
+}
+.mint-game main.battle .tray .beats svg {
+  width: 1em;
+  height: 1em;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mint-game main.battle .tray .beats {
+    font-size: 10px;
+    padding: 0.2em 0.4em;
+  }
+}

@@ -7,6 +7,8 @@
   --mint-en: #bde2f7;
   --mint-sc: #a6e1c7;
   --mint-te: #f7d99b;
+  --mint-ko: #f2cfdf;
+  --mint-mu: #d7d1f6;
   --mint-pe: #ffb6a5;
   --subject-art: var(--mint-ba);
   --band: #a7b6c5;
@@ -16,6 +18,18 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   text-shadow: none;
+}
+.mint-game .card041[data-subject='KO'] {
+  --subject-art: var(--mint-ko);
+}
+.mint-game .card041[data-partner='KO'] {
+  --partner-art: var(--mint-ko);
+}
+.mint-game .card041[data-subject='MU'] {
+  --subject-art: var(--mint-mu);
+}
+.mint-game .card041[data-partner='MU'] {
+  --partner-art: var(--mint-mu);
 }
 .mint-game .card041[data-subject='EN'] {
   --subject-art: var(--mint-en);

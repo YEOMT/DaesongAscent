@@ -61,11 +61,11 @@ function packagedImages(htmlFile: string) {
     frames: [200, 280],
   }
   const inventory: Record<string, number> = {
-    cards: 95,
-    relics: 24,
+    cards: 144,
+    relics: 30,
     frames: 5,
     spots: 21,
-    actors: 9,
+    actors: 10,
     rooms: 16,
   }
   return Object.entries(inventory).flatMap(([dir, count]) => {
@@ -149,7 +149,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('0.4.2 · 웹·오프라인 원화 170개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
+test('0.5.0 · 웹·오프라인 원화 226개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
