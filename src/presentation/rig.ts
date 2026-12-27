@@ -1,10 +1,12 @@
+import { cast073, flightMs073, recoil073 } from './choreography073'
+import type { Style073 } from './profiles073'
+export { flightMs073 } from './choreography073'
 import { hasTeacherPoses, teacherPose072 } from './poses072'
 import { motion07, attack07, hit07, milkMs } from './dawn'
 import { subjects as teacher06 } from '../data06/visual06.json'
 import type { ActorKind } from './Actor'
 import {
   atRest,
-  recoil,
   sheet,
   swing,
   type ActorID,
@@ -19,7 +21,7 @@ const ease = (n: number) => {
   return t * t * (3 - 2 * t)
 }
 export const EXIT = 395
-type Tool = 'book' | 'case' | 'pen' | 'pencil'
+type Tool = 'book' | 'case' | 'pen' | 'pencil' | 'hammer' | 'lunch' | 'kick' | 'hand' | 'shoe' | 'shoulder'
 const origin = (x: number, y: number) => new DOMPoint(x, y)
 const tip: Partial<Record<Pose, number[]>> = {
   idle: [174, 43],
@@ -51,7 +53,11 @@ export function rig(svg: SVGSVGElement) {
   const girl = id === 'girl',
     student = kind === 'student'
   const pen = girl ? 'pencil' : 'pen'
+  const cover = host.querySelector<SVGGElement>('[data-cover]')
   let tool: Tool = pen
+  let angle = 0
+  let spread = 0
+  let pointing = false
   svg.dataset.playing = ''
   function at(key: string) {
     const node = anchors[key]
@@ -90,30 +96,63 @@ export function rig(svg: SVGSVGElement) {
     if (!student) return
     svg.dataset.tool = name
     art.removeAttribute('clip-path')
-    for (const prop of props) {
-      if (prop.dataset.prop !== name) {
-        prop.setAttribute('display', 'none')
-        continue
-      }
-      const striking = pose === 'attack'
-      const [x, y] = girl ? (striking ? [158, 147] : [146, 103]) : striking ? [177, 106] : [148, 151]
-      // The pencil in the guard pose points up; in the attack pose it points down.
-      const edge = girl
-        ? striking
-          ? 'M0 0H256V139H169L157 151 209 201H256V256H0Z'
-          : 'M0 0H157V91H256V256H0Z'
+    for (const prop of props) prop.setAttribute('display', 'none')
+    if (name === pen) return
+    const striking = pose === 'attack' || pose === 'follow'
+    const raised = pose === 'windup'
+    const [x, y] = girl
+      ? raised
+        ? [90, 55]
         : striking
-          ? 'M0 0H179V121H256V256H0Z'
-          : 'M0 0H256V148H153L147 154 181 192H256V256H0Z'
-      clip.firstElementChild!.setAttribute('d', edge)
-      art.setAttribute('clip-path', 'url(#' + clip.id + ')')
-      prop.removeAttribute('display')
-      prop.setAttribute(
-        'transform',
-        'translate(' + x + ' ' + y + ') rotate(' + (name === 'book' ? -5 : girl ? 12 : 0) + ')',
-      )
-      place(name, x + (name === 'case' ? 44 : 33), y + (name === 'case' && girl ? 9 : -3))
+          ? [158, 147]
+          : [146, 103]
+      : striking
+        ? [177, 106]
+        : [148, 151]
+    // Only mask the protruding pencil or nib. Keep the original sleeve and fingers.
+    const edge = girl
+      ? raised
+        ? 'M0 42L76 42 86 50 96 38 68 0H256V256H0Z'
+        : striking
+          ? 'M0 0H256V139H169L157 151 208 202H256V256H0Z'
+          : 'M0 0H157V91H256V256H0Z'
+      : striking
+        ? 'M0 0H179V121H256V256H0Z'
+        : 'M0 0H256V148H153L147 154 181 192H256V256H0Z'
+    const cut =
+      name !== 'kick'
+        ? edge
+        : girl
+          ? 'M0 0H256V139H169L157 151 208 202H256V256H0V242H206V191L138 167 115 174 138 226H0Z'
+          : 'M0 0H179V121H256V256H0V240H184V181L112 134 89 151 122 226H0Z'
+    clip.firstElementChild!.setAttribute('d', cut)
+    art.setAttribute('clip-path', 'url(#' + clip.id + ')')
+    const prop = props.find((p) => p.dataset.prop === name)
+    if (prop) prop.removeAttribute('display')
+    if (name === 'kick') {
+      const hip = girl ? 128 : 102,
+        height = girl ? 170 : 151
+      prop!.setAttribute('transform', `translate(${hip} ${height}) rotate(-12)`)
+      place('emit', hip + 92, height - 20)
+    } else if (name === 'shoe') {
+      place('emit', girl ? 183 : 170, 222)
+    } else if (name === 'shoulder') {
+      place('emit', girl ? 151 : 143, girl ? 114 : 107)
+    } else if (name === 'hand') {
+      place('emit', x + 6, y + 2)
+    } else {
+      const tilt = name === 'hammer' ? angle : name === 'book' ? -5 : girl ? 12 : 0
+      const r = (tilt * Math.PI) / 180
+      prop!.setAttribute('transform', `translate(${x} ${y}) rotate(${tilt})`)
+      if (name === 'book')
+        cover?.setAttribute('transform', `translate(-10 0) scale(${spread} 1) translate(10 0)`)
+      const dx = name === 'hammer' ? 54 : name === 'book' ? 35 : 44
+      const dy = name === 'hammer' ? 24 : 0
+      place('emit', x + dx * Math.cos(r) - dy * Math.sin(r), y + dy * Math.cos(r) + dx * Math.sin(r))
+      if (name === 'book' || name === 'case')
+        place(name, anchors.emit.cx.baseVal.value, anchors.emit.cy.baseVal.value)
     }
+    place('second', anchors.emit.cx.baseVal.value, anchors.emit.cy.baseVal.value)
   }
   function sample(f: FrameState, pose: string, expression: string, held: Tool = pen) {
     svg.dataset.pose = pose
@@ -133,6 +172,11 @@ export function rig(svg: SVGSVGElement) {
     shadow.style.opacity = String(teacher && pose === 'death' ? f.opacity * f.opacity : f.opacity)
   }
   function reset() {
+    pointing = false
+    spread = angle = 0
+    art.style.removeProperty('filter')
+    delete svg.dataset.ink
+    delete svg.dataset.style
     if (drawer) drawer.style.opacity = '0'
     if (id === 'lastBell') delete svg.dataset.resonating
     if (svg.dataset.pose) {
@@ -153,13 +197,12 @@ export function rig(svg: SVGSVGElement) {
     reset()
     delete svg.dataset.playing
   }
-  function brace(age: number, reduced: boolean) {
+  function brace(age: number, reduced: boolean, hold = 0, inkMs = 0) {
     const f = atRest()
     if (girl || hasTeacherPoses(id)) f.pose = 'guard'
-    const press = reduced ? 0 : ease((age + 45) / 45) * (1 - ease((age - 42) / 92))
-    f.x = (student ? -6 : 4) * press
-    f.sy -= 0.055 * press
-    f.rotate = (student ? -3 : 2) * press
+    // The shield takes the hit. Do not also displace the protected actor.
+    spread = reduced ? 0.45 : 0.45 * ease((age + 45) / 45) * (1 - ease((age - hold) / 96))
+    if (!reduced && age >= 0 && age < inkMs) svg.dataset.ink = 'shield'
     sample(f, 'brace', 'brace', 'book')
   }
   function dodge(age: number, reduced: boolean) {
@@ -188,10 +231,19 @@ export function rig(svg: SVGSVGElement) {
     move: string,
     reach?: DOMPoint,
     pulse = 0,
+    style: Style073 = move === 'BA02' ? 'guard' : reach ? 'melee' : 'special',
   ) {
+    svg.dataset.style = style
+    pointing = id === 'principal' && !reach
+    const guard = style === 'guard'
+    const melee = style === 'melee'
+    const physical = melee && !!reach && !reduced
     if (motion) {
       const f = attack07(id, motion, ms, impact, pulse, reduced)
-      if (id === 'homeEc') f.pose = teacherPose072(ms, impact, end, reduced, motion)
+      if (id === 'homeEc' || id === 'history' || id === 'principal') {
+        f.pose = teacherPose072(ms, impact, end, reduced, motion)
+      }
+      if (guard && hasTeacherPoses(id) && ms > 0 && ms < motion.recoverMs) f.pose = 'guard'
       const milk = id === 'milk071'
       const fold = milk && move === 'milkFold'
       if (fold) {
@@ -203,7 +255,7 @@ export function rig(svg: SVGSVGElement) {
         }
       }
       sample(f, fold ? 'brace' : 'attack', fold ? 'brace' : 'focus')
-      if (milk && move === 'milkKick' && reach && !reduced && f.pose === 'attack') {
+      if (physical && reach && f.pose === 'attack') {
         const inverse = svg.getScreenCTM()!.inverse()
         const toe = at('emit').matrixTransform(inverse)
         const dest = reach.matrixTransform(inverse)
@@ -215,34 +267,84 @@ export function rig(svg: SVGSVGElement) {
       }
       return
     }
-    const guard = move === 'BA02'
-    const melee = student && (move === 'BA01' || move === 'BA03')
-    const direct = reach && (melee || ['taxi', 'paper', 'candy', 'scooter', 'cleat'].includes(id))
-    const physical = !!direct && !reduced
     const age = ms - impact
     const sampleTime = age <= 0 ? ms : impact + Math.max(0, age - pause)
     // A KO extends the receiving animation only. Do not stretch the attacker.
     const timing = id === 'math' ? teacher06.MA : id === 'art' ? teacher06.AR : undefined
-    const rest = Math.min(end, timing?.returnMs ?? (impact === 190 ? 520 : 240)) - pause
-    const f = swing(id, sampleTime, impact, rest, physical ? 0 : student ? 8 : -12, reduced)
+    const rest = Math.max(
+      impact + 1,
+      Math.min(end, timing?.returnMs ?? (impact === 190 ? 520 : 240)) - (reduced ? 0 : pause),
+    )
+    const release = impact - flightMs073(move, id, style, impact)
+    if (student && !melee) {
+      const c = cast073(girl ? 'girl' : 'boy', style, sampleTime, release, impact, rest, pulse, reduced)
+      const book = guard && ms > 0 && sampleTime < rest
+      spread = reduced ? 1 : ease(ms / impact) * (1 - ease((sampleTime - impact) / (rest - impact)))
+      const thrown = c.pose === 'attack'
+      sample(c, 'attack', 'focus', book ? 'book' : thrown ? 'hand' : pen)
+      return
+    }
+    const f = swing(id, sampleTime, impact, rest, physical || student ? 0 : -12, reduced)
     const p = reduced
       ? 0
       : ease((ms / impact - 0.35) / 0.65) *
         (1 - ease((Math.max(0, age - pause) / (rest - impact) - 0.21) / 0.76))
     const w = reduced ? 0 : Math.sin(Math.PI * clamp(ms / (impact === 190 ? 90 : 55)))
-    const held = ms >= end - 23 ? pen : guard ? 'book' : move === 'BA03' ? 'case' : pen
     if (ms === 0) f.pose = 'idle'
-    if (student && !melee) {
-      // Subject effects and blocks are cast in place, never a second pen stab.
-      f.pose = girl && ms > 0 && (age < 0 || sampleTime < rest * 0.87) ? 'guard' : 'idle'
-      f.x = guard ? -5 * p : 4 * p
-      f.sy -= 0.034 * p
-      f.rotate = (guard ? -3 : 2) * p
-    } else if (reduced && age >= 0 && age < 70) f.pose = 'attack'
+    if (reduced && age >= 0 && age < 70) f.pose = 'attack'
+    const kick = move === 'PE05' || move === 'PE15'
+    const land = move === 'PE04' || move === 'PE06'
+    const hammer = move === 'TE15'
+    const shoulder = move === 'PE01' || move === 'PE17' || move === 'SO16'
+    const carry = move === 'BA03' || move === 'SC08' || hammer
+    const lowered = reduced ? age < 0 || age >= 70 : sampleTime >= rest - 12 || ms <= 0
+    if (student && carry && !lowered) {
+      const striking = ms >= impact * 0.72 && sampleTime < impact + 0.67 * (rest - impact)
+      f.pose = striking ? 'attack' : girl ? (hammer && age < 0 ? 'windup' : 'guard') : 'idle'
+      angle = reduced
+        ? girl
+          ? 20
+          : 8
+        : striking
+          ? (girl ? 20 : 8) - 38 * (1 - ease((ms / impact - 0.72) / 0.28)) - 22 * pulse
+          : girl && age < 0
+            ? -136
+            : -45 - 19 * w
+    }
+    let held: Tool = pen
+    if (student && !lowered) {
+      if (hammer) held = 'hammer'
+      else if (move === 'BA03') held = 'case'
+      else if (move === 'SC08') held = 'lunch'
+      else if (shoulder) {
+        held = 'shoulder'
+        f.pose = girl ? 'guard' : 'idle'
+        f.rotate += 11 * p
+      } else if (f.pose === 'attack') {
+        if (kick) held = 'kick'
+        else if (land) held = 'shoe'
+        else if (['TE18', 'AR09', 'ET17'].includes(move)) held = 'hand'
+      }
+    }
     if (!reduced) {
       f.sy -= 0.045 * pulse
       f.rotate += (student ? -2 : 2) * pulse
-      if (physical) f.x = (student ? -6 : 6) * w
+      if (physical) {
+        f.x = (student ? -6 : 6) * w
+        f.sy -= 0.038 * w
+        if (student) {
+          const jump = land ? 44 : kick ? 32 : girl && move === 'BA01' ? 22 : hammer ? 13 : 4
+          f.y -=
+            jump * Math.sin(Math.PI * clamp((ms / impact - 0.22) / 0.78)) +
+            (land ? 45 : kick ? 19 : 6) * pulse
+          f.rotate += (kick ? -15 : hammer ? 7 : land ? 4 : 0) * p
+          f.sy -=
+            (land ? 0.13 : hammer ? 0.07 : 0) *
+            ease((ms - impact + 18) / 18) *
+            (1 - ease((sampleTime - impact) / 60)) *
+            (1 - pulse)
+        }
+      }
       if (id === 'taxi' && !reach) {
         f.x = f.y = f.rotate = 0
         f.pose = 'idle'
@@ -300,22 +402,31 @@ export function rig(svg: SVGSVGElement) {
         f.y = -1.5 * gather + 1.5 * pulse
       }
     }
-    if (id === 'teacher' || id === 'pe') {
+    if (id === 'teacher' || id === 'pe' || id === 'technology') {
       f.pose = teacherPose072(ms, impact, end, reduced)
       // Jumping or bracing without a live target must not leave a ball in midair.
       if (id === 'pe' && !reach && f.pose !== 'idle') f.pose = reduced ? 'idle' : 'windup'
     }
-    if (girl && held === 'case' && f.pose !== 'attack') f.pose = 'guard'
+    if (guard && hasTeacherPoses(id) && ms > 0 && sampleTime < rest) f.pose = 'guard'
+    if (id === 'technology' && move === 'assemble' && !reach && ms > 0 && sampleTime < rest)
+      f.pose = reduced ? 'idle' : sampleTime <= impact ? 'windup' : 'follow'
+    if (!reduced && style === 'shot')
+      f.rotate += 2 * Math.sin(Math.PI * clamp((ms - release) / Math.max(1, impact - release + 24)))
     sample(f, 'attack', 'focus', held)
     if (physical && reach && p) {
       const inverse = svg.getScreenCTM()!.inverse()
-      const a = at(held === 'case' ? 'case' : 'emit').matrixTransform(inverse),
-        b = reach.matrixTransform(inverse)
-      // Compensate for the actual tool tip, not the centre of the sheet.
-      // A diagonal slash crosses the receiver on its way down to the floor.
-      f.x += (b.x - a.x - (student ? 36 : 0)) * p
-      const dy = b.y - a.y
-      f.y += (student ? Math.min(5, Math.max(-9, dy)) : dy) * p
+      const a = at('emit').matrixTransform(inverse)
+      const b = reach.matrixTransform(inverse)
+      // Use the extended tool for approach as well, so the body does not teleport
+      // when a lifted arm switches to its striking drawing.
+      const coming = student && !shoulder && f.pose !== 'attack' && f.pose !== 'follow'
+      const x = coming ? (kick ? 210 : land ? 180 : girl ? 212 : 229) : a.x
+      const y = coming ? (kick ? 143 : land ? 222 : girl ? 197 : 102) : a.y
+      const weight = p * (1 - (land ? 0.04 : 0.22) * pulse)
+      f.x += (b.x - x) * weight
+      f.y += (b.y - y) * weight
+      // The first landing descends from above the actual contact height.
+      if (land) f.y -= 52 * Math.sin(Math.PI * clamp((ms / impact - 0.52) / 0.48)) ** 2 + pulse * 40
       sample(f, 'attack', 'focus', held)
     }
   }
@@ -326,7 +437,22 @@ export function rig(svg: SVGSVGElement) {
     f.sy = 0.72 + 0.28 * ease(age / 55)
     sample(f, 'deploy', 'focus')
   }
-  function hit(age: number, fatal: boolean, reduced: boolean, pause: number) {
+  function hit(
+    age: number,
+    fatal: boolean,
+    reduced: boolean,
+    pause: number,
+    recoilScale = 1,
+    inkMs = 0,
+    style?: Style073,
+  ) {
+    if (!reduced && age >= 0 && age < inkMs) {
+      svg.dataset.ink = 'hurt'
+      art.style.filter = 'brightness(1.13) saturate(1.3) drop-shadow(0 0 2px #ffbc89)'
+    } else {
+      delete svg.dataset.ink
+      art.style.removeProperty('filter')
+    }
     // The milk carton lands on both feet before the drawer closes.
     if (motion) {
       if (id === 'milk071' && !fatal && age >= milkMs.hurt) return
@@ -339,7 +465,7 @@ export function rig(svg: SVGSVGElement) {
       return
     }
     const elapsed = fatal ? age : Math.max(0, age - pause)
-    const f = recoil(id, elapsed, fatal, reduced, EXIT)
+    const f = recoil073(id, age, fatal, reduced, EXIT, pause, recoilScale, style)
     if (reduced) f.pose = 'hurt'
     else if (id === 'music' || id === 'korean' || id === 'math' || id === 'art') {
       const path = clamp((elapsed - 45) / EXIT)
@@ -376,7 +502,8 @@ export function rig(svg: SVGSVGElement) {
     retire() {
       svg.style.opacity = '0'
     },
-    emit: (second = false) => at(tool === 'case' || tool === 'book' ? tool : second ? 'second' : 'emit'),
+    emit: (second = false) =>
+      at(pointing ? 'point' : tool === 'case' || tool === 'book' ? tool : second ? 'second' : 'emit'),
     unit: () => Math.hypot(svg.getScreenCTM()!.a, svg.getScreenCTM()!.b),
     hurt: () => at('hurt'),
     guard: () => at('guard'),

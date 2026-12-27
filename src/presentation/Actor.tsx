@@ -3,6 +3,7 @@ import { motion07 } from './dawn'
 import './bell.css'
 import { useId } from 'react'
 import inkR4 from './inkR4.json'
+import nextInk073 from './ink073.json'
 import { Faculty, Elite } from './Faculty'
 import { currentIntent, isAscentRuleset, plan, type CombatState, type EnemyId } from '../core'
 import { useHero } from '../ui/mintCassette/Hero'
@@ -17,6 +18,11 @@ export type ActorKind = 'student' | EnemyId
 function Frame({ actor }: { actor: ActorID }) {
   const { src, dst, size, path } = sheet(actor)
   const inkId = useId()
+  const art073 =
+    (actor === 'history' || actor === 'principal' || actor === 'technology') &&
+    path === 'actors/' + actor + 'R4.png'
+      ? nextInk073[actor]
+      : undefined
   const ink =
     actor === 'teacher' && path === 'actors/englishR4.png'
       ? inkR4.teacher
@@ -24,7 +30,7 @@ function Frame({ actor }: { actor: ActorID }) {
         ? inkR4.homeEc
         : actor === 'pe' && path === 'actors/peR4.png'
           ? inkR4.pe
-          : undefined
+          : art073
   return (
     <svg
       data-crop=""
@@ -77,7 +83,7 @@ export function Portrait({ actor, className }: { actor: ActorID; className?: str
 
 // The pen/pencil is part of the sheet. When switching tools, clip only the
 // protruding tip, leaving the original hand in front of its sleeve.
-function Props() {
+function Props({ girl }: { girl: boolean }) {
   return (
     <g stroke="#212e48" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
       <g data-prop="case" display="none">
@@ -87,7 +93,36 @@ function Props() {
         <path d="M3-2H13" stroke="#fff6e0" strokeWidth="4" />
         <path d="M28-9V10" strokeWidth="2" stroke="#b62032" />
       </g>
+      <g data-prop="hammer" display="none">
+        <path d="M-14-5H58V5H-14Q-20 0-14-5Z" fill="#dc9d60" />
+        <path d="M7-4H38V4H7M13-4L16 4M22-4L25 4" strokeWidth="2" fill="#ffcf90" />
+        <path d="M39-8L31-22Q47-26 64-16L66 14H39Z" fill="#397575" />
+        <path d="M40-8H65L67 13H40Z" fill="#7cc8bf" strokeWidth="2" />
+        <path d="M34 10H70V23Q53 27 34 23Z" fill="#ffe1a8" />
+        <circle cx="52" cy="0" r="5.5" fill="#fff6e0" />
+        <path d="M40 15H61M38-18L51-15" stroke="#fffef9" strokeWidth="2.5" />
+      </g>
+      <g data-prop="lunch" display="none">
+        <path d="M-16-13H44V13Q44 19 38 19H-11Q-16 19-16 13Z" fill="#76cbb3" />
+        <path d="M-18-6V-15Q-18-20-12-20H38Q46-20 46-13V-6Z" fill="#ffd9b3" />
+        <path d="M8-20H20V19H8Z" fill="#f98c70" />
+        <path d="M-10-14H2M26-14H36" stroke="#fffef9" />
+      </g>
+      <g data-prop="kick" display="none">
+        <path
+          d={girl ? 'M-2-7L63-6L68 9L-1 12' : 'M-19-11L5-20L61-13L61 13L-4 15'}
+          fill={girl ? '#403952' : '#2d3c59'}
+        />
+        <path d="M54-10L63-10L68-6L78-15Q84-22 90-17L92 11Q76 17 58 11Z" fill="#fff6e0" />
+        <path d="M85-16Q91-23 94-16V11L87 12Z" fill="#ffa67d" />
+        <path d="M65-6L71 0M69-9L75-4M59 1L67 10" fill="none" strokeWidth="2" />
+      </g>
       <g data-prop="book" display="none">
+        <g data-cover="">
+          <path d="M-12-27L-43-36Q-49-37-49-29L-45 24L-8 34Z" fill="#68b3a8" />
+          <path d="M-12-26L-39-30L-35 18L-8 30Z" fill="#fff6e0" strokeWidth="2" />
+          <path d="M-32-19L-20-17M-31-11L-18-8M-30-3L-22-1" strokeWidth="2" />
+        </g>
         <path d="M-15-32L23-38Q32-40 34-31L39 29 0 35Q-9 36-10 28Z" fill="#397575" />
         <path d="M-15-31Q-14-39-4-39L26-44 31-34-7-26Q-15-24-15-31" fill="#faf9f2" />
         <path d="M-8-25L-2 32M2 9L22 6" fill="none" strokeWidth="2" />
@@ -117,7 +152,12 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
   const fallen = enemy?.intent === 'fall'
   const base = sheet(actor)
   const radius = kind === 'piece' ? 40 : Math.min(84, base.dst[2] * 0.49)
-  const points = { ...anchors(actor), top: [128, 10], foot: [128, motion07(actor)?.anchorY ?? 227] }
+  const points: Record<string, number[]> = {
+    ...anchors(actor),
+    top: [128, 10],
+    foot: [128, motion07(actor)?.anchorY ?? 227],
+  }
+  if (actor === 'principal') points.point = [8.218, 66.996]
   return (
     <svg
       data-actor={id}
@@ -176,7 +216,7 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
           <g data-art="" clipPath={faculty ? 'url(#' + clip + ')' : undefined}>
             <Frame actor={actor} />
           </g>
-          {kind === 'student' && <Props />}
+          {kind === 'student' && <Props girl={actor === 'girl'} />}
           <g stroke="#212e48" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" fill="none">
             {kind === 'lastBell' &&
               Object.entries(visual.lights).map(([pose, lights]) => (

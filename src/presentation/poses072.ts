@@ -1,7 +1,14 @@
 // Sample only the existing cut time, already held across a multi-hit burst by scene.ts.
 // The 3 extra frames change the drawing. They never create new contacts, timers or sounds.
 export function hasTeacherPoses(id: string) {
-  return id === 'teacher' || id === 'homeEc' || id === 'pe'
+  return (
+    id === 'teacher' ||
+    id === 'homeEc' ||
+    id === 'pe' ||
+    id === 'history' ||
+    id === 'principal' ||
+    id === 'technology'
+  )
 }
 export function teacherPose072(
   ms: number,

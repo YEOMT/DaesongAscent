@@ -67,9 +67,9 @@ it('유물 24종의 원화는 발동 뒤에도 같고 다섯 외곽은 별도 �
   )
 })
 
-it('아틀라스 20장과 인물 42명의 138개 자세 좌표는 원화 범위를 벗어나지 않는다', () => {
+it('아틀라스 23장과 인물 42명의 147개 자세 좌표는 원화 범위를 벗어나지 않는다', () => {
   expect(Object.keys(actors)).toHaveLength(42)
-  expect(new Set(Object.values(actors).map((a) => mintURL(a.sheet))).size).toBe(20)
+  expect(new Set(Object.values(actors).map((a) => mintURL(a.sheet))).size).toBe(23)
   let poses = 0
   for (const actor of Object.values(actors)) {
     for (const { src, dst } of Object.values(actor.frames)) {
@@ -82,7 +82,7 @@ it('아틀라스 20장과 인물 42명의 138개 자세 좌표는 원화 범위�
       poses++
     }
   }
-  expect(poses).toBe(138)
+  expect(poses).toBe(147)
 })
 it('글리프와 기본 아이콘은 접근성 이름과 현재색 경로를 보존한다', () => {
   expect(Object.keys(paths)).toHaveLength(245)

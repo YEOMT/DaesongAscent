@@ -210,6 +210,7 @@ function Reward({ s, send }: Actions05) {
 
 type Props = {
   run: PageRun
+  revealTab?: () => void
   profile: Profile
   preferences: SettingsProps
   gear: ReactNode
@@ -218,7 +219,17 @@ type Props = {
   retry: () => void
   practice: () => void
 }
-export function Ascent05({ run: s, profile, preferences, gear, home, send, practice, retry }: Props) {
+export function Ascent05({
+  run: s,
+  profile,
+  preferences,
+  gear,
+  home,
+  send,
+  practice,
+  retry,
+  revealTab,
+}: Props) {
   const [panel, open] = useState<'deck' | 'review' | 'relics' | 'history'>()
   const [detail, inspect] = useState<PageRun['deck'][number]>()
   const [selection, review] = useState<[string, string?]>()
@@ -235,7 +246,7 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
       case 'BELL_RESERVE':
         return is07(s) && <BellReserve s={s} send={send} />
       case 'DUAL_SELECT':
-        return isFestivalRun(s) && <DualSelect s={s} send={send} />
+        return isFestivalRun(s) && <DualSelect s={s} send={send} revealTab={revealTab} />
       case 'REWARD_61':
         return isFestivalRun(s) && <DualReward s={s} send={send} />
       case 'ENROLL':

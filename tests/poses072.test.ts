@@ -3,9 +3,16 @@ import actors from '../src/ui/mintCassette/mint/actors.json'
 import { hasTeacherPoses, teacherPose072 } from '../src/presentation/poses072'
 import visual from '../src/data07/visual07.json'
 
-it('세 선생님만 새 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에 손을 내린다', () => {
-  expect(Object.keys(actors).filter(hasTeacherPoses).sort()).toEqual(['homeEc', 'pe', 'teacher'])
-  for (const id of ['teacher', 'homeEc', 'pe'] as const) {
+it('여섯 선생님이 새 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에 손을 내린다', () => {
+  expect(Object.keys(actors).filter(hasTeacherPoses).sort()).toEqual([
+    'history',
+    'homeEc',
+    'pe',
+    'principal',
+    'teacher',
+    'technology',
+  ])
+  for (const id of ['teacher', 'homeEc', 'pe', 'history', 'principal', 'technology'] as const) {
     expect(Object.keys(actors[id].frames).sort()).toEqual([
       'attack',
       'follow',
@@ -22,6 +29,8 @@ it('세 선생님만 새 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에
     [90, 190, 520, undefined],
     [h.windupEndMs, h.contactMs, h.recoverMs, h],
     [55, 105, 240, h],
+    [146, 235, 479, visual.motions.history],
+    [154, 254, 496, visual.motions.principal],
   ] as const) {
     const pose = (ms: number, reduced = false) => teacherPose072(ms, impact, stop + 395, reduced, timing)
     expect(pose(0)).toBe('idle')
@@ -34,5 +43,18 @@ it('세 선생님만 새 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에
     expect(pose(impact, true)).toBe('attack')
     expect(pose(impact - 1, true)).toBe('idle')
     expect(pose(impact + 70, true)).toBe('idle')
+  }
+})
+
+it('두루마리·마이크·스패너의 발사점과 피격점을 구분한다', () => {
+  for (const [id, x, y, hurtY] of [
+    ['history', 8.636, 69.51, 112],
+    ['principal', 90.872, 68.322, 111],
+    ['technology', 6.717, 71.752, 115],
+  ] as const) {
+    expect(actors[id].emit).toEqual([x, y])
+    expect(actors[id].hurt).toEqual([128, hurtY])
+    for (const { src, dst } of Object.values(actors[id].frames))
+      expect(dst[1] + dst[3] * (1 - 5 / src[3])).toBeCloseTo(227, 1)
   }
 })

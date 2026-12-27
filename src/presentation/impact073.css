@@ -1,0 +1,6 @@
+/* A fixed bleed for the camera's maximum 4.5px offset, without zooming
+   the room or moving the stage's interaction rectangles. */
+.mint-game main.battle .field > .room.mint-room {
+  width: calc(100% + 10px);
+  left: -5px;
+}

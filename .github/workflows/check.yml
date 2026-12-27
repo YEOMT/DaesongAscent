@@ -16,6 +16,8 @@ concurrency:
 jobs:
   # Keep the existing check name on every PR, main push and manual run.
   verify:
+    outputs:
+      pages_artifact: ${{ steps.pages_bundle.outputs.artifact }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -38,6 +40,11 @@ jobs:
             echo "::error::Unexpected offline copy in web build"
             exit 1
           fi
+      - name: Check web files at the Pages project path
+        id: pages_bundle
+        run: |
+          node scripts/pages073.mjs "$RUNNER_TEMP/daesong-pages"
+          echo "artifact=daesong-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - name: Build offline HTML from the verified web bundle
         run: |
           npm run build:portable
@@ -53,6 +60,13 @@ jobs:
           MOTION_EVIDENCE: '1'
           EVIDENCE_DIR: evidence
         run: npm run test:e2e
+      - name: Upload the checked web bundle only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'YEOMT/DaesongAscent' && github.event.repository.visibility == 'public'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          name: ${{ steps.pages_bundle.outputs.artifact }}
+          path: ${{ runner.temp }}/daesong-pages
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -113,3 +127,42 @@ jobs:
             evidence/viewports.json
           if-no-files-found: error
           retention-days: 3
+
+  deploy_pages:
+    needs: [verify, inspect, simulate]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'YEOMT/DaesongAscent' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: daesong-pages-production
+      cancel-in-progress: false
+    steps:
+      - name: Check current main and merged PR
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          merged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null and .base.ref == "main" and .base.repo.full_name == "YEOMT/DaesongAscent")] | length')
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')
+          if [[ "$latest" == "$GITHUB_SHA" && "$merged" -gt 0 ]]; then
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo 'Skipped Pages because the commit is stale or has no merged PR.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publish approved Pages artifact
+        if: steps.guard.outputs.publish == 'yes'
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.verify.outputs.pages_artifact }}

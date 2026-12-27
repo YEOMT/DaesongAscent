@@ -1,3 +1,4 @@
+import { transient, type Timbre } from './impact073'
 // Short non-musical transients. The envelopes model contact, material resonance,
 // friction and releases independently, in milliseconds. No samples or network.
 export const lengths = {
@@ -6,7 +7,7 @@ export const lengths = {
   'launch.scrap': 112,
   'launch.machine': 100,
   'status.burn': 150,
-  'guard.full': 130,
+  'guard.full': 139,
   'guard.partial': 65,
   'guard.break': 70,
   'hit.hp': 132,
@@ -45,8 +46,22 @@ export function layers(key: SoundKey, breakGuard = true): [Cue, number, number][
   result.push(['hit.hp', 26, 1])
   return result
 }
-export function render(key: Cue, rate: number) {
+export function render(key: Cue, rate: number, timbre?: Timbre) {
   const ms = lengths[key]
+  if (key === 'hit.hp' && (timbre === 'heavy' || timbre === 'spark'))
+    return transient(timbre, rate, timbre === 'heavy' ? 205 : 90)
+  if (key.startsWith('launch.') && (timbre === 'swing' || timbre === 'shoot'))
+    return transient(timbre, rate, timbre === 'swing' ? 132 : 120)
+  if (
+    key === 'guard.full' ||
+    key === 'guard.partial' ||
+    key === 'guard.break' ||
+    key === 'hit.hp' ||
+    key === 'clip.close' ||
+    key === 'clip.open' ||
+    key === 'launch.paper'
+  )
+    return transient(key, rate, ms)
   const out = new Float32Array(Math.ceil((rate * ms) / 1000))
   let seed = 31
   for (const char of key) seed = (seed * 151 + char.charCodeAt(0)) >>> 0
@@ -64,7 +79,6 @@ export function render(key: Cue, rate: number) {
     const fall = (time: number, delay = 0) => (t < delay ? 0 : Math.exp((delay - t) / time))
     const rush = Math.sin(Math.PI * x) ** 2
     const chatter = (hz: number) => Math.max(0, ring(hz)) ** 6
-    const book = fall(30) * (0.54 * ring(163, -48) + low) + high * fall(4)
     const rubber = fall(32) * ring(367, -176) + low * fall(21)
     const teeth = chatter(95) * (mid + 0.36 * ring(1660))
     const glass = fall(44) * (0.32 * ring(3261) + 0.16 * ring(5230))
@@ -92,18 +106,6 @@ export function render(key: Cue, rate: number) {
         // A spring catch and the short return stroke of a binder clip.
         v = high * fall(6) + rush * (0.34 * ring(530, 310) + mid * 0.8) + teeth * fall(15, 49)
         break
-      case 'guard.full':
-        v = book * 0.8 + 0.27 * ring(1820) * fall(41) + 0.16 * ring(2891) * fall(31) + high * fall(5)
-        break
-      case 'guard.partial':
-        v = book + low * fall(28)
-        break
-      case 'guard.break':
-        v = high * (fall(11) + fall(8, 14)) + chatter(178) * mid * fall(33)
-        break
-      case 'hit.hp':
-        v = fall(32) * (0.83 * ring(129, -66) + 1.4 * low) + mid * fall(10)
-        break
       case 'evade':
         v = rush * (low * 1.5 + mid * 0.35) + fall(13, 66) * (0.36 * high + 0.18 * ring(810, 100))
         break
@@ -116,13 +118,6 @@ export function render(key: Cue, rate: number) {
       case 'split.pop':
         v = fall(17) * (ring(536, -268) + high * 0.44) + fall(14, 25) * (ring(704, 438) * 0.65 + mid)
         break
-      case 'clip.close':
-        v = high * fall(6) + fall(11, 13) * (0.5 * ring(885) + mid + ring(2870) * 0.35) + fall(8, 29) * low
-        break
-      case 'clip.open':
-        v =
-          fall(22) * (0.33 * ring(2601, -1314) + 0.28 * ring(3720) + high * 0.46) + (mid + high * 0.24) * rush
-        break
       case 'launch.candy':
         v = (rubber + ring(320, 170) * rush) * 0.43 + chatter(78) * high * fall(44)
         break
@@ -131,9 +126,6 @@ export function render(key: Cue, rate: number) {
         break
       case 'launch.chalk':
         v = fall(41) * (chatter(94) * high + ring(2750, -201) * 0.16) + (high * 0.34 + mid) * rush * 0.67
-        break
-      case 'launch.paper':
-        v = (mid * 0.86 + high * 0.28) * rush * (0.52 + chatter(66)) + high * fall(6, 44)
         break
       case 'launch.pen':
         v = rush * (high * 0.35 + mid * 0.34 + 0.1 * ring(1450, -371))

@@ -460,7 +460,13 @@ test('V01 · V02 · V03 · 판정과 한 번만 소비되는 접점', async ({ p
   ).entries()) {
     const r = rows[i]
     expect(r.results[0].previous).toMatchObject({ block: before, hp: 80 })
-    expect(r.results[0]).toMatchObject({ block, hp, pose, shake: '' })
+    expect(r.results[0]).toMatchObject({ block, hp, pose })
+    if (i === 3) {
+      // The 7-point book shot now sends one decaying camera impulse.
+      const offset = parseFloat(r.results[0].shake)
+      expect(offset).toBeLessThan(0)
+      expect(offset).toBeGreaterThanOrEqual(-1.35)
+    } else expect(r.results[0].shake).toBe('')
     expect(r.heard.at(-1)?.key).toBe(sound)
     if (i === 2) expect(r.heard.at(-1)?.breakGuard).toBe(true)
     if (i < 2)

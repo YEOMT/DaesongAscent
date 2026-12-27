@@ -1,4 +1,5 @@
-import { durations, motion07, type Stroke } from './dawn'
+import { durations, type Stroke } from './dawn'
+import { drawTravel073, path073, type Travel073 } from './travel073'
 import visual from '../data06/visual06.json'
 import type { Strike } from '../core'
 import { clamp } from './rig'
@@ -9,6 +10,22 @@ import { mintURL } from '../ui/mintCassette/integration/assets'
 const ink = '#212e48',
   paper = '#fffef9'
 const palette: Record<string, string> = {
+  HI: '#ffdd96',
+  HO: '#ffb8b1',
+  ET: '#b5e4be',
+  SO: '#f9cb6c',
+  history: '#ffdd96',
+  homeEc: '#ffb8b1',
+  ethics: '#b5e4be',
+  social: '#f9cb6c',
+  gradeHead: '#77c2a7',
+  lastBell: '#ffe389',
+  principal: '#97ece7',
+  vice: '#97ece7',
+  gradCamera: '#fff8df',
+  gradBanner: '#ed927a',
+  milk071: '#91e1d1',
+  lateSheets: paper,
   candy: '#ff608f',
   piece: '#ffb738',
   chalk: '#adbbff',
@@ -181,47 +198,36 @@ export function painter(stage: HTMLElement) {
         )
     }
   }
-  function trail(
-    fromScreen: DOMPoint,
-    toScreen: DOMPoint,
-    material: string,
-    elapsed: number,
-    impactTime: number,
-    id = '',
-    second = false,
-    hitNo = 1,
-  ) {
-    const age = elapsed - impactTime
-    const timing =
-      material === 'math' ? visual.subjects.MA : material === 'art' ? visual.subjects.AR : undefined
-    const motion = motion07(material)
-    const progress = clamp(
-      1 +
-        age /
-          (motion && impactTime === motion.contactMs
-            ? motion.contactMs - motion.windupEndMs
-            : timing
-              ? timing.contactMs - timing.anticipationMs
-              : impactTime === 190
-                ? 100
-                : 50),
-    )
-    if (!progress || age >= 85) return
-    const from = point(fromScreen)
-    const to = point(toScreen)
+  function travel(input: Travel073) {
+    const a = {
+      ...input,
+      from: point(input.from),
+      to: point(input.to),
+      floor: input.floor && point(input.floor),
+    }
+    const { style, material, move: id, hit: hitNo, from, to } = a
+    const second = hitNo === 2
+    const color = palette[material] ?? palette[material.slice(0, 2)] ?? paper
+    const path = path073(a)
+    if (!path || drawTravel073(shape, a, color, scale, cheap, path)) return false
+    // Keep the distinctive material of each enemy, in a local coordinate
+    // system carried by the moving projectile. No beam spans the arena.
+    const { p: progress, pos } = path
     const dx = to.x - from.x,
       dy = to.y - from.y
-    const length = Math.hypot(dx, dy)
-    const end = length * progress
-    const rotation = (Math.atan2(dy, dx) * 180) / Math.PI
+    const angle = style === 'melee' ? 180 : (Math.atan2(dy, dx) * 180) / Math.PI
+    const end = Math.min(70 * scale, Math.hypot(dx, dy)) * progress
     const base = {
-      transform: `translate(${from.x} ${from.y}) rotate(${rotation})`,
-      opacity: clamp(1 - age / 85),
+      transform: `translate(${pos.x} ${pos.y}) rotate(${angle}) translate(${-end} 0)`,
+      opacity: 1 - Math.max(0, a.elapsed) / 58,
+      'data-travel': style,
+      'data-flight': id,
+      'data-flight-hit': hitNo,
+      'data-actor-origin': a.actor,
       'data-material': material,
       stroke: ink,
       'stroke-width': 3,
     }
-    const color = palette[material] ?? palette[material.slice(0, 2)]
     const q = scale * 14
     const stroke = (d: string, shade: string, width: number) =>
       shape('path', { ...base, d, stroke: shade, 'stroke-width': width, fill: 'none' })
@@ -282,18 +288,8 @@ export function painter(stage: HTMLElement) {
           roll = material === 'history',
           ledger = material === 'gradeHead',
           balance = material === 'social'
-        const arc = box ? 0 : Math.sin(progress * Math.PI) * q * (ledger ? -5 : balance ? 3 : -2)
-        const transform =
-          base.transform +
-          ' translate(' +
-          end +
-          ' ' +
-          arc +
-          ') scale(' +
-          scale +
-          ') rotate(' +
-          (box ? 0 : balance ? -32 : roll ? -12 : ledger ? 18 : 4) +
-          ')'
+        const turn = box ? 0 : balance ? -32 : roll ? -12 : ledger ? 18 : 4
+        const transform = base.transform + ` translate(${end} 0) scale(${scale}) rotate(${turn})`
         const line = (d: string, fill: string, width = 2.3) =>
           shape('path', { ...base, d, fill, transform, 'stroke-width': width })
         if (box) {
@@ -313,33 +309,11 @@ export function painter(stage: HTMLElement) {
         } else line('M-23-14L20 1L-20 13L-14 1L20 1L-8 6L-13 15L-14 1Z', '#fffef9')
         break
       }
-      case 'lastBell':
-      case 'vice':
-      case 'principal':
       case 'gradCamera': {
-        const bell = material === 'lastBell'
-        const flash = material === 'gradCamera'
-        for (let i = 0; i < 3; i++) {
-          const x = Math.max(0, end - i * q * 1.6)
-          const r = (1 + progress) * (bell ? 1.75 : second ? 0.7 : 1) * q * (1 - i * 0.16)
-          const tint = bell ? '#ffe389' : second ? '#ed9bae' : flash ? '#fff8df' : '#97ece7'
-          const arc = 'M' + x + ' ' + -r + 'q' + r + ' ' + r + ' 0 ' + 2 * r
-          if (bell)
-            shape('ellipse', {
-              ...base,
-              cx: x,
-              cy: 0,
-              rx: r / 2,
-              ry: r,
-              fill: 'none',
-              stroke: tint,
-              'stroke-width': 2.8 * scale,
-            })
-          else {
-            stroke(arc, ink, 4.7 * scale)
-            stroke(arc, tint, 2.6 * scale)
-          }
-        }
+        const r = q * (1 + progress)
+        const arc = `M${end - r * 0.5} ${-r}q${r} ${r} 0 ${2 * r}`
+        stroke(arc, ink, 5 * scale)
+        stroke(arc, color, 2.6 * scale)
         break
       }
       case 'candy':
@@ -390,8 +364,8 @@ export function painter(stage: HTMLElement) {
         for (let i = 0; i < count; i++) {
           const x = end * (1 - i / count)
           const y = throwStick
-            ? q * 3 * Math.sin((x / length) * Math.PI)
-            : ((q * Math.cos(i * 5) * x) / Math.max(length, 1)) * 2
+            ? q * 0.42 * Math.sin((x / Math.max(1, end)) * Math.PI)
+            : ((q * Math.cos(i * 5) * x) / Math.max(end, 1)) * 2
           shape('circle', {
             ...base,
             cx: x,
@@ -415,9 +389,7 @@ export function painter(stage: HTMLElement) {
         if (throwStick) {
           const stick = {
             ...base,
-            transform:
-              base.transform +
-              ` translate(${end} ${q * 3 * Math.sin(progress * Math.PI)}) scale(${scale}) rotate(${330 * progress})`,
+            transform: base.transform + ` translate(${end} 0) scale(${scale}) rotate(${330 * progress})`,
           }
           shape('path', { ...stick, d: 'M-24 -7H24V7H-24Z', fill: '#fff' })
           shape('ellipse', { ...stick, cx: -24, cy: 0, rx: 3.5, ry: 7, fill: color })
@@ -462,24 +434,12 @@ export function painter(stage: HTMLElement) {
         stroke('M' + (end - 3 * q) + ' ' + -q * 0.35 + 'l' + q * 2 + ' ' + -q * 0.13, 'white', 2 * scale)
         break
       }
-      case 'music': {
-        // A small closing crescent at each actual baton beat. Never draw
-        // a beam between figures. The after-image shortens over the phrase.
-        const r = q * Math.max(0.88, 2.6 - (hitNo - 1) * 0.42)
-        const arc =
-          'M' + (end - r * 0.36) + ' ' + -r + 'q' + r * (1.1 - progress * 0.45) + ' ' + r + ' 0 ' + 2 * r
-        stroke(arc, ink, q * 0.5)
-        stroke(arc, color, q * 0.29)
-        if (age <= 0)
-          shape('circle', { ...base, cx: 0, cy: 0, r: q * 0.36, fill: paper, 'stroke-width': 1.6 })
-        break
-      }
       case 'korean': {
         const span = q * 2.2 * progress
         // Keep the checking stroke nearly horizontal in screen space.
         shape('path', {
           ...base,
-          transform: 'translate(' + (from.x + dx * progress) + ' ' + (from.y + dy * progress) + ')',
+          transform: `translate(${pos.x} ${pos.y})`,
           d:
             'M' +
             -span +
@@ -527,25 +487,9 @@ export function painter(stage: HTMLElement) {
         break
       }
       case 'pe': {
-        const arc = (dx < 0 ? -1 : 1) * q * (id === 'landWeak' ? 1.1 : 3) * Math.sin(progress * Math.PI)
-        if (progress < 0.01) return
-        for (let i = 0; i < 3; i++)
-          stroke(`M${end - q * (3 + i)} ${-arc - q * (i + 1)} L${end} ${-arc}`, color, 3)
-        const squash = age > 0 ? clamp(1 - age / 72) : 0
-        const rebound = clamp(age / 85) * q * 4
-        shape('ellipse', {
-          ...base,
-          cx: end - rebound,
-          cy: -arc - rebound * (dx < 0 ? -0.65 : 0.65),
-          rx: q * (1.55 - squash * 0.9),
-          ry: q * (1.55 + squash),
-          fill: color,
-        })
-        stroke(
-          `M${end - rebound} ${-arc - q - rebound * (dx < 0 ? -0.65 : 0.65)} q${-q} ${q} 0 ${q * 2}`,
-          ink,
-          2,
-        )
+        const r = q * 1.55
+        shape('circle', { ...base, cx: end, cy: 0, r, fill: color })
+        stroke(`M${end - r} 0 q${r} ${-r} ${r * 2} 0M${end} ${-r} q${-r} ${r} 0 ${r * 2}`, ink, 2 * scale)
         return true
       }
       case 'pollock':
@@ -554,8 +498,8 @@ export function painter(stage: HTMLElement) {
         const wet = material === 'cleat'
         for (let i = wet ? 2 : 4; i >= 0; i--) {
           const t = progress * (1 - i * 0.14)
-          const x = length * t,
-            y = q * (wet ? 4 : 2) * Math.sin(t * Math.PI) + (i % 2 ? q * 0.55 : 0)
+          const x = end * (1 - i * 0.14),
+            y = i ? q * (wet ? 2 : 1) * Math.sin(t * Math.PI) + (i % 2 ? q * 0.55 : 0) : 0
           const r = q * (i ? 0.56 - i * 0.055 : 1)
           shape('path', {
             ...base,
@@ -629,15 +573,6 @@ export function painter(stage: HTMLElement) {
           })
         }
         break
-      case 'sign':
-        for (let i = 0; i < 3; i++) {
-          const x = end - i * q * 1.45,
-            r = q * (2.2 - i * 0.56)
-          const arc = `M${x - r * 0.38} ${-r}Q${x + r * 0.38} 0 ${x - r * 0.38} ${r}`
-          stroke(arc, ink, q * 0.55)
-          stroke(arc, color, q * 0.28)
-        }
-        break
       case 'hornet':
         stroke(`M${end - q * 3} ${-q} L${end - q * 2} ${q} ${end} 0`, color, 3)
         shape('path', {
@@ -692,20 +627,6 @@ export function painter(stage: HTMLElement) {
             })
         break
       }
-      case 'speaker':
-        for (let i = 0; i < 2; i++) {
-          shape('ellipse', {
-            ...base,
-            cx: end - i * q * 2.5,
-            cy: 0,
-            rx: q,
-            ry: q * (3 - i * 0.5),
-            fill: 'none',
-            stroke: color,
-            'stroke-width': 5,
-          })
-        }
-        break
       case 'scooter':
         stroke(`M0 -8 h-45 m20 12h-28 M0 10 h-55`, color, 4)
         break
@@ -719,6 +640,7 @@ export function painter(stage: HTMLElement) {
         break
       }
     }
+    return false
   }
   function splash(
     screen: DOMPoint,
@@ -728,6 +650,7 @@ export function painter(stage: HTMLElement) {
     heavy: boolean,
     reduced: boolean,
     unit = 1,
+    id?: string,
   ) {
     if (time < 0 || time > 145) return
     const { x, y } = point(screen)
@@ -760,7 +683,8 @@ export function painter(stage: HTMLElement) {
         stroke: ink,
         'stroke-width': 2.5,
       }
-      if (material === 'cleat' || material === 'pollock')
+      if (id === 'SC05') shape('path', { ...part, d: 'M-7-2L1-6 7 2-2 4Z', fill: j % 2 ? paper : color })
+      else if (material === 'cleat' || material === 'pollock')
         shape('path', { ...part, d: 'M-9 0 Q8 -11 8 0 Q8 11 -9 0Z', fill: j % 2 ? paper : color })
       else if (material === 'hornet' || material === 'tornBook')
         shape('path', { ...part, d: 'M-12 -5 15 0 -12 5 -7 0Z' })
@@ -790,11 +714,13 @@ export function painter(stage: HTMLElement) {
     const size = scale * (reduced ? 1 : 0.78 + 0.22 * clamp(age / 28))
     const blocking = tags['data-effect'] === 'block'
     const broken = tags['data-verdict'] === 'partial'
+    const absorbed = tags['data-verdict'] === 'absorbed'
+    const hold = broken || absorbed ? 0 : 16
     const empty = tags['data-verdict'] === 'spent'
     const squeeze =
       reduced || !blocking
         ? 1
-        : (1 - 0.12 * (1 - clamp((age - 20) / 58))) * (empty ? 1 - 0.93 * clamp((age - 50) / 65) : 1)
+        : (1 - 0.12 * (1 - clamp((age - hold) / 58))) * (empty ? 1 - 0.93 * clamp((age - 50) / 65) : 1)
     const base = {
       transform: `translate(${x} ${y}) scale(${size * squeeze} ${size})`,
       stroke: ink,
@@ -806,10 +732,22 @@ export function painter(stage: HTMLElement) {
     }
     switch (icon) {
       case 'shield':
+        if (blocking && !broken && !absorbed && !reduced && age < 96) {
+          const p = clamp((age - hold) / 80)
+          shape('ellipse', {
+            ...base,
+            'data-ring': 'guard',
+            rx: 40 + 14 * p,
+            ry: 47 + 12 * p,
+            stroke: '#8ae6ff',
+            'stroke-width': 4 * (1 - p),
+            fill: 'none',
+          })
+        }
         shape('path', { ...base, d: 'M0 -44 38 -29Q38 21 0 46Q-38 21-38 -29Z' })
         shape('path', {
           ...base,
-          fill: !reduced && blocking && age < 48 ? '#ecffff' : '#78ddff',
+          fill: !reduced && blocking && age < 28 ? '#ecffff' : '#78ddff',
           d: 'M0 -35 30 -23Q30 14 0 36Q-30 14-30 -23Z',
         })
         shape('path', { ...base, d: 'M-24-17 -5-25 M-20 8q4 8 12 14', stroke: 'white', fill: 'none' })
@@ -1048,7 +986,13 @@ export function painter(stage: HTMLElement) {
           ...tags,
           'data-effect': 'block',
           'data-contact': hit.target,
-          'data-verdict': hit.damage || hit.reduced ? 'partial' : hit.blockAfter ? 'full' : 'spent',
+          'data-verdict': hit.damage
+            ? 'partial'
+            : hit.reduced
+              ? 'absorbed'
+              : hit.blockAfter
+                ? 'full'
+                : 'spent',
         })
         label(pos, String(hit.blocked), '#84BFFF', age, 10, true, true, { ...tags, 'data-effect': 'blocked' })
       }
@@ -1442,7 +1386,7 @@ export function painter(stage: HTMLElement) {
     transfer,
     dust,
     split,
-    trail,
+    travel,
     splash,
     label,
     number,
