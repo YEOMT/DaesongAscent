@@ -1,9 +1,19 @@
-import type { Subject } from '../core'
+import visual from '../data06/visual06.json'
+import type { Subject06 } from '../core'
 import { CardPicture } from './Art041'
 import { glyphPath } from './Glyph'
 
-const paint = { KO: '#F2CFDF', MU: '#D7D1F6', EN: '#BDE2F7', TE: '#F7D99B', SC: '#A6E1C7', PE: '#FFB6A5' }
-export function SubjectArt({ subject }: { subject: Subject }) {
+const paint = {
+  MA: visual.subjects.MA.color,
+  AR: visual.subjects.AR.color,
+  KO: '#F2CFDF',
+  MU: '#D7D1F6',
+  EN: '#BDE2F7',
+  TE: '#F7D99B',
+  SC: '#A6E1C7',
+  PE: '#FFB6A5',
+}
+export function SubjectArt({ subject }: { subject: Subject06 }) {
   return (
     <svg
       data-subject-art={subject}

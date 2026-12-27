@@ -13,6 +13,8 @@ export const label = '대송 등반 · ' + (version === '0.2.0-alpha.3' ? 'v0.2-
 export const deckNames = {
   KO: '국어',
   MU: '음악',
+  MA: '수학',
+  AR: '미술',
   EN: '영어',
   TE: '기술',
   SC: '과학',
@@ -28,6 +30,16 @@ export const encounterNames = {
   BROADCAST: '방송 사고 · 2인전',
   ...regularNames,
   ...visitorNames,
+  FEST_INTRO: '축제 전야 · 교과서',
+  FEST_1: '분필과 만화책',
+  FEST_2: '운동화와 말벌',
+  FEST_3: '명태와 사탕',
+  FEST_4: '선배',
+  FEST_5: '시험지와 빗자루',
+  FEST_6: '킥보드와 팻말',
+  FEST_7: '말벌과 만화책',
+  FEST_ECHO: '팻말과 스피커',
+  FEST_SWEEP: '빗자루와 교과서',
 }
 type IconName<T extends string> = T extends `Icon.${infer Name}` ? Name : never
 export function Icon({

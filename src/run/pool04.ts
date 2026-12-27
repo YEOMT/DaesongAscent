@@ -1,7 +1,7 @@
 import tags from '../../docs/brief/v0.4/data/capabilities.json'
 import { builds04, cardTable, relics04 } from './profile'
 import { roll } from './map'
-import type { Run04, Run05, Subject } from './types'
+import type { Run04, PageRun, Subject } from './types'
 import type { RunCard } from '../core'
 
 const condition: Record<string, string> = {
@@ -14,6 +14,24 @@ const condition: Record<string, string> = {
 }
 const extraTags: Record<string, string[]> = {
   attack: [
+    'MA01',
+    'MA03',
+    'MA04',
+    'MA05',
+    'MA08',
+    'MA13',
+    'MA14',
+    'MA18',
+    'AR01',
+    'AR04',
+    'AR05',
+    'AR08',
+    'AR09',
+    'AR12',
+    'AR14',
+    'AR15',
+    'AR16',
+    'AR20',
     'KO01',
     'KO04',
     'KO05',
@@ -37,6 +55,19 @@ const extraTags: Record<string, string[]> = {
     'MU18',
   ],
   guard: [
+    'MA02',
+    'MA06',
+    'MA07',
+    'MA10',
+    'MA15',
+    'MA17',
+    'MA19',
+    'AR02',
+    'AR03',
+    'AR10',
+    'AR13',
+    'AR18',
+    'AR19',
     'KO02',
     'KO03',
     'KO07',
@@ -90,7 +121,7 @@ function possible(ids: string[], req: string, hp: number) {
           return (
             new Set(
               ids.flatMap((id) =>
-                (cardTable[id] || /^(KO|MU)\d\d$/.test(id)) && playable(id) ? [id.slice(0, 2)] : [],
+                (cardTable[id] || /^(KO|MU|MA|AR)\d\d$/.test(id)) && playable(id) ? [id.slice(0, 2)] : [],
               ),
             ).size >= 2
           )
@@ -123,10 +154,10 @@ function possible(ids: string[], req: string, hp: number) {
     })
   )
 }
-export const supports04 = (s: Run04 | Run05, req: string) => possible(idsOf(s.deck), req, s.hp)
+export const supports04 = (s: Run04 | PageRun, req: string) => possible(idsOf(s.deck), req, s.hp)
 export const triggerReady04 = (s: Run04, pair: string) => !!condition[pair] && supports04(s, condition[pair])
 
-export function partner04(s: Run04 | Run05) {
+export function partner04(s: Run04 | PageRun) {
   const starter = s.starterId
   if (starter === 'TE05' && !supports04(s, 'basic')) return 'TE02'
   return builds04.find((b) => b.starter === starter)?.partner ?? ''
@@ -140,7 +171,7 @@ export function normalDeck04(cards: RunCard[]) {
   // A single-use chair cannot be the only way to power a guard converter.
   const ids = all.filter(
     (id) =>
-      !['TE06', 'TE08', 'KO19', 'KO20', 'MU15', 'MU20'].includes(id) &&
+      !['TE06', 'TE08', 'KO19', 'KO20', 'MU15', 'MU20', 'MA04', 'AR14', 'AR15', 'AR20'].includes(id) &&
       !cardTable[id]?.baseOps?.some((op) => op[0] === 'exhaust'),
   )
   return ids.some((id) => {
@@ -150,7 +181,7 @@ export function normalDeck04(cards: RunCard[]) {
   })
 }
 
-export function pool04(s: Run04 | Run05, sub: Subject, deck = s.deck) {
+export function pool04(s: Run04 | PageRun, sub: Subject, deck = s.deck) {
   const ids = idsOf(deck)
   return s.unlockedCardIds.filter((id) => {
     const card = cardTable[id]
@@ -212,7 +243,7 @@ export function offer04(s: Run04, pair: string | undefined) {
   return choices
 }
 
-export function relicReady(s: Run04 | Run05, id: string) {
+export function relicReady(s: Run04 | PageRun, id: string) {
   const relic = relics04.find((r) => r.id === id)
   if (!relic || !s.unlockedRelicIds.includes(id)) return false
   return supports04(s, relic.requires)

@@ -75,7 +75,7 @@ export function symbolText(icon: string) {
   return names[icon] ?? icon
 }
 
-const icons: Record<string, string> = paths
+const icons: Record<string, string> = { ...paths, 'Subject.MA': paths.ma06, 'Subject.AR': paths.ar06 }
 export function glyphPath(key: string) {
   const path = icons[key]
   if (!path && import.meta.env.DEV) console.warn('등록되지 않은 아이콘', key)
@@ -83,7 +83,7 @@ export function glyphPath(key: string) {
 }
 
 export function Glyph({ icon, empty = false }: { icon: string; empty?: boolean }) {
-  const path = icons['Glyph.' + icon] ?? glyphPath('Status.' + icon)
+  const path = icons['Glyph.' + icon] ?? icons[icon] ?? glyphPath('Status.' + icon)
   return (
     <svg
       className="glyph"

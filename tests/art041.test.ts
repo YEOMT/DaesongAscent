@@ -11,6 +11,7 @@ import { mintURL } from '../src/ui/mintCassette/integration/assets'
 import actors from '../src/ui/mintCassette/mint/actors.json'
 import { Glyph, symbolText } from '../src/ui/Glyph'
 import { Icon } from '../src/ui/common'
+import { MintIcon } from '../src/ui/mintCassette/MintIcon'
 import paths from '../src/ui/mintCassette/integration/icons.json'
 import cards from '../src/ui/v041/data/cards.ui.json'
 import relics from '../src/ui/v041/data/relics.ui.json'
@@ -66,9 +67,9 @@ it('유물 24종의 원화는 발동 뒤에도 같고 다섯 외곽은 별도 �
   )
 })
 
-it('아틀라스 10장과 인물 26명의 81개 자세 좌표는 원화 범위를 벗어나지 않는다', () => {
-  expect(Object.keys(actors)).toHaveLength(26)
-  expect(new Set(Object.values(actors).map((a) => mintURL(a.sheet))).size).toBe(10)
+it('아틀라스 11장과 인물 28명의 87개 자세 좌표는 원화 범위를 벗어나지 않는다', () => {
+  expect(Object.keys(actors)).toHaveLength(28)
+  expect(new Set(Object.values(actors).map((a) => mintURL(a.sheet))).size).toBe(11)
   let poses = 0
   for (const actor of Object.values(actors)) {
     for (const { src, dst } of Object.values(actor.frames)) {
@@ -81,10 +82,17 @@ it('아틀라스 10장과 인물 26명의 81개 자세 좌표는 원화 범위�
       poses++
     }
   }
-  expect(poses).toBe(81)
+  expect(poses).toBe(87)
 })
 it('글리프와 기본 아이콘은 접근성 이름과 현재색 경로를 보존한다', () => {
-  expect(Object.keys(paths)).toHaveLength(211)
+  expect(Object.keys(paths)).toHaveLength(223)
+  const additions = (Object.keys(paths) as (keyof typeof paths)[]).filter((key) => key.endsWith('06'))
+  expect(additions).toHaveLength(12)
+  for (const name of additions) {
+    const svg = renderToStaticMarkup(createElement(MintIcon, { name }))
+    expect(svg).toContain('d="' + paths[name] + '"')
+    expect(svg).toContain('stroke="currentColor"')
+  }
   for (const [key, path] of Object.entries(paths)) {
     if (!key.startsWith('Glyph.')) continue
     const icon = key.slice(6)

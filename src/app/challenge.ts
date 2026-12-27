@@ -1,4 +1,4 @@
-import { decks, encounters, labConfig, type BattleConfig } from '../core'
+import { decks, encounters, labConfig, type BattleConfig, type EncounterId } from '../core'
 
 // Only starting conditions travel. Never pass through the current query, hash or a save.
 export function challengeURL(page: string, config: BattleConfig): string | undefined {
@@ -21,6 +21,11 @@ function known<T extends object>(items: T, id: string | null): id is keyof T & s
   return id !== null && Object.hasOwn(items, id)
 }
 
+// Run-only festival formations cannot be launched as independent challenges.
+function labEncounter(id: string | null): id is EncounterId {
+  return known(encounters, id)
+}
+
 export function readChallenge(query: string): BattleConfig | undefined {
   if (query.length > 256) return
   const p = new URLSearchParams(query)
@@ -36,7 +41,7 @@ export function readChallenge(query: string): BattleConfig | undefined {
   if (
     p.size === 3 &&
     known(decks, deck) &&
-    known(encounters, encounter) &&
+    labEncounter(encounter) &&
     raw !== null &&
     /^\d{1,10}$/.test(raw) &&
     Number(raw) <= 0xffffffff

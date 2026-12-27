@@ -39,6 +39,8 @@ import { Export, Modal, Icon } from './common'
 
 const names = { 1: '첫 수업', 4: '복도 질주', 7: '실습', 10: '상담', 13: '급식', 17: '자습', 20: '영어 시험' }
 const subjects = {
+  DUAL_SELECT: '동시 수강 신청',
+  REWARD_61: '카드 보상',
   MAP: '시간표',
   PROJECT: '프로젝트',
   MAINTENANCE: '시험 전 정비',
@@ -209,7 +211,8 @@ export function Ascent({
         }}
       />
     )
-  if (s.subject === 'KO' || s.subject === 'MU') throw Error('구판 과목 오류')
+  if (s.subject === 'KO' || s.subject === 'MU' || s.subject === 'MA' || s.subject === 'AR')
+    throw Error('구판 과목 오류')
   const lesson = (phase === 'STARTER' && term?.pendingCourse) || s.subject || 'EN'
   const subjectName = title[lesson]
   const warnings = selected && edit === 'REMOVE' && b ? removalWarnings(s, selected.uid) : []

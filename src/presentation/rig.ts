@@ -1,3 +1,4 @@
+import { subjects as teacher06 } from '../data06/visual06.json'
 import type { ActorKind } from './Actor'
 import {
   atRest,
@@ -123,7 +124,7 @@ export function rig(svg: SVGSVGElement) {
       `translate(${f.x} 0) translate(128 227) scale(${f.sx * (1 - clamp(-f.y / 150) * 0.35)} 1) translate(-128 -227)`,
     )
     host.style.opacity = String(f.opacity)
-    const teacher = id === 'music' || id === 'korean'
+    const teacher = id === 'music' || id === 'korean' || id === 'math' || id === 'art'
     shadow.style.opacity = String(teacher && pose === 'death' ? f.opacity * f.opacity : f.opacity)
   }
   function reset() {
@@ -188,7 +189,8 @@ export function rig(svg: SVGSVGElement) {
     const age = ms - impact
     const sampleTime = age <= 0 ? ms : impact + Math.max(0, age - pause)
     // A KO extends the receiving animation only. Do not stretch the attacker.
-    const rest = Math.min(end, impact === 190 ? 520 : 240) - pause
+    const timing = id === 'math' ? teacher06.MA : id === 'art' ? teacher06.AR : undefined
+    const rest = Math.min(end, timing?.returnMs ?? (impact === 190 ? 520 : 240)) - pause
     const f = swing(id, sampleTime, impact, rest, physical ? 0 : student ? 8 : -12, reduced)
     const p = reduced
       ? 0
@@ -250,6 +252,21 @@ export function rig(svg: SVGSVGElement) {
       }
       if (id === 'teacher' || id === 'science') f.rotate = 2 * w - 4 * p
     }
+    if (timing && impact === timing.contactMs) {
+      const { anticipationMs, returnMs } = timing
+      f.pose = ms >= anticipationMs && ms < returnMs - 58 ? 'attack' : 'idle'
+      f.sx = f.sy = 1
+      if (!reduced) {
+        const gather = Math.sin(Math.PI * clamp(ms / anticipationMs))
+        const swing =
+          ease((ms - anticipationMs) / (impact - anticipationMs)) *
+          (1 - ease((ms - impact - pause) / (rest - impact)))
+        const angle = id === 'math' ? 2.3 : 3.5
+        f.rotate = angle * (gather - swing) + pulse * 1.4
+        f.x = 3 * gather - (id === 'math' ? 6 : 11) * swing
+        f.y = -1.5 * gather + 1.5 * pulse
+      }
+    }
     if (girl && held === 'case' && f.pose !== 'attack') f.pose = 'guard'
     sample(f, 'attack', 'focus', held)
     if (id === 'pe' && reach && !reduced && age > -(impact === 190 ? 100 : 50) && age < 85) serve()
@@ -277,7 +294,7 @@ export function rig(svg: SVGSVGElement) {
     const elapsed = fatal ? age : Math.max(0, age - pause)
     const f = recoil(id, elapsed, fatal, reduced, EXIT)
     if (reduced) f.pose = 'hurt'
-    else if (id === 'music' || id === 'korean') {
+    else if (id === 'music' || id === 'korean' || id === 'math' || id === 'art') {
       const path = clamp((elapsed - 45) / EXIT)
       const fall = ease(elapsed / 35) * (1 - ease((elapsed - 62) / 115))
       f.sx = f.sy = 1

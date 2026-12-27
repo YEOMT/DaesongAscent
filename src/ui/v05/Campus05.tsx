@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  is06,
   canCopy,
   canRemove,
   canUpgrade,
@@ -19,7 +20,14 @@ import { cardUI, displayCopy } from '../catalog041'
 import { Card041 } from '../Card041'
 import { Modal } from '../common'
 
-const verbs = { REMOVE: '제거', UPGRADE: '강화', RESERVE: '시작 손패 지정', COPY: '복사', TRANSFORM: '교환' }
+const verbs = {
+  PICK: '카드 선택',
+  REMOVE: '제거',
+  UPGRADE: '강화',
+  RESERVE: '시작 손패 지정',
+  COPY: '복사',
+  TRANSFORM: '교환',
+}
 type Request = { title: string; list: RunCard[]; accept: (c: RunCard) => void; confirm?: boolean }
 
 export function Workshop05({ s, send }: Actions05) {
@@ -32,7 +40,7 @@ export function Workshop05({ s, send }: Actions05) {
   const upgrades = s.deck.filter((c) => canUpgrade(s, c.uid))
   const removal = s.deck.filter((c) => canRemove(s, c.uid))
   const reserveList = s.deck.filter((c) => canReserve(s, c.uid))
-  const options = project ? fusionOptions05(s) : []
+  const options = project ? fusionOptions05(s).filter((id) => !is06(s) || canCraft05(s, id)) : []
   const title = reserve
     ? s.reselectFrom === 'event'
       ? '시작 손패 지정'
@@ -143,7 +151,13 @@ export function Campus05({ s, send }: Actions05) {
         <h2>{r.line}</h2>
         <div className="picks05">
           {r.stock.map((id) => (
-            <Choice05 id={id} plus label="받기" key={id} select={() => act('AWARD', undefined, id)} />
+            <Choice05
+              id={id}
+              plus={r.eventId !== 'E29'}
+              label="받기"
+              key={id}
+              select={() => act('AWARD', undefined, id)}
+            />
           ))}
         </div>
       </>
@@ -155,7 +169,15 @@ export function Campus05({ s, send }: Actions05) {
         {r.line && <p>{r.line}</p>}
         <Pick05
           s={s}
-          title={extra ? '추가 강화' : verbs[r.task!]}
+          title={
+            extra
+              ? '추가 강화'
+              : r.task === 'PICK'
+                ? r.selected?.length
+                  ? '두 번째 카드'
+                  : '첫 번째 카드'
+                : verbs[r.task!]
+          }
           list={s.deck.filter((c) => (extra ? canUpgrade(s, c.uid) : r.targets.includes(c.uid)))}
           confirm={r.task === 'REMOVE'}
           accept={(c) => act(extra ? 'EXTRA' : 'TARGET', c.uid)}

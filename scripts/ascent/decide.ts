@@ -85,7 +85,7 @@ function remember<T>(
 ) {
   const cache = new Map<string, Entry<T>>()
   return (s: CombatState, basic = false) => {
-    if (s.played.length) return evaluate(s, basic)
+    if (s.played.length || s.festival) return evaluate(s, basic)
     const key = JSON.stringify([
       basic,
       s.ruleset,
@@ -107,7 +107,8 @@ function remember<T>(
         const rev = c.rev - hit.rev + s.rev
         if (c.kind === 'END_TURN') return { kind: 'END_TURN', rev }
         if (c.kind === 'EXCHANGE') return { kind: 'EXCHANGE', rev, ...(c.uid ? { uid: from(c.uid) } : {}) }
-        if (c.kind === 'HOLD') return { kind: 'HOLD', rev, uid: from(c.uid) }
+        if (c.kind === 'PAINT') return { ...c, rev }
+        if (c.kind === 'HOLD' || c.kind === 'CHOOSE') return { kind: c.kind, rev, uid: from(c.uid) }
         return { ...c, rev, uid: from(c.uid), ...(c.targetUid ? { targetUid: from(c.targetUid) } : {}) }
       })
     }

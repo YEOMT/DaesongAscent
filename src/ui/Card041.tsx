@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
-import { effectiveCard, runRuleset05, type CombatState } from '../core'
+import { effectiveCard, isAscentRuleset, cost06, runRuleset06, type CombatState } from '../core'
 import { CardPicture, frameUrl } from './Art041'
 import { authored, EffectText, speech, type Line } from './Effects'
 import { Glyph, glyphPath } from './Glyph'
@@ -28,11 +28,13 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
   const live = live041(s, uid, aim)
   const state = upgradeName(physical.id, physical.upgrade, physical.temporaryUpgrade)
   const { id, processed, held, exhaust } = physical
+  const base = s.festival ? cost06(s, uid).base : live.cost
   const enemy = s.enemies.find((e) => e.hp && e.marked === uid)
   const mark = enemy?.id === 'paper' ? 'redLine' : enemy ? 'lost' : undefined
   const flags = [
+    base !== live.cost ? '기본 비용 ' + base : '',
     mark === 'redLine'
-      ? s.ruleset === runRuleset05
+      ? isAscentRuleset(s.ruleset)
         ? '빨간 줄'
         : '빨간 줄 · 남기면 다음 턴 압수'
       : mark
@@ -52,7 +54,8 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
     .join(', ')
   return {
     ...live,
-    active: s.ruleset !== runRuleset05 && live.active,
+    base,
+    active: !isAscentRuleset(s.ruleset) && live.active,
     state,
     processed,
     held,
@@ -118,15 +121,15 @@ export function Card041({
   const grade = row.rarity
   const [first, second = ''] = id.includes('_') ? id.split('_') : [id.slice(0, 2)]
   const mini = size === 'mini'
-  const cost = live?.cost ?? effectiveCard(id, up ? 1 : 0, undefined, runRuleset05).cost
+  const cost = live?.cost ?? effectiveCard(id, up ? 1 : 0, undefined, runRuleset06).cost
   const compact = size === 'tile' || size === 'hand'
   const lines = compact ? (up ? row.plusHand : row.hand) : up ? row.plusFace : row.face
   const rows = live?.rows ?? (lines ?? row.face).filter(Boolean).map(authored)
   const role = live?.role ?? row.role
   const dest = live?.target ?? targetName(row.target)
-  const name = cardName(id, runRuleset05)
+  const name = cardName(id, runRuleset06)
   const label = [
-    cardName(id, runRuleset05, !!up),
+    cardName(id, runRuleset06, !!up),
     grade,
     '정신력 ' + cost,
     role,
@@ -157,7 +160,12 @@ export function Card041({
           <Badge name={'Grade.' + grade} />
           {grade}
         </span>
-        {!mini && <span className="price041">{cost}</span>}
+        {!mini && (
+          <span className="price041">
+            {cost}
+            {live && live.base !== cost && <s data-base-cost={live.base}>{live.base}</s>}
+          </span>
+        )}
         <span className="sheet041">
           <span className="ill">
             <CardPicture id={id} upgrade={up ? 1 : 0} lazy={mini} />

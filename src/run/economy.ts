@@ -3,12 +3,12 @@ import { schoolEligibility } from './school'
 import { normal } from './term'
 import { is04 } from './types'
 import { relicReady, relicsFor04 } from './pool04'
-import type { MapNode, Run03, Run05, UnknownKind } from './types'
+import type { MapNode, Run03, PageRun, UnknownKind } from './types'
 
-export function canCopy(s: Run03 | Run05, uid: string) {
+export function canCopy(s: Run03 | PageRun, uid: string) {
   return s.deck.some((c) => c.uid === uid && normal(c) && !c.copiedFrom)
 }
-export function canReserve(s: Run03 | Run05, uid: string) {
+export function canReserve(s: Run03 | PageRun, uid: string) {
   return s.deck.some((c) => c.uid === uid && !c.temporary && c.type !== 'pollution')
 }
 

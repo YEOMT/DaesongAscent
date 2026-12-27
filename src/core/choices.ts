@@ -5,15 +5,17 @@ import type { CombatState, Mode } from './types'
 import {
   attackBonus,
   unspent,
-  pairs05,
+  pairs06,
   specialCards,
   relics,
   advancedLabel,
   standBonus,
 } from '../content/advanced'
 import { plain, subjectCatalog } from '../content/subjects'
-import { relics05, cards05, fusion05 } from '../content/catalog05'
-import { runRuleset04, runRuleset05, isBuildRuleset } from '../content/course'
+import { relics06, cards06, fusion06 } from '../content/catalog06'
+import { face06 } from './face06'
+import { cards05, fusion05 } from '../content/catalog05'
+import { runRuleset04, runRuleset05, runRuleset06, isAscentRuleset, isBuildRuleset } from '../content/course'
 import { face05 } from './face05'
 import { firstTarget } from './subject-step'
 
@@ -118,6 +120,11 @@ export function choiceInfo(
     damage = face.hits[0] ?? face.all[0] ?? 0
     block = face.block
   }
+  if (card.ops[0][0] === 'festival') {
+    const face = face06(s, uid, target)
+    damage = face.hits[0] ?? face.all[0] ?? 0
+    block = face.block
+  }
   const effect = damage ? damage + ' 피해' : '방어 ' + block
   const label = [cost, effect, heatGain ? '열 +' + heatGain : ''].filter(Boolean).join(' · ')
   return { legal, cost, effect, label, damage, block, heatGain, hpCost }
@@ -166,7 +173,7 @@ export function advancedStatus(s: CombatState) {
   const lines: string[] = []
   const e = s.enemies[0]
   if (!a) return lines
-  if (s.ruleset !== runRuleset05 && (e.application || e.applicationNext)) {
+  if (!isAscentRuleset(s.ruleset) && (e.application || e.applicationNext)) {
     const goal = (
       {
         teacher: '첫 카드로 공격',
@@ -178,7 +185,7 @@ export function advancedStatus(s: CombatState) {
     lines.push((e.application ? '응용 · ' : '다음 주기 응용 · ') + goal)
   }
   if (a.link)
-    lines.push(advancedLabel(a.link) + ' ' + (a.linkUsed ? '0/1' : '1/1') + ' · ' + pairs05[a.link].link)
+    lines.push(advancedLabel(a.link) + ' ' + (a.linkUsed ? '0/1' : '1/1') + ' · ' + pairs06[a.link].link)
   if (a.nextGuard) lines.push('다음 턴 방어 +' + a.nextGuard)
   if (a.machine)
     lines.push(
@@ -203,7 +210,7 @@ export function advancedStatus(s: CombatState) {
     lines.push('2턴 정신력 −' + Math.abs(s.runConfig.effects.energy2))
   for (const id of s.runConfig?.relics ?? []) {
     if (isBuildRuleset(s.ruleset)) {
-      const row = relics05[id]
+      const row = relics06[id]
       lines.push(row.name + ' ' + (a.usedRelics.includes(id) ? '0/1' : '1/1') + ' · ' + plain(row.text))
       continue
     }
@@ -226,14 +233,21 @@ export function advancedStatus(s: CombatState) {
 export function offerSummary(
   id: string,
   upgrade: 0 | 1 = 0,
-  ruleset: string = cards05[id]?.ops[0][0] === 'ascent' || fusion05[id]
-    ? runRuleset05
-    : subjectCatalog[id]?.legacy === false
-      ? runRuleset04
-      : runRulesetC,
+  ruleset: string = cards06[id]?.ops[0][0] === 'festival' || fusion06[id]
+    ? runRuleset06
+    : cards05[id]?.ops[0][0] === 'ascent' || fusion05[id]
+      ? runRuleset05
+      : subjectCatalog[id]?.legacy === false
+        ? runRuleset04
+        : runRulesetC,
 ) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
-  if (card.ops[0][0] === 'ascent' || specialCards[id] || subjectCatalog[id]?.legacy === false)
+  if (
+    card.ops[0][0] === 'ascent' ||
+    card.ops[0][0] === 'festival' ||
+    specialCards[id] ||
+    subjectCatalog[id]?.legacy === false
+  )
     return card.text
   // The lab and A have different operations for the same names. In particular,
   // their pencil case disrupts a hit, and their arch never consumes parts.

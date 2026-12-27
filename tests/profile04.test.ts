@@ -201,15 +201,15 @@ it('실제 40교시 명령에서 1·20·21·40교시 승리만 정산하고 시�
     expect(exportRun(s)).toBe(raw)
     const update = settlement(p, s, step.state)
     p = update.profile
-    if (update.milestone) grants.push(update.milestone.period)
-    if (s.period === 20 && update.milestone) {
+    for (const m of update.milestones) grants.push(m.period)
+    if (s.period === 20 && update.milestones.length) {
       expect(p.xp.TE).toBe(3)
       expect(p.newlyAvailable).toEqual(['TE15', 'TE16'])
     }
     s = step.state
   }
   expect(grants).toEqual([1, 20, 21, 40])
-  expect(p.xp).toEqual({ TE: 3, EN: 3, SC: 0, PE: 0, KO: 0, MU: 0 })
+  expect(p.xp).toEqual({ TE: 3, EN: 3, SC: 0, PE: 0, KO: 0, MU: 0, MA: 0, AR: 0 })
   expect(replayRun(exportRun(s))).toEqual(s)
   const practice = samePractice(s, 'repeat')
   expect(practice.unlockedCardIds).toEqual(s.unlockedCardIds)

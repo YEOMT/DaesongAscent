@@ -7,10 +7,10 @@ import { pool05, availableCards05 } from './pool05'
 import { mayRemove, mayUpgrade } from './project'
 import { expose } from './profile'
 import { choose05, settleEvent, candidates05 } from './events05'
-import type { Run05, Room05, UnknownKind } from './types'
+import type { PageRun, Room05, UnknownKind } from './types'
 export { publicEvent05 } from './events05'
 
-function replacements(s: Run05, c: RunCard) {
+function replacements(s: PageRun, c: RunCard) {
   if (!c.subject || c.type !== 'subject' || c.temporary) return []
   return pool05(
     s,
@@ -25,7 +25,7 @@ function replacements(s: Run05, c: RunCard) {
       ),
   )
 }
-function services(s: Run05) {
+function services(s: PageRun) {
   const possible: Room05['services'] = []
   if (s.deck.some((c) => mayRemove(s, c.uid))) possible.push('REMOVE')
   if (s.deck.some((c) => canCopy(s, c.uid))) possible.push('COPY')
@@ -33,7 +33,7 @@ function services(s: Run05) {
   return possible.filter((action) => !s.usedServices.includes(action))
 }
 
-export function unknownWeights05(s: Run05) {
+export function unknownWeights05(s: PageRun) {
   const weights: Partial<Record<UnknownKind, number>> = { event: 55, battle: 25, help: 15, shop: 5 }
   if (s.lastUnknown && s.lastUnknown !== 'event') delete weights[s.lastUnknown]
   if (!allowQuestionFight(s.graph, s.currentNode, s.resolvedPath, s.questionFight)) delete weights.battle
@@ -43,7 +43,7 @@ export function unknownWeights05(s: Run05) {
   if (!Object.keys(weights).length) weights.empty = 1
   return weights
 }
-export function resolveUnknown05(s: Run05): UnknownKind {
+export function resolveUnknown05(s: PageRun): UnknownKind {
   const weights = unknownWeights05(s)
   let roll = roll05(
     s,
@@ -58,7 +58,7 @@ export function resolveUnknown05(s: Run05): UnknownKind {
   throw Error('물음표 추첨 범위 오류')
 }
 
-export function openSchool05(s: Run05, kind: Room05['kind']) {
+export function openSchool05(s: PageRun, kind: Room05['kind']) {
   const r: Room05 = {
     kind,
     visitId: s.visitId,
@@ -113,7 +113,7 @@ export function openSchool05(s: Run05, kind: Room05['kind']) {
   }
   return r
 }
-export function schoolStep05(s: Run05, a: SchoolAction): 'done' | 'stay' | false {
+export function schoolStep05(s: PageRun, a: SchoolAction): 'done' | 'stay' | false {
   const r = s.room
   if (!r || s.phase !== 'SCHOOL' || r.visitId !== a.visitId || s.visitId !== a.visitId) return false
   const only = (...args: string[]) =>

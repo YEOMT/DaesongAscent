@@ -1,4 +1,4 @@
-import type { MapKind, Node05, Run05 } from './types'
+import type { MapKind, Node05, PageRun } from './types'
 // Data-only 20-floor reference. Do not consume combat, event, or loot RNG.
 export const roomName: Record<string, MapKind> = {
   I: 'intro',
@@ -13,10 +13,11 @@ export const roomName: Record<string, MapKind> = {
   X: 'exam',
 }
 export function makePage(seed: number, stage: number): Node05[][] {
-  if (!Number.isSafeInteger(seed) || !Number.isInteger(stage) || stage < 1 || stage > 3)
+  if (!Number.isSafeInteger(seed) || !Number.isInteger(stage) || stage < 1 || stage > 4)
     throw new RangeError('seed or stage')
   let state = 0x811c9dc5
-  for (const c of 'page05/' + seed + '/' + stage) state = Math.imul(state ^ c.charCodeAt(0), 16777619)
+  for (const c of (stage === 4 ? 'page06/' : 'page05/') + seed + '/' + stage)
+    state = Math.imul(state ^ c.charCodeAt(0), 16777619)
   function roll(max: number) {
     state = (state + 0x9e3779b9) >>> 0
     let x = Math.imul(state ^ (state >>> 16), 0x21f0aaad)
@@ -124,7 +125,7 @@ export function allowQuestionFight(
 }
 
 export function roll05(
-  s: Pick<Run05, 'seed' | 'stage' | 'currentNode'>,
+  s: Pick<PageRun, 'seed' | 'stage' | 'currentNode'>,
   stream: string,
   index: number,
   max: number,
@@ -137,14 +138,14 @@ export function roll05(
   x = Math.imul(x ^ (x >>> 15), 0x735a2d97)
   return Math.floor((((x ^ (x >>> 15)) >>> 0) / 4294967296) * max)
 }
-export function sample05<T>(s: Run05, stream: string, values: readonly T[], count: number) {
+export function sample05<T>(s: PageRun, stream: string, values: readonly T[], count: number) {
   const pool = [...new Set(values)],
     result: T[] = []
   while (pool.length && result.length < count)
     result.push(...pool.splice(roll05(s, stream, result.length, pool.length), 1))
   return result
 }
-export function nextNodes05(s: Run05): Node05[] {
+export function nextNodes05(s: PageRun): Node05[] {
   if (
     !s.roomComplete ||
     s.phase !== 'MAP' ||
@@ -160,7 +161,7 @@ export function nextNodes05(s: Run05): Node05[] {
       )
     : []
 }
-export function publicMap05(s: Run05) {
+export function publicMap05(s: PageRun) {
   const next = nextNodes05(s).map((n) => n.id)
   const access = (id: string) =>
     id === s.currentNode
@@ -174,7 +175,7 @@ export function publicMap05(s: Run05) {
     row.map(({ id, floor, x, kind, next }) => ({ id, floor, x, kind, next: [...next], access: access(id) })),
   )
 }
-export function reachable05(s: Run05, kind: MapKind) {
+export function reachable05(s: PageRun, kind: MapKind) {
   let open = [s.currentNode]
   for (const row of s.graph.slice(s.local - 1)) {
     const nodes = row.filter((n) => open.includes(n.id))
@@ -183,7 +184,7 @@ export function reachable05(s: Run05, kind: MapKind) {
   }
   return false
 }
-export function guaranteedBattle(s: Run05) {
+export function guaranteedBattle(s: PageRun) {
   let avoid = [s.currentNode]
   for (const row of s.graph.slice(s.local - 1, 19)) {
     avoid = row.filter((n) => avoid.includes(n.id) && !combat(n.kind)).flatMap((n) => n.next)

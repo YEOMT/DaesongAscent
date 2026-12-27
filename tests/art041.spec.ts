@@ -59,13 +59,15 @@ function packagedImages(htmlFile: string) {
     relics: [100, 100],
     spots: [240, 140],
     frames: [200, 280],
+    vfx: [128, 128],
   }
   const inventory: Record<string, number> = {
-    cards: 144,
-    relics: 30,
+    cards: 197,
+    relics: 36,
     frames: 5,
     spots: 21,
-    actors: 10,
+    actors: 11,
+    vfx: 6,
     rooms: 16,
   }
   return Object.entries(inventory).flatMap(([dir, count]) => {
@@ -80,6 +82,8 @@ function packagedImages(htmlFile: string) {
       const path = web.get(key),
         index = embedded.get(key)
       if (!path || index === undefined) throw Error('출력 파일에서 원화 누락 ' + name)
+      if (f === 'teachers06.png')
+        expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1536, 1024])
       const size = dimensions[dir] ?? [bytes.readUInt32BE(16), bytes.readUInt32BE(20)]
       return { name, path, index, size }
     })
@@ -149,7 +153,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('0.5.0 · 웹·오프라인 원화 226개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
+test('0.6.0 · 웹·오프라인 원화 292개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
@@ -170,6 +174,7 @@ test('0.5.0 · 웹·오프라인 원화 226개', { tag: '@smoke' }, async ({ pag
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
   const registry = packagedImages(join(isolated, file))
+  expect(registry).toHaveLength(292)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {

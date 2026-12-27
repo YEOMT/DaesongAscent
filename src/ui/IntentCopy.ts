@@ -193,6 +193,10 @@ export function currentLabel(s: CombatState, e: Enemy) {
   const attack = hits.some((n) => n > 0)
   const cut = cancelled || e.intent === 'fall'
   const special: Record<string, [string, string]> = {
+    question: ['question06', '출제'],
+    prepare: ['question06', '준비'],
+    festival: e.id === 'broom' ? ['pile06', '종이'] : ['charge', '준비'],
+    '': ['paper06', '대기'],
     charge: ['charge', '준비'],
     meter: ['meter', '준비'],
     jump: ['momentum', '준비'],
@@ -211,18 +215,34 @@ export function currentLabel(s: CombatState, e: Enemy) {
   const label = cut
     ? '취소'
     : [
-        attack ? (hits.length > 1 ? '연속 공격 · ' : '공격 · ') + value : '',
+        attack
+          ? s.festival
+            ? hits.length > 1
+              ? value
+              : value + ' 피해'
+            : (hits.length > 1 ? '연속 공격 · ' : '공격 · ') + value
+          : '',
         block ? '방어 ' + block : '',
         !attack && !block ? kind : '',
       ]
         .filter(Boolean)
         .join(' · ')
   return {
-    label,
+    label: label + (e.subject && s.festival?.exam?.crossed.includes(e.subject) ? ' · 취소선' : ''),
     hits,
     block,
     heavy: !cut && heavy,
     cancelled: cut,
-    icon: cut ? 'broken' : attack ? 'blade' : block ? 'guard' : icon,
+    icon: cut
+      ? 'broken'
+      : attack
+        ? s.festival
+          ? 'attack06'
+          : 'blade'
+        : block
+          ? s.festival
+            ? 'guard06'
+            : 'guard'
+          : icon,
   }
 }

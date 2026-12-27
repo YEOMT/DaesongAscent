@@ -1,3 +1,4 @@
+import visual from '../data06/visual06.json'
 import { newCards, newRelics } from './v05/catalog'
 import type { CSSProperties } from 'react'
 import { cards, advancedLabel, isBuildRuleset } from '../core'
@@ -21,12 +22,16 @@ export const penAliases = ['펜 찌르기', '연필 내려긋기'] as const
 export const cardUI: Record<string, (typeof names)[keyof typeof names]> = { ...names, ...newCards }
 export const relicUI: Record<string, (typeof relics)[keyof typeof relics]> = { ...relics, ...newRelics }
 export const buildUI: Record<string, (typeof builds)[keyof typeof builds]> = builds
-export const colors041 = Object.fromEntries(
-  Object.entries(tokens).flatMap(([key, { light, dark }]) => [
-    ['--fx-' + key, light],
-    ['--dark-' + key, dark],
-  ]),
-) as CSSProperties
+export const colors041 = {
+  '--mint-ma': visual.subjects.MA.color,
+  '--mint-ar': visual.subjects.AR.color,
+  ...Object.fromEntries(
+    Object.entries(tokens).flatMap(([key, { light, dark }]) => [
+      ['--fx-' + key, light],
+      ['--dark-' + key, dark],
+    ]),
+  ),
+} as CSSProperties
 
 const targets: Record<string, string> = {
   단일: '적 하나',

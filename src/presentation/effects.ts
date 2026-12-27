@@ -3,8 +3,10 @@ import { cardKey, type Hero } from '../ui/mintCassette/integration/mint'
 import type { Cut } from './timeline'
 import { clamp } from './rig'
 
-export type Preset = keyof typeof fx.presets | 'manuscript' | 'reel'
+export type Preset = keyof typeof fx.presets | 'manuscript' | 'reel' | 'ruler' | 'brush'
 const studio: Record<string, Preset> = {
+  MA: 'ruler',
+  AR: 'brush',
   KO: 'manuscript',
   MU: 'reel',
   EN: 'read',
@@ -21,7 +23,7 @@ export function presets(cut: Cut, skin: Hero, legacy: boolean): Preset[] {
     return []
   }
   if (action.type !== 'CARD_PLAYED') return []
-  if (id.includes('KO') || id.includes('MU'))
+  if (id.includes('KO') || id.includes('MU') || id.includes('AR') || id.includes('MA'))
     return id.split('_').map((subject) => studio[subject.slice(0, 2)])
   if (id === 'TE_PE') return ['brace']
   if (id === 'EN_PE' && action.mode === 'evade') return ['dash']
@@ -103,6 +105,17 @@ export function drawPreset(
   const bolt = (x: number, y: number, rot: number) =>
     path(hex, gold, ink, 2.6, ` translate(${x} ${y}) rotate(${rot}) scale(.48)`)
   switch (name) {
+    case 'ruler':
+      path('M-24-19L22 17H-24ZM-14-2L-2 8H-14Z', '#BECBF2')
+      path('M-18 17V11M-12 17V13M-6 17V13M0 17V11M6 17V13')
+      lines('M-29 23H' + (51 * p - 29), paper, 3)
+      break
+    case 'brush':
+      path('M-32-4H8V4H-32Q-39 0-32-4Z', '#ffd1ae')
+      path('M2-9H12L22-10Q29-6 29 8L22 7L19 10L2 9Z', mint)
+      path('M2-9H11V9H2Z', paper)
+      path('M-23 9Q-4 17 24 11Q5 25-23 9Z', coral)
+      break
     case 'manuscript':
       path('M-22-19H12L23-9V20H-22Z', '#f2cfdf')
       path('M12-19V-9H23', paper, ink, 1.9)

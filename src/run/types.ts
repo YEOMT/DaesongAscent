@@ -10,9 +10,15 @@ export const rulesB = 'run-0.2-b.1'
 export const rulesC = 'run-0.2-c.1'
 export const subjects05 = [...subjects, 'KO', 'MU'] as const
 export type Subject05 = (typeof subjects05)[number]
+export const subjects06 = ['KO', 'MA', 'EN', 'SC', 'TE', 'AR', 'MU', 'PE'] as const
+export type Subject06 = (typeof subjects06)[number]
+export const rules06 = 'run-0.6.0'
+export const is06 = (s: RunState): s is Run06 => s.ruleset === rules06
+export type PageRun = Run05 | Run06
+export const isPageRun = (s: RunState): s is PageRun => is05(s) || is06(s)
 export const rules05 = 'run-0.5.0'
 export const is05 = (s: RunState): s is Run05 => s.ruleset === rules05
-export const isProfileRun = (s: RunState): s is Run04 | Run05 => is04(s) || is05(s)
+export const isProfileRun = (s: RunState): s is Run04 | PageRun => is04(s) || isPageRun(s)
 export const rules03 = 'run-0.3.0'
 export const rules04 = 'run-0.4.0'
 export const is03 = (state: RunState): state is Run03 & { ruleset: typeof rules03 } =>
@@ -26,7 +32,8 @@ export const isCourseRun = (state: { ruleset: string }) =>
   isC(state) ||
   state.ruleset === rules03 ||
   state.ruleset === rules04 ||
-  state.ruleset === rules05
+  state.ruleset === rules05 ||
+  state.ruleset === rules06
 export type RunRuleset =
   | typeof rulesA
   | typeof rulesB
@@ -34,10 +41,13 @@ export type RunRuleset =
   | typeof rules03
   | typeof rules04
   | typeof rules05
+  | typeof rules06
 export type Period = (typeof periods)[number] | 21 | 24 | 27 | 30 | 33 | 37 | 40
 export type Route = 'NOISE' | 'BROADCAST' | 'GRADING' | 'CAMPUS' | 'STREET'
 export type RegularEncounters = { four: 'RUSH' | 'M02' | 'M05' | 'M07'; elite: 'BROADCAST' | 'GRADING' }
 export type RunPhase =
+  | 'DUAL_SELECT'
+  | 'REWARD_61'
   | 'EXAM_GIFT'
   | 'VOUCHER'
   | 'MAP'
@@ -59,9 +69,23 @@ export type RunPhase =
   | 'RESELECT'
   | 'RESULT'
 
+export type DualPick = { uid: string; replace?: string }
+export type DualPicks = Partial<Record<Subject06, DualPick>>
+export type DualChoice = {
+  subjects: Subject06[]
+  offers: Partial<Record<Subject06, RunCard[]>>
+  picks: DualPicks
+}
+export type Reward61 = { id: string; cards: RunCard[]; chosen: string[] }
 export type RunAction =
+  | { kind: 'TOGGLE_SUBJECT'; subject: Subject06 }
+  | { kind: 'PICK_DUAL'; subject: Subject06; uid: string; replace?: string }
+  | { kind: 'COMMIT_DUAL'; picks: DualPicks; link?: string | false }
+  | { kind: 'TOGGLE_61'; uid: string }
+  | { kind: 'REWARD_61'; offerId: string; chosenUids: string[] }
+  | { kind: 'REROLL'; offerId: string }
   | SchoolAction
-  | { kind: 'CHOOSE_SUBJECT'; subject: Subject05 }
+  | { kind: 'CHOOSE_SUBJECT'; subject: Subject06 }
   | { kind: 'COMMIT_COURSE'; id: string; replaceUid?: string; tutorial: boolean; link?: string | false }
   | { kind: 'ENTER'; nodeId: string }
   | { kind: 'LINK'; enabled: boolean; pair?: never }
@@ -91,7 +115,7 @@ export type RunState = {
   period: number
   phase: RunPhase
   decisions: Decision[]
-  subject?: Subject05
+  subject?: Subject06
   starterId?: string
   starterChoices?: string[]
   tutorial?: boolean
@@ -175,7 +199,8 @@ export type Run03 = RunState & {
   streak: number
 }
 
-export type XP = Record<Subject, number> & Partial<Record<'KO' | 'MU', number>>
+export type XP = Record<Subject, number> & Partial<Record<'KO' | 'MU' | 'MA' | 'AR', number>>
+export type XP06 = Record<Subject06, number>
 export type XP05 = Record<Subject05, number>
 export type Profile = {
   schema: 1
@@ -186,7 +211,7 @@ export type Profile = {
   gallerySeen: string[]
 }
 export type RunMode = 'regular' | 'practice' | 'guest'
-export type Milestone = { period: 1 | 20 | 21 | 40 | 41 | 60; subject: Subject05; points: number }
+export type Milestone = { period: 1 | 20 | 21 | 40 | 41 | 60 | 61 | 80; subject: Subject06; points: number }
 export type Run04 = Run03 & {
   ruleset: typeof rules04
   mode: RunMode
@@ -203,16 +228,19 @@ export type Run04 = Run03 & {
 }
 export type Node05 = { id: string; floor: number; x: number; kind: MapKind; next: string[] }
 export type EventId05 = keyof typeof import('../data05/event-scenes.json')
+export type EventId06 = keyof typeof import('../data06/event-scenes.json')
 export type Room05 = Omit<SchoolRoom, 'step' | 'eventId'> & {
   step: SchoolRoom['step'] | 'target'
-  eventId?: EventId05
+  eventId?: EventId05 | EventId06
+  selected?: string[]
+  drawSeed?: number
   line?: string
-  task?: 'REMOVE' | 'UPGRADE' | 'COPY' | 'RESERVE'
+  task?: 'PICK' | 'REMOVE' | 'UPGRADE' | 'COPY' | 'RESERVE'
   outcomeId?: number
   paid?: boolean
 }
 export type Stage05 = 1 | 2 | 3
-export type Run05 = RunState &
+type PageBase<K extends Subject06, Stage extends number> = RunState &
   Pick<
     Run04,
     | 'mode'
@@ -244,34 +272,31 @@ export type Run05 = RunState &
     | 'resolvedUnknown'
     | 'emptyRooms'
   > & {
-    ruleset: typeof rules05
-    catalogVersion: '05.1'
-    previousXp: XP05
-    graphVersion: 2
+    subject?: K
     graph: Node05[][]
     previousGraphs: Node05[][][]
     floor: number
     local: number
-    stage: Stage05
+    stage: Stage
     room?: Room05
     roomComplete: boolean
     completed: { nodeId: string; kind: string; floor: number }[]
     resolvedPath: string[]
     questionFight: boolean
     encounter?: EncounterId | 'EXAM'
-    enrolled: Subject05[]
-    currentTeacher?: Subject05
-    pendingCourse?: Subject05
-    starterBySubject: Partial<Record<Subject05, string>>
+    enrolled: K[]
+    currentTeacher?: K
+    pendingCourse?: K
+    starterBySubject: Partial<Record<K, string>>
     cashGain: number
     selectedLink: string | false
     bossUid?: string
     eventUid?: string
     usedServices: Room05['services']
-    olderOffers: Subject05[]
-    prioritized: Subject05[]
+    olderOffers: K[]
+    prioritized: K[]
     eventHistory: {
-      id: EventId05
+      id: EventId05 | EventId06
       choice: string
       outcomeId: number
       line: string
@@ -279,3 +304,27 @@ export type Run05 = RunState &
       visitId: string
     }[]
   }
+export type Run05 = PageBase<Subject05, Stage05> & {
+  ruleset: typeof rules05
+  catalogVersion: '05.1'
+  previousXp: XP05
+  graphVersion: 2
+}
+export type Run06 = PageBase<Subject06, Stage05 | 4> & {
+  ruleset: typeof rules06
+  catalogVersion: '06.1'
+  previousXp: XP06
+  graphVersion: 3
+  teachers: Subject06[]
+  dual?: DualChoice
+  reward61?: Reward61
+  specialRewards?: Reward61
+  reservedUids: string[]
+  olderCursor: number
+  rareDrought: number
+  normalOffer?: { cards: string[]; chosen: string | null }
+  pendingEffects: { enemyBlock?: number; exchange?: boolean }
+  reroll?: boolean
+  canRefresh?: boolean
+  forfeit?: boolean
+}

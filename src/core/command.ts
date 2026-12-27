@@ -1,4 +1,5 @@
 import { effectiveCard, isCourseRuleset, isBuildRuleset } from '../content'
+import { target06, exchangeOptions06 } from './festival06'
 import { target05, retainable } from './ascent05'
 import { unspent } from '../content/advanced'
 import type { CombatState, Command, ErrorCode, Mode, PlayCommand } from './types'
@@ -6,7 +7,9 @@ import type { CombatState, Command, ErrorCode, Mode, PlayCommand } from './types
 export function battleCard(s: CombatState, uid: string, mode?: Mode) {
   const { id, upgrade } = s.cards[uid]
   const card = effectiveCard(id, upgrade, mode, s.ruleset)
-  if (card.ops[0][0] === 'ascent') return target05(s, uid, card)
+  const resolved = card.ops[0][0] === 'ascent' ? target05(s, uid, card) : card
+  if (s.festival) return target06(s, uid, resolved)
+  if (resolved !== card) return resolved
   const balance = s.runConfig?.balance
   if (!balance || upgrade) return card
   if (id === 'BA01' && balance.pen === 8) return { ...card, ops: [['hit', 8]] as typeof card.ops }
@@ -52,6 +55,20 @@ function canTargetCard(s: CombatState, uid: string, other: string, process: bool
 export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   if (s.phase !== 'PLAYER' || (s.review && s.turn > 2)) return 'PHASE'
   if (c.rev !== s.rev) return 'STALE'
+  const pending = s.festival?.pending
+  if (pending) {
+    if (Object.keys(c).length !== 3) return 'CHOICE'
+    if (pending.kind === 'AR07')
+      return c.kind === 'PAINT' && ['ATTACK', 'BLOCK', 'SKILL'].includes(c.color) ? undefined : 'CHOICE'
+    return c.kind === 'CHOOSE' && pending.candidates.includes(c.uid) && s.hand.includes(c.uid)
+      ? undefined
+      : 'TARGET'
+  }
+  if (c.kind === 'PAINT' || c.kind === 'CHOOSE') return 'PHASE'
+  if (s.festival?.exchange && c.kind === 'EXCHANGE') {
+    if (!('uid' in c)) return Object.keys(c).length === 2 ? undefined : 'CHOICE'
+    return c.uid && Object.keys(c).length === 3 && exchangeOptions06(s).includes(c.uid) ? undefined : 'TARGET'
+  }
   if (s.advanced?.exchange) {
     if (c.kind !== 'EXCHANGE') return 'PHASE'
     if (!('uid' in c)) return Object.keys(c).length === 2 ? undefined : 'CHOICE'
@@ -130,6 +147,7 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
 // Every consumer must run validate or applyCommand before actually playing one.
 export function playOptions(s: CombatState, onlyUid?: string): PlayCommand[] {
   const result: PlayCommand[] = []
+  if (s.festival?.pending) return result
   for (const uid of s.hand) {
     if (onlyUid !== undefined && uid !== onlyUid) continue
     const card = battleCard(s, uid)

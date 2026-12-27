@@ -27,7 +27,7 @@ test('정규 기술 · 첫 짝꿍과 직접 버리기, 연구점 보존', { tag:
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
   await expect(page.locator('img.mint-title-art')).toBeInViewport()
-  // New climbs use 05. Resume a real, unmodified four-subject enrollment.
+  // New climbs use 06. Resume a real, unmodified four-subject enrollment.
   const snapshot = JSON.parse(
     execFileSync(
       process.execPath,
@@ -131,8 +131,8 @@ test('정규 기술 · 첫 짝꿍과 직접 버리기, 연구점 보존', { tag:
   await look(page, 'comparison')
   await page.keyboard.press('Escape')
   await click('legends')
-  await expect(gallery.locator('[data-locked=false]')).toHaveCount(18)
-  await expect(gallery.locator('[data-locked=true]')).toHaveCount(12)
+  await expect(gallery.locator('[data-locked=false]')).toHaveCount(20)
+  await expect(gallery.locator('[data-locked=true]')).toHaveCount(16)
   await look(page, 'relic')
   expect(errors).toEqual([])
 })

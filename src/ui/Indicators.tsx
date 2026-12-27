@@ -1,14 +1,15 @@
+import { ExamPaper, FacultyMarks } from './Festival'
 import { MintIcon } from './mintCassette/MintIcon'
 import { RelicPicture } from './Art041'
 import { cardName, relicUI } from './catalog041'
 import { RelicArt } from './SchoolArt'
 import { authored, separate } from './Effects'
-import { advancedLabel, courseSubject, hasSubject, isBuildRuleset, runRuleset05 } from '../core'
+import { advancedLabel, courseSubject, hasSubject, isBuildRuleset, isAscentRuleset } from '../core'
 import advanced from '../../docs/brief/v0.3/data/advanced.json'
 import { isVisitorMove, type VisitorMove } from '../content/visitors'
 import { amounts } from '../core/intent'
 import { isCourseRuleset, comeback, pressure, enemies } from '../core'
-import { pairs05 } from '../content/advanced'
+import { pairs06 } from '../content/advanced'
 import { currentLabel, intentCopy } from './IntentCopy'
 import { Effect, part, tone, type Tone, type Line, speech } from './Effects'
 import { help } from './Help'
@@ -169,7 +170,7 @@ function CurrentEffects({ s }: { s: CombatState }) {
     ...authored(advanced.relics[id as keyof typeof advanced.relics]),
     ' ',
   ])
-  const linkHelp = link ? authored(pairs05[link]?.link ?? '') : []
+  const linkHelp = link ? authored(pairs06[link]?.link ?? '') : []
   const timing: Line = []
   if (a.firstHitBonus) timing.push(part('hit', '다음 공격 첫 타 +' + a.firstHitBonus))
   for (const box of a.musicBox ?? []) timing.push(part('hit', '오르골 · 다음 턴 ' + box.amount + '×2 피해'))
@@ -245,11 +246,11 @@ function CurrentEffects({ s }: { s: CombatState }) {
         relics.map((id) => {
           const relic = relicUI[id],
             used = a.usedRelics.includes(id)
-          const detail = used || s.ruleset === runRuleset05 ? '' : missingPrerequisite(s, id)
+          const detail = used || isAscentRuleset(s.ruleset) ? '' : missingPrerequisite(s, id)
           const title =
             relic.displayName +
             ' · 전투당 1회 · ' +
-            (used ? '사용함' : s.ruleset === runRuleset05 ? '미사용' : detail ? '현재 조건 미충족' : '준비')
+            (used ? '사용함' : isAscentRuleset(s.ruleset) ? '미사용' : detail ? '현재 조건 미충족' : '준비')
           const text = authored(relic.effectText)
           return (
             <button
@@ -421,7 +422,7 @@ export function Resources({ s, forecast }: { s: CombatState; forecast?: Spent })
   )
 }
 export function EnemyStatus({ s, e }: { s: CombatState; e: Enemy }) {
-  if (s.ruleset === runRuleset05) return <Confirmed e={e} />
+  if (isAscentRuleset(s.ruleset)) return <Confirmed e={e} s={s} />
   const id = e.instanceId
   const modern = isCourseRuleset(s.ruleset)
   return (
@@ -688,7 +689,17 @@ export function Intent({
 }
 
 /** No pattern, tentative target or hidden follow-up crosses this boundary. */
-export function Intent05({ id, now }: { id: string; now: ReturnType<typeof currentLabel> }) {
+export function Intent05({
+  id,
+  now,
+  s,
+  e,
+}: {
+  id: string
+  now: ReturnType<typeof currentLabel>
+  s: CombatState
+  e: Enemy
+}) {
   const { label, hits, block, heavy, cancelled, icon } = now
   const hit = !cancelled && hits.some((n) => n > 0)
   const value = hit ? amounts(hits) : ''
@@ -703,18 +714,21 @@ export function Intent05({ id, now }: { id: string; now: ReturnType<typeof curre
       aria-label={label}
       {...help(id + '-intent', { title: label, text: '' })}
     >
-      <span className="now" key={label + heavy}>
-        <span className="move-symbol" data-cut={cancelled || undefined}>
-          <Glyph icon={icon} />
+      {!(s.festival?.exam && !e.intent) && (
+        <span className="now" key={label + heavy}>
+          <span className="move-symbol" data-cut={cancelled || undefined}>
+            <Glyph icon={icon} />
+          </span>
+          {hit && <Effect kind="hit">{value}</Effect>}
+          {!cancelled && block > 0 && (
+            <Effect kind="guard">
+              {hit && <Glyph icon={s.festival ? 'guard06' : 'guard'} />}
+              {block}
+            </Effect>
+          )}
         </span>
-        {hit && <Effect kind="hit">{value}</Effect>}
-        {!cancelled && block > 0 && (
-          <Effect kind="guard">
-            {hit && <Glyph icon="guard" />}
-            {block}
-          </Effect>
-        )}
-      </span>
+      )}
+      <ExamPaper s={s} e={e} />
     </button>
   )
 }
@@ -753,11 +767,12 @@ function Status05({
   )
 }
 
-function Confirmed({ e }: { e: Enemy }) {
+function Confirmed({ e, s }: { e: Enemy; s: CombatState }) {
   const kind = e.id === 'korean' ? e.recordedKind : e.id === 'music' ? e.thirdKind : undefined
   const role = kind === 'ATTACK' ? '공격' : kind === 'BLOCK' ? '방어' : '유틸'
   return (
     <div className="enemy-status">
+      <FacultyMarks s={s} e={e} />
       {e.burn && (
         <Status05 id="burn" name="화상" tone="dot" icon="burn" value={e.burn.amount + '×' + e.burn.turns} />
       )}
@@ -821,7 +836,7 @@ function Manuscript({ s }: { s: CombatState }) {
 }
 
 export function Beats({ s }: { s: CombatState }) {
-  if (s.ruleset !== runRuleset05 || !hasSubject(s, 'MU')) return null
+  if (!isAscentRuleset(s.ruleset) || !hasSubject(s, 'MU')) return null
   // A full cassette stays lit until the next card. Automatic hits spend no beat.
   const count = s.played.length
   const filled = count ? ((count - 1) % 3) + 1 : 0

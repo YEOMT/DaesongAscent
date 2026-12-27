@@ -7,7 +7,16 @@ import {
   type PointerEvent as PE,
   type RefObject,
 } from 'react'
-import { canHold, cardFace, choices, validate, type CombatState, type Command } from '../core'
+import {
+  battleCard,
+  exchangeOptions06,
+  canHold,
+  cardFace,
+  choices,
+  validate,
+  type CombatState,
+  type Command,
+} from '../core'
 import { branchChoices, handTargets, idle, paired, resolveGesture, type Aim, type Tap } from './gesture'
 
 type Down = Tap & {
@@ -43,6 +52,18 @@ export function useAim(
   help?: { close: () => void; pin: (el: HTMLElement) => void },
 ) {
   const [aim, setAim] = useState<Aim>(idle)
+  const [picked, preselect] = useState<{ id: string; rev: number }>()
+  const [swapRev, toggleSwap] = useState<number>()
+  const swap = !!s.festival?.exchange && swapRev === s.rev
+  const pending = s.festival?.pending
+  const picking = pending
+    ? pending.kind === 'AR07'
+      ? []
+      : pending.candidates
+    : swap
+      ? exchangeOptions06(s)
+      : undefined
+  const chosen = picked?.rev === s.rev ? picked.id : undefined
   const [ghost, moveGhost] = useState<{ uid: string; x: number; y: number; from: number; top: number }>()
   const [problem, report] = useState<{ uid: string; text: string }>()
   const last = useRef<Tap | undefined>(undefined),
@@ -82,7 +103,7 @@ export function useAim(
   }
   function allowed(uid: string) {
     if (blocked() || !s.hand.includes(uid)) return false
-    if (s.advanced?.exchange) return false
+    if (s.advanced?.exchange || picking) return false
     const { card, locked, context } = cardFace(s, uid)
     if (canHold(s, uid)) return true
     const text =
@@ -93,7 +114,7 @@ export function useAim(
           : locked === 'HP_COST'
             ? '체력 부족'
             : locked
-              ? card.ops[0][0] === 'ascent'
+              ? card.ops[0][0] === 'ascent' || card.ops[0][0] === 'festival'
                 ? context
                 : card.target === 'card'
                   ? card.ops.some(([op]) => op === 'freeMod')
@@ -134,7 +155,11 @@ export function useAim(
   function take(a: Aim, where: string, key = false) {
     last.current = undefined
     if (blocked() || !a.uid) return
-    const { aim: next, command } = resolveGesture(s, a, where)
+    const useChosen =
+      chosen &&
+      (where === 'auto' || where === 'floor') &&
+      ['one', 'student-or-one'].includes(battleCard(s, a.uid).target)
+    const { aim: next, command } = resolveGesture(s, a, useChosen ? chosen : where)
     if (command) {
       reset()
       if (!validate(s, command)) submit(command)
@@ -166,6 +191,11 @@ export function useAim(
   }
   function select(uid: string, key = false) {
     help?.close()
+    if (picking) {
+      if (!blocked() && picking.includes(uid))
+        submit(pending ? { kind: 'CHOOSE', rev: s.rev, uid } : { kind: 'EXCHANGE', rev: s.rev, uid })
+      return
+    }
     if (s.advanced?.exchange) {
       if (!blocked() && s.hand.includes(uid)) submit({ kind: 'EXCHANGE', rev: s.rev, uid })
       return
@@ -219,7 +249,7 @@ export function useAim(
       last.current = undefined
       const scroll =
         d.type === 'touch' && hand.scrollWidth > hand.clientWidth + 1 && Math.abs(dx) > Math.abs(dy)
-      d.mode = scroll ? 'scroll' : 'play'
+      d.mode = scroll ? 'scroll' : picking ? 'read' : 'play'
       if (scroll) {
         if (!handTargets(s, current.current.uid).length) set(idle)
       } else if (allowed(d.uid))
@@ -334,6 +364,8 @@ export function useAim(
       }
       const a = current.current
       if (e.key === 'Escape') {
+        preselect(undefined)
+        toggleSwap(undefined)
         reset()
         return
       }
@@ -366,6 +398,18 @@ export function useAim(
   const opts = aim.uid ? choices(s, aim.uid) : []
   const branches = branchChoices(s, aim)
   return {
+    picking,
+    swap,
+    chosen,
+    chooseEnemy: (id: string) => {
+      if (!busy && !picking) {
+        preselect(id === chosen ? undefined : { id, rev: s.rev })
+      }
+    },
+    openSwap: () => {
+      reset()
+      toggleSwap(swap ? undefined : s.rev)
+    },
     aim,
     reset,
     ghost,

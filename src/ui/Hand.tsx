@@ -6,7 +6,7 @@ import { help } from './Help'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   isBuildRuleset,
-  runRuleset05,
+  isAscentRuleset,
   processPreview,
   scrapPreview,
   cardKind,
@@ -71,7 +71,12 @@ export function Hand({
 }) {
   const { aim, opts, problem, ghost } = c
   const targets = handTargets(s, aim.uid)
+  const previewAim =
+    c.chosen && !aim.over && !aim.confirmed && aim.uid && battleCard(s, aim.uid).target === 'one'
+      ? { ...aim, over: c.chosen }
+      : aim
   const exchanging = !busy && !!s.advanced?.exchange
+  const picking = !busy ? c.picking : undefined
   const [left, anchor] = useState(0)
   const hand = useRef<HTMLDivElement>(null)
   const floating = problem?.uid || aim.uid
@@ -97,7 +102,8 @@ export function Hand({
   }, [floating])
   const modern = isBuildRuleset(s.ruleset)
   const branch = !modern && aim.uid && s.cards[aim.uid].id === 'EN06' ? cardFace(s, aim.uid).effects : null
-  const dragged = ghost && modern && cardUI[s.cards[ghost.uid].id] ? handView(s, ghost.uid, aim) : undefined
+  const dragged =
+    ghost && modern && cardUI[s.cards[ghost.uid].id] ? handView(s, ghost.uid, previewAim) : undefined
   const drop = ghost && resolveGesture(s, aim, aim.over ?? '')
   const valid = !!(drop?.command || drop?.aim.confirmed)
   return (
@@ -107,9 +113,10 @@ export function Hand({
           const selected = aim.uid === uid
           const instance = s.cards[uid]
           if (modern && cardUI[instance.id]) {
-            const view = dragged && ghost?.uid === uid ? dragged : handView(s, uid, aim)
-            const actionable = exchanging || targets.includes(uid)
-            const cue = exchanging ? '눌러서 교환' : ''
+            const view = dragged && ghost?.uid === uid ? dragged : handView(s, uid, previewAim)
+            const choosing = picking?.includes(uid)
+            const actionable = choosing ?? (exchanging || targets.includes(uid))
+            const cue = exchanging || (c.swap && choosing) ? '교환' : ''
             return (
               <button
                 type="button"
@@ -121,7 +128,8 @@ export function Hand({
                   text: view.summary,
                   detail: cue || view.detail,
                 })}
-                data-triggered={(s.ruleset !== runRuleset05 && view.active) || undefined}
+                data-triggered={(!isAscentRuleset(s.ruleset) && view.active) || undefined}
+                data-choosing={choosing}
                 data-actionable={actionable}
                 data-processed={instance.processed}
                 data-held={instance.held}
@@ -213,7 +221,7 @@ export function Hand({
                   ? ''
                   : [
                       marked
-                        ? s.ruleset === runRuleset05
+                        ? isAscentRuleset(s.ruleset)
                           ? '빨간 줄'
                           : '빨간 줄 · 남기면 다음 턴 압수'
                         : '',
@@ -224,7 +232,8 @@ export function Hand({
                       .join(' · '),
               })}
               data-triggered={triggered || undefined}
-              data-actionable={exchanging || targets.includes(uid)}
+              data-choosing={picking?.includes(uid)}
+              data-actionable={picking?.includes(uid) ?? (exchanging || targets.includes(uid))}
               data-processed={s.cards[uid].processed}
               data-boosted={!!previewTarget?.openingTurns && previewTarget.id !== 'stand'}
               data-held={s.cards[uid].held}
@@ -246,7 +255,7 @@ export function Hand({
                 '번 ' +
                 name +
                 (marked
-                  ? s.ruleset === runRuleset05
+                  ? isAscentRuleset(s.ruleset)
                     ? ' 빨간 줄'
                     : ' 빨간 줄 · 남기면 다음 턴 압수'
                   : bookmarked

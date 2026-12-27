@@ -358,7 +358,10 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
   const selected = aim.uid === uid
   const a = selected ? aim : idle
   const dest = a.confirmed || a.over
-  const face = cardFace(s, uid, a.spend, dest, a.mode, a.waive)
+  // A mandatory continuation locks commands. Display the cards' effects,
+  // not the validator's generic "target required" reason for that input lock.
+  const preview = s.festival?.pending ? { ...s, festival: { ...s.festival, pending: undefined } } : s
+  const face = cardFace(preview, uid, a.spend, dest, a.mode, a.waive)
   const { card, active, context } = face
   const entry = cardUI[card.id]
   const kind = cardKind(s, uid, dest, a.mode)
@@ -374,6 +377,12 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
     active,
     reason: '',
     context: context ? displayCopy(context) : '',
+  }
+  const pending = s.festival?.pending
+  if (pending && pending.kind !== 'AR07' && pending.candidates.includes(uid)) {
+    const text =
+      pending.kind === 'MA09' ? '정신력 ' + card.cost + ' → ' + Math.max(0, card.cost - 1) : '한 장 버리기'
+    return { ...view, active: false, context: '', rows: [[flow(text)]] }
   }
   if (s.advanced?.exchange) return { ...view, active: false, context: '', rows: [[flow('눌러서 교환')]] }
   if (!selected && s.hand.includes(aim.uid) && handTargets(s, aim.uid).includes(uid)) {
@@ -412,7 +421,7 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
         ],
       }
   }
-  if (card.ops[0][0] === 'ascent') return ascentRows(s, uid, face, view)
+  if (card.ops[0][0] === 'ascent' || card.ops[0][0] === 'festival') return ascentRows(s, uid, face, view)
   const reason = lockReason(s, face, kind)
   if (reason) return { ...view, active: false, reason, context: '', rows: [[part('quiet', reason)]] }
   if (!entry) return { ...view, rows: [[face.summary]] }
