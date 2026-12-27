@@ -22,7 +22,7 @@ async function setup(page: Page) {
   await tap(page, 'start')
 }
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
-test('U01 U02 I06 · 네 입력으로 동일한 화산 명령, 합성 클릭과 턴 중복 차단', async ({ page }) => {
+test('U01 U02 I06 · 네 입력의 화산 명령과 중복 차단', { tag: '@smoke' }, async ({ page }) => {
   await setup(page)
   const original = await saved(page)
   expect(original.state.hand.map((u) => original.state.cards[u].id)).toEqual([

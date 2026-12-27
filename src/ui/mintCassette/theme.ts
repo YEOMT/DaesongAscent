@@ -1,0 +1,8 @@
+import './integration/mint.css'
+import './integration/cards.css'
+import './shell.css'
+import './field.css'
+import './hand.css'
+import './school.css'
+
+document.body.classList.add('mint-game')

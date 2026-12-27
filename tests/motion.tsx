@@ -1,3 +1,7 @@
+import '../src/ui/mintCassette/theme'
+import { regularEnemies } from '../src/content/regular'
+import { HeroProvider } from '../src/ui/mintCassette/Hero'
+import { defaultAudio } from '../src/audio/sound'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import { motionB } from './motionB'
@@ -13,7 +17,6 @@ import {
 import { CardArt } from '../src/ui/CardArt'
 import { animateBattle, Actor, type ActorKind } from '../src/presentation'
 import { isVisitorId } from '../src/content/visitors'
-import { isClassmate } from '../src/presentation/regularMotion'
 import { scene } from '../src/presentation/scene'
 
 const actors: ActorKind[] = [
@@ -223,10 +226,14 @@ const host = document.querySelector('main')!
 const root = createRoot(host)
 type Panel = { actor: ActorKind; action: TestAction; tag: string; time: number; gray?: boolean }
 function display(title: string, subtitle: string, panels: Panel[], live = false) {
+  const hero = new URLSearchParams(location.search).get('hero') === 'girl' ? 'girl' : 'boy'
   const rows = panels.map((p) => ({ ...p, ...sample(p.actor, p.action) }))
   flushSync(() =>
     root.render(
-      <>
+      <HeroProvider
+        prefs={{ ...defaultAudio, speed: 1, reduced: false, shake: true, hero }}
+        change={() => {}}
+      >
         <h1>
           {title}
           <span>{subtitle}</span>
@@ -239,17 +246,17 @@ function display(title: string, subtitle: string, panels: Panel[], live = false)
             </header>
             <section>
               <div>
-                <Actor id="student" kind="student" />
+                <Actor id="student" kind="student" state={before} />
               </div>
               {before.enemies.map((e) => (
                 <div key={e.instanceId}>
-                  <Actor id={e.instanceId} kind={e.id} />
+                  <Actor id={e.instanceId} kind={e.id} state={before} />
                 </div>
               ))}
             </section>
           </article>
         ))}
-      </>,
+      </HeroProvider>,
     ),
   )
   const stages = host.querySelectorAll('section')
@@ -382,9 +389,9 @@ if (
         const contact = new DOMPoint().matrixTransform(flash.getScreenCTM()!)
         return Math.hypot(origin.x - contact.x, origin.y - contact.y)
       })
-      const parts = Array.from(stage.querySelectorAll('[data-actor="student"] [data-part]')).map((n) =>
-        n.getAttribute('transform'),
-      )
+      const parts = Array.from(
+        stage.querySelectorAll('[data-actor="student"] :is([data-sprite],[data-shadow])'),
+      ).map((n) => n.getAttribute('transform'))
       return { errors, hp, parts, count: svg.querySelectorAll('[data-material]').length }
     },
   })
@@ -421,7 +428,13 @@ if (
     },
   })
 } else {
-  if (sheet === 'materials' || sheet === 'contacts') {
+  if (sheet === 'pencil') {
+    title = '연필 내려긋기'
+    for (const time of [0, 55, 105, 174, 207, 239])
+      panels.push({ actor: 'student', action: 'attack', tag: '연필', time })
+    for (const action of ['BA03', 'guard', 'block', 'hit', 'death'] as const)
+      panels.push({ actor: 'student', action, tag: action, time: action === 'death' ? 350 : 105 })
+  } else if (sheet === 'materials' || sheet === 'contacts') {
     title = sheet === 'materials' ? '과목별 궤적과 재질' : '접점과 타격 판정'
     host.className = 'wide'
     const effects = sheet === 'materials' ? materials : contacts
@@ -449,7 +462,7 @@ if (
   }
   for (const { stage, before, events, time } of display(
     '대송 등반 · ' + title,
-    isClassmate(sheet) ? 'v0.2-C    /    1×' : 'v0.2-B    /    1×',
+    Object.hasOwn(regularEnemies, sheet) ? 'v0.2-C    /    1×' : 'v0.2-B    /    1×',
     panels,
   )) {
     scene(stage, before, events, () => {}).render(time, opts)

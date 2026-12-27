@@ -169,6 +169,7 @@ function stills(sheet: string) {
       const damaged = step(start.after, 'BA01', 'e2')
       const broken = step(damaged.after, 'BA03', 'e2')
       return [
+        row(start, 142, '버팀대 전개'),
         row(damaged, 0, '설치 · 내구 11'),
         row(broken, 0, '펜 직후 · 내구 4'),
         row(broken, 350, '파괴'),

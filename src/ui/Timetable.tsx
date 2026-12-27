@@ -1,5 +1,5 @@
 import { Progress } from './Projects'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   is04,
   nextNodes,
@@ -9,11 +9,12 @@ import {
   type MapNode,
   type RunAction,
 } from '../run'
-import { cards, type Subject } from '../core'
+import { type Subject } from '../core'
 import { copyLabel } from './Review'
 import { Opponents } from './Offers'
 import { encounterNames, Icon, subjects } from './common'
-import { Actor } from '../presentation'
+import { Portrait } from '../presentation/Actor'
+import { MintIcon } from './mintCassette/MintIcon'
 import { Exam } from './CardInfo'
 import { RoomArt } from './SchoolArt'
 import { Effect } from './Effects'
@@ -60,7 +61,7 @@ export function Faculty({ course, second }: { course: Subject; second: boolean }
   return (
     <div className="teacher term-teacher">
       <div className="portrait">
-        <Actor id="exam" kind={teachers[course]} />
+        <Portrait actor={teachers[course]} />
       </div>
       <div>
         <h3>
@@ -77,7 +78,7 @@ export function Reservation({ s }: { s: Run03 }) {
   return card ? (
     <span className="term-note">
       {s.reservation === 'lunch' ? '시험' : s.reservation === 'reward' ? '다음 수업' : '다음 전투'} 첫 손 ·{' '}
-      {is04(s) ? copyLabel(s.deck, card, s.ruleset) : cards[card.id].name + (card.upgrade ? ' +' : '')}
+      {copyLabel(s.deck, card, s.ruleset)}
       {companion && ' + ' + copyLabel(s.deck, companion, s.ruleset)}
     </span>
   ) : null
@@ -129,131 +130,133 @@ function Preview({ s, n }: { s: Run03; n: MapNode }) {
 }
 
 export function Timetable({ s, send }: TermProps) {
-  const scroll = useRef<HTMLDivElement>(null)
   const [focus, select] = useState<string>()
   const available = nextNodes(s)
   const points = s.graph.flatMap((column, i) =>
-    column.map((node, j) => ({ node, x: (100 * (i + 0.5)) / 7, y: 54 + (j - (column.length - 1) / 2) * 31 })),
+    column.map((node, j) => ({
+      node,
+      x: 55 + (j - (column.length - 1) / 2) * 29,
+      y: 100 - (100 * (i + 0.5)) / s.graph.length,
+    })),
   )
   const current = points.find((p) => p.node.id === s.currentNode)!
-  useLayoutEffect(() => {
-    const el = scroll.current
-    if (el) el.scrollLeft = (el.scrollWidth * (current.x + 7)) / 100 - el.clientWidth / 2
-  }, [current.x])
   const highlight = points.find((p) => p.node.id === focus)?.node
   const visited = (n: MapNode) => s.path.includes(n.id) || s.currentNode === n.id
   const ready = (n: MapNode) => available.some((c) => c.id === n.id)
   return (
     <div className="journey">
-      <div className="term-head">
-        <strong>
-          {s.region}구간 · {s.enrolled.map((v) => subjects[v]).join(' × ')}
-        </strong>
-        {s.region === 2 && <Progress s={s} />}
-        <Reservation s={s} />
-      </div>
-      <div
-        className="rail-scroll"
-        ref={scroll}
-        tabIndex={0}
-        aria-label="시간표 · 장소를 선택하면 자세히 볼 수 있어요"
-      >
-        <div className="rail">
-          <svg viewBox="0 0 700 300" preserveAspectRatio="none" aria-hidden="true">
-            {points.flatMap((p) =>
-              p.node.next.map((id) => {
-                const end = points.find((q) => q.node.id === id)!
-                const past = visited(p.node) && visited(end.node)
-                return (
-                  <path
-                    key={p.node.id + id}
-                    className={past ? 'past' : p === current ? 'here' : focus === p.node.id ? 'trace' : ''}
-                    d={`M${p.x * 7} ${p.y * 3} C${p.x * 7 + 60} ${p.y * 3},${end.x * 7 - 60} ${end.y * 3},${end.x * 7} ${end.y * 3}`}
-                  />
-                )
-              }),
-            )}
-          </svg>
-          {s.graph.map((col) => (
-            <b className="rail-hour" key={col[0].id}>
-              {col[0].time}교시
-            </b>
-          ))}
-          {points.map((p) => {
-            const n = p.node
-            return (
-              <button
-                key={n.id}
-                className="rail-stop"
-                data-kind={n.kind}
-                data-access={p === current ? 'current' : visited(n) ? 'past' : ready(n) ? 'next' : 'later'}
-                data-testid={'node-' + n.id}
-                style={{ left: p.x + '%', top: p.y + '%' }}
-                aria-label={
-                  n.time +
-                  '교시 ' +
-                  rooms[n.kind] +
-                  (p === current ? ' · 현재 위치' : ready(n) ? ' · 이동 가능' : '')
-                }
-                aria-pressed={focus === n.id}
-                onClick={() => select(focus === n.id ? undefined : n.id)}
+      <div className="timetable-board">
+        <div className="term-head">
+          <h1>{s.region === 1 ? '등교' : '이동수업'}</h1>
+          <strong>
+            {s.region}구간 · {s.enrolled.map((v) => subjects[v]).join(' × ')}
+          </strong>
+          {s.region === 2 && <Progress s={s} />}
+        </div>
+        <div className="rail-scroll" role="group" aria-label="시간표 · 장소를 선택하면 자세히 볼 수 있어요">
+          <div className="rail">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              {points.flatMap((p) =>
+                p.node.next.map((id) => {
+                  const end = points.find((q) => q.node.id === id)!
+                  const past = visited(p.node) && visited(end.node)
+                  return (
+                    <path
+                      key={p.node.id + id}
+                      className={past ? 'past' : p === current ? 'here' : focus === p.node.id ? 'trace' : ''}
+                      d={`M${p.x} ${p.y} L${end.x} ${end.y}`}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  )
+                }),
+              )}
+            </svg>
+            {s.graph.map((col, i) => (
+              <b
+                className="rail-hour"
+                key={col[0].id}
+                style={{ top: 100 - ((i + 0.5) * 100) / s.graph.length + '%' }}
               >
-                {n.kind === 'exam' ? (
-                  <Actor id="map-exam" kind={teachers[s.currentTeacher!]} />
-                ) : (
-                  <RoomArt id={n.kind} />
-                )}
-                <span>{rooms[n.kind]}</span>
-                {visited(n) ? (
-                  <em>{p === current ? '현재' : '완료'}</em>
-                ) : ready(n) ? (
-                  <i>
-                    <Icon name="next" size={16} />
-                  </i>
-                ) : null}
-              </button>
-            )
-          })}
+                {col[0].time}교시
+              </b>
+            ))}
+            {points.map((p) => {
+              const n = p.node
+              return (
+                <button
+                  key={n.id}
+                  className="rail-stop"
+                  data-kind={n.kind}
+                  data-access={p === current ? 'current' : visited(n) ? 'past' : ready(n) ? 'next' : 'later'}
+                  data-testid={'node-' + n.id}
+                  style={{ left: p.x + '%', top: p.y + '%' }}
+                  aria-label={
+                    n.time +
+                    '교시 ' +
+                    rooms[n.kind] +
+                    (p === current ? ' · 현재 위치' : ready(n) ? ' · 이동 가능' : '')
+                  }
+                  aria-pressed={focus === n.id}
+                  onClick={() => select(focus === n.id ? undefined : n.id)}
+                >
+                  <MintIcon
+                    name={visited(n) ? 'Preview.check' : (('Room.' + n.kind) as `Room.${MapNode['kind']}`)}
+                    size={24}
+                  />
+                  <span>{p === current ? '현재' : rooms[n.kind]}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
-      {highlight && !ready(highlight) && (
-        <aside className="map-tip">
-          <b>
-            {highlight.time}교시 · {roomName(highlight)}
-          </b>
-          {highlight.kind === 'exam' ? (
-            <Faculty course={s.currentTeacher!} second={s.region === 2} />
-          ) : (
-            <span>{guide[highlight.kind]}</span>
-          )}
-          <button className="square" onClick={() => select(undefined)} aria-label="설명 닫기">
-            <Icon name="close" />
-          </button>
-        </aside>
-      )}
-      <div className="destinations">
-        {available.map((n) => (
-          <article key={n.id} data-highlight={focus === n.id} data-kind={n.kind}>
-            <div>
-              <h3>
-                {n.time}교시 · {rooms[n.kind]}
-                {n.encounter && n.encounter !== 'EXAM' ? ' · ' + encounterNames[n.encounter] : ''}
-              </h3>
-              <Preview n={n} s={s} />
-            </div>
-            <button
-              className="primary"
-              data-testid={'enter-' + n.kind}
-              onClick={() => send({ kind: 'ENTER', nodeId: n.id })}
-            >
-              {n.kind === 'exam' ? '시험 시작' : rooms[n.kind] + ' 입장'} <Icon name="next" size={18} />
+      <div className="map-inspection">
+        <header>
+          <h2>{current.node.time}교시</h2>
+          <span>다음 경로 선택</span>
+        </header>
+        <Reservation s={s} />
+        {highlight && !ready(highlight) && (
+          <aside data-mint-panel="" className="map-tip">
+            <RoomArt id={highlight.kind} />
+            <b>
+              {highlight.time}교시 · {roomName(highlight)}
+            </b>
+            {highlight.kind === 'exam' ? (
+              <Faculty course={s.currentTeacher!} second={s.region === 2} />
+            ) : (
+              <span>{guide[highlight.kind]}</span>
+            )}
+            <button className="square" onClick={() => select(undefined)} aria-label="설명 닫기">
+              <Icon name="close" />
             </button>
-          </article>
-        ))}
+          </aside>
+        )}
+        <div className="destinations">
+          {available.map((n) => (
+            <article key={n.id} data-mint-panel="" data-highlight={focus === n.id} data-kind={n.kind}>
+              <RoomArt id={n.kind} />
+              <div>
+                <h3>
+                  {n.time}교시 · {rooms[n.kind]}
+                  {n.encounter && n.encounter !== 'EXAM' ? ' · ' + encounterNames[n.encounter] : ''}
+                </h3>
+                <Preview n={n} s={s} />
+              </div>
+              <button
+                data-mint-button={focus === n.id || available.length === 1 ? 'primary' : 'secondary'}
+                data-testid={'enter-' + n.kind}
+                onClick={() => send({ kind: 'ENTER', nodeId: n.id })}
+              >
+                {n.kind === 'exam' ? '시험 시작' : rooms[n.kind] + ' 입장'} <Icon name="next" size={18} />
+              </button>
+            </article>
+          ))}
+        </div>
+        {(available[0]?.kind === 'study' || available[0]?.kind === 'exam') && (
+          <Faculty course={s.currentTeacher!} second={s.region === 2} />
+        )}
       </div>
-      {(available[0]?.kind === 'study' || available[0]?.kind === 'exam') && (
-        <Faculty course={s.currentTeacher!} second={s.region === 2} />
-      )}
     </div>
   )
 }

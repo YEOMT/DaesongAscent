@@ -1,4 +1,6 @@
 import { Effect } from './Effects'
+import icons from './mintCassette/integration/icons.json'
+import { cardName } from './catalog041'
 import { regularNames } from '../core'
 import { labels } from '../core/intent'
 import { visitorNames, isVisitorId } from '../content/visitors'
@@ -25,38 +27,13 @@ export const encounterNames = {
   ...regularNames,
   ...visitorNames,
 }
-const icons = {
-  settings:
-    'M10 2h4l1 3 2 1 3-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 2-1z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
-  right: 'M9 5l7 7-7 7',
-  left: 'M15 5l-7 7 7 7',
-  next: 'M4 12h16M13 5l7 7-7 7',
-  play: 'M6 3l14 9-14 9z',
-  skip: 'M4 5l10 7-10 7z M19 5v14',
-  dice: 'M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3 M8 8h.2M16 16h.2M8 16h.2M16 8h.2M12 12h.2',
-  home: 'M2 11l10-9 10 9M5 9v12h5v-7h4v7h5V9',
-  sound: 'M3 9h5l6-5v16l-6-5H3z',
-  cards: 'M3 17L1 5l11-2 1 4M8 7l13 2-2 13-13-2zM12 13l2-2 1 3-2 2z',
-  log: 'M5 3h15v18H5zM3 7h4M3 12h4M3 17h4M10 8h6M10 12h6M10 16h4',
-  close: 'M5 5l14 14M19 5L5 19',
-  target: 'M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 12h.1',
-  shield: 'M12 2l9 3v6q-1 7-9 11-8-4-9-11V5z',
-  heart: 'M12 21L3 12C-2 3 8 0 12 7c4-7 14-4 9 5z',
-  bolt: 'M14 2L4 14h7l-1 8 10-13h-7z',
-  blades: 'M4 3l4 1 11 12-3 3L4 7zM14 20l6-6m-2 4 3 3M9 14l-4 4m-2-4 6 6m-3-2-3 3M14 9l3-5 4-1-1 4-4 4',
-  flask: 'M9 3h6m-5 0v7L3 20q0 1 2 1h14q2 0 2-1l-7-10V3M7 14h10',
-  info: 'M12 11v5m0-9v.3M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
-  star: 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
-  retry: 'M3 11a9 9 0 1 1 1 6M3 4v8h7',
-  save: 'M12 2v13l-5-5m5 5 5-5M3 16v5h18v-5',
-  time: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
-}
+type IconName<T extends string> = T extends `Icon.${infer Name}` ? Name : never
 export function Icon({
   name,
   size = 21,
   fill = 'none',
 }: {
-  name: keyof typeof icons
+  name: IconName<keyof typeof icons>
   size?: number
   fill?: string
 }) {
@@ -67,12 +44,12 @@ export function Icon({
       aria-hidden="true"
       viewBox="0 0 24 24"
       stroke="currentColor"
-      strokeWidth="2.2"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
       fill={fill}
     >
-      <path d={icons[name]} />
+      <path d={icons[`Icon.${name}`]} />
     </svg>
   )
 }
@@ -90,6 +67,7 @@ export function Modal({ title, children, close }: { title: string; children: Rea
   return (
     <dialog
       ref={ref}
+      data-mint-panel=""
       aria-label={title}
       onCancel={(e) => {
         e.stopPropagation()
@@ -103,7 +81,7 @@ export function Modal({ title, children, close }: { title: string; children: Rea
       <section>
         <header>
           <h2>{title}</h2>
-          <button className="square" onClick={close} aria-label="닫기">
+          <button className="square" data-mint-button="secondary" onClick={close} aria-label="닫기">
             <Icon name="close" />
           </button>
         </header>
@@ -135,7 +113,7 @@ export function DeckList({ deck }: { deck: DeckId }) {
       {[...new Set(decks[deck])].map((id) => (
         <li key={id}>
           <strong>
-            {cards[id].name} × {decks[deck].filter((x) => x === id).length}
+            {cardName(id)} × {decks[deck].filter((x) => x === id).length}
           </strong>{' '}
           · 정신력 {cards[id].cost}
           <CardInfo id={id} />

@@ -8,7 +8,7 @@ import { cardName, cardUI, colors041 } from './catalog041'
 import { Card041 } from './Card041'
 import { SubjectArt } from './CardArt'
 import { Offers, Branches } from './Offers'
-import { Review, Pair, copyLabel, CardMeta } from './Review'
+import { Review, Pair, copyLabel, CardMeta, PrintedCard } from './Review'
 import type { SettingsProps } from '../app/preferences'
 import './growth.css'
 import { Glyph } from './Glyph'
@@ -25,7 +25,9 @@ import { canRemove, canUpgrade, periods, exportRun, type RunState, type RunActio
 import { CardCopy } from './CardCopy'
 import { Effect } from './Effects'
 import { cardDetails, cards, enemies, type RunCard } from '../core'
-import { Actor } from '../presentation'
+import { Portrait } from '../presentation/Actor'
+import { HeroChoice } from './mintCassette/Hero'
+import { mintURL } from './mintCassette/integration/assets'
 import { afterSchool } from '../run/afterSchool'
 import { visitorSlots, visitors } from '../content/visitors'
 import { Classroom } from './Classroom'
@@ -102,6 +104,7 @@ function Book({
                     <span className="book-label041">
                       <span className="name041">{cardName(c.id, ruleset, c.upgrade)}</span>
                       <CardMeta card={c} />
+                      <PrintedCard card={c} ruleset={ruleset} />
                       {c.copiedFrom ? ' · 사본' : ''}
                       {c.temporary ? ' · 다음 전투만' : ''}
                       {reserved === c.uid || companion === c.uid ? ' · 예약' : ''}
@@ -113,13 +116,16 @@ function Book({
                 ) : (
                   <>
                     <span className="book-icon">
-                      <CardArt id={c.id} upgrade={c.upgrade} />
+                      <CardArt id={c.id} upgrade={c.upgrade} ruleset={ruleset} />
                     </span>
-                    {cards[c.id].name}
-                    {c.upgrade ? ' +' : ''}
-                    {c.copiedFrom ? ' · 사본' : ''}
-                    {c.temporary ? ' · 다음 전투만' : ''}
-                    {reserved === c.uid ? ' · 예약' : ''}
+                    <span>
+                      {cardName(c.id, ruleset)}
+                      {c.upgrade ? ' +' : ''}
+                      {c.copiedFrom ? ' · 사본' : ''}
+                      {c.temporary ? ' · 다음 전투만' : ''}
+                      {reserved === c.uid ? ' · 예약' : ''}
+                      <PrintedCard card={c} ruleset={ruleset} />
+                    </span>
                   </>
                 )}
                 <strong>×{copies.length}</strong>
@@ -137,7 +143,7 @@ function Teacher({ course }: { course?: Subject }) {
   return (
     <div className="teacher">
       <div className="portrait">
-        <Actor id="exam" kind={kind} />
+        <Portrait actor={kind} />
       </div>
       <div>
         <h3>
@@ -202,7 +208,8 @@ export function Ascent({
         }}
       />
     )
-  const subjectName = title[s.subject ?? 'EN']
+  const lesson = (phase === 'STARTER' && term?.pendingCourse) || s.subject || 'EN'
+  const subjectName = title[lesson]
   const warnings = selected && edit === 'REMOVE' && b ? removalWarnings(s, selected.uid) : []
   const send = (kind: 'DEFER' | 'LEAVE' | 'HEAL' | 'EXAM' | 'SKIP_BONUS' | 'FALLBACK', label: string) => (
     <button key={kind} data-testid={kind} onClick={() => onAction({ kind })}>
@@ -256,6 +263,7 @@ export function Ascent({
                     .map((k) => (
                       <button
                         key={k}
+                        data-mint-button="secondary"
                         aria-pressed={course === k}
                         data-testid={'course-' + k}
                         data-course={k}
@@ -270,8 +278,9 @@ export function Ascent({
                 </div>
                 {latest && latest.mode === 'regular' && <Research subject={course} xp={profile.xp[course]} />}
                 <div className="advisor">
+                  {!second && <HeroChoice />}
                   <span className="faculty">
-                    <Actor id="advisor" kind={staff[course]} />
+                    <Portrait actor={staff[course]} />
                   </span>
                   <div>
                     <b>{enemies[staff[course]].name}</b>
@@ -298,10 +307,15 @@ export function Ascent({
             )}
             {b && <h3 className="registration-label">{title[course]} 수강 신청</h3>}
             <div className="register-options">
-              <button data-testid="enroll" className="primary" onClick={() => register(false)}>
+              <button
+                data-mint-button="primary"
+                data-testid="enroll"
+                className="primary"
+                onClick={() => register(false)}
+              >
                 {!second && (
                   <span className="opponent">
-                    <Actor id="regular-preview" kind="textbook" />
+                    <Portrait actor="textbook" />
                   </span>
                 )}
                 <span>
@@ -317,9 +331,14 @@ export function Ascent({
                 <Icon name="next" />
               </button>
               {!second && (
-                <button data-testid="enroll-after" className="extraClass" onClick={() => register(true)}>
+                <button
+                  data-mint-button="secondary"
+                  data-testid="enroll-after"
+                  className="extraClass"
+                  onClick={() => register(true)}
+                >
                   <span className="opponent">
-                    <Actor id="after-preview" kind={visitorSlots[track.one][0]} />
+                    <Portrait actor={visitorSlots[track.one][0]} />
                   </span>
                   <span>
                     방과 후 코스
@@ -417,7 +436,7 @@ export function Ascent({
                 return (
                   <article key={route}>
                     <div className="portrait">
-                      <Actor id={route} kind={id} />
+                      <Portrait actor={id} />
                     </div>
                     <h3>
                       {item.name} · {item.hp}
@@ -446,11 +465,11 @@ export function Ascent({
                 <div className="row">
                   {route === 'BROADCAST' && (
                     <div className="portrait">
-                      <Actor id="pair" kind="scooter" />
+                      <Portrait actor="scooter" />
                     </div>
                   )}
                   <div className="portrait">
-                    <Actor id={route} kind="speaker" />
+                    <Portrait actor="speaker" />
                   </div>
                 </div>
                 <h3>{route === 'NOISE' ? '일반 · 고장난 스피커' : '정예 · 방송 사고'}</h3>
@@ -553,7 +572,7 @@ export function Ascent({
       case 'RESULT':
         return (
           <>
-            <p>
+            <p className="term-final">
               시드 {s.seed} · {s.period}교시{' '}
               {s.result?.won
                 ? subjectName + ' 시험 합격'
@@ -574,7 +593,7 @@ export function Ascent({
             )}
             {latest && <TermReport profile={profile} s={latest} opened={runOpened(latest)} />}
             <div className="row wrap">
-              <button data-testid="retry-run" className="primary" onClick={retry}>
+              <button data-mint-button="primary" data-testid="retry-run" className="primary" onClick={retry}>
                 <Icon name="retry" />
                 {latest ? '새 등반' : '같은 시드로 재도전'}
               </button>
@@ -594,21 +613,23 @@ export function Ascent({
                 {term.relics.length > 0 && <Synergy s={term} send={onAction} />}
               </>
             )}
-            <h3>수업 보상</h3>
-            {s.rewards.length
-              ? s.rewards.map((o) => (
-                  <div key={o.id}>
-                    {o.period}교시 ·{' '}
-                    {o.chosen
-                      ? o.chosen.startsWith('VOUCHER-')
-                        ? '개조권'
-                        : latest
-                          ? cardName(o.chosen, s.ruleset)
-                          : cards[o.chosen].name
-                      : '받지 않음'}
-                  </div>
-                ))
-              : '보상 없음'}
+            <details className="past-rewards">
+              <summary>수업 보상 · {s.rewards.length}회</summary>
+              {s.rewards.length
+                ? s.rewards.map((o) => (
+                    <div key={o.id}>
+                      {o.period}교시 ·{' '}
+                      {o.chosen
+                        ? o.chosen.startsWith('VOUCHER-')
+                          ? '개조권'
+                          : latest
+                            ? cardName(o.chosen, s.ruleset)
+                            : cards[o.chosen].name
+                        : '받지 않음'}
+                    </div>
+                  ))
+                : '보상 없음'}
+            </details>
             <details>
               <summary>세부 기록</summary>
               <p>
@@ -617,14 +638,27 @@ export function Ascent({
               </p>
               <Export run data={exportRun(s)} />
             </details>
-            <Book ruleset={s.ruleset} deck={s.deck} reserved={s.reservedUid} />
+            <details>
+              <summary>내 덱 · {s.deck.length}장</summary>
+              <Book ruleset={s.ruleset} deck={s.deck} reserved={s.reservedUid} />
+            </details>
           </>
         )
     }
   }
   return (
-    <main className="ascent" data-phase={phase} style={latest ? colors041 : undefined}>
-      <Classroom />
+    <main
+      className="ascent"
+      data-mint-zone={s.course === 'afterSchool' ? 2 : s.period > 20 ? 1 : 0}
+      data-current={!!latest}
+      data-phase={phase}
+      style={latest ? colors041 : undefined}
+    >
+      {phase === 'MAP' ? (
+        <img className="campus-backdrop" alt="" src={mintURL('rooms/title.png')} />
+      ) : (
+        <Classroom run={s} />
+      )}
       <header className="top">
         <div>
           <button className="square" aria-label="로비로" data-testid="home" onClick={home}>
@@ -650,7 +684,10 @@ export function Ascent({
           {gear}
         </div>
       </header>
-      <section className={'paper route' + (term && !['STARTER', 'ENROLL'].includes(phase) ? ' term' : '')}>
+      <section
+        data-mint-panel={phase === 'MAP' ? undefined : ''}
+        className={'paper route' + (term && !['STARTER', 'ENROLL'].includes(phase) ? ' term' : '')}
+      >
         {!term && (
           <>
             <ol className="stops">
@@ -689,15 +726,18 @@ export function Ascent({
                   (phase === 'EXAM_GIFT' ? '시험 합격' : subjects[phase])}
             </small>
             <h1>
-              {phase === 'STARTER' ? (
+              {(phase === 'STARTER' || phase === 'REWARD') && b ? (
                 <span className="draft-title">
                   <span className="faculty">
-                    <Actor id="advisor" kind={staff[s.subject!]} />
+                    <Portrait actor={staff[lesson]} />
                   </span>
                   <span>
-                    <small>{subjectName} 선생님</small>첫 카드 한 장을 골라 봐!
+                    <small>{subjectName} 선생님</small>
+                    {phase === 'STARTER' ? '첫 카드 한 장을 골라 봐!' : '한 장 가져갈까?'}
                   </span>
                 </span>
+              ) : phase === 'STARTER' ? (
+                '첫 카드 한 장을 골라 봐!'
               ) : phase === 'ENROLL' ? (
                 b ? (
                   second ? (
@@ -711,7 +751,7 @@ export function Ascent({
               ) : phase === 'RESULT' ? (
                 s.result?.won ? (
                   term ? (
-                    '실습 수료'
+                    '40교시 실습 수료'
                   ) : (
                     '1구간 통과'
                   )
@@ -732,7 +772,7 @@ export function Ascent({
         {panel()}
         {term && phase !== 'MAP' && <Reservation s={term} />}
         {!term && s.reservedUid && (
-          <p>시험 첫 손 예약 · {cards[s.deck.find((c) => c.uid === s.reservedUid)!.id].name}</p>
+          <p>시험 첫 손 예약 · {cardName(s.deck.find((c) => c.uid === s.reservedUid)!.id, s.ruleset)}</p>
         )}
       </section>
       {deck && (
@@ -798,8 +838,7 @@ export function Ascent({
                   data-testid="confirm-edit"
                   onClick={() => onAction({ kind: edit, uid: selected.uid })}
                 >
-                  {latest ? cardName(selected.id, s.ruleset, selected.upgrade) : cards[selected.id].name}{' '}
-                  {edit === 'REMOVE' ? '영구 ' : ''}
+                  {cardName(selected.id, s.ruleset, selected.upgrade)} {edit === 'REMOVE' ? '영구 ' : ''}
                   {edits[edit]} · {change}
                 </button>
               </div>
@@ -817,7 +856,7 @@ export function Ascent({
                     {latest && cardUI[c.id] ? (
                       <Card041 id={c.id} size="mini" upgrade={c.upgrade} />
                     ) : (
-                      <CardArt upgrade={c.upgrade} id={c.id} />
+                      <CardArt upgrade={c.upgrade} id={c.id} ruleset={s.ruleset} />
                     )}
                   </span>
                   <span>

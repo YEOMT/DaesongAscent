@@ -1,0 +1,850 @@
+/* All measurements are relative to the arena, excluding the hand. */
+.mint-game main.battle {
+  --cw: clamp(140px, 20vh, 202px);
+  --tray: calc(1.4 * var(--cw) + 35px);
+  --hud: clamp(12px, 2vh, 25px);
+  --bar: clamp(47px, 6.8vh, 61px);
+  color: var(--ink);
+  background: var(--mi-window);
+}
+.mint-game .battle .field {
+  container-type: size;
+  /* Keep the arena still while a card owns pointer capture. */
+  overflow: clip;
+  --pw: 23%;
+  --ep: 72.5%;
+  --intent: clamp(24px, 3.6vh, 38px);
+  --vitals: clamp(165px, 17vw, 265px);
+}
+.mint-game .battle .field[data-duo='true'] {
+  --pw: 17%;
+  --ep: 56%;
+  --vitals: min(18vw, 213px);
+}
+.mint-game main.battle .field .stage {
+  --head: calc(47px + var(--hud) + 7px);
+  --baseline: max(7.3cqh, calc(var(--bar) + 10px - 3.6vw));
+  --intent-room: calc(var(--head) + max(48px, 1.65 * var(--intent)));
+  --fig: min(32vw, calc(100cqh - var(--baseline) - var(--head) - 14px));
+}
+.mint-game main.battle .field[data-duo='true'] .stage {
+  --fig: min(25vw, calc(100cqh - var(--baseline) - var(--head) - 14px));
+}
+.mint-game main.battle .field .stage .fighter {
+  width: var(--fig);
+  bottom: var(--baseline);
+  line-height: 1.1;
+}
+.mint-game main.battle .field .stage .fighter.foe,
+.mint-game main.battle .field .stage .player:has(.resources:not(:empty)) {
+  width: min(var(--fig), max(65px, calc(100cqh - var(--baseline) - var(--intent-room))));
+}
+.mint-game .battle .fighter .target {
+  overflow: visible;
+  position: relative;
+  height: auto;
+  display: block;
+}
+.mint-game .battle .fighter .target:is(:focus-visible, [data-aim='strong']) {
+  outline-offset: 0;
+}
+.mint-game .battle .fighter[data-selectable='true']::before {
+  border: 2px dashed var(--ink);
+  border-radius: 14px;
+  inset: 0 5% 8%;
+  background: #fffff826;
+}
+.mint-game .battle .fighter[data-aim='strong']::before {
+  border: 3px solid #bc402a;
+  background: #ffd9bb50;
+}
+.mint-game .battle .fighter[data-aim] .figure {
+  filter: none;
+}
+.mint-game main.battle .top {
+  position: absolute;
+  z-index: 9;
+  top: max(var(--hud), env(safe-area-inset-top));
+  left: max(2.8vw, env(safe-area-inset-left));
+  right: max(2.8vw, env(safe-area-inset-right));
+  padding: 0;
+  min-height: 0;
+  height: auto;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+  gap: 6px;
+}
+.mint-game main.battle .top > div {
+  pointer-events: auto;
+  gap: 0;
+  border-radius: 6px;
+  box-shadow: 2px 2px var(--ink);
+  border: 1.5px solid var(--ink);
+}
+.mint-game main.battle .top button {
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--ink);
+  font-weight: 690;
+  padding: 0 6px;
+  font-size: 16px;
+  border: 0;
+  box-shadow: none;
+  min-width: 44px;
+  min-height: 44px;
+}
+.mint-game main.battle .top button:hover {
+  background: var(--mi-tape);
+}
+.mint-game .battle .room-label {
+  font-size: clamp(14px, 1.25vw, 22px);
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  font-weight: 680;
+  padding: 0 0.87em 0 0;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+.mint-game .battle .room-label span {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 620;
+}
+.mint-game .room-label span:first-child::after,
+.mint-game .room-label span:last-child::before {
+  content: '';
+  display: block;
+  width: 1px;
+  height: 0.92em;
+  background: #93a8b2;
+  margin: 0 0.77em;
+}
+.mint-game .room-label span:first-child:last-child::after {
+  display: none;
+}
+
+/* The name and current HP occupy one line, the bar underneath projects only the
+   selected card. Text is separate from the animated gauge. */
+.mint-game main.battle .field .vital {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  bottom: calc(10px - var(--baseline));
+  height: var(--bar);
+  width: var(--vitals);
+  border: 1.6px solid var(--ink);
+  border-radius: 4px;
+  background: var(--mi-window);
+  box-shadow: 2px 2px var(--ink);
+  color: var(--ink);
+  isolation: isolate;
+  font-size: clamp(14px, 1.18vw, 21px);
+  line-height: 1.2;
+}
+.mint-game main.battle .actor-name {
+  position: absolute;
+  top: 15%;
+  left: 5.3%;
+  font-weight: 700;
+  max-width: 57%;
+  text-align: left;
+  word-break: keep-all;
+  line-height: 1.14;
+}
+.mint-game .battle .life {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  border-radius: 0;
+}
+.mint-game .battle .life::before,
+.mint-game main.battle .life i {
+  content: '';
+  position: absolute;
+  inset: auto auto 17% 5%;
+  height: 11%;
+  width: 90%;
+  border: 0;
+  border-radius: 0;
+  z-index: 0;
+  background: #d7e1e2;
+}
+.mint-game main.battle .life i {
+  background: #f06d4e;
+  max-width: 100%;
+  transform: scaleX(0.9);
+  transform-origin: 0 50%;
+}
+.mint-game main.battle .player .life i {
+  background: #31767b;
+}
+.mint-game main.battle .life strong {
+  display: block;
+  position: absolute;
+  inset: 13% 5% auto auto;
+  line-height: 1.15;
+  color: var(--ink);
+  font-size: 1em;
+  font-weight: 720;
+  text-shadow: none;
+  letter-spacing: 0;
+}
+.mint-game .battle .vital em {
+  background: repeating-linear-gradient(120deg, #431f34b0 0 3px, #fff 3px 5px);
+  z-index: 1;
+}
+.mint-game main.battle .field .block {
+  min-width: 48px;
+  padding: 3px 6px;
+  border: 1.6px solid var(--ink);
+  border-radius: 5px;
+  background: #e3f2ff;
+  bottom: calc(100% + 4px);
+  left: -1px;
+  box-shadow: 1px 2px var(--ink);
+  font-size: clamp(16px, 1.48vw, 24px);
+}
+.mint-game .battle .field .guard-zone {
+  left: calc(50% - var(--vitals) * 0.5);
+  bottom: calc(var(--bar) + 7px - var(--baseline));
+  width: 56px;
+  height: 44px;
+}
+
+/* Inspectable intent, forecast and relics. */
+.mint-game main.battle .field .fighter .intent {
+  bottom: 99%;
+  min-height: 44px;
+  min-width: 44px;
+  gap: 5px;
+  z-index: 5;
+  filter: none;
+  max-width: 43vw;
+  font-size: var(--intent);
+  line-height: 1.1;
+  text-shadow: none;
+  color: var(--ink);
+  -webkit-text-stroke: 0;
+}
+.mint-game main.battle .intent .now,
+.mint-game main.battle .field .status > span,
+.mint-game .battle .intent .gauge {
+  background: var(--mi-sheet);
+  color: var(--ink);
+  border: 1.6px solid var(--ink);
+  border-radius: 5px;
+  box-shadow: 2px 2px var(--ink);
+  font-weight: 700;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.mint-game main.battle .intent .now {
+  gap: 0.22em;
+  padding: 0.16em 0.42em;
+  line-height: 1.02;
+  font-size: 1em;
+  letter-spacing: 0;
+}
+.mint-game .battle .intent .now svg {
+  width: 1em;
+  height: 1em;
+  min-width: 18px;
+  min-height: 18px;
+  color: var(--ink);
+  stroke-width: 1.8;
+  filter: none;
+  transform: none;
+}
+.mint-game main.battle .intent .now [data-glyph='blade'] {
+  color: #d34b32;
+}
+.mint-game main.battle .intent .now [data-glyph='outline'] {
+  color: var(--fx-guard);
+  stroke: currentColor;
+}
+.mint-game main.battle .intent .next-block {
+  color: var(--fx-guard);
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.mint-game main.battle .intent [data-tone] {
+  font-weight: 740;
+}
+.mint-game main.battle .intent .move-symbol[data-cut]::after {
+  background: #992d35;
+}
+.mint-game main.battle .intent .gauge {
+  padding: 4px 6px;
+  min-height: 23px;
+  font-size: max(0.65em, 13px);
+}
+.mint-game .battle .fighter .enemy-status {
+  top: auto;
+  bottom: calc(var(--bar) + 12px - var(--baseline));
+  max-width: var(--vitals);
+  justify-content: flex-end;
+  align-items: flex-end;
+}
+.mint-game .battle .fighter:has(.guard-zone) .enemy-status {
+  width: calc(var(--vitals) - 54px);
+  margin-left: 27px;
+}
+.mint-game main.battle .field .stage .resources {
+  position: absolute;
+  bottom: auto;
+  top: calc(var(--head) - 100cqh + var(--baseline) + 100%);
+  max-height: min(110px, 30cqh);
+  width: 43vw;
+  max-width: 43vw;
+  justify-content: safe center;
+  align-items: center;
+  gap: 2px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.mint-game main.battle .field[data-duo='true'] .stage .resources {
+  max-width: 32vw;
+}
+.mint-game .battle .resources:empty,
+.mint-game .battle .enemy-status:empty {
+  display: none;
+}
+.mint-game main.battle .field .status > span {
+  font-size: clamp(13px, 1.08vw, 18px);
+  border-width: 1.5px;
+  box-shadow: 1px 1px var(--ink);
+  padding: 3px 5px;
+}
+.mint-game main.battle .field .status {
+  padding: 0 2px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.mint-game .battle .field .current-effects button[data-relic] > span {
+  background: var(--mi-window);
+  padding: 1px;
+  border: 1.5px solid var(--ink);
+}
+.mint-game .battle [data-relic] i {
+  background: var(--mi-cta);
+  border-color: var(--ink);
+}
+.mint-game .battle [data-used='true'][data-relic] i {
+  background: var(--mi-window);
+  border-color: var(--mi-muted);
+}
+.mint-game .battle .quick-help,
+.mint-game .battle .hint,
+.mint-game .battle .first-tip,
+.mint-game .battle .coach {
+  background: var(--mi-sheet);
+  border: var(--mi-border);
+  border-radius: 7px;
+  box-shadow: 2px 3px var(--ink);
+  color: var(--ink);
+  font-weight: 540;
+  text-shadow: none;
+}
+.mint-game .battle .quick-help strong {
+  font-weight: 730;
+}
+.mint-game .battle .quick-help .intent-type {
+  background: var(--mi-tape);
+  color: var(--ink);
+}
+.mint-game .battle .coach,
+.mint-game .battle .first-tip {
+  top: 17%;
+  padding: 6px 9px;
+  font-size: clamp(13px, 1.45vw, 17px);
+  z-index: 8;
+  white-space: normal;
+  text-align: center;
+  max-width: 50vw;
+}
+.mint-game .battle .quick-help {
+  z-index: 30;
+}
+.mint-game .battle .chips.exchange small {
+  color: var(--ink);
+}
+.mint-game .battle .chips {
+  bottom: calc(var(--tray) + var(--bar) + 17px);
+  background: var(--mi-window);
+  color: var(--ink);
+  border: var(--mi-border);
+  border-radius: 7px;
+  box-shadow: 2px 3px var(--ink);
+}
+.mint-game .battle .chips button {
+  border-radius: 5px;
+  border-width: 1px;
+  box-shadow: none;
+}
+
+/* Fixed hand lane. Extra cards scroll under the same input surface. */
+.mint-game main.battle .tray {
+  flex: none;
+  height: var(--tray);
+  grid-template-columns: 16.5% minmax(0, 1fr) 16.5%;
+  grid-template-rows: 100%;
+  background: var(--mi-window);
+  border-top: 2px solid var(--ink);
+  box-shadow: none;
+  z-index: 6;
+  color: var(--ink);
+  isolation: auto;
+}
+.mint-game main.battle .tray .hand {
+  padding: 8px 11px 10px;
+  gap: clamp(9px, 0.94vw, 18px);
+  scrollbar-color: #81a99e transparent;
+  align-items: center;
+}
+.mint-game main.battle .tray .hand button.card {
+  height: auto;
+  min-width: var(--cw);
+  width: var(--cw);
+  border-radius: 6px;
+  box-shadow: none;
+}
+.mint-game main.battle .tray .hand button.card:has(.face) {
+  height: calc(var(--cw) * 1.4);
+}
+.mint-game main.battle .tray .hand .card:is([aria-pressed='true'], :focus-visible) {
+  outline: 2px solid #144377;
+  outline-offset: 3px;
+  transform: translateY(-4px);
+}
+.mint-game main.battle .tray .hand .card[data-actionable='true'] {
+  outline: 2px dashed #ba482c;
+  outline-offset: 3px;
+}
+.mint-game main.battle .tray :is(.left-tools, .right-tools) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  height: 100%;
+  min-width: 0;
+  line-height: 1.15;
+}
+.mint-game .battle .energy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: clamp(54px, 10.7vh, 96px);
+  background: none;
+  border: 3px solid var(--ink);
+  box-shadow: none;
+  color: var(--ink);
+  border-radius: 50%;
+}
+.mint-game .battle .energy strong {
+  font: 740 clamp(24px, 4.25vh, 42px)/1 var(--mint-font);
+  padding: 0;
+  color: var(--ink);
+  text-shadow: none;
+}
+.mint-game .battle .energy small {
+  color: var(--ink);
+  font-weight: 660;
+  font-size: 13px;
+}
+.mint-game main.battle .tray :is(.left-tools, .right-tools) button:not(.end) {
+  font-size: clamp(14px, 1.15vw, 18px);
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  border: none;
+  padding: 2px 5px;
+  font-weight: 610;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.mint-game main.battle .tray :is(.left-tools, .right-tools) button:not(.end):hover {
+  background: #d7eee6;
+}
+.mint-game main.battle .tray .end {
+  align-self: center;
+  min-height: 50px;
+  padding: 8px 12px;
+  font-size: clamp(15px, 1.4vw, 21px);
+  width: 79%;
+  justify-content: space-evenly;
+  border-radius: 6px;
+  box-shadow: 3px 3px var(--ink);
+  background: var(--mi-cta);
+}
+.mint-game main.battle .tray .end:disabled {
+  background: #d7dfdd;
+  box-shadow: none;
+}
+.mint-game .battle .turn {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: 0;
+  color: var(--ink);
+  height: 44px;
+}
+.mint-game .battle .turn::before,
+.mint-game .battle .turn::after {
+  content: '';
+  display: block;
+  width: 1.3em;
+  height: 1px;
+  background: #95b4af;
+}
+.mint-game .battle .course-meters {
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.mint-game .battle .course-meters:empty,
+.mint-game .mobile-pile {
+  display: none;
+}
+.mint-game .battle .course-meters .status > span {
+  font-size: clamp(14px, 1.24vw, 18px);
+  background: none;
+  padding: 1px;
+  border: 0;
+  box-shadow: none;
+  color: var(--fx-resource);
+  letter-spacing: -0.02em;
+}
+.mint-game .battle .course-meters button {
+  min-width: max-content;
+  flex: none;
+}
+.mint-game .battle .course-meters svg {
+  width: 1.3em;
+  height: 1.3em;
+}
+.mint-game .battle .course-meters .hot {
+  color: var(--fx-hit);
+}
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+  .mint-game main.battle {
+    --cw: clamp(140px, min(20vh, 24vw + 65px), 189px);
+    --tray: calc(1.4 * var(--cw) + 101px + env(safe-area-inset-bottom));
+    --hud: 10px;
+    --bar: 48px;
+  }
+  .mint-game main.battle .top {
+    left: 10px;
+    right: 10px;
+  }
+  .mint-game main.battle .top .room-label span {
+    display: none;
+  }
+  .mint-game main.battle .field {
+    --pw: 25%;
+    --ep: 75%;
+    --vitals: min(43vw, 210px);
+    --intent: clamp(19px, 5.4vw, 27px);
+  }
+  .mint-game main.battle .field .stage {
+    --fig: min(49vw, calc(100cqh - var(--baseline) - var(--head)));
+    --baseline: max(10cqh, 42px);
+  }
+  .mint-game main.battle .field[data-duo='true'] {
+    --pw: 16.8%;
+    --ep: 50%;
+    --vitals: 30.8vw;
+  }
+  .mint-game main.battle .field[data-duo='true'] .stage {
+    --fig: min(33vw, calc(100cqh - var(--baseline) - var(--head)));
+    --baseline: max(11cqh, 50px);
+  }
+  .mint-game main.battle .field[data-duo='true'] .slot1 {
+    left: 83%;
+  }
+  .mint-game main.battle .field .fighter .intent {
+    max-width: 40vw;
+    flex-direction: column;
+  }
+  .mint-game main.battle .field[data-duo='true'] .fighter .intent {
+    max-width: 31.5vw;
+  }
+  .mint-game main.battle .field[data-duo='true'] .vital {
+    font-size: 13px;
+    --bar: 55px;
+  }
+  .mint-game main.battle .field[data-duo='true'] .actor-name {
+    max-width: 96%;
+    width: 100%;
+    top: 7%;
+    left: 0;
+    text-align: center;
+  }
+  .mint-game main.battle .field[data-duo='true'] .life strong {
+    top: 39%;
+    right: 0;
+    text-align: center;
+    width: 100%;
+  }
+  .mint-game main.battle .field[data-duo='true'] .life::before,
+  .mint-game main.battle .field[data-duo='true'] .life i {
+    bottom: 10%;
+    height: 9%;
+  }
+  .mint-game main.battle .field .stage .resources {
+    width: 44vw;
+    max-width: 44vw;
+    max-height: 112px;
+  }
+  .mint-game main.battle .tray {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) 64px;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .mint-game main.battle .tray .hand {
+    grid-area: 1/1/2/3;
+    padding: 7px 12px;
+  }
+  .mint-game main.battle .tray :is(.left-tools, .right-tools) {
+    grid-row: 2;
+    flex-direction: row;
+    gap: 4px;
+  }
+  .mint-game main.battle .tray .left-tools {
+    grid-column: 1;
+    justify-content: space-evenly;
+    padding-left: 5px;
+  }
+  .mint-game main.battle .tray .right-tools {
+    grid-column: 2;
+    padding-right: 10px;
+  }
+  .mint-game main.battle .tray .end {
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    gap: 5px;
+    font-size: 16px;
+    padding: 6px 9px;
+  }
+  .mint-game .battle .energy {
+    width: 50px;
+    min-width: 50px;
+    height: 50px;
+    border-width: 2px;
+    gap: 1px;
+  }
+  .mint-game .battle .energy small {
+    font-size: 10px;
+  }
+  .mint-game .battle .energy strong {
+    font-size: 21px;
+  }
+  .mint-game .battle .course-meters {
+    max-width: calc(100% - 128px);
+  }
+  .mint-game .battle .mobile-pile {
+    display: inline;
+  }
+  .mint-game .battle .left-tools [data-testid='piles'] span:first-of-type {
+    display: none;
+  }
+  .mint-game .battle .turn::before,
+  .mint-game .battle .turn::after {
+    display: none;
+  }
+  .mint-game .battle .turn {
+    font-size: 14px;
+    margin-inline: 4px;
+  }
+  .mint-game .battle .coach,
+  .mint-game .battle .first-tip {
+    top: 23%;
+    max-width: 76vw;
+    width: max-content;
+  }
+}
+@media (max-width: 410px) {
+  .mint-game main.battle .top {
+    left: 6px;
+    right: 6px;
+  }
+  .mint-game main.battle .top .room-label {
+    font-size: 14px;
+    padding-right: 8px;
+  }
+  .mint-game main.battle .top button {
+    padding-inline: 4px;
+  }
+  .mint-game main.battle .tray .end svg {
+    display: none;
+  }
+  .mint-game .battle .course-meters .status > span {
+    font-size: 13px;
+  }
+  .mint-game .battle .right-tools .turn {
+    margin-right: 5px;
+  }
+  .mint-game .battle .actor-name {
+    font-size: 13px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mint-game main.battle {
+    --cw: clamp(118px, 30vh, 138px);
+    --tray: calc(0.98 * var(--cw) + 26px);
+    --hud: 2px;
+    --bar: 31px;
+  }
+  .mint-game main.battle .top {
+    left: 8px;
+    right: 8px;
+  }
+  .mint-game main.battle .top > div {
+    border-width: 1px;
+    box-shadow: 1px 1px var(--ink);
+  }
+  .mint-game main.battle .top .room-label span {
+    display: none;
+  }
+  .mint-game main.battle .field {
+    --vitals: min(24vw, 178px);
+    --intent: 18px;
+  }
+  .mint-game main.battle .field[data-duo='true'] {
+    --pw: 16%;
+    --ep: 53%;
+    --vitals: 23vw;
+  }
+  .mint-game main.battle .field .stage,
+  .mint-game main.battle .field[data-duo='true'] .stage {
+    --head: 50px;
+    --fig: min(23vw, calc(100cqh - 90px));
+    --baseline: 27px;
+    --intent-room: 92px;
+  }
+  .mint-game main.battle .field .stage .fighter.foe,
+  .mint-game main.battle .field .stage .player:has(.resources:not(:empty)) {
+    width: min(23vw, calc(100cqh - 120px));
+  }
+  .mint-game main.battle .field .fighter .intent {
+    flex-direction: row;
+    font-size: 18px;
+    bottom: 97%;
+  }
+  .mint-game main.battle .field .stage .resources {
+    flex-wrap: nowrap;
+    max-height: 49px;
+    width: 44vw;
+    max-width: 44vw;
+    overflow: auto;
+    pointer-events: auto;
+  }
+  .mint-game main.battle .field .stage .resources .status {
+    flex: none;
+  }
+  .mint-game main.battle .field .vital,
+  .mint-game main.battle .field[data-duo='true'] .vital {
+    --bar: 31px;
+    font-size: 13px;
+    bottom: calc(4px - var(--baseline));
+  }
+  .mint-game main.battle .field[data-duo='true'] .actor-name,
+  .mint-game main.battle .field .actor-name {
+    top: 11%;
+    left: 4%;
+    text-align: left;
+    width: auto;
+    font-size: 12px;
+  }
+  .mint-game main.battle .field[data-duo='true'] .life strong,
+  .mint-game main.battle .life strong {
+    width: auto;
+    top: 10%;
+    right: 4%;
+    font-size: 13px;
+  }
+  .mint-game main.battle .field .block {
+    font-size: 14px;
+  }
+  .mint-game main.battle .tray {
+    grid-template-columns: 14% minmax(0, 1fr) 15%;
+    grid-template-rows: 100%;
+    padding: 0;
+  }
+  .mint-game main.battle .tray .hand {
+    grid-area: auto;
+    padding: 3px 7px;
+    gap: 7px;
+  }
+  .mint-game main.battle .tray .hand button.card:has(.face) {
+    height: calc(var(--cw) * 0.98);
+  }
+  .mint-game main.battle .tray :is(.left-tools, .right-tools) {
+    grid-area: auto;
+    gap: 0;
+    flex-direction: column;
+    padding: 0;
+  }
+  .mint-game main.battle .tray [data-testid='piles'] span:first-of-type {
+    display: none;
+  }
+  .mint-game .battle .energy {
+    width: 46px;
+    min-width: 46px;
+    border-width: 2px;
+    gap: 0;
+  }
+  .mint-game .battle .energy strong {
+    font-size: 22px;
+  }
+  .mint-game .battle .energy small {
+    font-size: 10px;
+  }
+  .mint-game .battle .mobile-pile {
+    display: inline;
+  }
+  .mint-game .battle .course-meters {
+    max-width: 96%;
+  }
+  .mint-game .battle .course-meters .status > span {
+    font-size: 13px;
+  }
+  .mint-game main.battle .tray .end {
+    width: 86%;
+    min-height: 44px;
+    padding: 3px;
+    font-size: 15px;
+    margin: 0;
+  }
+  .mint-game .battle .turn::before,
+  .mint-game .battle .turn::after {
+    display: none;
+  }
+  .mint-game .battle .coach,
+  .mint-game .battle .first-tip {
+    top: 5%;
+    font-size: 13px;
+    max-width: 40vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mint-game .battle .hand .card {
+    transition: none;
+  }
+}

@@ -114,6 +114,10 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
   let last = i + 1
   while (last < events.length && !starts(events[last], last, events)) last++
   const entries = events.slice(i, last)
+  const scrap = entries.find((e) => e.type === 'ADVANCED' && e.effect === 'SCRAP')?.uid
+  const processed = entries.find((e) => e.type === 'PROCESSED' && e.amount > 0)?.uid
+  const brokenLink = entries.find((e) => e.type === 'LINK_CANCELLED')
+  const mark = entries.find((e) => e.type === 'RED_LINE' && e.active)?.uid
   const hits = entries.filter((e): e is Hit => e.type === 'DAMAGE')
   const block = entries.find((e) => e.type === 'BLOCK_GAINED')
   const note = entries.find((e) => e.type === 'NOTE_CHANGED' && e.after > 0)
@@ -148,8 +152,8 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
   const pause = heavy ? 65 : id === 'BA03' ? 28 : 20
   const delay = gap * Math.max(0, ...hits.map((h) => h.hit - firstHit))
   const duration =
-    action.type === 'ENEMY_ACTED' && action.cancelled && id !== 'slide'
-      ? 0
+    action.type === 'ENEMY_ACTED' && action.cancelled
+      ? 180
       : Math.max(
           (heavy ? 520 : 240) + delay,
           ...hits.filter((h) => h.hpAfter === 0).map((h) => impact + (h.hit - firstHit) * gap + 45 + EXIT),
@@ -168,6 +172,10 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
     hits.some((h) => h.damage > 0 && (h.hit - firstHit) * gap === delay)
   return {
     action,
+    scrap,
+    processed,
+    brokenLink,
+    mark,
     refund: entries.some((e) => e.type === 'ADVANCED' && e.effect === 'REFUND'),
     waived: entries.some((e) => e.type === 'ADVANCED' && e.effect === 'WAIVE'),
     id,
@@ -233,7 +241,10 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
       cuts.push(cut)
       nextHit = cut.firstHit
       const key = launch(event, before)
-      if (key && (event.type !== 'ENEMY_ACTED' || cut.hits.some((h) => h.raw > h.disrupted))) {
+      if (
+        key &&
+        (event.type !== 'ENEMY_ACTED' || (!event.cancelled && cut.hits.some((h) => h.raw > h.disrupted)))
+      ) {
         cue(cut.hits[0] ?? event, key, at + (cut.heavy ? 90 : 55))
         const repeats = new Set<number>([cut.firstHit])
         for (const hit of cut.hits)

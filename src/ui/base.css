@@ -3,7 +3,7 @@
 }
 :root {
   font:
-    600 16px/1.42 'Noto Sans KR Variable',
+    600 16px/1.42 MintKR,
     'Malgun Gothic',
     sans-serif;
   color: #182744;
@@ -11,7 +11,7 @@
   --navy: #233859;
   --paper: #fffaf0;
   --gold: #ffc841;
-  --title: 'Black Han Sans', sans-serif;
+  --title: MintKR, sans-serif;
   background: var(--ink);
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -282,7 +282,7 @@ small {
 .pair {
   position: relative;
 }
-.pair svg {
+.pair > svg {
   position: absolute;
   width: 72%;
   height: 72%;
@@ -290,7 +290,7 @@ small {
   bottom: 0;
   z-index: 1;
 }
-.pair svg + svg {
+.pair > svg + svg {
   left: 38%;
   bottom: 32%;
   z-index: 0;

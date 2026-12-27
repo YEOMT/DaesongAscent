@@ -1,59 +1,115 @@
 name: Battle lab
-on: [push, pull_request]
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+# A new revision only supersedes earlier work on the same PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Keep the existing check name on every PR, main push and manual run.
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm install -g npm@11.9.0
-      - run: node docs/brief/tools/check-pack.mjs
-      - run: node docs/brief/v0.2-b/tools/check-design.mjs
-      - run: node docs/brief/v0.2-b/tools/check-feedback.mjs
-      - run: npm ci
-      - run: npm run check:audio
-      - run: npm run check
+      - uses: ./.github/actions/setup
+      - name: Validate design data and audio assets
+        run: |
+          node docs/brief/tools/check-pack.mjs
+          node docs/brief/v0.2-b/tools/check-design.mjs
+          node docs/brief/v0.2-b/tools/check-feedback.mjs
+          npm run check:audio
+      - run: npm run check:source
       - run: node --import tsx docs/brief/v0.2-a/tools/check-lab.mjs
       - run: npm run test:golden
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:e2e
-      - run: npm run simulate -- --seeds 1000
-      - run: npm run simulate:run -- --seeds 20 --secondary 5
-      - run: npm run build:web
-      - name: Verify web-only output
-        run: test -f dist/index.html && ! compgen -G 'dist/DaesongAscent-v*.html'
+      - name: Build and verify web-only output
+        run: |
+          npm run build:web
+          test -s dist/index.html
+          if compgen -G 'dist/DaesongAscent-v*.html'; then
+            echo "::error::Unexpected offline copy in web build"
+            exit 1
+          fi
+      - name: Build offline HTML from the verified web bundle
+        run: |
+          npm run build:portable
+          version=$(node -p "require('./package.json').version")
+          test -s "dist/DaesongAscent-v$version.html"
+      - run: npx playwright install --with-deps --only-shell chromium webkit
+      - name: Fast CI · Chromium and WebKit smoke tests
+        if: github.event_name == 'pull_request'
+        run: npm run test:smoke
+      - name: Full CI · all browser tests, motion and effects
+        if: github.event_name != 'pull_request'
+        env:
+          MOTION_EVIDENCE: '1'
+          EVIDENCE_DIR: evidence
+        run: npm run test:e2e
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
+        with:
+          name: battle-lab-failures
+          path: |
+            test-results/**/trace.zip
+            test-results/**/error-context.md
+            test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: "!cancelled() && github.event_name != 'pull_request'"
         with:
           name: battle-lab-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 3
+
+  simulate:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        id: dependencies
+      - run: npm run simulate -- --seeds 1000
+      - run: npm run simulate:run -- --seeds 1000 --secondary 50
+        if: "!cancelled() && steps.dependencies.outcome == 'success'"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: simulation-failures
           path: |
-            docs/verification/
-            test-results/
+            .cache/simulation-failures.json
+            .cache/run-failures.json
+          include-hidden-files: true
+          if-no-files-found: ignore
           retention-days: 7
+
   inspect:
-    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[screens]')
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      - uses: ./.github/actions/setup
+      - run: npx playwright install --with-deps --only-shell chromium webkit
       - run: npm run evidence -- --screens
+        env:
+          EVIDENCE_DIR: evidence
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: '!cancelled()'
         with:
           name: screens-b
           path: |
-            docs/verification/v0.2-b/screens
-            docs/verification/v0.2-b/viewports.json
-          retention-days: 7
+            evidence/screens
+            evidence/viewports.json
+          if-no-files-found: error
+          retention-days: 3

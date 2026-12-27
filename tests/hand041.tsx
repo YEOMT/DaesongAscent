@@ -2,11 +2,10 @@
 // than a regular two-course run and never reads or writes an active run.
 import { createRoot } from 'react-dom/client'
 import { useState } from 'react'
-import '@fontsource-variable/noto-sans-kr'
-import '@fontsource/black-han-sans/korean.css'
 import '../src/ui/base.css'
 import '../src/ui/battle.css'
 import { Battle } from '../src/ui/Battle'
+import '../src/ui/mintCassette/theme'
 import { createRunBattle, runRuleset04, type RunCard } from '../src/core'
 import { createRecord } from '../src/persistence'
 import { usePrefs } from '../src/app/preferences'

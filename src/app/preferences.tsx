@@ -1,4 +1,6 @@
-import { cardName } from '../ui/catalog041'
+import type { Hero } from '../ui/mintCassette/integration/mint'
+import { HeroChoice } from '../ui/mintCassette/Hero'
+import { cardName, setDisplayHero } from '../ui/catalog041'
 import { defaultAudio, connected, type AudioPrefs } from '../audio/sound'
 import { useLayoutEffect, useState } from 'react'
 import { Modal } from '../ui/common'
@@ -7,12 +9,14 @@ export type Prefs = AudioPrefs & {
   reduced: boolean
   shake: boolean
   effectColors?: boolean
+  hero?: Hero
 }
 const key = 'daesongAscent.prefs.v1'
 function read(): Prefs {
   const defaults: Prefs = {
     ...defaultAudio,
     speed: 1,
+    hero: 'boy',
     effectColors: true,
     shake: true,
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -23,6 +27,7 @@ function read(): Prefs {
       return {
         ...defaults,
         speed: p.speed,
+        hero: p.hero === 'girl' ? 'girl' : 'boy',
         shake: p.shake,
         effectColors: p.effectColors !== false,
         reduced: p.reduced,
@@ -40,10 +45,15 @@ function read(): Prefs {
   return defaults
 }
 export function usePrefs() {
-  const [prefs, set] = useState(read)
+  const [prefs, set] = useState(() => {
+    const initial = read()
+    setDisplayHero(initial.hero ?? 'boy')
+    return initial
+  })
   useLayoutEffect(() => {
+    document.body.dataset.reduced = String(prefs.reduced)
     document.documentElement.toggleAttribute('data-no-effect-colors', prefs.effectColors === false)
-  }, [prefs.effectColors])
+  }, [prefs.effectColors, prefs.reduced])
   function change(p: Prefs) {
     set(p)
     try {
@@ -65,6 +75,8 @@ export function Settings({
 }: { close: () => void; practice: () => void; ruleset?: string } & SettingsProps) {
   return (
     <Modal title="설정" close={close}>
+      <h3>학생 외형</h3>
+      <HeroChoice />
       <h3>연출 속도</h3>
       <div className="row">
         {([1, 2, 0] as const).map((speed) => (
@@ -149,7 +161,7 @@ export function Settings({
         방어를 써서 공격합니다. 카드에 1초 머물면 요약이 보입니다. 길게 누른 뒤 한 번 더 탭하거나 우클릭 또는
         I로 상세를 여세요. 의도와 상태는 가리키거나 눌러 보세요.
       </p>
-      <button data-testid="practice" className="primary" onClick={practice}>
+      <button data-testid="practice" className="primary" data-mint-button="primary" onClick={practice}>
         조작 연습
       </button>
       <p>

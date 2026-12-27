@@ -1,5 +1,7 @@
-import { isVisitorId, visitorGroups } from '../content/visitors'
-import { SchoolGate } from './SchoolGate'
+import { isVisitorId } from '../content/visitors'
+import { useHero, useHeroLock } from './mintCassette/Hero'
+import { MintIcon } from './mintCassette/MintIcon'
+import { locationFor } from './mintCassette/location'
 import { isRegularEncounter, isReviewDone, isCourseRuleset, actionName, plan, battleCard } from '../core'
 import { intentCopy } from './IntentCopy'
 import { resolved, speech } from './Effects'
@@ -27,13 +29,13 @@ import { Classroom } from './Classroom'
 import { Details, Result, type Detail } from './Details'
 import { cardName, colors041, relicName } from './catalog041'
 import { Hand } from './Hand'
-import { Intent, Resources, Vital, EnemyStatus, BlockHelp } from './Indicators'
+import { Intent, Resources, Meters, Vital, EnemyStatus, BlockHelp } from './Indicators'
 import { Glyph } from './Glyph'
 import { useAim } from './useAim'
 import { candidates, resolveGesture } from './gesture'
 
 type Step = { after: CombatState; events: readonly CombatEvent[]; finish?: () => void }
-type Props = SettingsProps & { home: () => void; gear: ReactNode } & (
+type Props = SettingsProps & { home: () => void; gear: ReactNode; origin?: RunState } & (
     | {
         record: BattleRecord
         save: (next: BattleRecord) => void
@@ -101,7 +103,17 @@ export function Battle(props: Props) {
   const [detail, show] = useState<Detail>()
   const [busy, lock] = useState(false)
   const [spoken, speak] = useState('')
-  const [intro, announce] = useState(s.rev === 0)
+  useHeroLock(busy)
+  const hero = useHero()
+  const [compact] = useState(() =>
+    matchMedia('(max-width:720px), (max-aspect-ratio:4/5), (max-height:540px) and (orientation:landscape)'),
+  )
+  const [splitPiles, setSplitPiles] = useState(!compact.matches)
+  useEffect(() => {
+    const resize = () => setSplitPiles(!compact.matches)
+    compact.addEventListener('change', resize)
+    return () => compact.removeEventListener('change', resize)
+  }, [compact])
   const [input, device] = useState('touch')
   const playback = useRef<ReturnType<typeof animateBattle> | null>(null)
   const stage = useRef<HTMLDivElement>(null),
@@ -134,9 +146,7 @@ export function Battle(props: Props) {
   useEffect(() => {
     const hold = gate.current
     hold.alive = true
-    const timer = setTimeout(() => announce(false), 1350)
     return () => {
-      clearTimeout(timer)
       hold.alive = false
       playback.current?.skip()
     }
@@ -184,7 +194,6 @@ export function Battle(props: Props) {
     if (command.kind === 'END_TURN') g.end = performance.now()
     const hadFocus = page.current?.contains(document.activeElement)
     reset()
-    announce(false)
     lock(true)
     oldDead.current = s.enemies.filter((e) => !e.hp).map((e) => e.instanceId)
     let step: Step | undefined
@@ -260,7 +269,18 @@ export function Battle(props: Props) {
     }
   }
   const p = s.student
-  const outdoors = visitorGroups.street.some((id) => id === s.config.encounter)
+  const course = run ?? props.origin
+  const place = locationFor(s, course)
+  const roomLabel =
+    place.place === 'alley'
+      ? '골목길'
+      : place.place === 'field'
+        ? '운동장'
+        : place.zone === 1
+          ? '복도'
+          : place.zone === 2
+            ? '음악실'
+            : '교실'
   const firstGuard = useRef<number | null>(null)
   const tutorial =
     practice && b && !lesson && s.rev === 0
@@ -275,16 +295,22 @@ export function Battle(props: Props) {
               : '칼날 7. 방패를 두 번 눌러 봐.'
           : lesson === 'BA01'
             ? input === 'key'
-              ? '1번 펜을 고르고 Enter.'
-              : '펜을 교과서로 끌어 봐.'
+              ? hero === 'girl'
+                ? '1번 연필 내려긋기를 고르고 Enter.'
+                : '1번 펜을 고르고 Enter.'
+              : hero === 'girl'
+                ? '연필 내려긋기를 교과서로 끌어 봐.'
+                : '펜을 교과서로 끌어 봐.'
             : lesson === 'end'
               ? '턴을 끝내 봐.'
               : ''
   return (
     <main
       className="battle"
+      data-mint-zone={place.zone}
+      data-mint-hero={hero}
       data-v041={s.ruleset === runRuleset04 || undefined}
-      style={s.ruleset === runRuleset04 ? colors041 : undefined}
+      style={colors041}
       data-busy={busy}
       data-lesson={lesson}
       data-reduced={prefs.reduced}
@@ -314,6 +340,7 @@ export function Battle(props: Props) {
         ) : null)}
       {ended && props.review ? (
         <div className="result" data-testid="review-result">
+          <Classroom state={s} run={course} />
           <section className="paper">
             <h1>복습 끝!</h1>
             <p>등반의 체력과 덱은 그대로예요.</p>
@@ -329,13 +356,13 @@ export function Battle(props: Props) {
         </div>
       ) : ended && record && !props.run && !practice ? (
         <>
-          {outdoors ? <SchoolGate /> : <Classroom />}
+          <Classroom state={s} run={course} />
           <Result record={record} retry={props.retry} home={home} log={() => show('log')} />
         </>
       ) : (
         <>
           <header className="top">
-            <div>
+            <div data-mint-panel="">
               {props.review ? (
                 <button data-testid="exit-review" onClick={home}>
                   <Icon name="left" size={16} />
@@ -350,12 +377,23 @@ export function Battle(props: Props) {
                   <Icon name="home" />
                 </button>
               )}
-              <strong className="turn">
-                {props.review ? '복습 · ' : practice ? '실습 · ' : run ? run.period + '교시 · ' : ''}
-                {s.turn}턴
+              <strong className="room-label">
+                {props.review ? (
+                  '복습'
+                ) : practice ? (
+                  '실습'
+                ) : course ? (
+                  <>
+                    <span>{course.course === 'afterSchool' ? '방과 후' : place.zone + 1 + '구간'}</span>{' '}
+                    {place.period}교시
+                  </>
+                ) : (
+                  '전투실'
+                )}
+                <span>{roomLabel}</span>
               </strong>
             </div>
-            <div>
+            <div data-mint-panel="">
               {busy && (
                 <button
                   className="square"
@@ -399,7 +437,7 @@ export function Battle(props: Props) {
             data-drop="floor"
             data-duo={s.enemies.length === 2}
           >
-            {outdoors ? <SchoolGate /> : <Classroom state={s} />}
+            <Classroom state={s} run={course} />
             <div className="stage" ref={stage}>
               <div
                 className="fighter player"
@@ -431,8 +469,7 @@ export function Battle(props: Props) {
                   <span className="figure">
                     <Actor state={s} id="student" kind="student" />
                   </span>
-                  <Vital actor={p} spent={projection?.blockSpent} />
-                  {intro && <small className="intro">학생</small>}
+                  <Vital name="학생" actor={p} spent={projection?.blockSpent} />
                 </button>
               </div>
               {s.enemies.some((e) => e.hp && e.intent === 'echo' && !plan(s, e).cancelled) && (
@@ -498,13 +535,11 @@ export function Battle(props: Props) {
                         <Actor state={s} id={id} kind={e.id} />
                       </span>
                       <Vital
+                        name={name}
                         actor={e}
                         loss={hits.reduce((a, b) => a + b.damage, 0)}
                         spent={hits.reduce((a, b) => a + b.blocked, 0)}
                       />
-                      {intro && !e.openingTurns && e.id !== 'candy' && (
-                        <small className="intro">{name}</small>
-                      )}
                     </button>
                   </div>
                 )
@@ -530,9 +565,10 @@ export function Battle(props: Props) {
           <footer className="tray">
             <div className="left-tools">
               <div className="energy" aria-label={'정신력 ' + p.energy}>
-                <Icon name="bolt" size={28} fill="#ffcf3f" />
                 <strong>{p.energy}</strong>
+                <small>정신력</small>
               </div>
+              <Meters s={s} forecast={projection} />
               <button
                 data-testid="piles"
                 data-pile="discard"
@@ -543,8 +579,10 @@ export function Battle(props: Props) {
                   show('piles')
                 }}
               >
-                <Icon name="cards" />
-                {s.draw.length}/{s.discard.length}
+                <MintIcon name="Preview.draw" size={18} />
+                <span>뽑을 카드</span>
+                {s.draw.length}
+                <span className="mobile-pile">/ {s.discard.length}</span>
               </button>
             </div>
             <Hand s={s} c={controls} busy={busy} practice={lesson} />
@@ -564,20 +602,39 @@ export function Battle(props: Props) {
                 </button>
               </div>
             )}
-            <button
-              data-testid="end"
-              className="primary end"
-              data-lit={lesson === 'end' || !!(practice && b && s.student.energy < 1)}
-              disabled={busy || exchange}
-              onClick={(e) => {
-                if (e.detail <= 1) {
-                  reset()
-                  void submit({ kind: 'END_TURN', rev: s.rev })
-                }
-              }}
-            >
-              턴 종료 <Icon name="next" />
-            </button>
+            <div className="right-tools">
+              <strong className="turn">{s.turn}턴</strong>
+              <button
+                data-mint-button="primary"
+                data-testid="end"
+                className="primary end"
+                data-lit={lesson === 'end' || !!(practice && b && s.student.energy < 1)}
+                disabled={busy || exchange}
+                onClick={(e) => {
+                  if (e.detail <= 1) {
+                    reset()
+                    void submit({ kind: 'END_TURN', rev: s.rev })
+                  }
+                }}
+              >
+                턴 종료 <Icon name="next" />
+              </button>
+              {splitPiles && (
+                <button
+                  type="button"
+                  className="discard-view"
+                  aria-label={'버린 카드 ' + s.discard.length + '장 보기'}
+                  disabled={busy}
+                  onClick={() => {
+                    reset()
+                    show('discard')
+                  }}
+                >
+                  <MintIcon name="Preview.discard" size={18} />
+                  버린 카드 {s.discard.length}
+                </button>
+              )}
+            </div>
           </footer>
         </>
       )}

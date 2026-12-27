@@ -1,6 +1,6 @@
 import { Card041 } from './Card041'
 import { live041 } from './live041'
-import { cardUI, displayCopy, colors041, upgradeName } from './catalog041'
+import { cardName, cardUI, displayCopy, colors041, upgradeName } from './catalog041'
 import { actionName, runRuleset04, runRulesetC, isCourseRuleset, type Subject } from '../core'
 import { pairs } from '../content/advanced'
 import { CardCopy, CardRule, liveEffects } from './CardCopy'
@@ -44,7 +44,7 @@ const tips: Record<string, string> = {
   TE16: '기본기가 여러 장 모이면 써요. 가공된 카드뿐이면 다음 기회를 노려요.',
   TE17: '큰 공격을 받으면 직접 내세요. 정신력이 부족하면 버려서 막아요.',
   TE18: '장치를 켜고 두 번 쳐요. 장치가 없다면 설치할 부품을 먼저 모아요.',
-  TE19: '지금 쓸 펜이나 교과서를 고르세요. 이미 고친 카드에는 쓸 수 없어요.',
+  TE19: '지금 쓸 기본기를 고르세요. 이미 고친 카드에는 쓸 수 없어요.',
   TE20: '분리수거를 먼저 하세요. 적이 하나뿐이면 단일 공격과 비교해요.',
   PE09: '기세 둘부터 한 번 더 쳐요. 기세를 쓰는 마무리는 나중에 내요.',
   PE10: '역전 카드가 손에 있을 때 먼저 써요. 이미 역전했다면 방어만 보고 골라요.',
@@ -149,7 +149,7 @@ export function CardInfo({
         {pair && (
           <p>제작할 때 두 과목의 원본은 모두 덱에 남습니다. 강화·복사·융합 재료로는 쓸 수 없습니다.</p>
         )}
-        {acquired?.copiedFrom && <p>사본 · {row.displayName}의 원형과 이름을 공유합니다.</p>}
+        {acquired?.copiedFrom && <p>사본 · {cardName(id, ruleset)}의 원형과 이름을 공유합니다.</p>}
         {physical?.exhaust && <p>사용하면 이 전투에서 소멸</p>}
         {['TE06', 'TE08', 'TE12'].includes(id) && (
           <p>
@@ -168,8 +168,12 @@ export function CardInfo({
   const pollution = card.ops[0][0] === 'pollution'
   return (
     <div className="card-info">
-      <div className="illustration">
-        <CardArt upgrade={upgrade} id={id} />
+      <div
+        className="illustration"
+        data-subject={pair?.subjects[0] ?? id.slice(0, 2)}
+        data-partner={pair?.subjects[1]}
+      >
+        <CardArt upgrade={upgrade} id={id} ruleset={ruleset} />
       </div>
       <b>
         {pair
@@ -219,7 +223,7 @@ export function CardInfo({
           </p>
         </>
       )}
-      {acquired?.copiedFrom && <p>사본 · {card.name}의 원형과 이름을 공유합니다.</p>}
+      {acquired?.copiedFrom && <p>사본 · {cardName(id, ruleset)}의 원형과 이름을 공유합니다.</p>}
       {upgradeText && (
         <p>
           <b>{b && upgrade ? '강화 전' : upgrade ? '강화 적용' : '강화 시'}</b>{' '}

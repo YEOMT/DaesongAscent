@@ -1,0 +1,329 @@
+{
+  "presets": {
+    "ink": "가느다란 필기선과 잉크 한 점",
+    "shield": "정면 방패 윤곽 안쪽에 두 번째 선",
+    "case": "가로로 눕힌 필통과 빈틈 갈라짐",
+    "read": "한 단어를 훑는 두 줄의 밑줄",
+    "release": "기존 방패선이 접혀 목표로 날아감",
+    "thread": "두 선택지를 잇는 점선",
+    "wave": "두 개의 짧은 소리 파형",
+    "pause": "박자가 끊긴 짧은 선 두 개",
+    "page": "종이 한 귀가 접히는 삼각형",
+    "flame": "넓게 번지지 않는 불꽃 세 갈래",
+    "burst": "플라스크 안의 공기방울과 팽창 원",
+    "cool": "서리 결정 세 개와 아래로 사라지는 선",
+    "chip": "작은 원반이 돌며 두 줄을 남김",
+    "impact": "납작한 충격면과 사각 파편",
+    "gust": "반투명 곡선 한 쌍",
+    "rotor": "코일을 감는 짧은 나선",
+    "steam": "부드러운 증기 두 덩이",
+    "brace": "ㄷ자 받침이 방패 모서리에 결합",
+    "launch": "탄성 궤적과 육각 볼트 한 개",
+    "gear": "6톱니가 1/6회전하며 체결",
+    "glue": "늘어진 접착선이 짧게 끊김",
+    "scrap": "버린 카드에서 고철 세 조각 이동",
+    "dash": "지면의 평행 트랙선",
+    "pulse": "외곽으로 펴지는 탄력 띠",
+    "ball": "공의 한 차례 바운스와 짧은 잔상",
+    "land": "매트가 눌렸다 돌아오는 타원",
+    "kick": "발끝 부채꼴 한 번",
+    "roll": "접지 반원과 짧은 흙먼지",
+    "rope": "가는 줄이 넘기는 타원 한 번",
+    "whistle": "호각의 작은 삼각 파형",
+    "disk": "얇은 타원 회전",
+    "neutral": "카드 귀퉁이를 접고 해당 더미로 이동"
+  },
+  "byArtKey": {
+    "BA01": [
+      "ink"
+    ],
+    "BA02": [
+      "shield"
+    ],
+    "BA03": [
+      "case"
+    ],
+    "EN01": [
+      "read"
+    ],
+    "EN02": [
+      "shield"
+    ],
+    "EN03": [
+      "release"
+    ],
+    "EN04": [
+      "thread"
+    ],
+    "EN05": [
+      "read"
+    ],
+    "EN06": [
+      "release"
+    ],
+    "EN07": [
+      "release"
+    ],
+    "EN08": [
+      "ink"
+    ],
+    "EN09": [
+      "shield"
+    ],
+    "EN10": [
+      "wave"
+    ],
+    "EN11": [
+      "wave"
+    ],
+    "EN12": [
+      "ink"
+    ],
+    "EN13": [
+      "ink"
+    ],
+    "EN14": [
+      "pause"
+    ],
+    "EN15": [
+      "page"
+    ],
+    "EN16": [
+      "wave"
+    ],
+    "EN17": [
+      "page"
+    ],
+    "EN18": [
+      "wave"
+    ],
+    "EN19": [
+      "read"
+    ],
+    "EN20": [
+      "pause"
+    ],
+    "SC01": [
+      "flame"
+    ],
+    "SC02": [
+      "burst"
+    ],
+    "SC03": [
+      "cool"
+    ],
+    "SC04": [
+      "burst"
+    ],
+    "SC05": [
+      "chip"
+    ],
+    "SC06": [
+      "page"
+    ],
+    "SC07": [
+      "cool"
+    ],
+    "SC08": [
+      "impact"
+    ],
+    "SC09": [
+      "burst"
+    ],
+    "SC10": [
+      "cool"
+    ],
+    "SC11": [
+      "flame"
+    ],
+    "SC12": [
+      "chip"
+    ],
+    "SC13": [
+      "flame"
+    ],
+    "SC14": [
+      "gust"
+    ],
+    "SC15": [
+      "shield"
+    ],
+    "SC16": [
+      "gust"
+    ],
+    "SC17": [
+      "cool"
+    ],
+    "SC18": [
+      "rotor"
+    ],
+    "SC19": [
+      "steam"
+    ],
+    "SC20": [
+      "gust"
+    ],
+    "TE01": [
+      "brace"
+    ],
+    "TE02": [
+      "launch"
+    ],
+    "TE03": [
+      "brace"
+    ],
+    "TE04": [
+      "gear"
+    ],
+    "TE05": [
+      "glue"
+    ],
+    "TE06": [
+      "brace"
+    ],
+    "TE07": [
+      "gear"
+    ],
+    "TE08": [
+      "launch"
+    ],
+    "TE09": [
+      "gear"
+    ],
+    "TE10": [
+      "impact"
+    ],
+    "TE11": [
+      "scrap"
+    ],
+    "TE12": [
+      "gear"
+    ],
+    "TE13": [
+      "shield"
+    ],
+    "TE14": [
+      "scrap"
+    ],
+    "TE15": [
+      "impact"
+    ],
+    "TE16": [
+      "gear"
+    ],
+    "TE17": [
+      "brace"
+    ],
+    "TE18": [
+      "impact"
+    ],
+    "TE19": [
+      "scrap"
+    ],
+    "TE20": [
+      "scrap"
+    ],
+    "PE01": [
+      "dash"
+    ],
+    "PE02": [
+      "pulse"
+    ],
+    "PE03": [
+      "ball"
+    ],
+    "PE04": [
+      "land"
+    ],
+    "PE05": [
+      "kick"
+    ],
+    "PE06": [
+      "land"
+    ],
+    "PE07": [
+      "roll"
+    ],
+    "PE08": [
+      "ball"
+    ],
+    "PE09": [
+      "rope"
+    ],
+    "PE10": [
+      "pause"
+    ],
+    "PE11": [
+      "dash"
+    ],
+    "PE12": [
+      "whistle"
+    ],
+    "PE13": [
+      "dash"
+    ],
+    "PE14": [
+      "ball"
+    ],
+    "PE15": [
+      "kick"
+    ],
+    "PE16": [
+      "shield"
+    ],
+    "PE17": [
+      "dash"
+    ],
+    "PE18": [
+      "disk"
+    ],
+    "PE19": [
+      "ball"
+    ],
+    "PE20": [
+      "ball"
+    ],
+    "TE_EN": [
+      "brace",
+      "release"
+    ],
+    "TE_SC": [
+      "gear",
+      "cool"
+    ],
+    "EN_SC": [
+      "read",
+      "burst"
+    ],
+    "SC_PE": [
+      "pulse",
+      "steam"
+    ],
+    "TE_PE": [
+      "brace",
+      "land"
+    ],
+    "EN_PE": [
+      "dash",
+      "read"
+    ],
+    "BA01-girl": [
+      "ink"
+    ],
+    "MED": [
+      "neutral"
+    ],
+    "CRAMP": [
+      "neutral"
+    ],
+    "BURNT": [
+      "neutral"
+    ],
+    "BLANK": [
+      "neutral"
+    ],
+    "legacy-SC08": [
+      "steam"
+    ]
+  }
+}

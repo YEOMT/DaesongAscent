@@ -1,76 +1,79 @@
-import { useState, type ReactNode } from 'react'
-import { CardArt } from './CardArt'
-import { RelicArt } from './SchoolArt'
-import cards from './v041/data/cards.ui.json'
-import relics from './v041/data/relics.ui.json'
-import frames from './v041/data/rarity.json'
+import { useState } from 'react'
+import { runRuleset04 } from '../core'
+import { getDisplayHero } from './catalog041'
+import { cardKey, frames } from './mintCassette/integration/mint'
+import { mintURL } from './mintCassette/integration/assets'
+import { glyphPath } from './Glyph'
 
-// Eagerly import the URL strings, not the images. The browser requests only
-// pictures in the visible game. The portable builder embeds the same files.
-const urls = import.meta.glob<string>('./v041/assets/**/*.{png,svg}', {
-  eager: true,
-  query: '?url&no-inline',
-  import: 'default',
-})
-function picture(path: string) {
-  const url = urls['./v041/' + path]
-  if (!url) throw new Error('표시 자료에 등록된 그림을 찾을 수 없습니다. ' + path)
-  return url
+export function frameUrl(grade: string) {
+  return mintURL('frames/' + (frames[grade] ?? grade) + '.svg')
 }
-export function frameUrl(grade: string): string {
-  const row = frames[grade as keyof typeof frames]
-  return picture(row?.frame ?? 'assets/frames/' + grade + '.svg')
-}
-
-function ImageWithFallback({
-  id,
-  path,
-  used,
-  kind,
-  children,
-}: {
+type PictureProps = {
   id: string
-  path: string
+  art: string
   kind: 'card' | 'relic'
   used?: boolean
-  children: ReactNode
-}) {
+  level?: number
+  lazy?: boolean
+}
+
+// Keep the game ID distinct from the cosmetic file key. Asset failures can
+// never recurse through CardArt or RelicArt, which are clients of this component.
+function Picture({ id, art, kind, used, level, lazy }: PictureProps) {
   const [failed, setFailed] = useState(false)
-  if (failed) return <>{children}</>
+  const relative = kind + 's/' + art + '.svg'
+  let src: string | undefined
+  try {
+    src = mintURL(relative)
+  } catch (error) {
+    if (import.meta.env.DEV) console.warn('그림 경로 누락', id, relative, error)
+  }
+  if (failed || !src)
+    return (
+      <svg
+        data-art-error={relative}
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        fill="none"
+      >
+        <path d={glyphPath(kind === 'card' ? 'Icon.cards' : 'UI.relic')} />
+      </svg>
+    )
   return (
     <img
       className={kind + '-picture'}
       data-card-art={kind === 'card' ? id : undefined}
       data-relic-art={kind === 'relic' ? id : undefined}
+      data-mint-art={art}
       data-used={used}
-      src={picture(path)}
+      data-level={level}
+      src={src}
+      loading={lazy ? 'lazy' : undefined}
       alt=""
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (import.meta.env.DEV) console.warn('그림 로드 실패', id, relative)
+        setFailed(true)
+      }}
     />
   )
 }
-
-export function CardPicture({ id }: { id: string }) {
-  const asset = cards[id as keyof typeof cards]?.art
-  const svg = <CardArt id={id} upgrade={0} />
-  return asset ? (
-    <ImageWithFallback key={asset} kind="card" id={id} path={asset}>
-      {svg}
-    </ImageWithFallback>
-  ) : (
-    svg
-  )
+export function CardPicture({
+  id,
+  ruleset = runRuleset04,
+  upgrade = 0,
+  lazy,
+}: {
+  id: string
+  ruleset?: string
+  upgrade?: number
+  lazy?: boolean
+}) {
+  const art = cardKey(id, getDisplayHero(), ruleset !== runRuleset04)
+  return <Picture key={art} kind="card" id={id} art={art} level={upgrade} lazy={lazy} />
 }
-
-export function RelicPicture({ id, used = false }: { id: string; used?: boolean }) {
-  const asset = relics[id as keyof typeof relics]?.art
-  const svg = <RelicArt id={id} used={used} />
-  return asset ? (
-    <ImageWithFallback key={asset} kind="relic" id={id} path={asset} used={used}>
-      {svg}
-    </ImageWithFallback>
-  ) : (
-    svg
-  )
+export function RelicPicture({ id, used = false, lazy }: { id: string; used?: boolean; lazy?: boolean }) {
+  return <Picture key={id} kind="relic" id={id} art={id} used={used} lazy={lazy} />
 }

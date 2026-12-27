@@ -1,7 +1,9 @@
-import { Card041, handView } from './Card041'
-import { cardUI } from './catalog041'
+import { Badge, Card041, handView } from './Card041'
+import { pairs } from '../content/advanced'
+import { frameUrl } from './Art041'
+import { cardName, cardUI } from './catalog041'
 import { help } from './Help'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   runRuleset04,
   processPreview,
@@ -171,6 +173,8 @@ export function Hand({
           const marked = s.enemies.some((e) => e.id === 'paper' && e.hp && e.marked === uid)
           const bookmarked = !marked && s.enemies.some((e) => e.hp && e.marked === uid)
           const up = !!s.cards[uid].upgrade
+          const name = cardName(card.id, s.ruleset, up)
+          const grade = cardUI[card.id]?.rarity
           const active = card.id === practice
           const summary =
             speech(live) ||
@@ -202,7 +206,7 @@ export function Hand({
               key={uid}
               {...c.bind(uid)}
               {...help('card-' + uid, {
-                title: card.name + (up ? ' +' : '') + ' · ' + kindLabel[kind],
+                title: name + ' · ' + kindLabel[kind],
                 text: blocked ? reason : scrapHint || (live.length ? live : short || card.text),
                 detail: blocked
                   ? ''
@@ -222,14 +226,16 @@ export function Hand({
               data-red-line={marked || undefined}
               data-bookmark={bookmarked || undefined}
               data-id={card.id}
-              data-subject={card.id.slice(0, 2)}
+              data-grade={grade}
+              data-subject={pairs[card.id]?.subjects[0] ?? card.id.slice(0, 2)}
+              data-partner={pairs[card.id]?.subjects[1]}
               data-lit={active}
               data-poor={!exchanging && !!locked && !targets.includes(uid)}
               aria-label={
                 i +
                 1 +
                 '번 ' +
-                card.name +
+                name +
                 (marked ? ' 빨간 줄 · 남기면 다음 턴 압수' : bookmarked ? ' 책갈피' : '') +
                 (s.cards[uid].temporaryUpgrade ? ' 임시 강화' : up ? ' 강화' : '') +
                 ', 정신력 ' +
@@ -250,9 +256,16 @@ export function Hand({
               aria-pressed={selected}
               disabled={busy}
             >
-              <span className="face">
+              <span
+                className="face"
+                style={{ '--mint-frame': 'url("' + frameUrl(grade ?? '일반') + '")' } as CSSProperties}
+              >
+                <span className="mint-grade">
+                  {grade && <Badge name={'Grade.' + grade} />}
+                  {grade ?? '오염'}
+                </span>
                 <span className="art">
-                  <CardArt id={card.id} upgrade={s.cards[uid].upgrade} />
+                  <CardArt id={card.id} ruleset={s.ruleset} upgrade={s.cards[uid].upgrade} />
                   {marked && (
                     <span className="red-mark" aria-hidden="true">
                       <Glyph icon="redLine" />
@@ -271,9 +284,8 @@ export function Hand({
                   </span>
                 )}
                 <span className="cost">{card.cost}</span>
-                {up && <b className="plus">{s.cards[uid].temporaryUpgrade ? '임시 +' : '+'}</b>}
-                <strong style={card.name.length >= 10 ? { fontSize: 'min(17px, 9.1cqw)' } : undefined}>
-                  {card.name}
+                <strong style={name.length >= 10 ? { fontSize: 'min(17px, 9.1cqw)' } : undefined}>
+                  {name}
                 </strong>
                 <span className="marks">
                   {!!s.cards[uid].processed && (
@@ -486,7 +498,7 @@ export function Hand({
                 ' ' +
                 (ghost.y - 72)
               }
-              stroke={valid ? '#ffed83' : 'white'}
+              stroke={valid ? '#397479' : '#212e48'}
               fill="none"
               strokeWidth="5"
               strokeDasharray="9 7"
@@ -501,7 +513,7 @@ export function Hand({
             {dragged ? (
               <Card041 id={s.cards[ghost.uid].id} size="hand" live={dragged} />
             ) : (
-              <CardArt id={s.cards[ghost.uid].id} upgrade={s.cards[ghost.uid].upgrade} />
+              <CardArt id={s.cards[ghost.uid].id} ruleset={s.ruleset} upgrade={s.cards[ghost.uid].upgrade} />
             )}
           </div>
         </>

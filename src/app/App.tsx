@@ -37,7 +37,7 @@ import type { BattleConfig, Command } from '../core'
 import { usePrefs, Settings } from './preferences'
 import { Lobby } from '../ui/Lobby'
 import { Battle } from '../ui/Battle'
-import { Classroom } from '../ui/Classroom'
+import { HeroProvider } from '../ui/mintCassette/Hero'
 import { Ascent } from '../ui/Ascent'
 import { Export, Icon, Modal } from '../ui/common'
 import '../ui/ascent.css'
@@ -404,14 +404,25 @@ export function App() {
     }
   }
   const gear = (
-    <button className="square" data-testid="settings" aria-label="설정" onClick={() => configure(true)}>
+    <button
+      className="square"
+      data-testid="settings"
+      data-mint-button="standard"
+      aria-label="설정"
+      onClick={() => configure(true)}
+    >
       <Icon name="settings" size={23} />
     </button>
   )
   const actions = (
     <section className="start-run">
       {run && (
-        <button data-testid="resume-run" className="primary" onClick={() => go('run')}>
+        <button
+          data-testid="resume-run"
+          data-mint-button="primary"
+          className="primary"
+          onClick={() => go('run')}
+        >
           <Icon name="play" fill="currentColor" />
           {run.phase === 'RESULT'
             ? '결과 보기'
@@ -434,15 +445,16 @@ export function App() {
       <button
         disabled={!device}
         data-testid="new-run"
+        data-mint-button={run ? 'standard' : 'primary'}
         className={run ? '' : 'primary'}
         onClick={() => propose('20261226')}
       >
-        <Icon name="star" fill="#fff1b9" />
+        <Icon name="play" />
         {run ? '새 등반' : '첫 등반'}
-        {!run && <small>40교시 · 두 과목 융합</small>} <Icon name="right" />
+        <Icon name="right" />
       </button>
       <button data-testid="gallery" disabled={!profile} onClick={() => browse(true)}>
-        연구 도감
+        <Icon name="cards" size={19} /> 연구 도감
       </button>
       {slot.error && (
         <div className="alert" data-testid="run-error">
@@ -454,7 +466,7 @@ export function App() {
   )
   const valid = seed !== undefined && /^\d{1,10}$/.test(seed) && Number(seed) <= 4294967295
   return (
-    <>
+    <HeroProvider {...prefs}>
       <div hidden={rehearse}>
         {view === 'lab' && record ? (
           <Battle
@@ -519,7 +531,6 @@ export function App() {
           )
         ) : (
           <div className="lobby">
-            <Classroom />
             <Lobby
               gear={gear}
               ascent={actions}
@@ -678,6 +689,6 @@ export function App() {
           </button>
         </Modal>
       )}
-    </>
+    </HeroProvider>
   )
 }

@@ -1,0 +1,152 @@
+/* Use one .mint-game root including portals. Card surfaces are in cards.css. */
+@font-face {
+  font-family: MintKR;
+  src: url('../mint/font/PretendardVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+.mint-game {
+  --mint-font: MintKR, 'Noto Sans KR Variable', 'Malgun Gothic', sans-serif;
+  --mi-ink: #212e48;
+  --mi-deep: #397479;
+  --mi-sheet: #fffef9;
+  --mi-tape: #9ddebd;
+  --mi-window: #faf9f2;
+  --mi-cta: #f98c70;
+  --mi-line: #212e483d;
+  --mi-radius: 10px;
+  --mi-border: 1.8px solid var(--mi-ink);
+  --mi-lift: 0 3px 0 var(--mi-ink);
+  --mi-muted: #506273;
+  font-family: var(--mint-font);
+  font-variant-numeric: tabular-nums;
+}
+.mint-game [data-mint-zone='1'] {
+  --mi-tape: #9fd8ef;
+  --mi-window: #f4f9fa;
+}
+.mint-game [data-mint-zone='2'] {
+  --mi-tape: #ffbc96;
+  --mi-window: #fff7f2;
+}
+.mint-game [data-mint-zone='3'] {
+  --mi-tape: #858ecb;
+  --mi-window: #f3f2fa;
+}
+.mint-game [data-mint-zone='4'] {
+  --mi-tape: #d5cbef;
+  --mi-window: #fcfaf8;
+}
+.mint-game :is(button, input, select, textarea, h1, h2, h3) {
+  font-family: var(--mint-font);
+  text-shadow: none;
+}
+.mint-game :where(button, [role='button'], input, select):focus-visible {
+  outline: 3px solid #135a99;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+.mint-game [data-mint-panel] {
+  color: var(--mi-ink);
+  background: var(--mi-window);
+  border: var(--mi-border);
+  border-radius: var(--mi-radius);
+  box-shadow: var(--mi-lift);
+}
+.mint-game [data-mint-button] {
+  border: var(--mi-border);
+  border-radius: 8px;
+  background: var(--mi-sheet);
+  box-shadow: var(--mi-lift);
+  color: var(--mi-ink);
+  font-weight: 660;
+  transition: translate 0.12s ease;
+}
+.mint-game [data-mint-button='primary'] {
+  background: var(--mi-cta);
+}
+.mint-game [data-mint-button][aria-pressed='true'] {
+  background: #c9efde;
+}
+.mint-game [data-mint-button]:active:not(:disabled) {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--mi-ink);
+}
+.mint-game [data-mint-button]:disabled {
+  background: #e9edef;
+  color: #596472;
+  box-shadow: none;
+}
+.mint-game .room.mint-room {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+.mint-game .exam-hint {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  transform: translateX(-50%);
+  width: min(21vw, 166px, 23vh);
+  pointer-events: none;
+}
+@media (update: slow) {
+  .mint-game .drifting:last-child {
+    display: none;
+  }
+}
+.mint-game .drifting {
+  animation: mint-glide 150s linear infinite;
+}
+@keyframes mint-glide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(2080px);
+  }
+}
+.mint-game .mint-room[data-hushed='true'] .drifting {
+  animation-play-state: paused;
+}
+.mint-game [data-reduced='true'] .drifting {
+  animation: none;
+}
+.mint-game :is([data-reduced='true'], [data-hushed='true']) .mint-curtain {
+  display: none !important;
+}
+.mint-game .relic-picture[data-used='true'] {
+  filter: saturate(0.22);
+  opacity: 0.68;
+}
+.mint-game [data-mint-icon] {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.14em;
+  width: 1.12em;
+  height: 1.12em;
+  color: inherit;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mint-game .drifting {
+    animation: none;
+  }
+  .mint-game .mint-curtain {
+    display: none !important;
+  }
+  .mint-game [data-mint-button] {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .mint-game [data-mint-button] {
+    border: 2px solid ButtonText;
+  }
+  .mint-game [data-mint-button][aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}

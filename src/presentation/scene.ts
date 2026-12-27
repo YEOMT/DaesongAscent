@@ -1,6 +1,6 @@
 import { activateRelic, stopRelics } from './relics'
-import { isVisitorId } from '../content/visitors'
-import type { CombatEvent, CombatState } from '../core'
+import { comeback, runRuleset04, type CombatEvent, type CombatState } from '../core'
+import { presets } from './effects'
 import { playSfx, stopSfx } from '../audio/sound'
 import { painter } from './paint'
 import { clamp, rig, type Rig } from './rig'
@@ -38,7 +38,7 @@ export function scene(
   const room = stage.parentElement?.querySelector<SVGSVGElement>('.room')
   const page = stage.closest('.battle')
   function marker(selector: string, fallback: DOMPoint) {
-    const r = stage.querySelector(selector)?.getBoundingClientRect()
+    const r = page?.querySelector(selector)?.getBoundingClientRect()
     return r?.width && r.height ? new DOMPoint(r.x + r.width / 2, r.y + r.height / 2) : fallback
   }
   // The hand is emptied as soon as turn cleanup starts. Capture the
@@ -53,6 +53,20 @@ export function scene(
       const pos = center(`.hand .card[data-uid="${event.uid}"]`)
       if (pos) scrapOrigins.set(event.uid, pos)
     }
+  const cardOrigins = new Map<string, DOMPoint>()
+  for (const uid of before.hand) {
+    const home = center(`.hand .card[data-uid="${uid}"]`)
+    if (home) cardOrigins.set(uid, home)
+  }
+  const folded = events.filter(
+    (event) =>
+      event.type === 'CARD_MOVED' &&
+      event.from === 'hand' &&
+      ['BLANK', 'CRAMP', 'MED', 'BURNT'].includes(before.cards[event.uid].id),
+  )
+  const comebackAt = comeback(before.student) ? undefined : frames.find(([, s]) => comeback(s.student))?.[0]
+  const comebackCut = comebackAt === undefined ? undefined : cuts.find((c) => c.end >= comebackAt)
+  const cancelled = new Set(cuts.flatMap((c) => (c.brokenLink ? [c.brokenLink.target] : [])))
   const motions = transfers.map((move) => ({
     ...move,
     from:
@@ -127,18 +141,10 @@ export function scene(
       const actor = actors[hit.target],
         elapsed = elapsedOf(hit),
         fatal = !hit.hpAfter
-      if (hit.dodged && elapsed >= -45 && elapsed < 130) actor.dodge(elapsed, reduced, cheap)
+      if (hit.dodged && elapsed >= -45 && elapsed < 130) actor.dodge(elapsed, reduced)
       if (hit.blocked && elapsed >= -45 && elapsed < 134) actor.brace(elapsed, reduced)
       if (hit.damage && elapsed >= 0 && (elapsed < cut.pause + 142 || fatal))
-        actor.hit(
-          elapsed,
-          fatal,
-          reduced,
-          heavy || hit.hit > 1,
-          hit.hit === 1,
-          cut.pause,
-          hits.some((next) => next.target === hit.target && next.hit > hit.hit),
-        )
+        actor.hit(elapsed, fatal, reduced, cut.pause)
     }
     const active = hits.findLast((h) => elapsedOf(h) >= -45) ?? first
     if (
@@ -155,21 +161,15 @@ export function scene(
         reach.x += (palm.x - reach.x) * 0.64
       }
       if (reach && active.dodged) reach.y -= stage.clientHeight * 0.15
-      const next = active ? (active.hit - cut.firstHit) * gap : 0
-      // Keep a sustained multi-hit pose while each strike and sound is still
-      // scheduled on its own contact. Wind-up alone must not move the taxi.
-      let poseTime = t - next
-      if (isVisitorId(source.kind)) {
-        const burst = hits.length ? (hits.at(-1)!.hit - cut.firstHit) * gap : 0
-        poseTime = !first
-          ? Math.max(0, 55 - Math.abs(age) * 0.45)
-          : age < 0
-            ? t
-            : age < burst
-              ? impact - 29 * Math.sin((Math.PI * age) / gap) ** 2
-              : t - burst
-      }
-      source.attack(poseTime, heavy, reduced, id, reach, active?.hit === 2, !!first && !first.damage)
+      // Hold a single advancing pose through a burst, and restart recovery
+      // only after the final contact in the current (possibly interrupted) cut.
+      const burst = (hits.length ? hits.at(-1)!.hit - cut.firstHit : 0) * gap
+      const poseTime = t - Math.min(burst, Math.max(0, age))
+      const pulse =
+        age > 0 && age < burst
+          ? Math.sin(Math.PI * clamp(((age % gap) - cut.pause) / (gap - cut.pause))) ** 2
+          : 0
+      source.attack(poseTime, impact, cut.end - cut.start - burst, cut.pause, reduced, id, reach, pulse)
     }
 
     paint.start(cheap)
@@ -182,6 +182,86 @@ export function scene(
       guard = source.guard(),
       foot = source.foot()
     const ratio = clamp(stage.clientWidth / 800 + 0.2)
+    const skin = actors.student.id === 'girl' ? 'girl' : 'boy'
+    const styles = presets(cut, skin, before.ruleset !== runRuleset04)
+    const single = styles.length === 1
+    const main = styles.length ? styles.at(-1) : undefined
+    const floor = (name: string) => ['land', 'dash', 'kick', 'roll', 'rope'].includes(name)
+    if (!reduced) {
+      if (cut === cuts[0])
+        for (const event of folded) {
+          if (event.type !== 'CARD_MOVED') continue
+          const pos = cardOrigins.get(event.uid) ?? actors.student.foot()
+          const out =
+            center(before.cards[event.uid].id === 'BLANK' ? '[data-pile=discard]' : '[data-pile=exhaust]') ??
+            actors.student.guard()
+          paint.preset('neutral', pos, out, t / impact, 'BA')
+        }
+      if (action.type === 'CARD_PLAYED') {
+        if (!single && styles.length) {
+          const rule = styles[0]
+          const pos = floor(rule) ? foot : guard
+          paint.preset(rule, pos, pos, t / (impact * 0.56), material)
+        }
+        if (main === 'scrap' && cut.scrap) {
+          const from = scrapOrigins.get(cut.scrap) ?? foot
+          paint.preset('scrap', from, guard, t / impact, 'TE')
+        } else if (main && main !== 'neutral' && !first) {
+          const pos = floor(main) ? foot : guard
+          const to = cut.processed ? (cardOrigins.get(cut.processed) ?? pos) : pos
+          const offset = single ? 0 : impact * 0.45
+          paint.preset(main, pos, to, (t - offset) / (impact - offset), material)
+        }
+        if (t < impact * 0.74 && id.startsWith('EN') && !id.includes('_'))
+          paint.prop('notebook', guard, t, false)
+        if (t < impact * 0.74 && id.startsWith('SC') && !id.includes('_'))
+          paint.prop('beaker', guard, t, false)
+      }
+      if (action.type === 'ENEMY_ACTED' && !action.cancelled) {
+        if (id === 'rebind') paint.preset('glue', guard, guard, t / impact, material)
+        if (id === 'assemble') paint.preset('gear', hand, hand, t / impact, material)
+        if (id === 'preheat') paint.preset('steam', hand, hand, t / impact, material)
+        if (id === 'jump') paint.preset('dash', foot, foot, t / impact, material)
+        if (id === 'bookmark' || id === 'spoiler' || id === 'sweep') {
+          const enemy = before.enemies.find((e) => e.instanceId === action.source)
+          const uid = enemy?.marked ?? before.hand.at(-1)
+          const target = uid ? cardOrigins.get(uid) : undefined
+          if (target)
+            paint.thread(
+              hand,
+              target,
+              Math.sin((Math.PI * t) / (cut.end - cut.start)),
+              id === 'sweep' ? '#805b00' : '#b62032',
+            )
+        }
+      }
+      if (cut.mark) {
+        const to = center(`.hand .card[data-uid="${cut.mark}"]`)
+        if (to) paint.thread(hand, to, clamp((age + 22) / 76), '#b62032')
+      }
+    }
+    if (cut.brokenLink) {
+      const speaker = actors[cut.brokenLink.target]
+      if (speaker) paint.mark(speaker.guard(), 'split', age, reduced, { 'data-link': 'broken' })
+    }
+    if (action.type === 'ENEMY_ACTED' && action.cancelled && !cancelled.has(action.source))
+      paint.mark(origin, 'split', t, reduced, { 'data-cancel': id })
+    if (action.type === 'ENEMY_ACTED' && action.cancelled && source.kind === 'pe' && !reduced) {
+      source.serve(true)
+      const ball = source.emit()
+      paint.prop('volleyball', shift(ball, 0, (foot.y - ball.y - 16 * ratio) * clamp(t / 154) ** 2), t, false)
+    }
+    if (action.type === 'ENEMY_ACTED' && id === 'echo' && !action.cancelled && first && !reduced) {
+      const linked = before.enemies.find((e) => e.instanceId === action.source)?.linked
+      const driver = linked ? actors[linked] : actors.e1
+      if (driver && driver !== source && t <= impact)
+        paint.thread(driver.hurt(), guard, t / impact, '#397575')
+    }
+    if (cut === comebackCut && age >= 0) {
+      paint.mark(marker('[data-resource="momentum"]', actors.student.foot()), 'hook', age, reduced, {
+        'data-comeback': '',
+      })
+    }
     const device = shift(foot, (id === 'chair' || id === 'nextBlock' ? 140 : 83) * ratio, -19 * ratio)
     if (before.advanced) {
       const student = actors.student
@@ -247,13 +327,15 @@ export function scene(
       if (id === 'EN07') paint.mark(guard, 'hook', age, reduced)
       if (id === 'EN08') paint.mark(actors[action.target].hurt(), 'clock', age, reduced)
       if (id === 'EN04') paint.mark(shift(foot, -34 * ratio, -10), 'dodge', age, reduced)
-      if (id === 'PE02') paint.splash(hand, material, action.source, age, false, reduced)
-      if (id === 'TE05' && action.targetUid && age >= 0) {
-        pinned = page?.querySelector<HTMLElement>(`[data-uid="${action.targetUid}"]`)
+      if (cut.processed && age >= 0) {
+        pinned = page?.querySelector<HTMLElement>(`[data-uid="${cut.processed}"]`)
         if (pinned) pinned.style.outline = '3px solid #ffd242'
       }
       if (['TE06', 'TE08', 'PE07'].includes(id)) paint.prop(id, device, age, reduced)
-      if (['EN01', 'EN02', 'SC03', 'SC06', 'SC08', 'TE01', 'TE03', 'TE05', 'TE07'].includes(id))
+      if (
+        ['SC03', 'SC06', 'TE01', 'TE03', 'TE07'].includes(id) ||
+        (id === 'SC08' && before.ruleset !== runRuleset04)
+      )
         paint.prop(id, shift(hand, 0, -31 * ratio), age, reduced)
       if (id === 'SC07' || (id === 'SC03' && action.spend))
         paint.prop('steam', shift(hand, 0, -40 * ratio), age, reduced)
@@ -269,18 +351,16 @@ export function scene(
       const stand = actors[cut.stand.target]
       if (stand) {
         if (!cut.stand.after && !hits.some((h) => h.target === cut.stand?.target)) stand.retire()
+        if (cut.stand.after) stand.deploy(age, reduced)
         if (cut.stand.after && !reduced) paint.thread(source.emit(), stand.emit(), clamp(age / 90), '#f9b831')
       }
     }
-    if (action.type === 'ENEMY_ACTED' && action.cancelled && id === 'slide')
-      paint.mark(origin, 'split', age, reduced)
     if (!first && id === 'return') paint.mark(source.note(), 'hook', age, reduced)
     if (id === 'chair' || id === 'launcher' || id === 'nextBlock') paint.prop(id, device, age, reduced)
     for (const hit of hits) {
       const actor = actors[hit.target]
       const target = targetOf(hit)
       const elapsed = elapsedOf(hit)
-      const spend = action.type === 'CARD_PLAYED' ? action.spend : 0
       if (action.type === 'TRIGGERED') {
         const cause = action.cause
         if (cause === 'burn') {
@@ -295,12 +375,13 @@ export function scene(
           paint.automatic(cause, home ?? device, target, t / impact, reduced, action.relicId ?? action.cardId)
         } else if (cause === 'launcher' || cause === 'stand') {
           const pos = cause === 'stand' ? actors.e2.emit() : device
-          if (!reduced) paint.trail(pos, target, material, elapsed + impact, impact, 0, 'TE02')
+          if (!reduced) paint.preset('launch', pos, target, (elapsed + impact) / impact, material)
           if (elapsed < 0) paint.mark(pos, 'hook', 50, reduced, { 'data-origin': cause, 'data-cause': cause })
         } else if (cause !== 'chair') {
           const dodge = action.cardId === 'EN20'
           const pos = cause === 'return' ? actor.note() : dodge ? source.foot() : source.guard()
           if (cause !== 'return') paint.mark(pos, dodge ? 'dodge' : 'shield', t, reduced)
+          if (main === 'land' && !reduced) paint.preset('land', foot, foot, t / impact, 'PE')
           paint.rebound(pos, target, elapsed, hit.raw, cause, reduced)
         }
       } else if (!reduced && hit.raw > hit.disrupted) {
@@ -310,9 +391,16 @@ export function scene(
           id === 'land' && before.enemies.find((e) => e.instanceId === action.source)?.landing === 6
             ? 'landWeak'
             : id
-        paint.trail(launch, dest, material, elapsed + impact, impact, spend, move, hit.hit === 2)
+        if (action.type === 'CARD_PLAYED' && main) {
+          const floorMove = floor(main)
+          const from = floorMove ? foot : main === 'release' || !id.startsWith('BA') ? guard : launch
+          const to = floorMove ? actor.foot() : dest
+          const window = single ? impact * (id.startsWith('BA') ? 0.48 : 0.75) : impact * 0.55
+          paint.preset(main, from, to, 1 + elapsed / window, material, skin === 'girl')
+        } else paint.trail(launch, dest, material, elapsed + impact, impact, move, hit.hit === 2)
       }
       if (elapsed < 0) continue
+      if (!hit.hpAfter && !reduced) paint.exit(actor.hurt(), actor.kind, actor.exit, elapsed, actor.unit())
       if (hit.damage && hit.cause !== 'burn') {
         const hurt = actor.hurt()
         paint.splash(hurt, material, hit.target, elapsed, heavy, reduced, actor.unit())
@@ -348,6 +436,7 @@ export function scene(
     render,
     dispose() {
       clear()
+      Object.values(actors).forEach((actor) => actor.dispose())
       paint.remove()
     },
   }

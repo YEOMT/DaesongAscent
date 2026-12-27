@@ -1,11 +1,10 @@
 // Development-only fixtures. No imports from the production entrypoint.
 import { createRoot } from 'react-dom/client'
 import { useState } from 'react'
-import '@fontsource-variable/noto-sans-kr'
-import '@fontsource/black-han-sans/korean.css'
 import '../src/ui/base.css'
 import '../src/ui/battle.css'
 import { Battle } from '../src/ui/Battle'
+import '../src/ui/mintCassette/theme'
 import { createRecord } from '../src/persistence'
 import {
   runRulesetC,
