@@ -97,14 +97,14 @@ test('모든 카드의 기본·강화 요약에서 실물 비용과 역할, 효�
 test('기본기·영어·과학·기술·체육의 타격과 소모량은 기존 판정에 일치한다', () => {
   const s = battle('BA03', 'EN03', 'SC02', 'TE14', 'PE04')
   const before = structuredClone(s)
-  expect(rows(s)).toBe('4 피해 · 빈틈 1 / 이번 턴 직접 공격 피해 +50%')
+  expect(rows(s)).toBe('4 피해 / 빈틈 1 · 후속타 +50%')
   expect(projectPlay(s, playOptions(s, 'c0')[0])).toMatchObject({ hits: [{ raw: 4 }] })
-  expect(rows(s, 'c2')).toBe('적 전체 5 피해')
+  expect(rows(s, 'c2')).toBe('전체 5 피해 / 열 1당 +4 · 전부 소모')
   expect(s).toStrictEqual(before)
   Object.assign(s.student, { block: 8, heat: 2, momentum: 2 })
   expect(rows(s, 'c1')).toBe('8 피해 / 방어 8 소모')
-  expect(rows(s, 'c2')).toBe('적 전체 13 피해 / 열 2 소모')
-  expect(rows(s, 'c3')).toBe('적 하나 7 피해 / 골라 버리면 대신 적 전체 5 피해')
+  expect(rows(s, 'c2')).toBe('전체 13 피해 / 열 2 소모')
+  expect(rows(s, 'c3')).toBe('7 피해 / 골라 버리면 전체 5 피해')
   expect(rows(s, 'c4')).toBe('8×2 피해 / 기세 2 소모')
   expect(projectPlay(s, playOptions(s, 'c2')[0])).toMatchObject({
     heatSpent: 2,
@@ -122,15 +122,15 @@ test('국어·음악·수학·미술은 보정 박자·기본 비용·밑색과 
   s.festival!.length = 3
   s.festival!.color = 'BLOCK'
   expect(rows(s)).toBe('8 피해 / 원고 지우기')
-  expect(rows(s, 'c1')).toBe('적 하나 6 피해 / 이어서 적 전체 4 피해')
+  expect(rows(s, 'c1')).toBe('한 적 6 피해 / 이어서 전체 4 피해')
   expect(rows(s, 'c2')).toBe('19 피해 · 방어 4 / 수열 3칸 결산')
-  expect(rows(s, 'c4')).toBe('방어 13')
+  expect(rows(s, 'c4')).toBe('방어 13 / 파랑 +8 포함')
   const discount = battle('BA02', 'MA02')
   discount.cards.c0.discount = 1
   expect(handView(discount, 'c0', idle)).toMatchObject({ base: 2, cost: 1 })
   const next = play(discount)
   expect(next.festival).toMatchObject({ previous: 2, paid: 1 })
-  expect(rows(next, 'c1')).toBe('방어 10 · 6 피해')
+  expect(rows(next, 'c1')).toBe('방어 10 / 6 피해')
 })
 test('역사·가정·도덕·사회는 조준한 적의 연표, 도시락, 이번 턴 첫 약속과 직전 과목에만 반응한다', () => {
   const s = battle('HI04', 'HO03', 'ET01', 'SO02', 'ET01')
@@ -143,17 +143,18 @@ test('역사·가정·도덕·사회는 조준한 적의 연표, 도시락, 이�
     ['e2', 8],
   ] as const) {
     const aim = { uid: 'c0', confirmed: target }
-    expect(rows(s, 'c0', aim)).toBe(damage + ' 피해')
+    expect(rows(s, 'c0', aim)).toBe(damage + ' 피해 / 연표 +' + (damage - 6) + ' 포함')
     expect(info(s, 'c0', aim)).toContain(damage + ' 피해')
     expect(projectPlay(s, playOptions(s, 'c0').find((c) => c.target === target)!)).toMatchObject({
       hits: [{ raw: damage }],
     })
   }
-  expect(rows(s)).toBe('6 피해')
-  expect(rows(s, 'c1')).toBe('5 피해 · 1장 뽑고 1장 버리기 / 도시락 1칸 소모 · 방어 4')
-  expect(rows(s, 'c2')).toBe('방어 6 · 이후 1장까지 / 지키면 신뢰 1 · 다음 턴 1장 더 뽑기')
+  expect(rows(s)).toBe('6 피해 / 연표로 최대 +8')
+  expect(rows(s, 'c1')).toBe('5 피해 · 방어 4 / 1장 뽑고 1장 버리기')
+  expect(live041(s, 'c1', idle).badge).toBe('도시락 1 소모')
+  expect(rows(s, 'c2')).toBe('방어 6 · 이후 1장까지 / 지키면 신뢰 1 · 다음 턴 +1장')
   expect(rows(play(s, 'c2'), 'c4')).toBe('방어 6')
-  expect(rows(s, 'c3')).toBe('6 피해')
+  expect(rows(s, 'c3')).toBe('6 피해 / 직전이 타 과목이면 1장 뽑기')
   expect(rows(play(s), 'c3')).toBe('6 피해 · 1장 뽑기')
   expect(s).toStrictEqual(before)
 })
@@ -171,12 +172,13 @@ test('선택 버리기 경로에서만 캔·합판 대체 효과를 제시하고
   for (const id of ['HO03', 'HO06', 'HO11', 'HO19', 'HO20', 'SO07', 'MA16']) {
     const pending = play(battle(id, 'TE14+', 'TE17'))
     expect(pending.festival?.pending?.kind, id).toBe(id)
-    expect(rows(pending, 'c1'), id).toBe('모두에게 7 피해 / 골라 버릴 때')
+    expect(rows(pending, 'c1'), id).toBe('전체 7 피해 / 골라 버릴 때')
     expect(rows(pending, 'c2'), id).toBe('방어 5 / 골라 버릴 때')
   }
   const s = battle('TE11', 'TE14', 'TE17', 'MU20', 'MA09')
   const prior = rows(s, 'c1')
-  expect(info(s, 'c1', { uid: 'c0' })).toContain('모두에게 5 피해')
+  expect(rows(s, 'c1', { uid: 'c0' })).toBe(prior)
+  expect(info(s, 'c1', { uid: 'c0', over: 'c1' })).toContain('전체 5 피해')
   expect(rows(s, 'c1')).toBe(prior)
   s.dawn!.music = true
   expect(rows(s, 'c1', { uid: 'c3' })).toBe('이 카드 남기기')

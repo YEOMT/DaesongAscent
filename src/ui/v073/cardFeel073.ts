@@ -1,5 +1,6 @@
 // Presentation only. No imports from run, random, storage or audio.
 // Import cardFeel073.css alongside the adapter. All times are 1× milliseconds.
+import { drawOrigin074, pileCenter074 } from '../v074/moves074'
 export type Cue073 = 'launch.paper' | 'clip.open' | 'clip.close'
 type Sound073 = (key: Cue073, id: string, gain: number) => void
 type Prefs073 = { speed: 0 | 1 | 2; reduced: boolean; muted?: boolean }
@@ -306,12 +307,31 @@ export function createCardFeel073(play?: Sound073) {
     run('draw/' + key, prefs, ({ sound, motion, animate }) => {
       sound('launch.paper', 0.18)
       if (!motion) return
-      for (const { el, delay } of entries) {
-        if (!el.isConnected || !el.matches('.card041')) continue
+      const lane = entries[0].el.closest<HTMLElement>('.hand')
+      if (!lane) return
+      const pile = pileCenter074(lane)
+      const bounds = lane.getBoundingClientRect()
+      const compact = bounds.width < 582 || innerHeight <= 540
+      const visible = entries.flatMap(({ el, delay }) => {
+        if (!el.isConnected || !el.matches('.card041')) return []
+        const rect = el.getBoundingClientRect()
+        if (!rect.width || !rect.height || rect.right <= bounds.left || rect.left >= bounds.right) return []
+        const offset = drawOrigin074(
+          { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+          pile,
+          compact,
+        )
+        return [{ el, delay, offset }]
+      })
+      for (const { el, delay, offset } of visible) {
         animate(
           el,
           [
-            { transform: 'translate(-6px,7px) rotate(-2deg) scale(.97)', opacity: 0.84, easing: 'ease-out' },
+            {
+              transform: 'translate(' + offset.x + 'px,' + offset.y + 'px) rotate(-2deg) scale(.97)',
+              opacity: 0.84,
+              easing: 'ease-out',
+            },
             { transform: 'translateY(-1px)', opacity: 1, offset: 0.7 },
             { transform: 'none' },
           ],

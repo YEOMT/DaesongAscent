@@ -36,6 +36,7 @@ export function subjectFace(
   }
   function guard(n: number) {
     icon('guard', n, 'guard', '방어 ' + n)
+    effects.at(-1)!.block074 = n
   }
   function draw(n: number) {
     icon('draw', '+' + n, 'flow', n + '장 뽑기')
@@ -66,6 +67,7 @@ export function subjectFace(
       'hit',
       (card.target === 'all' ? '모두에게 ' : '') + value + ' 피해',
     )
+    effects.at(-1)!.hits074 = hits
     const factors = [p.primed ? '펌핑 ×2' : '', opening > 1 ? '빈틈 ×1.5' : ''].filter(Boolean)
     const terms = [
       String(base),

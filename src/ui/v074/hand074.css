@@ -1,0 +1,281 @@
+.mint-game .card041[data-size][data-mint074] {
+  --mint-ba: #d7e6e4;
+  --mint-sc: #9ddebd;
+  --grade074: var(--portrait074);
+  --price074: 18.33cqw;
+  --accent074: color-mix(in srgb, var(--subject-art) 36%, #12273c);
+}
+/* In the deck and shop, the divider follows the existing variable-height
+   art row. Mask only the fixed divider in the supplied portrait overlay. */
+.mint-game .card041[data-mint074='frame']:is([data-size='tile'], [data-size='full']) .frame::after {
+  mask:
+    linear-gradient(#000 51%, transparent 51% 53%, #000 53%),
+    linear-gradient(90deg, #000 3%, transparent 3% 97%, #000 97%);
+}
+.mint-game .card041[data-size='hand'][data-mint074] .frame {
+  --ratio074: 5 / 7;
+  --art074: 51.984%;
+  --title074: 18.8%;
+  --ih074: 57.78cqw;
+  --iy074: 13.89cqw;
+  --grade074: var(--portrait074);
+  --titleFs074: 11.7cqw;
+  --main074: 12cqw;
+  --minor074: 8.58cqw;
+  --gap074: 3cqw;
+  --price074: 18.33cqw;
+  --flagY074: 21cqw;
+  aspect-ratio: var(--ratio074);
+  border-radius: 5cqw;
+  background: #fffef9;
+  box-shadow: 1.3cqw 1.95cqw 0 #212e48;
+}
+.mint-game .card041[data-size][data-mint074='frame'] .frame::after {
+  background: var(--grade074) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.mint-game .card041[data-size][data-mint074='frame'] .frame .grade {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  transform: translateX(-50%);
+  width: 25cqw;
+  height: 13cqw;
+  padding: 0 0 0 10cqw;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #212e48;
+  font-size: 7.22cqw;
+  font-weight: 760;
+  z-index: 4;
+  white-space: nowrap;
+}
+.mint-game .card041[data-mint074='frame'][data-grade='희귀'] .frame .grade {
+  padding-left: 13.33cqw;
+}
+.mint-game .card041[data-size][data-mint074='frame'] .frame .grade svg {
+  display: none;
+}
+.mint-game .card041[data-size][data-mint074] .frame .price041 {
+  display: flex;
+  width: var(--price074);
+  height: var(--price074);
+  top: 0;
+  left: 0;
+  z-index: 4;
+  color: #fffef9;
+  font-size: 12.4cqw;
+  font-weight: 780;
+  line-height: 1;
+}
+.mint-game .card041[data-size][data-mint074='frame'] .frame .price041 {
+  background: transparent;
+}
+.mint-game .card041[data-size='hand'][data-mint074] .frame .sheet041 {
+  display: grid;
+  inset: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5cqw;
+  grid-template-columns: 100%;
+  grid-template-rows: var(--art074) var(--title074) minmax(0, 1fr);
+  justify-items: center;
+  background: #fffef9;
+}
+.mint-game .card041[data-size='hand'][data-mint074] .frame .sheet041 .ill {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  grid-area: 1/1;
+  overflow: hidden;
+  border: 0;
+  padding: 0; /* Preserve subject or partner background */
+}
+.mint-game .card041[data-size='hand'][data-mint074] .frame .sheet041 .ill > :is(img, svg) {
+  display: block;
+  margin: var(--iy074) auto 0;
+  height: var(--ih074);
+  max-height: var(--ih074);
+  width: 94%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .sheet041 .cname {
+  grid-area: 2/1;
+  font-size: var(--titleFs074);
+  letter-spacing: -0.038em;
+  max-width: 94%;
+  margin: 0;
+  line-height: 1.07;
+  font-weight: 800;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .sheet041 .cname.small {
+  font-size: 9.28cqw;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .sheet041 .cname.small[data-long] {
+  font-size: 8.35cqw;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .sheet041 .cname i {
+  font-size: 1em;
+}
+.mint-game
+  .card041[data-mint074][data-size='hand'][data-copy074='short']
+  .frame
+  .sheet041
+  :is(.role, .sub041) {
+  display: none;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .sheet041 .result041 {
+  grid-area: 3/1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 93%;
+  margin: 0;
+  word-spacing: normal;
+  border: 0;
+  padding: 0 0 3.2cqw;
+  gap: var(--gap074);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow: visible;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .result041 .mainline {
+  font-size: var(--main074);
+  font-weight: 800;
+  white-space: normal;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .result041 .mainline.med {
+  font-size: 9.7cqw;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .result041 .mainline.lng {
+  font-size: 8.2cqw;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .result041 .minor {
+  font-size: var(--minor074);
+  font-weight: 690;
+  margin: 0;
+  line-height: 1.1;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .flags041 {
+  top: var(--flagY074);
+  left: 3.4cqw;
+  right: auto;
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .flags041 .glyph {
+  width: 9.2cqw;
+  height: 9.2cqw;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .ill .mod {
+  left: auto;
+  right: 3cqw;
+  bottom: 2cqw;
+  top: auto;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .result041 [data-tone] {
+  display: inline-block;
+  max-width: 100%;
+}
+.mint-game .card041[data-mint074][data-size='hand'] .frame .result041 [data-armed074='true'] {
+  background-color: #d9f3e7;
+  box-shadow: 0 0 0 0.55cqw var(--accent074);
+  border-radius: 2cqw;
+  font-weight: 790;
+}
+.mint-game .card041[data-size='hand'][data-mint074='dual'] .frame .ill {
+  border-bottom: 0.95cqw solid #212e48;
+}
+.mint-game .card041[data-size='hand'][data-mint074] .badge074 {
+  position: absolute;
+  right: 3cqw;
+  bottom: 2cqw;
+  padding: 1cqw 2cqw;
+  border-radius: 2cqw;
+  background: #fffef9;
+  color: #803a11;
+  font-weight: 750;
+  font-size: 8cqw;
+  max-width: 85%;
+  line-height: 1.12;
+}
+.mint-game .card041[data-size='hand'][data-mint074] .frame .badge074 ~ .mod {
+  bottom: 14cqw;
+}
+.mint-game .battle[data-v041] .hand .card[data-poor] .card041[data-mint074] .ill {
+  filter: none;
+}
+.mint-game .card041[data-size][data-locked074] .sheet041 .ill > img {
+  filter: saturate(0.55);
+}
+.mint-game .battle[data-v041] .hand .card[data-poor] .card041[data-mint074='frame'] .price041 {
+  background: transparent;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mint-game .card041[data-mint074][data-size='hand'] .frame {
+    --ratio074: 1;
+    --art074: 49.107%;
+    --title074: 20%;
+    --ih074: 41.07cqw;
+    --iy074: 8.93cqw;
+    --grade074: var(--compact074);
+    --titleFs074: 10.95cqw;
+    --main074: 11.5cqw;
+    --minor074: 8.66cqw;
+    --gap074: 1.6cqw;
+    --price074: 18.27cqw;
+    --flagY074: 19.5cqw;
+  }
+  /* Reserve two lines for a long condition without changing the art box. */
+  .mint-game .card041[data-mint074][data-size='hand'] .frame:has(.minor.lng, .mainline.lng + .minor) {
+    --title074: 17%;
+    --main074: 10.25cqw;
+    --gap074: 0.25cqw;
+  }
+  .mint-game .card041[data-mint074][data-size='hand'] .frame .result041 .minor.lng {
+    line-height: 1.02;
+    letter-spacing: -0.038em;
+  }
+  .mint-game .card041[data-mint074='frame'][data-size='hand'] .frame .grade {
+    display: none;
+  }
+  .mint-game .card041[data-mint074='dual'][data-size='hand'] .frame .grade {
+    font-size: 0;
+    width: 18cqw;
+    height: 10cqw;
+  }
+  .mint-game .card041[data-mint074='dual'][data-size='hand'] .frame .grade svg {
+    width: 11cqw;
+    height: 9cqw;
+  }
+}
+@media (forced-colors: active) {
+  .mint-game .card041[data-mint074][data-size='hand'] .frame {
+    outline: 1px solid CanvasText;
+  }
+  .mint-game .card041[data-mint074][data-size='hand'] .frame::after {
+    background: none;
+  }
+  .mint-game .card041[data-mint074][data-size='hand'] .frame .grade {
+    display: flex;
+    background: Canvas;
+    color: CanvasText;
+    font-size: 8cqw;
+    padding: 0;
+    width: 28cqw;
+    height: 11cqw;
+  }
+}

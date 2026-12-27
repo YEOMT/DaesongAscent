@@ -56,6 +56,9 @@ export type FaceEffect = {
   caption?: string
   tone?: 'resource' | 'guard' | 'flow' | 'dot' | 'hit' | 'control' | 'debuff' | 'pay'
   spent?: number
+  // Unformatted, immediate values for comparing two accepted hand layouts.
+  hits074?: number[]
+  block074?: number
 }
 
 function upgradeText(id: string) {

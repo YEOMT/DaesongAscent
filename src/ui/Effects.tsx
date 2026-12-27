@@ -5,7 +5,14 @@ import palette from '../../docs/brief/v0.3/data/palette.json'
 import './effects.css'
 
 export type Tone = keyof typeof palette.tokens | 'ink' | 'quiet'
-export type Part = { tone: Tone; text: string; speech?: string; cancelled?: boolean }
+export type Part = {
+  tone: Tone
+  text: string
+  speech?: string
+  cancelled?: boolean
+  value074?: 'hit' | 'guard'
+  armed074?: boolean
+}
 export type Line = Array<string | Part>
 export function part(tone: Tone, text: string, speech?: string): Part {
   // Accept only a marked damage expression. These digits are already resolved
@@ -40,15 +47,21 @@ export function Effect({
   children,
   speech,
   cancelled,
+  value074,
+  armed074,
 }: {
   kind: Tone
   children: ReactNode
   speech?: string
   cancelled?: boolean
+  value074?: Part['value074']
+  armed074?: boolean
 }) {
   return (
     <span
       data-tone={kind}
+      data-value074={value074}
+      data-armed074={armed074 || undefined}
       role={speech ? 'img' : undefined}
       aria-label={speech}
       data-struck={cancelled || undefined}
@@ -64,7 +77,14 @@ export function EffectText({ parts, icons }: { parts: Line; icons?: boolean }) {
         typeof p === 'string' ? (
           p
         ) : (
-          <Effect key={i} kind={p.tone} speech={p.speech} cancelled={p.cancelled}>
+          <Effect
+            key={i}
+            kind={p.tone}
+            speech={p.speech}
+            cancelled={p.cancelled}
+            value074={p.value074}
+            armed074={p.armed074}
+          >
             {icons && p.tone !== 'ink' && p.tone !== 'quiet' && <Glyph icon={'Tone.' + p.tone} />}
             {p.text}
           </Effect>

@@ -118,6 +118,12 @@ export function drawTravel073(
     }
     if (actor !== 'gradeHead') return true
   }
+  // Red Line fires a nib. The paper's other attack (grade) still lunges in person.
+  if (actor === 'paper' && id === 'redLine' && style === 'shot') {
+    line('M0 0L-15 -7L-31 -4L-26 0L-31 4L-15 7Z', color)
+    line('M-16 0H-5', 'none', paper, 2)
+    return true
+  }
   if (!player) return false
   if (style === 'melee') {
     if (p < 0.45) return true

@@ -72,7 +72,7 @@ function packagedImages(htmlFile: string) {
     vfx: 24,
     rooms: 17,
   }
-  return Object.entries(inventory).flatMap(([dir, count]) => {
+  const originals = Object.entries(inventory).flatMap(([dir, count]) => {
     const files = readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }).filter((f) =>
       /\.(png|svg)$/.test(f),
     )
@@ -92,6 +92,19 @@ function packagedImages(htmlFile: string) {
       return { name, path, index, size }
     })
   })
+  expect(originals).toHaveLength(471)
+  const overlays = ['portrait', 'compact'].flatMap((ratio) =>
+    ['common', 'advanced', 'rare', 'legend'].map((grade) => {
+      const name = join('src/ui/v074/frames', ratio, grade + '.svg')
+      const key = readFileSync(name, 'base64')
+      const path = web.get(key),
+        index = embedded.get(key)
+      if (!path || index === undefined) throw Error('손패 장식 누락 ' + name)
+      return { name, path, index, size: ratio === 'portrait' ? [180, 252] : [112, 112] }
+    }),
+  )
+  expect(new Set(overlays.map((layer) => layer.path)).size).toBe(8)
+  return [...originals, ...overlays]
 }
 async function decodeAll(page: Page, offline: boolean, registry: ReturnType<typeof packagedImages>) {
   const bad = await page.evaluate(
@@ -192,7 +205,7 @@ test('0.7.3 · 웹·오프라인 원화 471개', { tag: '@smoke' }, async ({ pag
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
   const registry = packagedImages(join(isolated, file))
-  expect(registry).toHaveLength(471)
+  expect(registry).toHaveLength(471 + 8)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {

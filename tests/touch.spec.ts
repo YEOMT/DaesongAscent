@@ -88,7 +88,12 @@ test('U06 I05 · 상세와 중단은 결제하지 않고 포커스를 복원', a
     await expect(card).toBeFocused()
   }
   await tap(page, 'piles')
-  await expect(page.getByRole('dialog')).toContainText('순서는 비공개')
+  const piles = page.getByRole('dialog', { name: '카드 더미' })
+  await expect(piles).toContainText('이름순 · 뽑는 순서와 달라요')
+  const summaries = piles.locator('li summary')
+  await expect(summaries).toHaveCount(original.state.draw.length)
+  const names = (await summaries.allTextContents()).map((s) => s.split(' · ')[0].trim())
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'ko')))
   await page.keyboard.press('Escape')
   for (const reason of ['blur', 'visibilitychange', 'lostpointercapture', 'multi', 'end', 'settings']) {
     await card.hover()
@@ -113,6 +118,32 @@ test('U06 I05 · 상세와 중단은 결제하지 않고 포커스를 복원', a
     expect(await saved(page)).toEqual(original)
   }
 })
+test('손패 다섯 장 · 세로와 가로를 오갈 때 폭 변경이 반복되지 않는다', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.setViewportSize({ width: 800, height: 1280 })
+  await page.goto('/tests/lesson.html?scene=exam&course=PE')
+  const lane = page.locator('.hand.lane072')
+  await expect(lane.locator('.card')).toHaveCount(5)
+  for (const [width, height] of [
+    [390, 844],
+    [360, 740],
+    [844, 390],
+    [800, 1280],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        }),
+    )
+    await expect(page.getByTestId('end')).toBeInViewport()
+    await expect(lane.locator('.card').first()).toBeInViewport()
+  }
+  expect(errors).toEqual([])
+})
+
 async function enrollLegacy(page: Page) {
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [run, JSON.stringify(legacy)])
   await page.reload()
@@ -266,6 +297,25 @@ test('0.7.2 H2 손패 실제 너비 · 5장과 6장, 상세 뒤 원래 포커스
   }
 })
 
+// Playwright exposes taps but not multi-point drags on WebKit. Keep native
+// pointer capture and movement, overriding only the source of this press.
+async function startTouchDrag(page: Page, index: number) {
+  const card = page.getByTestId('card-' + index)
+  const b = (await card.boundingBox())!
+  await card.evaluate((el) =>
+    el.addEventListener(
+      'pointerdown',
+      (event) => Object.defineProperty(event, 'pointerType', { value: 'touch' }),
+      { once: true },
+    ),
+  )
+  const x = Math.round(b.x + b.width / 2),
+    y = Math.round(b.y + b.height / 2)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  return { x, y }
+}
+
 test('0.7.2 H2 손패 · 가로 탐색, 읽기와 취소, 드래그와 빠른 두 탭', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await openHand072(page, 6)
@@ -277,23 +327,7 @@ test('0.7.2 H2 손패 · 가로 탐색, 읽기와 취소, 드래그와 빠른 �
   await expect(bar).toHaveAttribute('data-before', 'false')
   await expect(first).toBeInViewport({ ratio: 0.99 })
   if (process.env.LOOK072) await page.screenshot({ path: '.local-tools/072-hand-360.png' })
-  // Playwright exposes taps but not multi-point drags on WebKit. Keep
-  // native capture and movement and report a touch source for these two downs.
-  const start = async (index: number) => {
-    const card = page.getByTestId('card-' + index)
-    const b = (await card.boundingBox())!
-    await card.evaluate((el) =>
-      el.addEventListener(
-        'pointerdown',
-        (event) => Object.defineProperty(event, 'pointerType', { value: 'touch' }),
-        { once: true },
-      ),
-    )
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-    await page.mouse.down()
-    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
-  }
-  const a = await start(1)
+  const a = await startTouchDrag(page, 1)
   await page.mouse.move(a.x - 12, a.y - 3)
   await page.mouse.move(1, a.y - 120)
   await page.mouse.up()
@@ -309,7 +343,7 @@ test('0.7.2 H2 손패 · 가로 탐색, 읽기와 취소, 드래그와 빠른 �
   await first.focus()
   await page.keyboard.press('Escape')
   await expect(first).toBeInViewport({ ratio: 0.99 })
-  const b = await start(0)
+  const b = await startTouchDrag(page, 0)
   await page.mouse.move(b.x + 2, b.y + 1)
   const tip = page.getByRole('tooltip')
   await expect(tip).toHaveAttribute('data-origin', 'pin')
@@ -335,5 +369,49 @@ test('0.7.2 H2 손패 · 가로 탐색, 읽기와 취소, 드래그와 빠른 �
   await tapGuard()
   await expect(lane.locator('.card')).toHaveCount(4)
   await expect(page.locator('.player [data-block-icon]')).toBeVisible()
+  expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0])
+})
+
+test('0.7.4 손패 · 9/10px, 드롭 취소와 가로 탐색 중 버림 조준 유지', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await openHand072(page, 6)
+  const first = page.getByTestId('card-0')
+  const bounds = await first.boundingBox()
+  const a = await startTouchDrag(page, 0)
+  await page.mouse.move(a.x, a.y - 9)
+  await expect(page.locator('.ghost')).toHaveCount(0)
+  expect(await first.boundingBox()).toEqual(bounds)
+  await page.mouse.move(a.x, a.y - 10)
+  const ghost = page.locator('.ghost')
+  await expect(ghost).toHaveAttribute('aria-hidden', 'true')
+  await expect(ghost).toHaveCSS('pointer-events', 'none')
+  expect(await first.boundingBox()).toEqual(bounds)
+  await page.mouse.move(a.x + 20, a.y + 6)
+  await page.mouse.up()
+  await expect(page.locator('.ghost,.hand [aria-pressed="true"]')).toHaveCount(0)
+
+  const source = page.locator('.hand [data-id="TE11"]')
+  const target = page.locator('.hand [data-id="TE14"]')
+  const result = target.locator('.result041 :is(.mainline,.minor)')
+  const original = ['7 피해', '골라 버리면 전체 5 피해']
+  await expect(result).toHaveText(original)
+  await source.tap()
+  await first.focus()
+  await expect(page.locator('.hand-track072')).toHaveAttribute('data-before', 'false')
+  const b = await startTouchDrag(page, 1)
+  await page.mouse.move(b.x - 10, b.y)
+  await page.mouse.move(1, b.y - 120)
+  await page.mouse.up()
+  await expect(page.locator('.hand-track072')).toHaveAttribute('data-before', 'true')
+  await expect(source).toHaveAttribute('aria-pressed', 'true')
+  await expect(ghost).toHaveCount(0)
+  await target.focus()
+  await expect(result).toHaveText(['전체 5 피해', '골라 버릴 때'])
+  await page.keyboard.press('Escape')
+  await expect(source).toBeFocused()
+  await expect(source).toHaveAttribute('aria-pressed', 'false')
+  await expect(result).toHaveText(original)
+  await expect(page.locator('.hand button.card')).toHaveCount(6)
+  await expect(page.getByTestId('end')).toBeInViewport({ ratio: 0.98 })
   expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0])
 })

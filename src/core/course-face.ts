@@ -43,7 +43,12 @@ export function courseFace(
   let summary: string,
     context = ''
   function icon(icon: FaceEffect['icon'], value: string | number = '', muted = false) {
-    effects.push({ icon, value: String(value), ...(muted ? { muted } : {}) })
+    const e: FaceEffect = { icon, value: String(value), ...(muted ? { muted } : {}) }
+    if (!muted && typeof value === 'number') {
+      if (icon === 'guard') e.block074 = value
+      if (icon === 'blade' || icon === 'release' || icon === 'eruption') e.hits074 = [value]
+    }
+    effects.push(e)
   }
   function damage(op: Op, n = 0, initial = true) {
     const { base, bonus: cardBonus, condition, count } = powerOf(op, p, n)
@@ -235,6 +240,7 @@ export function courseFace(
     case 'EN02': {
       const gain = p.amplifiable ? p.amplifiable + a : 0
       icon('amplify', '+' + gain, !gain)
+      effects.at(-1)!.block074 = gain
       summary = '증폭하지 않은 직접 방어만큼' + (a ? ' + ' + a : '') + ' 방어를 더 얻는다.'
       context = gain
         ? '남은 방어 ' + p.block + ' 중 직접 쌓은 ' + p.amplifiable + '만 반영한다.'
@@ -411,8 +417,12 @@ export function courseFace(
       const mat = id === 'PE04',
         roll = id === 'PE07'
       const d = roll ? block(a + b * p.momentum) : damage(first)
-      const hits = mat ? (firstBonus ? d + '+' + damage(first, 0, false) : d + '×' + c) : d
-      if (!roll) icon('blade', hits)
+      const secondHit = mat && firstBonus ? damage(first, 0, false) : d
+      const hits = mat ? (firstBonus ? d + '+' + secondHit : d + '×' + c) : d
+      if (!roll) {
+        icon('blade', hits)
+        if (mat) effects.at(-1)!.hits074 = [d, secondHit]
+      }
       if (p.momentum || id !== 'PE08') icon('momentum', '−' + p.momentum, !p.momentum)
       if (id === 'PE08') icon('finish')
       summary =

@@ -16,9 +16,10 @@ test('국어 첫 전투 · 원고와 방어, 저장된 보상, 세로 지도와 
     await card(id).dblclick()
     await idle()
   }
-  const end = async () => {
+  const end = async (nextTurn: number) => {
     await click('end')
     await idle()
+    await expect(page.locator('.turn')).toHaveText(nextTurn + '턴')
   }
   await page.goto('/')
   await click('new-run')
@@ -41,11 +42,11 @@ test('국어 첫 전투 · 원고와 방어, 저장된 보상, 세로 지도와 
   await expect(page.locator('[data-resource=manuscript]')).toHaveCount(0)
   await play('BA02')
   await expect(page.locator('.player .block')).toContainText('8')
-  await end()
+  await end(2)
   await expect(page.locator('.player')).toContainText('80/80')
   await play('BA01')
   await play('BA01')
-  await end()
+  await end(3)
   await play('BA01')
   await expect(card('KO01')).toContainText('8 피해')
   await play('KO01')
@@ -78,6 +79,8 @@ test('국어 첫 전투 · 원고와 방어, 저장된 보상, 세로 지도와 
   await help.press('Enter')
   await expect(page.getByRole('heading', { name: '상담' })).toBeVisible()
   await click('leave')
+  // The map appears after the asynchronous save commits. Reload only then.
+  await expect(route.locator('[aria-current=step]')).toHaveAccessibleName('2층, 상담')
   await page.reload()
   await click('resume-run')
   await expect(route.locator('[aria-current=step]')).toHaveAccessibleName('2층, 상담')
