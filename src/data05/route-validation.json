@@ -1,0 +1,43 @@
+{
+  "seedRange": [
+    0,
+    127
+  ],
+  "pages": 384,
+  "distinctKindLayouts": 384,
+  "totalRoutes": 1413120,
+  "stats": {
+    "preBossFights": [
+      6,
+      10
+    ],
+    "elites": [
+      0,
+      2
+    ],
+    "longestFightStreak": [
+      1,
+      2
+    ],
+    "forks": [
+      6,
+      14
+    ],
+    "shop": [
+      0,
+      4
+    ],
+    "rest": [
+      0,
+      5
+    ],
+    "unknown": [
+      0,
+      7
+    ],
+    "routes": [
+      960,
+      4800
+    ]
+  }
+}

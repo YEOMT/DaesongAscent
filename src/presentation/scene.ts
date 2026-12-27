@@ -1,5 +1,5 @@
 import { activateRelic, stopRelics } from './relics'
-import { comeback, runRuleset04, type CombatEvent, type CombatState } from '../core'
+import { comeback, isBuildRuleset, type CombatEvent, type CombatState } from '../core'
 import { presets } from './effects'
 import { playSfx, stopSfx } from '../audio/sound'
 import { painter } from './paint'
@@ -13,6 +13,7 @@ export interface MotionOptions {
 }
 function materialOf({ action, id }: Cut, source: Rig) {
   if (action.type === 'TRIGGERED') {
+    if (action.cardId?.includes('MU')) return 'MU'
     if (action.relicId === 'R11' || action.cause === 'burn') return 'SC'
     return ['stand', 'chair', 'launcher', 'machine', 'scrap'].includes(action.cause) ? 'TE' : 'EN'
   }
@@ -29,8 +30,9 @@ export function scene(
   events: readonly CombatEvent[],
   onFrame: (s: CombatState) => void,
   play?: (cue: Cue) => void,
+  committed?: CombatState,
 ) {
-  const { cuts, duration, frames, cues, transfers, activations } = storyboard(before, events)
+  const { cuts, duration, frames, cues, transfers, activations } = storyboard(before, events, committed)
   const actors: Record<string, Rig> = {}
   for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[data-actor]'))
     actors[svg.dataset.actor!] = rig(svg)
@@ -183,7 +185,7 @@ export function scene(
       foot = source.foot()
     const ratio = clamp(stage.clientWidth / 800 + 0.2)
     const skin = actors.student.id === 'girl' ? 'girl' : 'boy'
-    const styles = presets(cut, skin, before.ruleset !== runRuleset04)
+    const styles = presets(cut, skin, !isBuildRuleset(before.ruleset))
     const single = styles.length === 1
     const main = styles.length ? styles.at(-1) : undefined
     const floor = (name: string) => ['land', 'dash', 'kick', 'roll', 'rope'].includes(name)
@@ -218,6 +220,7 @@ export function scene(
           paint.prop('beaker', guard, t, false)
       }
       if (action.type === 'ENEMY_ACTED' && !action.cancelled) {
+        if (id === 'edit') paint.preset('manuscript', hand, source.note(), t / impact, 'KO')
         if (id === 'rebind') paint.preset('glue', guard, guard, t / impact, material)
         if (id === 'assemble') paint.preset('gear', hand, hand, t / impact, material)
         if (id === 'preheat') paint.preset('steam', hand, hand, t / impact, material)
@@ -334,7 +337,7 @@ export function scene(
       if (['TE06', 'TE08', 'PE07'].includes(id)) paint.prop(id, device, age, reduced)
       if (
         ['SC03', 'SC06', 'TE01', 'TE03', 'TE07'].includes(id) ||
-        (id === 'SC08' && before.ruleset !== runRuleset04)
+        (id === 'SC08' && !isBuildRuleset(before.ruleset))
       )
         paint.prop(id, shift(hand, 0, -31 * ratio), age, reduced)
       if (id === 'SC07' || (id === 'SC03' && action.spend))
@@ -363,7 +366,9 @@ export function scene(
       const elapsed = elapsedOf(hit)
       if (action.type === 'TRIGGERED') {
         const cause = action.cause
-        if (cause === 'burn') {
+        if (main === 'reel') {
+          if (!reduced) paint.preset('reel', source.guard(), target, 1 + elapsed / impact, material)
+        } else if (cause === 'burn') {
           paint.scorch(actor.foot(), hit.target, elapsed, reduced)
         } else if (cause === 'machine' || cause === 'scrap' || cause === 'relic') {
           const home =
@@ -397,7 +402,7 @@ export function scene(
           const to = floorMove ? actor.foot() : dest
           const window = single ? impact * (id.startsWith('BA') ? 0.48 : 0.75) : impact * 0.55
           paint.preset(main, from, to, 1 + elapsed / window, material, skin === 'girl')
-        } else paint.trail(launch, dest, material, elapsed + impact, impact, move, hit.hit === 2)
+        } else paint.trail(launch, dest, material, elapsed + impact, impact, move, hit.hit === 2, hit.hit)
       }
       if (elapsed < 0) continue
       if (!hit.hpAfter && !reduced) paint.exit(actor.hurt(), actor.kind, actor.exit, elapsed, actor.unit())
@@ -516,7 +521,7 @@ export function animateBattle(
     }
   } else {
     try {
-      animation = scene(stage, before, events, onFrame, play)
+      animation = scene(stage, before, events, onFrame, play, after)
       document.addEventListener('visibilitychange', visibility)
       tick(previous)
     } catch (error) {

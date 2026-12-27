@@ -1,0 +1,304 @@
+import scenes from '../data05/event-scenes.json'
+import outcomes from '../data05/event-outcomes.json'
+import { cards, effectiveCard, type RunCard } from '../core'
+import { relics05 } from '../content/catalog05'
+import { canReserve } from './economy'
+import { mayRemove, mayUpgrade } from './project'
+import { roll05, sample05, reachable05, guaranteedBattle } from './map05'
+import { drawRelics05, relicPool05, availableCards05, legendary05 } from './pool05'
+import { expose, relics04 } from './profile'
+import { addCard } from './term'
+import type { Run05, Room05, EventId05 } from './types'
+
+export function publicEvent05(s: Run05) {
+  const room = s.room
+  if (s.phase !== 'SCHOOL' || room?.kind !== 'event' || room.step !== 'choose' || !room.eventId) return null
+  return structuredClone(scenes[room.eventId])
+}
+const basic = (s: Run05, c: RunCard) => c.type === 'basic' && mayRemove(s, c.uid)
+const attack = (s: Run05, c: RunCard) =>
+  mayUpgrade(s, c.uid) &&
+  ['ATTACK', 'BY_MODE'].includes(effectiveCard(c.id, c.upgrade, undefined, s.ruleset).kind)
+const original = (c: RunCard) => !c.temporary && !c.copiedFrom && c.type === 'subject'
+const previousCards = (s: Run05) => availableCards05(s, s.enrolled.slice(0, -1))
+const hasReservation = (s: Run05) => !!(s.reservedUid || s.companionUid || s.eventUid || s.bossUid)
+function eligible(s: Run05, id: EventId05, spending: boolean) {
+  if (id >= 'E31' && s.stage !== 3) return false
+  const upgrades = () => s.deck.some((c) => mayUpgrade(s, c.uid))
+  switch (id) {
+    case 'E01':
+      return s.hp < 80 && reachable05(s, 'lunch') && upgrades()
+    case 'E06':
+      return spending && s.hp > 5
+    case 'E07':
+      return spending && availableCards05(s).length > 0
+    case 'E08':
+      return (
+        s.won >= 400 &&
+        !hasReservation(s) &&
+        s.deck.some((c) => basic(s, c)) &&
+        s.deck.some((c) => attack(s, c))
+      )
+    case 'E10':
+      return s.won >= 250 && !s.pendingEffects.dodge
+    case 'E11':
+      return s.enrolled.length >= 2 && s.hp > 12 && upgrades() && availableCards05(s).length >= 2
+    case 'E12':
+      return spending && s.enrolled.length >= 2 && s.deck.filter(original).length >= 3
+    case 'E14':
+      return spending && s.hp > 6 && relicPool05(s).length > 0
+    case 'E31':
+      return spending && s.hp > 7 && s.hp < 80 && relicPool05(s).length > 0
+    case 'E32':
+      return spending && s.hp < 80
+    case 'E33':
+      return spending && s.won >= 400 && upgrades() && availableCards05(s).some(legendary05)
+    case 'E34':
+      return spending && previousCards(s).length >= 2
+    case 'E35':
+      return s.won >= 400 && s.deck.some((c) => basic(s, c)) && s.deck.some(original)
+    case 'E36':
+      return s.hp > 4 && !hasReservation(s) && guaranteedBattle(s) && s.deck.some((c) => canReserve(s, c.uid))
+  }
+}
+export function candidates05(s: Run05) {
+  const spending = reachable05(s, 'shop')
+  const valid = (Object.keys(scenes) as EventId05[]).filter(
+    (id) => !s.seenEvents.includes(id) && eligible(s, id, spending),
+  )
+  if (s.stage === 3 && !s.seenEvents.some((k) => k >= 'E31')) {
+    const fresh = valid.filter((id) => id >= 'E31')
+    if (fresh.length) return fresh
+  }
+  return valid
+}
+function taskFor(id: EventId05, a: boolean, branch: number): Room05['task'] {
+  if (id === 'E08') return a ? 'REMOVE' : 'UPGRADE'
+  if (id === 'E35') return a ? 'REMOVE' : 'COPY'
+  if ((id === 'E11' && a && branch === 1) || (id === 'E33' && !a && branch === 1)) return 'UPGRADE'
+  if (id === 'E12' && a && branch !== 2) return 'COPY'
+  if (id === 'E36' && !a) return 'RESERVE'
+}
+function legalTargets(s: Run05, room: Room05) {
+  return s.deck.filter((c) => {
+    switch (room.task) {
+      case 'REMOVE':
+        return basic(s, c)
+      case 'UPGRADE':
+        return room.eventId === 'E08' ? attack(s, c) : mayUpgrade(s, c.uid)
+      case 'COPY':
+        return original(c)
+      case 'RESERVE':
+        return canReserve(s, c.uid)
+      default:
+        return false
+    }
+  })
+}
+export function choose05(s: Run05, room: Room05, choice: 'A' | 'B') {
+  const id = room.eventId
+  if (!id || room.step !== 'choose' || room.choice || !eligible(s, id, reachable05(s, 'shop'))) return false
+  const draw = roll05(s, 'event/' + id + '/' + choice, 0, 100)
+  let cutoff = 0
+  const branch = outcomes[id][choice].findIndex((o) => draw < (cutoff += o.weight))
+  if (branch < 0) throw Error('사건 결과 누락')
+  room.choice = choice
+  room.outcomeId = branch
+  room.paid = false
+  const task = taskFor(id, choice === 'A', branch)
+  if (task) {
+    room.task = task
+    room.targets = legalTargets(s, room).map((c) => c.uid)
+    room.step = 'target'
+    return !!room.targets.length
+  }
+  if ((id === 'E11' && choice === 'A' && branch === 0) || (id === 'E34' && choice === 'B')) {
+    room.stock = sample05(s, 'award', id === 'E11' ? availableCards05(s) : previousCards(s), 2)
+    if (room.stock.length !== 2) return false
+    expose(s, room.stock)
+    room.step = 'award'
+    return true
+  }
+  return settleEvent(s, room)
+}
+export function settleEvent(s: Run05, r: Room05, targetUid?: string, award?: string) {
+  const id = r.eventId,
+    choice = r.choice,
+    branch = r.outcomeId
+  if (!id || r.paid !== false || branch === undefined || (choice !== 'A' && choice !== 'B')) return false
+  if (!eligible(s, id, reachable05(s, 'shop'))) return false
+  const card = targetUid ? legalTargets(s, r).find((x) => x.uid === targetUid) : undefined
+  if (r.step === 'target') {
+    if (!card || !r.targets.includes(card.uid)) return false
+    r.targetUid = card.uid
+  } else if (r.step === 'award') {
+    if (!award || !r.stock.includes(award)) return false
+  } else if (r.step !== 'choose' || targetUid || award || r.task) return false
+  const a = choice === 'A',
+    hp = s.hp,
+    cash = s.won,
+    items: string[] = []
+  const gain = (n: number) => {
+    s.hp = Math.min(80, s.hp + n)
+  }
+  const block = (n: number) => {
+    s.pendingEffects.block = (s.pendingEffects.block ?? 0) + n
+    items.push('방어 +' + n)
+  }
+  const energy = (n: number) => {
+    s.pendingEffects.energy = (s.pendingEffects.energy ?? 0) + n
+    items.push('정신력 ' + (n > 0 ? '+' : '−') + Math.abs(n))
+  }
+  const awardCard = (k: string, upgrade: 0 | 1 = 1) => {
+    addCard(s, k, id, upgrade)
+    expose(s, [k])
+    items.push(cards[k].name + (upgrade ? ' +' : ''))
+  }
+  const status = (k: 'MED' | 'CRAMP' | 'BURNT' | 'BLANK', n = 1) => {
+    for (let j = 0; j < n; j++)
+      addCard(s, k, id, 0, k === 'BLANK' ? { groupId: s.visitId } : k === 'BURNT' ? {} : { temporary: true })
+    items.push(cards[k].name + ' ' + n + '장')
+  }
+  const grantRelic = () => {
+    const key = drawRelics05(s, 1)[0]
+    s.relics.push(key)
+    expose(s, [key])
+    items.push(relics04.find((r) => r.id === key)?.name ?? relics05[key].name)
+  }
+  const remove = () => {
+    s.won -= 400
+    s.deck = s.deck.filter((c) => c.uid !== card!.uid)
+    items.push(cards[card!.id].name + ' 제거')
+  }
+  const upgrade = () => {
+    card!.upgrade = 1
+    items.push(cards[card!.id].name + ' 강화')
+  }
+  const copy = (n: number, up: 0 | 1) => {
+    for (let i = 0; i < n; i++) addCard(s, card!.id, id, up, { copiedFrom: card!.uid })
+    items.push(cards[card!.id].name + (up ? ' +' : '') + ' 복사본 ' + n + '장')
+  }
+  const reserve = () => {
+    s.eventUid = card!.uid
+    items.push(cards[card!.id].name + ' · 시작 손패')
+  }
+  switch (id) {
+    case 'E01':
+      if (a) {
+        gain(15)
+        status('MED')
+      } else {
+        s.pendingEffects.lunch = true
+        items.push('다음 급식 · 강화 1회')
+      }
+      break
+    case 'E06':
+      if (a) {
+        gain(-5)
+        s.won += 650
+      } else block(8)
+      break
+    case 'E07':
+      if (a) s.won += 700
+      else awardCard(sample05(s, 'award', availableCards05(s), 1)[0])
+      break
+    case 'E08':
+      if (a) remove()
+      else {
+        upgrade()
+        reserve()
+        energy(-1)
+      }
+      break
+    case 'E10':
+      if (a) {
+        s.won -= 250
+        s.pendingEffects.dodge = true
+        items.push('회피 1')
+      } else {
+        block(5)
+        s.pendingEffects.energy2 = (s.pendingEffects.energy2 ?? 0) - 1
+        items.push('두 번째 턴 정신력 −1')
+      }
+      break
+    case 'E11':
+      if (!a) {
+        gain(6)
+        s.won += 200
+      } else {
+        gain(-12)
+        if (branch === 0) awardCard(award!)
+        else if (branch === 1) upgrade()
+        else status('BURNT')
+      }
+      break
+    case 'E12':
+      if (!a) s.won += 300
+      else if (branch === 2) status('BLANK', 3)
+      else if (!branch) copy(2, 1)
+      else copy(1, 0)
+      break
+    case 'E14':
+      if (!a) energy(1)
+      else {
+        gain(-6)
+        if (!branch) grantRelic()
+        else if (branch === 1) s.won += 450
+        else status('CRAMP')
+      }
+      break
+    case 'E31':
+      if (a) gain(6)
+      else {
+        gain(-7)
+        if (!branch) grantRelic()
+        else s.won += 500
+      }
+      break
+    case 'E32':
+      if (a) s.won += 600
+      else {
+        gain(14)
+        status('MED')
+      }
+      break
+    case 'E33':
+      if (a) s.won += 300
+      else {
+        s.won -= 400
+        if (!branch) awardCard(sample05(s, 'legendary', availableCards05(s).filter(legendary05), 1)[0], 0)
+        else if (branch === 1) upgrade()
+        else status('BLANK', 2)
+      }
+      break
+    case 'E34':
+      if (a) s.won += 800
+      else awardCard(award!)
+      break
+    case 'E35':
+      if (a) remove()
+      else if (!branch) copy(1, 1)
+      else {
+        copy(1, 0)
+        status('BURNT')
+      }
+      break
+    case 'E36':
+      if (a) block(6)
+      else {
+        gain(-4)
+        reserve()
+        energy(1)
+      }
+      break
+  }
+  const delta = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n)
+  if (s.won !== cash) items.unshift(delta(s.won - cash) + '원')
+  if (s.hp !== hp) items.unshift('체력 ' + delta(s.hp - hp))
+  r.result = items.join(' · ')
+  r.line = outcomes[id][choice][branch].after
+  r.paid = true
+  r.step = 'receipt'
+  s.eventHistory.push({ id, choice, outcomeId: branch, line: r.line, result: r.result, visitId: r.visitId })
+  return true
+}

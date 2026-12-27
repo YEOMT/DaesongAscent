@@ -1,7 +1,7 @@
 import {
   playOptions,
   validate,
-  cards,
+  battleCard,
   choices,
   advancedChoices,
   type Mode,
@@ -30,7 +30,7 @@ export type Aim = {
 }
 export const idle: Aim = { uid: '' }
 export function handTargets(s: CombatState, uid: string) {
-  if (!uid || !['card', 'student-or-card'].includes(cards[s.cards[uid].id].target)) return []
+  if (!uid || !['card', 'student-or-card'].includes(battleCard(s, uid).target)) return []
   return playOptions(s, uid)
     .filter((c) => c.targetUid && !validate(s, c))
     .map((c) => c.targetUid!)
@@ -50,7 +50,7 @@ export function candidates(s: CombatState, uid: string, mode?: Mode) {
     return playOptions(s, uid)
       .filter((c) => (!mode || c.mode === mode) && !validate(s, c))
       .map((c) => c.target ?? 'student')
-  const t = cards[s.cards[uid].id].target
+  const t = battleCard(s, uid).target
   if (t === 'student-or-card' || t === 'card')
     return [...(t === 'student-or-card' ? ['student'] : []), ...handTargets(s, uid)]
   return [
@@ -62,7 +62,7 @@ export function candidates(s: CombatState, uid: string, mode?: Mode) {
 export function resolveGesture(s: CombatState, a: Aim, where: string): { aim: Aim; command?: Command } {
   if (!s.hand.includes(a.uid)) return { aim: idle }
   const { uid } = a
-  const t = cards[s.cards[uid].id].target
+  const t = battleCard(s, uid).target
   const live = candidates(s, uid, a.mode)
   const multiple = where === 'auto' && live.length > 1 && t !== 'all'
   if (multiple) return { aim: a }

@@ -1,5 +1,7 @@
 import { cardName } from './catalog041'
 import {
+  amounts,
+  currentIntent,
   actionName,
   runRuleset04,
   enemies,
@@ -182,4 +184,45 @@ export function following(s: CombatState, p: Plan): Line {
     if (view.length) line.push('(', ...(option.move === 'echo' ? ['조건부 '] : []), ...separate(view), ')')
   }
   return line
+}
+
+// 05 exposes only the confirmed action. In particular, never ask the legacy
+// intent presenter to compute a follow-up or simulate a hovered hand card.
+export function currentLabel(s: CombatState, e: Enemy) {
+  const { hits, block, cancelled, heavy } = currentIntent(s, e)
+  const attack = hits.some((n) => n > 0)
+  const cut = cancelled || e.intent === 'fall'
+  const special: Record<string, [string, string]> = {
+    charge: ['charge', '준비'],
+    meter: ['meter', '준비'],
+    jump: ['momentum', '준비'],
+    powder: ['dust', '약화'],
+    redLine: ['redLine', '약화'],
+    noise: ['noise', '약화'],
+    assemble: ['device', '설치'],
+    weld: ['parts', '조립'],
+    edit: ['note', '기록'],
+    rebind: ['guard', '방어'],
+    echo: ['echo', '복제'],
+  }
+  const [icon, kind] =
+    e.id === 'stand' ? ['device', '지지대'] : (special[e.intent ?? ''] ?? ['charge', '준비'])
+  const value = amounts(hits)
+  const label = cut
+    ? '취소'
+    : [
+        attack ? (hits.length > 1 ? '연속 공격 · ' : '공격 · ') + value : '',
+        block ? '방어 ' + block : '',
+        !attack && !block ? kind : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+  return {
+    label,
+    hits,
+    block,
+    heavy: !cut && heavy,
+    cancelled: cut,
+    icon: cut ? 'broken' : attack ? 'blade' : block ? 'guard' : icon,
+  }
 }

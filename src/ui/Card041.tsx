@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
-import { effectiveCard, runRuleset04, type CombatState } from '../core'
-import { pairs } from '../content/advanced'
+import { effectiveCard, runRuleset05, type CombatState } from '../core'
 import { CardPicture, frameUrl } from './Art041'
 import { authored, EffectText, speech, type Line } from './Effects'
 import { Glyph, glyphPath } from './Glyph'
@@ -32,7 +31,13 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
   const enemy = s.enemies.find((e) => e.hp && e.marked === uid)
   const mark = enemy?.id === 'paper' ? 'redLine' : enemy ? 'lost' : undefined
   const flags = [
-    mark === 'redLine' ? '빨간 줄 · 남기면 다음 턴 압수' : mark ? '책갈피' : '',
+    mark === 'redLine'
+      ? s.ruleset === runRuleset05
+        ? '빨간 줄'
+        : '빨간 줄 · 남기면 다음 턴 압수'
+      : mark
+        ? '책갈피'
+        : '',
     held ? '보류' : '',
     exhaust ? '소멸' : '',
     processed ? '가공 +' + processed : '',
@@ -45,7 +50,19 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
   const label = [title, cardUI[id].subject, '정신력 ' + live.cost, speech(summary), detail]
     .filter(Boolean)
     .join(', ')
-  return { ...live, state, processed, held, exhaust, mark, title, summary, detail, label }
+  return {
+    ...live,
+    active: s.ruleset !== runRuleset05 && live.active,
+    state,
+    processed,
+    held,
+    exhaust,
+    mark,
+    title,
+    summary,
+    detail,
+    label,
+  }
 }
 function Results({ rows, active }: { rows: Line[]; active?: boolean }) {
   const result = useRef<HTMLSpanElement>(null)
@@ -99,17 +116,17 @@ export function Card041({
   const row = cardUI[id]
   const up = live?.state ?? upgradeName(id, Number(upgrade))
   const grade = row.rarity
-  const [first, second = ''] = pairs[id]?.subjects ?? [id.slice(0, 2)]
+  const [first, second = ''] = id.includes('_') ? id.split('_') : [id.slice(0, 2)]
   const mini = size === 'mini'
-  const cost = live?.cost ?? effectiveCard(id, up ? 1 : 0, undefined, runRuleset04).cost
+  const cost = live?.cost ?? effectiveCard(id, up ? 1 : 0, undefined, runRuleset05).cost
   const compact = size === 'tile' || size === 'hand'
   const lines = compact ? (up ? row.plusHand : row.hand) : up ? row.plusFace : row.face
   const rows = live?.rows ?? (lines ?? row.face).filter(Boolean).map(authored)
   const role = live?.role ?? row.role
   const dest = live?.target ?? targetName(row.target)
-  const name = cardName(id, runRuleset04)
+  const name = cardName(id, runRuleset05)
   const label = [
-    cardName(id, runRuleset04, !!up),
+    cardName(id, runRuleset05, !!up),
     grade,
     '정신력 ' + cost,
     role,

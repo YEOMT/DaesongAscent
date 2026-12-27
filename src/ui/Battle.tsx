@@ -3,7 +3,7 @@ import { useHero, useHeroLock } from './mintCassette/Hero'
 import { MintIcon } from './mintCassette/MintIcon'
 import { locationFor } from './mintCassette/location'
 import { isRegularEncounter, isReviewDone, isCourseRuleset, actionName, plan, battleCard } from '../core'
-import { intentCopy } from './IntentCopy'
+import { currentLabel, intentCopy } from './IntentCopy'
 import { resolved, speech } from './Effects'
 import { useHelp } from './Help'
 import './readability.css'
@@ -12,7 +12,8 @@ import './battle-choices.css'
 import './classroom04.css'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  runRuleset04,
+  isBuildRuleset,
+  runRuleset05,
   enemies,
   projectPlay,
   validate,
@@ -29,7 +30,7 @@ import { Classroom } from './Classroom'
 import { Details, Result, type Detail } from './Details'
 import { cardName, colors041, relicName } from './catalog041'
 import { Hand } from './Hand'
-import { Intent, Resources, Meters, Vital, EnemyStatus, BlockHelp } from './Indicators'
+import { Beats, Intent05, Intent, Resources, Meters, Vital, EnemyStatus, BlockHelp } from './Indicators'
 import { Glyph } from './Glyph'
 import { useAim } from './useAim'
 import { candidates, resolveGesture } from './gesture'
@@ -62,13 +63,15 @@ function narration(s: CombatState, events: readonly CombatEvent[]) {
       e.type === 'ADVANCED'
         ? relicName(e.effect, s.ruleset)
         : e.type === 'ENEMY_ACTED'
-          ? actor(e.source) + ' ' + actionName(s.ruleset, e.move) + (e.cancelled ? ' 취소' : '')
+          ? actor(e.source) +
+            (s.ruleset === runRuleset05 ? '' : ' ' + actionName(s.ruleset, e.move)) +
+            (e.cancelled ? ' 취소' : '')
           : e.type === 'DAMAGE'
             ? actor(e.target) + ' ' + speech(resolved(e))
             : e.type === 'BLOCK_GAINED'
               ? actor(e.target) + ' 방어 ' + e.amount
               : e.type === 'CARD_PLAYED'
-                ? cardName(e.cardId, s.ruleset, s.ruleset === runRuleset04 && !!e.upgrade)
+                ? cardName(e.cardId, s.ruleset, isBuildRuleset(s.ruleset) && !!e.upgrade)
                 : e.type === 'TURN_CHANGED'
                   ? e.after + '턴'
                   : '',
@@ -122,7 +125,8 @@ export function Battle(props: Props) {
   const gate = useRef({ rev: s.rev, end: -Infinity, busy: false, alive: true })
   const ended = !busy && (props.review ? isReviewDone(s) : s.phase !== 'PLAYER')
   const b = isCourseRuleset(s.ruleset)
-  const previewIntent = b || isRegularEncounter(s.config.encounter)
+  const current = s.ruleset === runRuleset05
+  const previewIntent = !current && (b || isRegularEncounter(s.config.encounter))
   const help = useHelp(page, s.rev, busy || ended || !!detail, (uid) => show(uid ? { uid } : 'enemy'))
   const lesson = practice
     ? b
@@ -168,12 +172,12 @@ export function Battle(props: Props) {
   const destination =
     target === 'all' ? 'auto' : pointed && live.includes(pointed) ? pointed : live.length === 1 ? live[0] : ''
   const projection = useMemo(() => {
-    if (!aim.uid || !destination) return
+    if (current || !aim.uid || !destination) return
     const { command } = resolveGesture(s, aim, destination)
     if (!command) return
     const r = projectPlay(s, command)
     return r.ok ? r : undefined
-  }, [s, aim, destination])
+  }, [s, aim, destination, current])
   async function submit(command: Command) {
     const g = gate.current
     if (
@@ -259,6 +263,8 @@ export function Battle(props: Props) {
       'data-testid': id,
       onClick: (e: { detail: number }) => {
         if (aim.uid) controls.target(id, !e.detail)
+        else if (!self && current)
+          stage.current?.querySelector<HTMLButtonElement>(`[data-testid="intent-${id}"]`)?.click()
         else if (!self) show('enemy')
         else show('piles')
       },
@@ -309,7 +315,8 @@ export function Battle(props: Props) {
       className="battle"
       data-mint-zone={place.zone}
       data-mint-hero={hero}
-      data-v041={s.ruleset === runRuleset04 || undefined}
+      data-ascent={current || undefined}
+      data-v041={isBuildRuleset(s.ruleset) || undefined}
       style={colors041}
       data-busy={busy}
       data-lesson={lesson}
@@ -325,7 +332,8 @@ export function Battle(props: Props) {
         {spoken}
       </span>
       {help.layer}
-      {run &&
+      {!current &&
+        run &&
         'mode' in run &&
         run.mode === 'regular' &&
         !ended &&
@@ -382,6 +390,11 @@ export function Battle(props: Props) {
                   '복습'
                 ) : practice ? (
                   '실습'
+                ) : current ? (
+                  <>
+                    <span>{place.zone + 1}스테이지</span>
+                    {place.period}층
+                  </>
                 ) : course ? (
                   <>
                     <span>{course.course === 'afterSchool' ? '방과 후' : place.zone + 1 + '구간'}</span>{' '}
@@ -472,7 +485,7 @@ export function Battle(props: Props) {
                   <Vital name="학생" actor={p} spent={projection?.blockSpent} />
                 </button>
               </div>
-              {s.enemies.some((e) => e.hp && e.intent === 'echo' && !plan(s, e).cancelled) && (
+              {!current && s.enemies.some((e) => e.hp && e.intent === 'echo' && !plan(s, e).cancelled) && (
                 <div className="echo-link" aria-hidden="true" />
               )}
               {s.enemies.map((e, i) => {
@@ -480,7 +493,8 @@ export function Battle(props: Props) {
                 const hits = projection?.hits.filter((h) => h.target === id) ?? []
                 const hidden = !e.hp && (e.id === 'piece' || !busy || oldDead.current.includes(id))
                 const name = enemies[e.id].name
-                const next = intentCopy(s, e)
+                const now = current ? currentLabel(s, e) : undefined
+                const label = now?.label ?? intentCopy(s, e).label
                 return (
                   <div
                     key={id}
@@ -489,24 +503,28 @@ export function Battle(props: Props) {
                     data-aim={fighter(id)['data-aim']}
                     style={{ visibility: hidden ? 'hidden' : undefined }}
                   >
-                    <Intent
-                      s={s}
-                      e={e}
-                      lit={lesson === 'BA02' || !!(practice && b && s.rev === 0)}
-                      counts={previewIntent ? projection : undefined}
-                      preview={
-                        projection?.enemies && projection.student && previewIntent
-                          ? {
-                              ...s,
-                              student: projection.student,
-                              enemies: projection.enemies,
-                              advanced: s.advanced
-                                ? { ...s.advanced, machine: projection.machine }
-                                : undefined,
-                            }
-                          : undefined
-                      }
-                    />
+                    {now ? (
+                      e.hp > 0 && !e.sleeping && e.id !== 'stand' && <Intent05 id={id} now={now} />
+                    ) : (
+                      <Intent
+                        s={s}
+                        e={e}
+                        lit={lesson === 'BA02' || !!(practice && b && s.rev === 0)}
+                        counts={previewIntent ? projection : undefined}
+                        preview={
+                          projection?.enemies && projection.student && previewIntent
+                            ? {
+                                ...s,
+                                student: projection.student,
+                                enemies: projection.enemies,
+                                advanced: s.advanced
+                                  ? { ...s.advanced, machine: projection.machine }
+                                  : undefined,
+                              }
+                            : undefined
+                        }
+                      />
+                    )}
                     <EnemyStatus s={s} e={e} />
                     <BlockHelp s={s} e={e} />
                     <button
@@ -522,7 +540,7 @@ export function Battle(props: Props) {
                         ', 방어 ' +
                         e.block +
                         ', 이번 행동 ' +
-                        next.label +
+                        label +
                         (target === 'student-or-one' ? ', 공격 전환' : '')
                       }
                     >
@@ -585,6 +603,7 @@ export function Battle(props: Props) {
                 <span className="mobile-pile">/ {s.discard.length}</span>
               </button>
             </div>
+            <Beats s={s} />
             <Hand s={s} c={controls} busy={busy} practice={lesson} />
             {exchange && (
               <div className="chips exchange" role="group" aria-label="영어 과학 연계">

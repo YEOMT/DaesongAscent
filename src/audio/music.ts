@@ -5,7 +5,9 @@ export function scene(view: 'lobby' | 'lab' | 'run', practice: boolean, run?: Ru
   if (practice || view === 'lab') return 'NORMAL_1'
   if (view === 'lobby' || !run || run.phase === 'ENROLL') return 'MENU'
   if (run.phase === 'RESULT') return run.result?.won ? 'VICTORY' : 'GAMEOVER'
-  return run.phase === 'BATTLE' && (run.period === 20 || run.period === 40) ? 'BOSS_20' : 'NORMAL_1'
+  return run.phase === 'BATTLE' && (run.period === 20 || run.period === 40 || run.period === 60)
+    ? 'BOSS_20'
+    : 'NORMAL_1'
 }
 type Voice = { el: HTMLAudioElement; node: GainNode; started: boolean }
 function dispose(v?: Voice) {

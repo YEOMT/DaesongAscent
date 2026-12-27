@@ -1,5 +1,6 @@
 import { useId } from 'react'
-import { plan, type CombatState, type EnemyId } from '../core'
+import { Faculty, Elite } from './Faculty'
+import { currentIntent, runRuleset05, plan, type CombatState, type EnemyId } from '../core'
 import { useHero } from '../ui/mintCassette/Hero'
 import { anchors } from '../ui/mintCassette/integration/draw'
 import { heroKey, sheet, type ActorID } from '../ui/mintCassette/integration/mint'
@@ -77,11 +78,15 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
   const clip = useId()
   const actor = heroKey(kind, skin)
   const enemy = state?.enemies.find((e) => e.instanceId === id)
-  const action = state && enemy?.intent && enemy.hp ? plan(state, enemy) : undefined
+  const ascent = state?.ruleset === runRuleset05
+  const current = ascent && enemy?.intent && enemy.hp ? currentIntent(state, enemy) : undefined
+  const action = !ascent && state && enemy?.intent && enemy.hp ? plan(state, enemy) : undefined
   const ready =
-    !!action &&
-    !action.cancelled &&
-    (action.hits.some((n) => n >= 20) || ['spike', 'rush', 'echo'].includes(action.move ?? ''))
+    current?.heavy ??
+    (!!action &&
+      !action.cancelled &&
+      (action.hits.some((n) => n >= 20) || ['spike', 'rush', 'echo'].includes(action.move ?? '')))
+  const faculty = enemy && (kind === 'music' || kind === 'korean')
   const weak = enemy?.intent === 'weakRush' || (enemy?.intent === 'charge' && action?.next === 10)
   const linked = enemy?.intent === 'echo' && ready
   const fallen = enemy?.intent === 'fall'
@@ -93,7 +98,7 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
       data-actor={id}
       data-kind={kind}
       data-ready={ready || undefined}
-      data-move={enemy?.intent ?? undefined}
+      data-move={ascent ? undefined : (enemy?.intent ?? undefined)}
       data-weak={weak || undefined}
       data-linked={linked || undefined}
       data-beaker={enemy?.beaker}
@@ -117,11 +122,26 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
               </clipPath>
             </defs>
           )}
-          <g data-art="">
+          {faculty && (
+            <defs>
+              <clipPath id={clip}>
+                <path
+                  d={
+                    kind === 'music'
+                      ? 'M0 0H256V256H0V82H86L90 78 67 42 0 42Z'
+                      : 'M0 0H256V256H0V75H95L92 50 0 50Z'
+                  }
+                />
+              </clipPath>
+            </defs>
+          )}
+          <g data-art="" clipPath={faculty ? 'url(#' + clip + ')' : undefined}>
             <Frame actor={actor} />
           </g>
           {kind === 'student' && <Props />}
           <g stroke="#212e48" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" fill="none">
+            {faculty && <Faculty enemy={enemy} />}
+            {current && enemy && <Elite enemy={enemy} hits={current.hits} />}
             {linked && <path d="M34 117q-17 18 0 36m-10-44q-28 26 0 52" stroke="#006b82" strokeWidth="5" />}
             {kind === 'scooter' &&
               (weak || fallen ? (

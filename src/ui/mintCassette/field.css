@@ -848,3 +848,127 @@
     transition: none;
   }
 }
+
+/* Current-turn cues. The label key is stable across aiming and re-renders. */
+.mint-game main.battle[data-ascent] .current-intent .now {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.mint-game main.battle .current-intent .move-symbol {
+  position: relative;
+}
+.mint-game main.battle .current-intent .now [data-glyph='guard'] {
+  color: var(--fx-guard);
+}
+.mint-game main.battle .current-intent [data-tone='guard'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
+}
+.mint-game main.battle .current-intent[data-heavy] .move-symbol::before {
+  content: '';
+  position: absolute;
+  top: 0.18em;
+  left: -0.07em;
+  width: 0.38em;
+  height: 0.21em;
+  border-block: max(2px, 0.075em) solid #a6242b;
+  transform: rotate(-48deg);
+}
+.mint-game main.battle .current-intent[data-heavy] .now {
+  box-shadow:
+    2px 2px var(--ink),
+    inset 0 0 0 2px #f3846d;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mint-game main.battle[data-reduced='false'] .current-intent .now {
+    animation: mint-current 160ms ease-out both;
+  }
+  .mint-game main.battle[data-reduced='false'] .current-intent[data-heavy] .now {
+    animation-name: mint-heavy;
+    animation-duration: 230ms;
+  }
+  .mint-game main.battle[data-reduced='false'] .current-intent[data-cancelled] .now {
+    animation-name: mint-erase;
+  }
+}
+@keyframes mint-current {
+  from {
+    transform: translateY(2px);
+    opacity: 0.6;
+  }
+}
+@keyframes mint-heavy {
+  from {
+    transform: scale(1.06);
+  }
+  40% {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes mint-erase {
+  from {
+    clip-path: inset(0 0 0 96%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.mint-game main.battle .field .status.manuscript > span {
+  position: relative;
+  border-radius: 1px;
+  background: #fffaf9;
+  padding-inline: 4px 8px;
+}
+.mint-game main.battle .field .status.manuscript > span::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0.42em;
+  height: 0.42em;
+  border: solid var(--ink);
+  border-width: 0 0 1px 1px;
+  background: #f2cfdf;
+}
+.mint-game .manuscript [data-glyph='note'] {
+  display: none;
+}
+.mint-game .manuscript[data-saved] [data-glyph='bookmark'] {
+  color: var(--ink);
+  fill: #f2cfdf;
+}
+@media (max-width: 720px) {
+  .mint-game main.battle .field[data-duo='true'] .fighter .current-intent .now {
+    font-size: min(4.7vw, 22px);
+    gap: 0.125em;
+    padding-inline: 0.25em;
+  }
+  .mint-game main.battle .field[data-duo='true'] .fighter .enemy-status {
+    max-width: 30vw;
+    flex-wrap: wrap;
+  }
+}
+
+.mint-game main.battle[data-ascent] .quick-help:has(> strong:only-child) {
+  width: max-content;
+  max-width: min(90vw, 24rem);
+  padding: 0.42em 0.8em;
+}
+.mint-game main.battle[data-ascent] .field .resources .current-effects {
+  width: auto;
+  flex: none;
+  flex-wrap: nowrap;
+}
+.mint-game main.battle[data-ascent] .field .resources {
+  flex-wrap: nowrap;
+  overflow: auto;
+  pointer-events: auto;
+}
+.mint-game main.battle[data-ascent] .field .resources > .status {
+  flex: none;
+}

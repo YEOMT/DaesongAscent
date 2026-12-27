@@ -1,9 +1,11 @@
 import data from '../../docs/brief/v0.4/data/cards.json'
+import newData from '../data05/cards05.json'
 import relicSource from '../../docs/brief/v0.4/data/relics.json'
 import { cardsB, upgradesB, reactionC, upgradeDescription } from './course'
 import type { Card, Op } from './index'
 import type { Subject } from '../core/types'
 
+const newSubjects = new Map(newData.map(({ id }) => [id, id.slice(0, 2) as Subject]))
 const arity = {
   hit: 1,
   block: 1,
@@ -82,7 +84,7 @@ export const cards04: Record<string, Card> = { ...cardsB, SC04: reactionC[0] }
 export const upgrades04: Record<string, Card> = { ...upgradesB, SC04: reactionC[1] }
 export function courseSubject(id: string): Subject | undefined {
   const row = subjectCatalog[id]
-  return row && subjects[row.subject]
+  return row ? subjects[row.subject] : newSubjects.get(id)
 }
 for (const row of data) {
   const { id, legacy, cost, name } = row

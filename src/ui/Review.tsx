@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CardCopy } from './CardCopy'
-import { createReview, effectiveCard, runRuleset04, type RunCard } from '../core'
-import { isTermRun, is04, type RunState } from '../run'
+import { createReview, effectiveCard, runRuleset05, type RunCard } from '../core'
+import { isTermRun, isProfileRun, is05, type RunState } from '../run'
 import { cardUI, cardName, targetName } from './catalog041'
 import { Card041 } from './Card041'
 import type { SettingsProps } from '../app/preferences'
@@ -12,7 +12,7 @@ import { CardArt } from './CardArt'
 // Classroom previews have no combat state. Show the physical card's
 // printed cost for this ruleset, never a spent or discounted battle cost.
 export function PrintedCard({ card, ruleset }: { card: RunCard; ruleset: string }) {
-  const subject = cardUI[card.id]?.subject ?? '오염'
+  const subject = cardUI[card.id]?.subject ?? (ruleset === runRuleset05 ? '상태 카드' : '오염')
   const c = effectiveCard(card.id, card.upgrade, undefined, ruleset)
   return (
     <span className="printed-card">
@@ -26,7 +26,7 @@ export function PrintedCard({ card, ruleset }: { card: RunCard; ruleset: string 
 export function CardMeta({ card }: { card: RunCard }) {
   const info = cardUI[card.id]
   if (!info) return null
-  const cost = effectiveCard(card.id, card.upgrade, undefined, runRuleset04).cost
+  const cost = effectiveCard(card.id, card.upgrade, undefined, runRuleset05).cost
   return (
     <span className="sr">
       {' '}
@@ -56,7 +56,7 @@ export function Pair({ run, start }: { run: RunState; start: (a: string, b?: str
   const [second, pair] = useState('')
   const select = (other: boolean) => (
     <label>
-      {other ? '짝 카드' : '먼저 꺼낼 카드'}
+      {other ? '두 번째 카드' : '먼저 꺼낼 카드'}
       <select
         data-testid={other ? 'pair-card' : 'first-card'}
         value={other ? second : first}
@@ -79,13 +79,13 @@ export function Pair({ run, start }: { run: RunState; start: (a: string, b?: str
   )
   return (
     <section className="review-picker">
-      <div className={is04(run) ? 'review041' : 'review-pair'}>
+      <div className={isProfileRun(run) ? 'review041' : 'review-pair'}>
         {[first, second].map((uid, i) => {
           const item = deck.find((c) => c.uid === uid)
           return (
             <div key={i}>
               {item ? (
-                is04(run) && cardUI[item.id] ? (
+                isProfileRun(run) && cardUI[item.id] ? (
                   <span className="mini041">
                     <Card041 id={item.id} size="mini" upgrade={item.upgrade} />
                     <CardMeta card={item} />
@@ -131,13 +131,13 @@ export function Review({
   back: () => void
 }) {
   function fresh() {
-    const subject = run.subject!
+    const subject = is05(run) ? run.currentTeacher! : run.subject!
     const state = createReview(
       subject,
       run.deck.filter((c) => !c.temporary),
       selection[0],
       selection[1],
-      isTermRun(run)
+      isTermRun(run) || is05(run)
         ? {
             ruleset: run.ruleset,
             enrolled: [...run.enrolled],
@@ -147,7 +147,11 @@ export function Review({
         : undefined,
     )
     return {
-      ...createRecord({ deck: subject, encounter: 'BOOK', seed: state.config.seed }),
+      ...createRecord({
+        deck: subject === 'KO' || subject === 'MU' ? 'EN' : subject,
+        encounter: 'BOOK',
+        seed: state.config.seed,
+      }),
       state,
       ruleset: state.ruleset,
     }

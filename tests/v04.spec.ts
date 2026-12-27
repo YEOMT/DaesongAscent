@@ -27,9 +27,48 @@ test('정규 기술 · 첫 짝꿍과 직접 버리기, 연구점 보존', { tag:
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
   await expect(page.locator('img.mint-title-art')).toBeInViewport()
-  await click('new-run')
-  await page.locator('#run-seed').fill('3')
-  for (const step of ['create-run', 'course-TE', 'enroll']) await click(step)
+  // New climbs use 05. Resume a real, unmodified four-subject enrollment.
+  const snapshot = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        '--import',
+        'tsx',
+        '--input-type=module',
+        '-e',
+        `
+    import {start04,blankProfile,exportRun} from './src/run/index.ts'
+    const profile=blankProfile('old-school')
+    profile.xp={EN:0,SC:0,TE:0,PE:0}
+    const s=start04(3,'old-run',profile)
+    process.stdout.write(JSON.stringify({profile,active:{rev:0,runId:s.runId,raw:exportRun(s)}}))
+  `,
+      ],
+      { encoding: 'utf8' },
+    ),
+  ) as { profile: Profile; active: { rev: number; raw: string; runId: string } }
+  await expect(page.getByTestId('gallery')).toBeEnabled()
+  await page.evaluate(
+    ({ profile, active }) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('daesongAscent')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const db = open.result
+          const tx = db.transaction(['activeRun', 'profile'], 'readwrite')
+          tx.objectStore('profile').put(profile, 'current')
+          tx.objectStore('activeRun').put(active, 'current')
+          tx.oncomplete = () => {
+            db.close()
+            resolve()
+          }
+          tx.onabort = () => reject(tx.error)
+        }
+      }),
+    snapshot,
+  )
+  await page.reload()
+  for (const step of ['resume-run', 'course-TE', 'enroll']) await click(step)
   await expect(page.locator('[data-offer]')).toHaveCount(3)
   await look(page, 'course')
   await click('starter-TE11')
@@ -92,8 +131,8 @@ test('정규 기술 · 첫 짝꿍과 직접 버리기, 연구점 보존', { tag:
   await look(page, 'comparison')
   await page.keyboard.press('Escape')
   await click('legends')
-  await expect(gallery.locator('[data-locked=false]')).toHaveCount(16)
-  await expect(gallery.locator('[data-locked=true]')).toHaveCount(8)
+  await expect(gallery.locator('[data-locked=false]')).toHaveCount(18)
+  await expect(gallery.locator('[data-locked=true]')).toHaveCount(12)
   await look(page, 'relic')
   expect(errors).toEqual([])
 })

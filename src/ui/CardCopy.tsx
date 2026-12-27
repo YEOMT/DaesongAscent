@@ -2,7 +2,7 @@ import { cardUI } from './catalog041'
 import { Fragment } from 'react'
 import {
   effectiveCard,
-  runRuleset04,
+  isBuildRuleset,
   isCourseRuleset,
   runRulesetC,
   type Card,
@@ -183,7 +183,7 @@ export function CardCopy({
   ruleset?: string
   compare?: boolean
 }) {
-  const entry = ruleset === runRuleset04 ? cardUI[id] : undefined
+  const entry = isBuildRuleset(ruleset) ? cardUI[id] : undefined
   if (entry)
     return (
       <span className="static-copy">
@@ -228,7 +228,7 @@ export function CardCopy({
   )
 }
 export function CardRule({ id, ruleset }: { id: string; ruleset?: string }) {
-  const guide = (ruleset === runRuleset04 && cardUI[id]) || guides.find((item) => item.id === id)
+  const guide = (isBuildRuleset(ruleset) && cardUI[id]) || guides.find((item) => item.id === id)
   return guide ? (
     <p>
       <Rich text={guide.detail} />

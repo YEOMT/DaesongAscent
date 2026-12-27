@@ -15,6 +15,8 @@ import { canDisrupt, threatens } from './intent'
 import { powerOf, rawPower } from './power'
 import type { CombatState, Mode } from './types'
 import { courseFace } from './course-face'
+import { courseFace05 } from './face05'
+import { runRuleset05 } from '../content/course'
 import { pairs, specialCards } from '../content/advanced'
 
 export type FaceEffect = {
@@ -146,6 +148,8 @@ function formula(card: Card, s?: CombatState, spend?: number) {
 
 export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
+  if (card.ops[0][0] === 'ascent')
+    return { card, formula: card.text, upgradeText: upgradeDescription[id] ?? '' }
   if (specialCards[id]) return { card, formula: pairs[id]?.rule ?? card.text, upgradeText: '' }
   if (subjectCatalog[id]?.legacy === false)
     return { card, formula: subjectCatalog[id].detail, upgradeText: upgradeDescription[id] }
@@ -184,6 +188,8 @@ export function cardFace(
   mode?: Mode,
   waive?: boolean,
 ) {
+  if (s.ruleset === runRuleset05 && cards[s.cards[uid].id]?.ops[0][0] === 'ascent')
+    return courseFace05(s, uid, target, mode)
   if (isCourseRuleset(s.ruleset)) return courseFace(s, uid, spend, target, mode, waive)
   const { id, upgrade } = s.cards[uid]
   const card = effectiveCard(id, upgrade)

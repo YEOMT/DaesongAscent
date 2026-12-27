@@ -4,7 +4,8 @@ import {
   amounts,
   regularNames,
   advancedStatus,
-  runRuleset04,
+  isBuildRuleset,
+  runRuleset05,
   type Subject,
 } from '../core'
 import { Effect, EffectText, resolved, strike, tone } from './Effects'
@@ -132,8 +133,8 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'CARD_PLAYED':
       return (
         <b>
-          {named(e.uid, state.ruleset === runRuleset04 && !!e.upgrade)}
-          {state.ruleset !== runRuleset04 && e.upgrade ? '+' : ''} →{' '}
+          {named(e.uid, isBuildRuleset(state.ruleset) && !!e.upgrade)}
+          {!isBuildRuleset(state.ruleset) && e.upgrade ? '+' : ''} →{' '}
           {e.targetUid ? named(e.targetUid) : e.target === 'all' ? '모든 적' : name(e.target)}
           {e.waive && <Effect kind="pay"> · 체력 면제</Effect>}
           {e.mode === 'attack'
@@ -313,16 +314,17 @@ function Piles({ s, initial }: { s: CombatState; initial: 'draw' | 'discard' }) 
               <details>
                 <summary>
                   <span className="pile041">
-                    {s.ruleset === runRuleset04 && cardUI[id] ? (
+                    {isBuildRuleset(s.ruleset) && cardUI[id] ? (
                       <Card041 id={id} upgrade={upgrade} size="mini" />
                     ) : (
                       <CardArt id={id} upgrade={upgrade} ruleset={s.ruleset} />
                     )}
                   </span>
-                  {cardName(id, s.ruleset, upgrade)} · {cardUI[id]?.subject ?? '오염'} · 정신력{' '}
+                  {cardName(id, s.ruleset, upgrade)} ·{' '}
+                  {cardUI[id]?.subject ?? (s.ruleset === runRuleset05 ? '상태 카드' : '오염')} · 정신력{' '}
                   {battleCard(s, uid).cost}
                   {s.cards[uid].processed
-                    ? ' · 가공' + (s.ruleset === runRuleset04 ? ' +' + s.cards[uid].processed : '')
+                    ? ' · 가공' + (isBuildRuleset(s.ruleset) ? ' +' + s.cards[uid].processed : '')
                     : ''}
                   {s.enemies.some((e) => e.id === 'paper' && e.marked === uid) ? ' · 빨간 줄' : ''}
                 </summary>
@@ -360,6 +362,7 @@ export function Details({
       </Modal>
     )
   }
+  if (kind === 'enemy' && s.ruleset === runRuleset05) return null
   const titles = { piles: '카드 더미', discard: '카드 더미', log: '전투 기록', enemy: '적의 행동 순서' }
   return (
     <Modal title={titles[kind]} close={close}>
@@ -369,7 +372,7 @@ export function Details({
             <section>
               <h3>이번 전투 효과</h3>
               {advancedStatus(s).map((line) => (
-                <p key={line}>{s.ruleset === runRuleset04 ? displayCopy(line) : line}</p>
+                <p key={line}>{isBuildRuleset(s.ruleset) ? displayCopy(line) : line}</p>
               ))}
             </section>
           )}

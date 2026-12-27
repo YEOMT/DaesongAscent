@@ -1,9 +1,25 @@
 import source from '../../docs/brief/v0.3/data/content.json'
+import fusions from '../data05/pairs05.json'
+import { pairSubjects05, relics05 } from './catalog05'
+import { runRuleset05 } from './course'
 import { courseSubject, relics04 } from './subjects'
 import type { Card } from './index'
 import type { Mode, RunBattleConfig, CombatState } from '../core/types'
 
 export const pairs = Object.fromEntries(source.pairs.map((p) => [p.id, p]))
+export const pairs05: typeof pairs = { ...pairs }
+for (const p of fusions)
+  pairs05[p.id] = {
+    id: p.id,
+    subjects: pairSubjects05[p.id],
+    name: p.displayName,
+    cost: p.cost,
+    effect: p.rule,
+    rule: p.rule,
+    example: '',
+    link: p.link,
+    linkLimit: 1,
+  }
 export const relics = Object.fromEntries(source.relics.map((p) => [p.id, p]))
 const definitions: Record<string, Pick<Card, 'kind' | 'target' | 'ops'>> = {
   TE_EN: {
@@ -74,7 +90,14 @@ specialCards.BLANK = pollution(
   '사용 불가 · 턴 종료 시 버리기 · 자습에서 같은 묶음을 한꺼번에 반납',
 )
 
-const subjects: Record<string, string> = { TE: '기술', SC: '과학', EN: '영어', PE: '체육' }
+const subjects: Record<string, string> = {
+  TE: '기술',
+  SC: '과학',
+  EN: '영어',
+  PE: '체육',
+  KO: '국어',
+  MU: '음악',
+}
 const labels: Record<string, string> = {
   UPGRADE: '임시 강화',
   EXCHANGE: '손패 교환',
@@ -86,10 +109,18 @@ const labels: Record<string, string> = {
   BURN: '화상',
   MACHINE: '자동 연필깎이',
   SCRAP: '직접 버리기',
+  WRITE: '원고 기록',
+  ERASE: '원고 지우기',
+  STORE: '원고 보관',
+  BEAT: '박자',
+  REST: '쉼표',
+  GRADE: '채점',
+  MUSIC_BOX: '태엽 오르골',
+  FIRST_HIT: '다음 공격의 첫 타',
 }
 export function advancedLabel(effect: string) {
-  if (pairs[effect]) return pairs[effect].subjects.map((id) => subjects[id]).join(' × ') + ' 연계'
-  return relics04[effect]?.name ?? labels[effect] ?? effect
+  if (pairs05[effect]) return pairs05[effect].subjects.map((id) => subjects[id]).join(' × ') + ' 연계'
+  return relics04[effect]?.name ?? relics05[effect]?.name ?? labels[effect] ?? effect
 }
 export function specialCard(id: string, mode?: Mode): Card {
   const card = specialCards[id]
@@ -100,12 +131,15 @@ export function specialCard(id: string, mode?: Mode): Card {
   return card
 }
 export function activeLink(config: RunBattleConfig) {
-  const found = source.pairs.find((p) =>
-    p.subjects.every(
-      (subject) =>
-        config.enrolled?.some((id) => id === subject) &&
-        config.deck.some((c) => courseSubject(c.id) === subject && !c.copiedFrom && !c.temporary),
-    ),
+  const current = config.ruleset === runRuleset05
+  const found = (current ? Object.values(pairs05) : source.pairs).find(
+    (p) =>
+      (!current || p.id === config.link) &&
+      p.subjects.every(
+        (subject) =>
+          config.enrolled?.some((id) => id === subject) &&
+          config.deck.some((c) => courseSubject(c.id) === subject && !c.copiedFrom && !c.temporary),
+      ),
   )
   return found && (config.link === undefined || config.link === found.id) ? found.id : undefined
 }
@@ -114,6 +148,12 @@ export function attackBonus(s: CombatState) {
 }
 export function unspent(s: CombatState) {
   return s.advanced?.payments.reduce((n, p) => n + p.left, 0) ?? 0
+}
+// The cracked hinge takes a flat three after multipliers, once per basic hit.
+export function standBonus(s: CombatState, id?: string, enemy?: string) {
+  return s.ruleset === runRuleset05 && s.runConfig?.period === 60 && enemy === 'stand' && id?.startsWith('BA')
+    ? 3
+    : 0
 }
 export function standHP(s: CombatState) {
   return s.enemies[0]?.application ? 14 : 11

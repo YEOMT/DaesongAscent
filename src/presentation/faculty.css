@@ -1,0 +1,94 @@
+[data-sprite]:not([data-frame='idle']) .idle-accessory,
+[data-sprite]:not([data-frame='attack']) .swing-accessory,
+[data-sprite]:not([data-frame='hurt']) .recoil-accessory {
+  display: none;
+}
+:is([data-kind='music'], [data-kind='korean']) [data-sprite]:not([data-frame='idle']) [data-art] {
+  clip-path: none;
+}
+.teacher-pen {
+  transform-origin: 94px 83px;
+}
+.teacher-baton {
+  transform-origin: 92px 84px;
+}
+.scarf {
+  transform-origin: 144px 76px;
+}
+[data-pose='death'] [data-frame='idle'] .teacher-baton {
+  transform: rotate(-95deg);
+}
+.battle[data-ascent][data-reduced='false'] [data-kind='taxi'][data-ready]:not([data-playing]) [data-sprite] {
+  transform: translateY(3px) rotate(-1deg);
+  transform-origin: 70px 225px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .battle[data-reduced='false'] [data-actor]:not([data-playing]) .teacher-baton {
+    animation: conductor 1.65s ease-in-out infinite;
+  }
+  .battle[data-reduced='false'] [data-actor]:not([data-playing]) .scarf {
+    animation: scarf-tip 3.3s 0.24s ease-in-out infinite;
+  }
+  .battle[data-reduced='false'] [data-actor]:not([data-playing]) .teacher-pen {
+    animation: raised-pen 2.7s ease-in-out infinite;
+  }
+  .battle[data-reduced='false'] [data-kind='korean']:not([data-playing]) [data-art] {
+    transform-origin: 132px 182px;
+    animation: teacher-tilt 2.7s ease-in-out infinite;
+  }
+  .battle[data-reduced='false'] [data-pose='hit'] .recoil-accessory,
+  .battle[data-reduced='false'] [data-pose='attack'] .swing-accessory {
+    transform-box: fill-box;
+    transform-origin: left top;
+    animation: follow-through 130ms 25ms ease-out both;
+  }
+  .battle[data-ascent][data-reduced='false'] [data-ready] [data-body] {
+    transform-origin: 128px 227px;
+    animation: heavy-stance 220ms ease-out both;
+  }
+}
+@keyframes conductor {
+  16% {
+    transform: rotate(5deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  64% {
+    transform: rotate(4deg);
+  }
+  78% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes raised-pen {
+  48% {
+    transform: rotate(7deg);
+  }
+  62% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes scarf-tip {
+  54% {
+    transform: rotate(-14deg);
+  }
+}
+@keyframes teacher-tilt {
+  45% {
+    transform: rotate(1.15deg);
+  }
+}
+@keyframes follow-through {
+  33% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes heavy-stance {
+  35% {
+    transform: rotate(3deg) translateY(1px);
+  }
+  to {
+    transform: rotate(-1.7deg);
+  }
+}

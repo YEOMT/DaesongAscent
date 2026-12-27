@@ -316,6 +316,43 @@ function lockReason(s: CombatState, face: Face, kind: Card['kind']) {
   return locked ? '지금 사용 불가' : ''
 }
 
+/** Live 05 rows mirror resolved operations, including mixed single/area attacks.
+ * The only unresolved attack/block choice shows both legal faces. */
+function ascentRows(s: CombatState, uid: string, face: Face, view: Omit<HandView041, 'rows'>): HandView041 {
+  const { card, effects, context, locked } = face
+  const target =
+    card.target === 'self'
+      ? '나'
+      : card.target === 'card'
+        ? '손패'
+        : card.target === 'all'
+          ? '적 전체'
+          : card.target === 'one'
+            ? '적 하나'
+            : view.target
+  if (locked) return { ...view, target, context: '', reason: context, rows: [[part('quiet', context)]] }
+  if (card.id === 'KO19' && view.kind === 'BY_MODE') {
+    const attack = cardFace(s, uid, undefined, undefined, 'convert')
+    if (!attack.locked)
+      return {
+        ...view,
+        target,
+        rows: [
+          ['나 ', guard(effects[0].value)],
+          ['적 ', hit(attack.effects[0].value)],
+        ],
+      }
+  }
+  const results = effects.map((e) => part(e.tone ?? 'ink', e.caption ?? e.value))
+  const first = separate(results)
+  const detail = context.split(' · ').filter(Boolean)
+  const extra = detail[0]?.replace('두 장에서 멈추면 ', '쉼표 · ')
+  const rows =
+    results.length > 1
+      ? [[results[0]], separate(results.slice(1))]
+      : compact(first, extra ? authored(extra) : [])
+  return { ...view, target, rows, context: results.length > 1 ? context : detail.slice(1).join(' · ') }
+}
 /** A single read-only projection for the 0.4 hand, its drag image and details. */
 export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
   const selected = aim.uid === uid
@@ -341,6 +378,8 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
   if (s.advanced?.exchange) return { ...view, active: false, context: '', rows: [[flow('눌러서 교환')]] }
   if (!selected && s.hand.includes(aim.uid) && handTargets(s, aim.uid).includes(uid)) {
     const source = s.cards[aim.uid].id
+    if (source === 'MU20')
+      return { ...view, active: false, context: '', target: '손패', rows: [[flow('이 카드 남기기')]] }
     if (source === 'TE11' || source === 'TE07') {
       const scrap = scrapPreview(s, uid)
       if (scrap?.damage)
@@ -373,6 +412,7 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
         ],
       }
   }
+  if (card.ops[0][0] === 'ascent') return ascentRows(s, uid, face, view)
   const reason = lockReason(s, face, kind)
   if (reason) return { ...view, active: false, reason, context: '', rows: [[part('quiet', reason)]] }
   if (!entry) return { ...view, rows: [[face.summary]] }

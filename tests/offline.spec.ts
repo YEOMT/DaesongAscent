@@ -21,7 +21,7 @@ test('단일 HTML · 네트워크 없이 열고, 전투 후 새로고침해 이�
   expect(errors).toEqual([])
 })
 
-test('B 단일 HTML · 오프라인 수강, 선택한 첫 손과 설정 재실습', async ({ page, context }) => {
+test('0.5 단일 HTML · 오프라인 수강, 선택한 첫 손과 설정 재실습', async ({ page, context }) => {
   await context.setOffline(true)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -30,8 +30,7 @@ test('B 단일 HTML · 오프라인 수강, 선택한 첫 손과 설정 재실�
   })
   await page.goto(pathToFileURL(resolve('dist/DaesongAscent-v' + version + '.html')).href)
   const click = (id: string) => page.getByTestId(id).click()
-  for (const id of ['new-run', 'create-run', 'course-TE', 'enroll', 'starter-TE02', 'skip-practice'])
-    await click(id)
+  for (const id of ['new-run', 'create-run', 'course-TE', 'starter-TE02']) await click(id)
   await expect(page.locator('.card[data-id=TE02]')).toHaveCount(1)
   await expect(page.locator('[data-resource=parts]')).toContainText('1')
   await click('settings')

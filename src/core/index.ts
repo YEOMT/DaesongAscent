@@ -14,6 +14,11 @@ export {
   runRulesetC,
   runRuleset03,
   runRuleset04,
+  runRuleset05,
+  isBuildRuleset,
+  cards05,
+  upgrades05,
+  relics05,
   isAdvancedRuleset,
   cards04,
   upgrades04,
@@ -40,6 +45,8 @@ export {
 export { intentInfo, intentHelp, actionName, pressure, plan, amounts, spokenAmounts, labels } from './intent'
 export { choices, playOptions, validate, canHold, battleCard, cardKind } from './command'
 export { comeback } from './power'
+export { currentIntent } from './intent'
+export { face05 } from './face05'
 export { replay, replayRunBattle, applyCommand, preview, projectPlay } from './engine'
 export { cardFace, cardDetails, type FaceEffect } from './face'
 export {

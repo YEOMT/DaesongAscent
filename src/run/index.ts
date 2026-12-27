@@ -1,6 +1,6 @@
 export * from './types'
 export { loadDevice, commitDevice, observeDevice, markSeen, type Device } from './device'
-export { start04, samePractice } from './engine'
+export { start05, start04, samePractice } from './engine'
 export {
   cardTable,
   builds04,
@@ -11,6 +11,10 @@ export {
   blankProfile,
   snapshot,
   openedAt,
+  fullXp,
+  snapshot05,
+  unlocks05,
+  starterOptions05,
   runOpened,
 } from './profile'
 export { partner04, supports04, relicReady, pool04 } from './pool04'
@@ -36,3 +40,14 @@ export { regularEncounters, routeChoices, previewLesson } from './encounters'
 export { periodSeed, rewardFor, drafts, starterOptions, draftPools, removalWarnings } from './rewards'
 export { createRun, commandFor, advanceRun, applyRun, canUpgrade, canRemove } from './engine'
 export { RUN_KEY, commitRun, loadRun, exportRun, replayRun, newRunId, type RunSlot } from './save'
+export { publicMap05, nextNodes05, makePage, allowQuestionFight } from './map05'
+export {
+  linkOptions05,
+  fusionOptions05,
+  canCraft05,
+  relicReady05,
+  relicPool05,
+  partner05,
+  pool05,
+} from './pool05'
+export { publicEvent05 } from './school05'

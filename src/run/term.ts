@@ -1,7 +1,8 @@
 import { courseSubject, effectiveCard, type RunCard } from '../core'
 import { firstOffers, offer } from './offers'
-import type { Run03, Subject } from './types'
-import { rules03, rules04, is04 } from './types'
+import type { Run03, Run05, Subject05, Subject } from './types'
+import { rules03, rules04, rules05, isProfileRun, is04 } from './types'
+import { normalDeck05 } from './capabilities05'
 import { normalDeck04, offer04, triggerReady04 } from './pool04'
 
 const pollution = new Set(['MED', 'CRAMP', 'BURNT', 'BLANK'])
@@ -25,7 +26,7 @@ const triggers: Record<string, string[]> = {
 }
 
 export function addCard(
-  s: Run03,
+  s: Run03 | Run05,
   id: string,
   source: string | number,
   upgrade: 0 | 1 = 0,
@@ -39,8 +40,8 @@ export function addCard(
       : id.includes('_')
         ? 'fusion'
         : 'subject'
-  const subject = is04(s) ? courseSubject(id) : (id.slice(0, 2) as Subject)
-  if (type === 'subject' && is04(s) && (!subject || !s.unlockedCardIds.includes(id)))
+  const subject = isProfileRun(s) ? courseSubject(id) : (id.slice(0, 2) as Subject)
+  if (type === 'subject' && isProfileRun(s) && (!subject || !s.unlockedCardIds.includes(id)))
     throw Error('이 등반에 없는 과목 카드입니다.')
   s.deck = [
     ...s.deck,
@@ -50,11 +51,12 @@ export function addCard(
 }
 export const normal = (c: RunCard) => !c.temporary && (c.type === 'basic' || c.type === 'subject')
 const original = (c: RunCard) => c.type === 'subject' && !c.copiedFrom && !c.temporary
-export function qualified(deck: readonly RunCard[], subject: Subject) {
+export function qualified(deck: readonly RunCard[], subject: Subject05) {
   return new Set(deck.filter((c) => original(c) && c.subject === subject).map((c) => c.id)).size
 }
 export function validDeck(deck: readonly RunCard[], ruleset: string = rules03) {
   const cards = deck.filter(normal)
+  if (ruleset === rules05) return normalDeck05(deck)
   if (ruleset === rules04) return normalDeck04(cards)
   if (cards.length < 5) return false
   return cards.some((c) => {

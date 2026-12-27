@@ -2,7 +2,7 @@ import type { Subject } from '../core'
 import { CardPicture } from './Art041'
 import { glyphPath } from './Glyph'
 
-const paint = { EN: '#BDE2F7', TE: '#F7D99B', SC: '#A6E1C7', PE: '#FFB6A5' }
+const paint = { KO: '#F2CFDF', MU: '#D7D1F6', EN: '#BDE2F7', TE: '#F7D99B', SC: '#A6E1C7', PE: '#FFB6A5' }
 export function SubjectArt({ subject }: { subject: Subject }) {
   return (
     <svg

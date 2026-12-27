@@ -1,7 +1,7 @@
 import tags from '../../docs/brief/v0.4/data/capabilities.json'
 import { builds04, cardTable, relics04 } from './profile'
 import { roll } from './map'
-import type { Run04, Subject } from './types'
+import type { Run04, Run05, Subject } from './types'
 import type { RunCard } from '../core'
 
 const condition: Record<string, string> = {
@@ -12,8 +12,50 @@ const condition: Record<string, string> = {
   TE_PE: 'mod',
   EN_PE: 'dodge',
 }
-const tag = (key: string, id: string) =>
-  Object.hasOwn(tags, key) && tags[key as keyof typeof tags].includes(id)
+const extraTags: Record<string, string[]> = {
+  attack: [
+    'KO01',
+    'KO04',
+    'KO05',
+    'KO06',
+    'KO09',
+    'KO12',
+    'KO13',
+    'KO14',
+    'KO16',
+    'KO19',
+    'KO20',
+    'MU01',
+    'MU03',
+    'MU04',
+    'MU05',
+    'MU07',
+    'MU10',
+    'MU11',
+    'MU14',
+    'MU15',
+    'MU18',
+  ],
+  guard: [
+    'KO02',
+    'KO03',
+    'KO07',
+    'KO11',
+    'KO15',
+    'KO19',
+    'MU02',
+    'MU06',
+    'MU08',
+    'MU09',
+    'MU13',
+    'MU16',
+    'MU19',
+    'MU20',
+  ],
+}
+const tag = (key: string, id: string): boolean =>
+  extraTags[key === 'blockCard' ? 'guard' : key]?.includes(id) ||
+  (Object.hasOwn(tags, key) && tags[key as keyof typeof tags].includes(id))
 const payCost: Record<string, number> = { SC01: 5, SC04: 3, SC05: 2, SC18: 2, EN_SC: 4 }
 const idsOf = (deck: readonly RunCard[]) => deck.filter((c) => !c.temporary).map((c) => c.id)
 function possible(ids: string[], req: string, hp: number) {
@@ -46,8 +88,11 @@ function possible(ids: string[], req: string, hp: number) {
           return true
         case 'twoClasses':
           return (
-            new Set(ids.flatMap((id) => (cardTable[id] && playable(id) ? [cardTable[id].subject] : [])))
-              .size >= 2
+            new Set(
+              ids.flatMap((id) =>
+                (cardTable[id] || /^(KO|MU)\d\d$/.test(id)) && playable(id) ? [id.slice(0, 2)] : [],
+              ),
+            ).size >= 2
           )
         case 'guard':
           return guard
@@ -78,10 +123,10 @@ function possible(ids: string[], req: string, hp: number) {
     })
   )
 }
-export const supports04 = (s: Run04, req: string) => possible(idsOf(s.deck), req, s.hp)
+export const supports04 = (s: Run04 | Run05, req: string) => possible(idsOf(s.deck), req, s.hp)
 export const triggerReady04 = (s: Run04, pair: string) => !!condition[pair] && supports04(s, condition[pair])
 
-export function partner04(s: Run04) {
+export function partner04(s: Run04 | Run05) {
   const starter = s.starterId
   if (starter === 'TE05' && !supports04(s, 'basic')) return 'TE02'
   return builds04.find((b) => b.starter === starter)?.partner ?? ''
@@ -94,7 +139,9 @@ export function normalDeck04(cards: RunCard[]) {
   if (all.length < 5) return false
   // A single-use chair cannot be the only way to power a guard converter.
   const ids = all.filter(
-    (id) => !['TE06', 'TE08'].includes(id) && !cardTable[id]?.baseOps?.some((op) => op[0] === 'exhaust'),
+    (id) =>
+      !['TE06', 'TE08', 'KO19', 'KO20', 'MU15', 'MU20'].includes(id) &&
+      !cardTable[id]?.baseOps?.some((op) => op[0] === 'exhaust'),
   )
   return ids.some((id) => {
     if (!tag('attack', id) || (payCost[id] && id !== 'SC05')) return false
@@ -103,7 +150,7 @@ export function normalDeck04(cards: RunCard[]) {
   })
 }
 
-export function pool04(s: Run04, sub: Subject, deck = s.deck) {
+export function pool04(s: Run04 | Run05, sub: Subject, deck = s.deck) {
   const ids = idsOf(deck)
   return s.unlockedCardIds.filter((id) => {
     const card = cardTable[id]
@@ -165,7 +212,7 @@ export function offer04(s: Run04, pair: string | undefined) {
   return choices
 }
 
-export function relicReady(s: Run04, id: string) {
+export function relicReady(s: Run04 | Run05, id: string) {
   const relic = relics04.find((r) => r.id === id)
   if (!relic || !s.unlockedRelicIds.includes(id)) return false
   return supports04(s, relic.requires)

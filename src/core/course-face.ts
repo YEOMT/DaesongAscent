@@ -1,7 +1,7 @@
 import { upgradeDescription, subjectCatalog, type Op } from '../content'
 import { subjectFace } from './subject-face'
 import { firstTarget } from './subject-step'
-import { attackBonus, unspent } from '../content/advanced'
+import { attackBonus, unspent, standBonus } from '../content/advanced'
 import { battleCard, canHold, choices, playOptions, validate } from './command'
 import type { FaceEffect } from './face'
 import { threatens } from './intent'
@@ -48,13 +48,15 @@ export function courseFace(
   function damage(op: Op, n = 0, initial = true) {
     const { base, bonus: cardBonus, condition, count } = powerOf(op, p, n)
     const bonus = cardBonus + attackBonus(s) + (initial ? firstBonus : 0)
-    const result = rawPower(base, bonus, condition, multiplier, opening, processed)
+    const hinge = standBonus(s, id, chosen?.id)
+    const result = rawPower(base, bonus, condition, multiplier, opening, processed) + hinge
     const parts = [base, ...(bonus ? [bonus] : []), ...(processed ? [processed] : [])]
     const factors = [condition, multiplier, opening].filter((x) => x !== 1)
     const expression = [parts.length > 1 ? '(' + parts.join(' + ') + ')' : base, ...factors].join(' × ')
     formulas.push(
       '피해 ' +
         (opening !== 1 ? '내림(' + expression + ')' : expression) +
+        (hinge ? ' + ' + hinge : '') +
         (expression === String(result) ? '' : ' = ' + result) +
         (count > 1 ? ' · ' + count + '회' : ''),
     )
@@ -147,9 +149,11 @@ export function courseFace(
       summary = '피해 ' + amount(d) + ' 준다.'
       if (id === 'BA01')
         context =
-          opening === 1
-            ? '빈틈이 있는 적에게는 ' + Math.floor(d * 1.5) + '.'
-            : '빈틈으로 직접 공격 피해 +50%.'
+          chosen?.id === 'stand'
+            ? '지지대에는 빈틈이 생기지 않는다.'
+            : opening === 1
+              ? '빈틈이 있는 적에게는 ' + Math.floor(d * 1.5) + '.'
+              : '빈틈으로 직접 공격 피해 +50%.'
       if (id === 'BA03') {
         icon('opening', x, chosen?.id === 'stand')
         summary = '피해 ' + amount(d) + (chosen?.id === 'stand' ? ' 준다.' : ' 주고 빈틈을 만든다.')

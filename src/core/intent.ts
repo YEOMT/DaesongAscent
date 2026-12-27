@@ -38,6 +38,12 @@ export const labels: Record<Move, string> = {
   jump: '도움닫기',
   spike: '스파이크',
   land: '착지',
+  dictation: '받아 적기',
+  edit: '첨삭',
+  recital: '공개 낭독',
+  intro: '전주',
+  lead: '예비 박',
+  ensemble: '합주',
 }
 export function actionName(ruleset: string, move: Move) {
   return move === 'weakRush' && isCourseRuleset(ruleset) ? '흔들린 돌진' : labels[move]
@@ -82,9 +88,21 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
   let base = Array.isArray(value) ? value : []
   const visitor = isVisitorMove(move) ? visitorPlan(s, e, move, base, counts) : undefined
   if (visitor) base = visitor.base
-  const block = visitor?.block ?? (value && typeof value === 'object' && 'block' in value ? value.block : 0)
-  let reason: 'defeated' | 'stopped' | 'landed' | 'fallen' | 'burn' | 'machine' | undefined
+  let block = visitor?.block ?? (value && typeof value === 'object' && 'block' in value ? value.block : 0)
+  let reason: 'defeated' | 'stopped' | 'landed' | 'fallen' | 'burn' | 'machine' | 'edited' | undefined
   if (visitor?.cancelled) reason = 'fallen'
+  if (move === 'edit') {
+    if (e.edited) reason = 'edited'
+    else block = e.application ? 12 : 8
+  }
+  const floor = s.runConfig?.period
+  if (move === 'recital')
+    base = [floor === 60 ? (e.edited ? 12 : 26) : floor === 40 ? (e.edited ? 10 : 20) : e.edited ? 8 : 16]
+  if (move === 'lead' && e.application) base = [5, 5]
+  if (move === 'ensemble')
+    base = Array<number>(!e.thirdKind ? 3 : e.thirdKind === 'BLOCK' ? 2 : 4).fill(
+      floor === 60 ? 6 : floor === 40 ? 5 : 4,
+    )
   if (move === 'writing') base = [b ? writing(e.note ?? 0, !!e.revision) : base[0] + (e.note ?? 0)]
   if (move === 'explosion') base = [explosion(e.beaker ?? 0)]
   if (move === 'drop') base = [drop(e.durability ?? 0)]
@@ -258,6 +276,39 @@ export function plan(s: CombatState, e: Enemy, counts?: IntentCounts) {
   }
 }
 
+/** Only the action already visible on the current turn. No candidates, instructions
+ * or hidden information leave this boundary. Defence contributes to emphasis,
+ * never to the numbers displayed above the enemy. */
+export function currentIntent(s: CombatState, e: Enemy) {
+  const action = current(s, e, e.intent, s.turn)
+  const { hits, block, cancelled } = action
+  let shield = s.student.block + (s.student.chair?.amount ?? 0),
+    dodge = s.student.dodge + (s.played.length === 2 && s.advanced?.rest?.dodge ? 1 : 0)
+  let hp = s.student.hp,
+    reduction = s.advanced?.reduce ?? 0
+  let lethal = false
+  for (const actor of s.enemies) {
+    if (!actor.hp || !actor.intent) continue
+    const before = hp
+    for (let n of actor === e ? hits : current(s, actor, actor.intent, s.turn).hits) {
+      if (!n) continue
+      if (dodge) {
+        dodge--
+        continue
+      }
+      n = Math.max(0, n - reduction)
+      reduction = 0
+      const blocked = Math.min(n, shield)
+      shield -= blocked
+      hp -= n - blocked
+    }
+    if (actor === e) {
+      lethal = before > 0 && hp <= 0
+      break
+    }
+  }
+  return { hits, block, cancelled, heavy: !cancelled && (lethal || hits.reduce((a, b) => a + b, 0) >= 18) }
+}
 export function threatens(s: CombatState, e: Enemy) {
   return current(s, e, e.intent, s.turn).hits.some((n) => n > 0)
 }

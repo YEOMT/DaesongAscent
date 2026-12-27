@@ -66,9 +66,9 @@ it('유물 24종의 원화는 발동 뒤에도 같고 다섯 외곽은 별도 �
   )
 })
 
-it('아틀라스 9장과 인물 24명의 75개 자세 좌표는 원화 범위를 벗어나지 않는다', () => {
-  expect(Object.keys(actors)).toHaveLength(24)
-  expect(new Set(Object.values(actors).map((a) => mintURL(a.sheet))).size).toBe(9)
+it('아틀라스 10장과 인물 26명의 81개 자세 좌표는 원화 범위를 벗어나지 않는다', () => {
+  expect(Object.keys(actors)).toHaveLength(26)
+  expect(new Set(Object.values(actors).map((a) => mintURL(a.sheet))).size).toBe(10)
   let poses = 0
   for (const actor of Object.values(actors)) {
     for (const { src, dst } of Object.values(actor.frames)) {
@@ -81,10 +81,10 @@ it('아틀라스 9장과 인물 24명의 75개 자세 좌표는 원화 범위를
       poses++
     }
   }
-  expect(poses).toBe(75)
+  expect(poses).toBe(81)
 })
 it('글리프와 기본 아이콘은 접근성 이름과 현재색 경로를 보존한다', () => {
-  expect(Object.keys(paths)).toHaveLength(209)
+  expect(Object.keys(paths)).toHaveLength(211)
   for (const [key, path] of Object.entries(paths)) {
     if (!key.startsWith('Glyph.')) continue
     const icon = key.slice(6)

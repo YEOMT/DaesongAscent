@@ -9,13 +9,13 @@ import {
   runRulesetB,
   type CombatState,
   type Command,
-  type Subject,
 } from '../src/core'
 import { Actor, animateBattle } from '../src/presentation'
 import { scene } from '../src/presentation/scene'
 import { storyboard, type Cue } from '../src/presentation/timeline'
 import { CardArt, SubjectArt } from '../src/ui/CardArt'
 
+type Subject = keyof typeof names
 const subjects: Subject[] = ['EN', 'SC', 'TE', 'PE']
 const names = { EN: '영어', SC: '과학', TE: '기술', PE: '체육' }
 const opts = { speed: 1 as const, shake: true, reduced: false }

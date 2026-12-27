@@ -32,7 +32,7 @@ test('학생 외형과 설정은 이어하기의 원본 카드와 판정 기록�
   await page.locator('#run-seed').fill('3')
   await click('create-run')
   await expect(page.getByTestId('hero-boy')).toHaveAttribute('aria-pressed', 'true')
-  for (const id of ['hero-girl', 'course-TE', 'enroll', 'starter-TE11']) await click(id)
+  for (const id of ['hero-girl', 'course-TE', 'starter-TE11']) await click(id)
   await expect(page.locator('svg[data-actor=student] [data-sprite=girl]')).toBeVisible()
   await expect(card).toHaveAccessibleName(/연필 내려긋기/)
   await expect(card.locator('[data-card-art=BA01]')).toHaveAttribute('data-mint-art', 'BA01-girl')
