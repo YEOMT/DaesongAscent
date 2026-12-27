@@ -1,21 +1,37 @@
+import scenes07 from '../data07/event-scenes.json'
+import { graduationEvent, choose07, settle07, eligible07 } from './events07'
 import scenes06 from '../data06/event-scenes.json'
 import { choose06, settle06, festivalEvent, eligible06 } from './events06'
 import scenes from '../data05/event-scenes.json'
 import outcomes from '../data05/event-outcomes.json'
 import { cards, effectiveCard, type RunCard } from '../core'
-import { relics06 } from '../content/catalog06'
+import { relics07 } from '../content/catalog07'
 import { canReserve } from './economy'
 import { mayRemove, mayUpgrade } from './project'
 import { roll05, sample05, reachable05, guaranteedBattle } from './map05'
 import { drawRelics05, relicPool05, availableCards05, legendary05 } from './pool05'
 import { expose, relics04 } from './profile'
 import { addCard } from './term'
-import { is06, type PageRun, type Room05, type EventId05, type EventId06 } from './types'
+import {
+  isFestivalRun,
+  is07,
+  type EventId07,
+  type PageRun,
+  type Room05,
+  type EventId05,
+  type EventId06,
+} from './types'
 
 export function publicEvent05(s: PageRun) {
   const room = s.room
   if (s.phase !== 'SCHOOL' || room?.kind !== 'event' || room.step !== 'choose' || !room.eventId) return null
-  return structuredClone(festivalEvent(room.eventId) ? scenes06[room.eventId] : scenes[room.eventId])
+  return structuredClone(
+    graduationEvent(room.eventId)
+      ? scenes07[room.eventId]
+      : festivalEvent(room.eventId)
+        ? scenes06[room.eventId]
+        : scenes[room.eventId],
+  )
 }
 const basic = (s: PageRun, c: RunCard) => c.type === 'basic' && mayRemove(s, c.uid)
 const attack = (s: PageRun, c: RunCard) =>
@@ -24,9 +40,16 @@ const attack = (s: PageRun, c: RunCard) =>
 const original = (c: RunCard) => !c.temporary && !c.copiedFrom && c.type === 'subject'
 const previousCards = (s: PageRun) => availableCards05(s, s.enrolled.slice(0, s.stage === 4 ? 3 : -1))
 const hasReservation = (s: PageRun) =>
-  !!(s.reservedUid || s.companionUid || s.eventUid || s.bossUid || (is06(s) && s.reservedUids.length))
+  !!(
+    s.reservedUid ||
+    s.companionUid ||
+    s.eventUid ||
+    s.bossUid ||
+    (isFestivalRun(s) && s.reservedUids.length)
+  )
+const thirdEvents = new Set(['E31', 'E32', 'E33', 'E34', 'E35', 'E36'])
 function eligible(s: PageRun, id: EventId05, spending: boolean) {
-  if (id >= 'E31' && s.stage < 3) return false
+  if (thirdEvents.has(id) && s.stage < 3) return false
   const upgrades = () => s.deck.some((c) => mayUpgrade(s, c.uid))
   switch (id) {
     case 'E01':
@@ -45,7 +68,13 @@ function eligible(s: PageRun, id: EventId05, spending: boolean) {
     case 'E10':
       return s.won >= 250 && !s.pendingEffects.dodge
     case 'E11':
-      return s.enrolled.length >= 2 && s.hp > 12 && upgrades() && availableCards05(s).length >= 2
+      return (
+        s.enrolled.length >= 2 &&
+        s.hp > 12 &&
+        (!is07(s) || spending) &&
+        upgrades() &&
+        availableCards05(s).length >= 2
+      )
     case 'E12':
       return spending && s.enrolled.length >= 2 && s.deck.filter(original).length >= 3
     case 'E14':
@@ -69,18 +98,23 @@ export function candidates05(s: PageRun) {
   const valid = (Object.keys(scenes) as EventId05[]).filter(
     (id) => !s.seenEvents.includes(id) && eligible(s, id, spending),
   )
-  if (is06(s) && s.stage === 4) {
+  const additional = is07(s)
+    ? (Object.keys(scenes07) as EventId07[]).filter(
+        (id) => !s.seenEvents.includes(id) && eligible07(s, id, spending),
+      )
+    : []
+  if (isFestivalRun(s) && s.stage === 4) {
     const extra = (Object.keys(scenes06) as EventId06[]).filter(
       (id) => !s.seenEvents.includes(id) && eligible06(s, id, spending),
     )
     if (extra.length && !s.seenEvents.some(festivalEvent)) return extra
-    return [...valid, ...extra]
+    return [...valid, ...extra, ...additional]
   }
-  if (s.stage === 3 && !s.seenEvents.some((k) => k >= 'E31')) {
-    const fresh = valid.filter((id) => id >= 'E31')
+  if (s.stage === 3 && !s.seenEvents.some((k) => thirdEvents.has(k))) {
+    const fresh = valid.filter((id) => thirdEvents.has(id))
     if (fresh.length) return fresh
   }
-  return valid
+  return [...valid, ...additional]
 }
 function taskFor(id: EventId05, a: boolean, branch: number): Room05['task'] {
   if (id === 'E08') return a ? 'REMOVE' : 'UPGRADE'
@@ -107,7 +141,8 @@ function legalTargets(s: PageRun, room: Room05) {
 }
 export function choose05(s: PageRun, room: Room05, choice: 'A' | 'B') {
   const id = room.eventId
-  if (id && festivalEvent(id)) return is06(s) && choose06(s, room, id, choice)
+  if (id && graduationEvent(id)) return is07(s) && choose07(s, room, id, choice)
+  if (id && festivalEvent(id)) return isFestivalRun(s) && choose06(s, room, id, choice)
   if (!id || room.step !== 'choose' || room.choice || !eligible(s, id, reachable05(s, 'shop'))) return false
   const draw = roll05(s, 'event/' + id + '/' + choice, 0, 100)
   let cutoff = 0
@@ -136,7 +171,8 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
   const id = r.eventId,
     choice = r.choice,
     branch = r.outcomeId
-  if (id && festivalEvent(id)) return is06(s) && settle06(s, r, id, targetUid, award)
+  if (id && graduationEvent(id)) return is07(s) && !award && settle07(s, r, id, targetUid)
+  if (id && festivalEvent(id)) return isFestivalRun(s) && settle06(s, r, id, targetUid, award)
   if (!id || r.paid !== false || branch === undefined || (choice !== 'A' && choice !== 'B')) return false
   if (!eligible(s, id, reachable05(s, 'shop'))) return false
   const card = targetUid ? legalTargets(s, r).find((x) => x.uid === targetUid) : undefined
@@ -175,7 +211,7 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
     const key = drawRelics05(s, 1)[0]
     s.relics.push(key)
     expose(s, [key])
-    items.push(relics04.find((r) => r.id === key)?.name ?? relics06[key].name)
+    items.push(relics04.find((r) => r.id === key)?.name ?? relics07[key].name)
   }
   const remove = () => {
     s.won -= 400
@@ -191,7 +227,10 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
     items.push(cards[card!.id].name + (up ? ' +' : '') + ' 복사본 ' + n + '장')
   }
   const reserve = () => {
-    s.eventUid = card!.uid
+    // E08 reserves the next actual opening. A late choice can therefore
+    // share 98's one explicit slot with lunch or the final study period.
+    if (s.stage === 5 && !reachable05(s, 'battle') && !reachable05(s, 'elite')) s.bossUid = card!.uid
+    else s.eventUid = card!.uid
     items.push(cards[card!.id].name + ' · 시작 손패')
   }
   switch (id) {

@@ -17,10 +17,13 @@ import {
   type EncounterId,
 } from '../src/core'
 import { CardArt } from '../src/ui/CardArt'
-import { animateBattle, Actor, type ActorKind } from '../src/presentation'
+import { animateBattle, Actor, type ActorKind as CurrentActor } from '../src/presentation'
+import type dawnVisual from '../src/data07/visual07.json'
 import { isVisitorId } from '../src/content/visitors'
 import { scene } from '../src/presentation/scene'
 
+// Dawn encounters have their own clock/fixture in motion07.
+type ActorKind = Exclude<CurrentActor, keyof typeof dawnVisual.motions>
 const actors: ActorKind[] = [
   'student',
   'textbook',

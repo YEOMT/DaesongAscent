@@ -1,0 +1,237 @@
+{
+  "version": "0.7.0",
+  "subjects": {
+    "HI": {
+      "name": "역사",
+      "actor": "history",
+      "color": "#E9C197",
+      "shape": "hi07",
+      "fx": "scroll07",
+      "windupEndMs": 146,
+      "contactMs": 235,
+      "recoverMs": 479,
+      "exitMs": 455,
+      "anchorY": 227
+    },
+    "HO": {
+      "name": "가정",
+      "actor": "homeEc",
+      "color": "#FFC0C8",
+      "shape": "ho07",
+      "fx": "lunch07",
+      "windupEndMs": 158,
+      "contactMs": 246,
+      "recoverMs": 481,
+      "exitMs": 455,
+      "anchorY": 227
+    },
+    "ET": {
+      "name": "도덕",
+      "actor": "ethics",
+      "color": "#CCDFAB",
+      "shape": "et07",
+      "fx": "knot07",
+      "windupEndMs": 136,
+      "contactMs": 229,
+      "recoverMs": 457,
+      "exitMs": 455,
+      "anchorY": 227
+    },
+    "SO": {
+      "name": "사회",
+      "actor": "social",
+      "color": "#A6DCE3",
+      "shape": "so07",
+      "fx": "trade07",
+      "windupEndMs": 104,
+      "contactMs": 189,
+      "recoverMs": 393,
+      "exitMs": 455,
+      "anchorY": 227
+    }
+  },
+  "codeToActor": {
+    "KO": "korean",
+    "MA": "math",
+    "EN": "teacher",
+    "SC": "science",
+    "TE": "technology",
+    "AR": "art",
+    "MU": "music",
+    "PE": "pe",
+    "HI": "history",
+    "HO": "homeEc",
+    "ET": "ethics",
+    "SO": "social"
+  },
+  "order": [
+    "KO",
+    "MA",
+    "EN",
+    "SC",
+    "TE",
+    "AR",
+    "MU",
+    "PE",
+    "HI",
+    "HO",
+    "ET",
+    "SO"
+  ],
+  "motions": {
+    "ethics": {
+      "fx": "knot07",
+      "windupEndMs": 136,
+      "contactMs": 229,
+      "recoverMs": 457,
+      "exitMs": 455,
+      "anchorY": 227
+    },
+    "homeEc": {
+      "fx": "lunch07",
+      "windupEndMs": 158,
+      "contactMs": 246,
+      "recoverMs": 481,
+      "exitMs": 455,
+      "anchorY": 227
+    },
+    "social": {
+      "fx": "trade07",
+      "windupEndMs": 104,
+      "contactMs": 189,
+      "recoverMs": 393,
+      "exitMs": 455,
+      "anchorY": 227
+    },
+    "history": {
+      "fx": "scroll07",
+      "windupEndMs": 146,
+      "contactMs": 235,
+      "recoverMs": 479,
+      "exitMs": 455,
+      "anchorY": 227
+    },
+    "gradeHead": {
+      "fx": "ledger07",
+      "windupEndMs": 172,
+      "contactMs": 293,
+      "recoverMs": 541,
+      "exitMs": 455,
+      "anchorY": 227
+    },
+    "vice": {
+      "fx": "whistle07",
+      "windupEndMs": 97,
+      "contactMs": 169,
+      "recoverMs": 358,
+      "exitMs": 455,
+      "anchorY": 227
+    },
+    "principal": {
+      "fx": "broadcast07",
+      "windupEndMs": 154,
+      "contactMs": 254,
+      "recoverMs": 496,
+      "exitMs": 455,
+      "anchorY": 227
+    },
+    "lastBell": {
+      "fx": "resonance07",
+      "windupEndMs": 183,
+      "contactMs": 331,
+      "recoverMs": 656,
+      "exitMs": 900,
+      "anchorY": 215
+    },
+    "lateSheets": {
+      "fx": "scroll07",
+      "windupEndMs": 127,
+      "contactMs": 215,
+      "recoverMs": 418,
+      "exitMs": 375,
+      "anchorY": 227
+    },
+    "gradCamera": {
+      "fx": "flash07",
+      "windupEndMs": 139,
+      "contactMs": 220,
+      "recoverMs": 423,
+      "exitMs": 375,
+      "anchorY": 227
+    },
+    "gradBanner": {
+      "fx": "ripple07",
+      "windupEndMs": 145,
+      "contactMs": 266,
+      "recoverMs": 469,
+      "exitMs": 375,
+      "anchorY": 194
+    }
+  },
+  "lights": {
+    "idle": [
+      [
+        104.31,
+        128.46
+      ],
+      [
+        127.52,
+        127.01
+      ],
+      [
+        150.72,
+        128.46
+      ]
+    ],
+    "attack": [
+      [
+        95.12,
+        103.32
+      ],
+      [
+        117.85,
+        108.64
+      ],
+      [
+        139.12,
+        118.79
+      ]
+    ],
+    "hurt": [
+      [
+        94.16,
+        119.27
+      ],
+      [
+        114.95,
+        108.64
+      ],
+      [
+        135.74,
+        102.84
+      ]
+    ]
+  },
+  "lightRadius": 4.5,
+  "lightColor": "#FFF2A5",
+  "dawn": {
+    "indoor": "rooms/indoor/05-dawn.png",
+    "field": "rooms/field/05-dawn.png",
+    "alley": "rooms/alley/05-dawn.png"
+  },
+  "ending": "rooms/graduation07.png",
+  "fxDurationMs": {
+    "scroll07": 183,
+    "lunch07": 172,
+    "knot07": 191,
+    "trade07": 162,
+    "ledger07": 219,
+    "whistle07": 150,
+    "broadcast07": 217,
+    "resonance07": 390,
+    "flash07": 125,
+    "ripple07": 200,
+    "poison07": 167,
+    "cancel07": 251
+  }
+}

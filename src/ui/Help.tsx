@@ -88,6 +88,32 @@ function position(node: HTMLElement, anchor: HTMLElement) {
   }
 }
 
+// WebKit can issue a pointerover AND a pointermove at the release coordinates
+// when a click replaces the lobby with a hand. Track the release across mounts.
+let released: { x: number; y: number } | undefined
+export function watchHelpPointer() {
+  const abort = new AbortController()
+  const options = { signal: abort.signal, capture: true }
+  window.addEventListener(
+    'pointerup',
+    (e) => {
+      released = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : undefined
+    },
+    options,
+  )
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (released && (Math.abs(e.clientX - released.x) >= 1 || Math.abs(e.clientY - released.y) >= 1))
+        released = undefined
+    },
+    options,
+  )
+  return () => {
+    abort.abort()
+    released = undefined
+  }
+}
 export function useHelp(
   page: RefObject<HTMLElement | null>,
   rev: number,
@@ -168,6 +194,7 @@ export function useHelp(
       waiting = el
     }
     const motion = (e: PointerEvent) => {
+      if (released) return
       if (waiting && from(e.target) === waiting && !e.buttons && e.pointerType === 'mouse') {
         const el = waiting
         waiting = null

@@ -5,10 +5,17 @@ import { addCard, propose, validDeck, linkAvailable } from './term'
 import { checkReservation, edit, refreshLink, mayUpgrade } from './project'
 import { markMilestone, starterOptions04, expose } from './profile'
 import { partner04 } from './pool04'
-import { is04 } from './types'
 import { drawRelics, resolveUnknown, relicPool, canReserve } from './economy'
 import { openSchool, schoolStep } from './school'
-import { rules03, subjects, type RunCommand, type Run03, type RunState, type MapNode } from './types'
+import {
+  is04,
+  isClassicSubject,
+  rules03,
+  type RunCommand,
+  type Run03,
+  type RunState,
+  type MapNode,
+} from './types'
 
 const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
 export const firstExamRecovery = (hp: number) => Math.ceil((80 - hp) / 2)
@@ -193,11 +200,7 @@ export function transition03(s: Run03, c: RunCommand): boolean {
       if (
         s.phase !== 'ENROLL' ||
         !only('subject') ||
-        c.subject === 'MA' ||
-        c.subject === 'AR' ||
-        c.subject === 'KO' ||
-        c.subject === 'MU' ||
-        !subjects.includes(c.subject) ||
+        !isClassicSubject(c.subject) ||
         s.enrolled.includes(c.subject)
       )
         return false

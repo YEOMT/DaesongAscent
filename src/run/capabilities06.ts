@@ -1,13 +1,13 @@
 import { base } from '../content'
 import { effectiveCard, type RunCard } from '../core'
 import { usable05 } from './capabilities05'
-import { rules06, type Run06 } from './types'
+import { rules06, rules07, type FestivalRun } from './types'
 
 const finishers = new Set(['MA01', 'MA10', 'MA14', 'MA_TE', 'MA_MU', 'MA_PE'])
 function sources(deck: readonly RunCard[], hp: number) {
   const all = [...usable05(deck), ...deck.filter((c) => c.type === 'fusion' && !c.temporary)]
   return all
-    .map((c) => effectiveCard(c.id, c.upgrade, undefined, rules06))
+    .map((c) => effectiveCard(c.id, c.upgrade, undefined, /^(HI|HO|ET|SO)/.test(c.id) ? rules07 : rules06))
     .filter((card) => card.ops.every(([op, n]) => op !== 'pay' || hp > n || card.id === 'SC05'))
 }
 export function hasExpensive(deck: readonly RunCard[], hp: number) {
@@ -42,7 +42,7 @@ function payable(seq: Source[]) {
   return spent <= base.energy
 }
 
-export function festivalRelic(s: Run06, id: string) {
+export function festivalRelic(s: FestivalRun, id: string) {
   const math = id === 'R31' || id === 'R32' || id === 'R33'
   if (!s.enrolled.includes(math ? 'MA' : 'AR')) return false
   const all = sources(s.deck, s.hp)

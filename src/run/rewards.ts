@@ -1,5 +1,14 @@
 import drafts from '../../docs/brief/v0.2-b/data/drafts.json'
-import { isB, isC, is04, isCourseRun, type Period, type RunState, type Subject } from './types'
+import {
+  isClassicSubject,
+  isB,
+  isC,
+  is04,
+  isCourseRun,
+  type Period,
+  type RunState,
+  type Subject,
+} from './types'
 import { supports04 } from './pool04'
 import { cardTable } from './profile'
 import { offer } from './offers'
@@ -92,14 +101,7 @@ export function removalWarnings(s: RunState, uid: string): string[] {
 export function rewardFor(seed: number, period: 1 | 4 | 7, state?: RunState) {
   const rng = { state: periodSeed(seed, period, 'reward'), calls: 0 }
   if (state && isC(state)) {
-    if (
-      !state.subject ||
-      state.subject === 'MA' ||
-      state.subject === 'AR' ||
-      state.subject === 'KO' ||
-      state.subject === 'MU' ||
-      !state.starterId
-    )
+    if (!isClassicSubject(state.subject) || !state.starterId)
       throw new Error('수강 전에는 보상을 받을 수 없습니다.')
     return {
       cards: offer({
@@ -115,15 +117,7 @@ export function rewardFor(seed: number, period: 1 | 4 | 7, state?: RunState) {
   }
   if (state && isB(state)) {
     const { subject, starterId } = state
-    if (
-      !subject ||
-      subject === 'MA' ||
-      subject === 'AR' ||
-      subject === 'KO' ||
-      subject === 'MU' ||
-      !starterId
-    )
-      throw new Error('수강 전에는 보상을 받을 수 없습니다.')
+    if (!isClassicSubject(subject) || !starterId) throw new Error('수강 전에는 보상을 받을 수 없습니다.')
     if (period === 1) return { cards: [...drafts[subject].first], rng }
     const { pair, third } = draftPools(
       subject,

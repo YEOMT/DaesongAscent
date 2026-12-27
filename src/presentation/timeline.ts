@@ -1,10 +1,12 @@
+import { durations, motion07, subjectStroke, type Stroke } from './dawn'
 import visual from '../data06/visual06.json'
 import type { RelicCue } from './relics'
 import {
   currentIntent,
   isAscentRuleset,
   subjects06,
-  type Subject06,
+  subjects07,
+  type Subject07,
   type CombatEvent,
   type CombatState,
   type Strike,
@@ -23,14 +25,15 @@ export const gap = 90
 export function verdict(hit: Strike): SoundKey | undefined {
   if (hit.dodged) return 'evade'
   if (hit.blocked) return hit.damage ? 'guard.partial' : 'guard.full'
-  if (hit.damage) return hit.cause === 'burn' ? 'status.burn' : 'hit.hp'
+  if (hit.damage) return hit.cause === 'burn' || hit.cause === 'poison' ? 'status.burn' : 'hit.hp'
 }
 
 function launch(action: Action, before: CombatState): SoundKey | undefined {
   if (action.type === 'BLOCK_GAINED') return
   if (action.type === 'TRIGGERED') {
     if (action.cause === 'counter') return 'launch.counter'
-    if (action.cause === 'burn') return
+    if (action.cause === 'burn' || action.cause === 'poison') return
+    if (action.cause === 'resonance') return 'launch.speaker'
     if (action.cause === 'machine') return 'launch.machine'
     if (action.cause === 'scrap') return 'launch.scrap'
     if (action.cause === 'relic') return action.relicId === 'R09' ? 'launch.speaker' : 'launch.cool'
@@ -42,6 +45,17 @@ function launch(action: Action, before: CombatState): SoundKey | undefined {
     if (!enemy) return
     return (
       {
+        history: 'launch.paper',
+        homeEc: 'launch.case',
+        ethics: 'launch.counter',
+        social: 'launch.device',
+        gradeHead: 'launch.book',
+        vice: 'launch.cool',
+        principal: 'launch.speaker',
+        lastBell: 'launch.speaker',
+        lateSheets: 'launch.paper',
+        gradCamera: 'launch.device',
+        gradBanner: 'launch.book',
         candy: 'launch.candy',
         piece: 'launch.fizz',
         chalk: 'launch.chalk',
@@ -77,6 +91,10 @@ function launch(action: Action, before: CombatState): SoundKey | undefined {
   if ((id === 'SC03' && action.spend) || id === 'SC07') return 'launch.cool'
   return (
     {
+      HI: 'launch.paper',
+      HO: 'launch.case',
+      ET: 'launch.counter',
+      SO: 'launch.device',
       MA: 'launch.chalk',
       AR: 'launch.SC',
       KO: 'launch.paper',
@@ -100,7 +118,10 @@ function split(events: readonly CombatEvent[]) {
       enemy = event
       interrupted = false
     }
-    if (event.type === 'TRIGGERED' && ['counter', 'launcher', 'chair', 'relic'].includes(event.cause)) {
+    if (
+      event.type === 'TRIGGERED' &&
+      ['counter', 'launcher', 'chair', 'relic', 'resonance', 'poison'].includes(event.cause)
+    ) {
       interrupted = true
       if (event.cause === 'chair' && enemy) {
         // Confirmation of a draw penalty can sit between the action and
@@ -112,7 +133,7 @@ function split(events: readonly CombatEvent[]) {
     if (
       interrupted &&
       enemy &&
-      ((event.type === 'DAMAGE' && event.source === enemy.source) ||
+      ((event.type === 'DAMAGE' && !event.cause && event.source === enemy.source) ||
         (event.type === 'RESOURCE_CHANGED' && event.source === enemy.source && event.target === 'student'))
     ) {
       order.push({ ...enemy })
@@ -190,33 +211,51 @@ function cutOf(
           ? visual.subjects.AR
           : undefined
       : undefined
-  const impact = timing?.contactMs ?? (heavy ? 190 : 105)
-  const anticipation = timing?.anticipationMs ?? (heavy ? 90 : 55)
-  const stroke =
-    timing?.fx === 'chalk06' || timing?.fx === 'paint06'
-      ? timing.fx
-      : action.type === 'CARD_PLAYED'
-        ? id.includes('AR')
-          ? 'paint06'
-          : id.includes('MA')
-            ? 'chalk06'
-            : undefined
-        : undefined
+  const motion = actor ? motion07(actor.id) : undefined
+  const first = firstHit === 1 ? motion : undefined
+  const impact = first?.contactMs ?? timing?.contactMs ?? (heavy ? 190 : 105)
+  const anticipation = first?.windupEndMs ?? timing?.anticipationMs ?? (heavy ? 90 : 55)
+  const stroke: Stroke | undefined = motion
+    ? (motion.fx as Stroke)
+    : id === 'poison'
+      ? 'poison07'
+      : id === 'resonance'
+        ? 'resonance07'
+        : (action.type === 'CARD_PLAYED' && subjectStroke(id)) ||
+          (timing?.fx === 'chalk06' || timing?.fx === 'paint06'
+            ? timing.fx
+            : action.type === 'CARD_PLAYED'
+              ? id.includes('AR')
+                ? 'paint06'
+                : id.includes('MA')
+                  ? 'chalk06'
+                  : undefined
+              : undefined)
   const hold = before.festival
     ? Math.max(
-        stroke ? visual.fxDurationMs[stroke] : 0,
+        stroke ? durations[stroke] : 0,
         hits.some((h) => h.blocked && !h.damage) ? visual.fxDurationMs.seal06 : 0,
       )
     : 0
-  const pause = heavy ? 65 : id === 'BA03' ? 28 : 20
+  const pause = motion || stroke?.endsWith('07') ? 45 : heavy ? 65 : id === 'BA03' ? 28 : 20
   const delay = gap * Math.max(0, ...hits.map((h) => h.hit - firstHit))
   const duration =
     action.type === 'ENEMY_ACTED' && action.cancelled
-      ? 180
+      ? actor && actor.id === 'lastBell'
+        ? durations.cancel07
+        : 180
       : Math.max(
-          (timing?.returnMs ?? (heavy ? 520 : 240)) + delay,
+          (first?.recoverMs ?? timing?.returnMs ?? (heavy ? 520 : 240)) + delay,
           impact + delay + hold,
-          ...hits.filter((h) => h.hpAfter === 0).map((h) => impact + (h.hit - firstHit) * gap + 45 + EXIT),
+          ...hits
+            .filter((h) => h.hpAfter === 0)
+            .map(
+              (h) =>
+                impact +
+                (h.hit - firstHit) * gap +
+                45 +
+                (motion07(before.enemies.find((e) => e.instanceId === h.target)?.id ?? '')?.exitMs ?? EXIT),
+            ),
         )
   // A counter can split one enemy action into several cuts. Only the last
   // real contact may move the camera. A cancelled follow-up has no contact.
@@ -245,7 +284,7 @@ function cutOf(
     end: start + duration,
     impact,
     anticipation,
-    stroke: stroke as 'paint06' | 'chalk06' | undefined,
+    stroke,
     pause,
     heavy,
     hits,
@@ -266,22 +305,36 @@ export type Cut = ReturnType<typeof cutOf>
 /** Schedule display snapshots and sound from already confirmed events only.
  * The clock can seek ahead without re-running combat or consuming RNG. */
 export function storyboard(before: CombatState, input: readonly CombatEvent[], committed?: CombatState) {
-  const events = split(input)
+  // Choice cards have one paid PLAY and a later confirmation. Anchor the
+  // motion to the resolved damage / guard, without displaying a second play.
+  const pending = before.festival?.pending
+  const waiting = committed?.festival?.pending
+  const resume: EventOf<'CARD_PLAYED'> | undefined =
+    pending && ['HO06', 'SO07', 'HO19', 'HO20'].includes(pending.kind)
+      ? {
+          type: 'CARD_PLAYED',
+          source: 'student',
+          uid: pending.uid,
+          cardId: pending.kind,
+          target: pending.kind === 'HO20' ? 'all' : 'student',
+        }
+      : undefined
+  const events = split(resume ? [resume, ...input] : input)
   const cuts: Cut[] = []
   const reactions: {
-    kind: 'echo06' | 'paper06' | 'mark06' | 'paint06'
+    kind: Stroke
     target: string
     start: number
-    sheet?: Subject06
+    sheet?: Subject07
   }[] = []
   function reaction(
     kind: (typeof reactions)[number]['kind'],
     target: string,
     start: number,
-    sheet?: Subject06,
+    sheet?: Subject07,
   ) {
     reactions.push({ kind, target, start, sheet })
-    duration = Math.max(duration, start + visual.fxDurationMs[kind])
+    duration = Math.max(duration, start + durations[kind])
   }
   const cues: Cue[] = []
   const activations: RelicCue[] = []
@@ -311,6 +364,12 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
         ? display.student
         : display.enemies.find((e) => e.instanceId === event.target)
     const enemy = actor && 'instanceId' in actor ? actor : undefined
+    if (
+      event.type === 'CARD_PLAYED' &&
+      waiting?.uid === event.uid &&
+      ['HO06', 'SO07', 'HO19', 'HO20'].includes(event.cardId)
+    )
+      continue
     if (starts(event, i, events)) {
       at = duration
       cut = cutOf(events, i, event, at, before)
@@ -330,7 +389,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
             cue(hit, key, at + cut.impact + (hit.hit - cut.firstHit) * gap - 36)
           }
       }
-      if (event.type === 'CARD_PLAYED') {
+      if (event.type === 'CARD_PLAYED' && event !== resume) {
         display.played.push(event.uid)
         if (display.student.plays !== undefined) display.student.plays++
         if (display.student.attacks !== undefined && cut.hits.length) display.student.attacks++
@@ -339,11 +398,44 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
     const impact = cut ? cut.start + cut.impact : at
     switch (event.type) {
       case 'ADVANCED':
+        if (display.dawn) {
+          const d = display.dawn
+          const time = Math.max(at, impact)
+          if (event.effect === 'SLOT' && event.amount !== undefined) {
+            at = time
+            d.slots = event.amount % 3
+          }
+          if (event.effect === 'ORDER') {
+            at = time
+            if (!event.amount && d.order) reaction('cancel07', event.target, at)
+            d.order = !!event.amount
+          }
+          if (event.amount !== undefined) {
+            if (event.effect === 'LUNCH') d.lunch = event.amount
+            if (event.effect === 'TRADE') d.trade = event.amount
+            if (event.effect === 'TRUST') d.trust = event.amount
+            if (event.effect === 'PROMISE' && d.promise) {
+              d.promise.kept = event.amount === 2
+              d.promise.broken = event.amount === 0
+            }
+            if (event.effect === 'PROMISE' && event.amount === 1) d.promise = committed?.dawn?.promise
+          }
+          if (event.effect === 'POISON' && enemy) {
+            at = time
+            enemy.poison = event.amount
+            if (cut?.id !== 'poison' && event.amount) reaction('poison07', event.target, at)
+          }
+        }
         if (display.festival && committed?.festival) {
           if (event.effect === 'CROSS' && event.amount !== undefined) {
             // A mark is confirmed only after the last qualifying action. Keep
             // both current papers mounted until the stroke has completed.
-            reaction('mark06', event.target, Math.max(at, impact), subjects06[event.amount])
+            reaction(
+              'mark06',
+              event.target,
+              Math.max(at, impact),
+              (display.dawn ? subjects07 : subjects06)[event.amount],
+            )
           } else if (event.effect === 'ECHO' && enemy) {
             enemy.echo = !!event.amount
             reaction('echo06', event.target, Math.max(at, impact))
@@ -382,7 +474,8 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
           if (event.effect === 'SCRAP') display.advanced.scraps = event.amount
           if (event.effect === display.advanced.link) display.advanced.linkUsed = true
           if (
-            display.runConfig?.relics?.includes(event.effect) &&
+            (display.runConfig?.relics?.includes(event.effect) ||
+              display.runConfig?.majorRelic === event.effect) &&
             !display.advanced.usedRelics.includes(event.effect)
           ) {
             const id = event.effect
@@ -517,6 +610,23 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
           actor.hp = event.hpAfter
           actor.block = event.blockAfter
         }
+        if (display.dawn && enemy && event.damage && event.cause !== 'resonance') {
+          const d = display.dawn
+          if (enemy.id === 'lastBell') d.loss += event.damage
+          if (enemy.id === 'principal' && d.radio) {
+            if (d.loss < 12 && d.loss + event.damage >= 12) reaction('cancel07', event.target, at)
+            d.loss += event.damage
+          }
+          if (enemy.id === 'gradCamera' && !d.soloSince && display.turn % 3 === 1) {
+            if (d.loss < 14 && d.loss + event.damage >= 14) reaction('cancel07', event.target, at)
+            d.loss += event.damage
+            if (d.loss >= 14) d.flashBroken = true
+          }
+        }
+        if (display.dawn && event.cause === 'resonance') {
+          display.dawn.slots = 0
+          display.dawn.cancel = true
+        }
         if (enemy?.burn && event.cause === 'burn') {
           if (!enemy.hp || event.cardId === 'SC20' || enemy.burn.turns <= 1) delete enemy.burn
           else enemy.burn.turns--
@@ -572,6 +682,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
           display.student.attacks = 0
           display.advanced = committed.advanced
           if (committed.festival) display.festival = committed.festival
+          if (committed.dawn) display.dawn = structuredClone(committed.dawn)
         }
         if (display.student.plays !== undefined) display.student.plays = 0
         break

@@ -25,7 +25,10 @@ export function cost06(s: CombatState, uid: string) {
   const base = effectiveCard(id, upgrade, undefined, s.ruleset).cost
   const off =
     s.festival?.tickets.reduce((v, key) => v + (matches06(key, base) ? (key === 'MA12' ? 2 : 1) : 0), 0) ?? 0
-  return { base, paid: Math.max(0, base - off - (discount ?? 0)) }
+  return {
+    base,
+    paid: Math.max(0, base - off - (discount ?? 0) - (s.dawn?.nextDiscount ?? 0) - (s.dawn?.math ? 2 : 0)),
+  }
 }
 export function target06(s: CombatState, uid: string, card: Card) {
   const f = s.festival!
@@ -37,7 +40,8 @@ export function target06(s: CombatState, uid: string, card: Card) {
 export function discountTargets06(s: CombatState) {
   return s.hand.filter((uid) => cost06(s, uid).paid > 0)
 }
-export const settlement06 = (id: string) => ['MA01', 'MA10', 'MA14', 'MA_TE', 'MA_PE', 'MA_MU'].includes(id)
+export const settlement06 = (id: string) =>
+  ['MA01', 'MA10', 'MA14', 'MA_TE', 'MA_PE', 'MA_MU', 'HI_MA', 'ET_MA', 'SO_MA'].includes(id)
 export function extends06(f: FestivalState, base: number) {
   return f.end !== undefined && f.length > 0 && base === f.end + 1
 }
@@ -72,6 +76,18 @@ const hit = (value: number) => ({ kind: 'ATTACK' as const, value })
 
 // All conditional amounts are read before play. A validating call and hand
 // display use this same calculation without touching draws or writing state.
+export function effectiveColor06(s: CombatState, id: string) {
+  const f = s.festival!
+  if (!s.dawn?.color) return f.color
+  if (['AR01', 'AR02', 'AR04', 'AR14', 'AR16', 'AR18', 'HO_AR'].includes(id)) return 'ATTACK'
+  if (['AR03', 'AR05', 'AR08', 'AR09', 'AR15', 'AR19', 'AR_EN', 'SO_AR'].includes(id)) return 'BLOCK'
+  if (
+    ['AR12', 'AR20', 'AR_SC', 'AR_PE', 'AR_MU', 'HI_AR', 'ET_AR'].includes(id) &&
+    (f.color === 'ATTACK' || f.color === 'BLOCK')
+  )
+    return f.color
+  return f.roles.at(-1)
+}
 export function action06(s: CombatState, card: Card, base: number): Action06 {
   const f = s.festival!,
     p = s.student,
@@ -82,9 +98,10 @@ export function action06(s: CombatState, card: Card, base: number): Action06 {
     joined = extends06(f, base),
     third = thirdBeat(s)
   const saved = f.saved + base - card.cost
-  const red = f.color === 'ATTACK',
-    blue = f.color === 'BLOCK',
-    yellow = f.color === 'SKILL'
+  const color = effectiveColor06(s, card.id),
+    red = color === 'ATTACK',
+    blue = color === 'BLOCK',
+    yellow = color === 'SKILL'
   const repeat = (value: number, count: number) => Array<number>(count).fill(value)
   const canReserve = !f.discounts.includes(card.id)
   switch (card.id) {

@@ -7,11 +7,11 @@ import { expose } from './profile'
 import { mayRemove, mayUpgrade } from './project'
 import { guaranteedBattle, reachable05, roll05 } from './map05'
 import { rarity06, refreshable, pastChoices } from './reward06'
-import type { Run06, EventId06, Room05 } from './types'
+import type { FestivalRun, EventId06, Room05 } from './types'
 
 export const festivalEvent = (id: string): id is EventId06 => Object.hasOwn(outcomes, id)
 
-function futureNormal(s: Run06) {
+function futureNormal(s: FestivalRun) {
   let avoid = [s.currentNode]
   for (const row of s.graph.slice(s.local - 1, 19)) {
     avoid = row.filter((n) => avoid.includes(n.id) && n.kind !== 'battle').flatMap((n) => n.next)
@@ -20,10 +20,10 @@ function futureNormal(s: Run06) {
   return false
 }
 
-function regular(s: Run06, c: RunCard) {
-  return c.type === 'subject' && !!c.subject && s.enrolled.includes(c.subject) && !c.temporary
+function regular(s: FestivalRun, c: RunCard) {
+  return c.type === 'subject' && !!c.subject && s.enrolled.some((k) => k === c.subject) && !c.temporary
 }
-function printStock(s: Run06) {
+function printStock(s: FestivalRun) {
   return s.deck.filter(
     (c) =>
       regular(s, c) &&
@@ -34,7 +34,7 @@ function printStock(s: Run06) {
       !('processed' in c),
   )
 }
-function replacements(s: Run06, a: RunCard, b: RunCard) {
+function replacements(s: FestivalRun, a: RunCard, b: RunCard) {
   if (a.id === b.id || a.uid === b.uid) return []
   const deck = s.deck.filter((c) => c.uid !== a.uid && c.uid !== b.uid)
   const choices = (c: RunCard) =>
@@ -49,7 +49,7 @@ function replacements(s: Run06, a: RunCard, b: RunCard) {
     }
   return pairs
 }
-function printer(s: Run06, first?: string) {
+function printer(s: FestivalRun, first?: string) {
   const candidates = printStock(s)
   const chosen = first ? candidates.find((c) => c.uid === first) : undefined
   if (first && !chosen) return []
@@ -58,7 +58,7 @@ function printer(s: Run06, first?: string) {
   )
 }
 
-function targets(s: Run06, id: EventId06, first?: string) {
+function targets(s: FestivalRun, id: EventId06, first?: string) {
   if (id === 'E13') return printer(s, first)
   if (id === 'E24') return s.deck.filter((c) => regular(s, c) && mayUpgrade(s, c.uid))
   if (id === 'E30') return s.deck.filter((c) => mayUpgrade(s, c.uid))
@@ -66,7 +66,7 @@ function targets(s: Run06, id: EventId06, first?: string) {
   return []
 }
 
-export function eligible06(s: Run06, id: EventId06, spending = reachable05(s, 'shop')) {
+export function eligible06(s: FestivalRun, id: EventId06, spending = reachable05(s, 'shop')) {
   if (s.stage !== 4) return false
   switch (id) {
     case 'E13':
@@ -103,7 +103,7 @@ export function branch06(id: EventId06, option: 'A' | 'B', draw: number) {
   if (i < 0) throw Error('사건 결과 누락')
   return i
 }
-export function choose06(s: Run06, r: Room05, id: EventId06, option: 'A' | 'B') {
+export function choose06(s: FestivalRun, r: Room05, id: EventId06, option: 'A' | 'B') {
   if (r.choice || r.step !== 'choose' || !eligible06(s, id)) return false
   r.choice = option
   r.paid = false
@@ -127,7 +127,7 @@ export function choose06(s: Run06, r: Room05, id: EventId06, option: 'A' | 'B') 
   return settle06(s, r, id)
 }
 
-export function settle06(s: Run06, r: Room05, id: EventId06, targetUid?: string, award?: string) {
+export function settle06(s: FestivalRun, r: Room05, id: EventId06, targetUid?: string, award?: string) {
   const choice = r.choice
   if (
     r.visitId !== s.visitId ||

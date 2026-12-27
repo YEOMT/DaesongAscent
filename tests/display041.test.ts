@@ -4,6 +4,10 @@ import {
   cardFace,
   cards04,
   cards05,
+  cards07,
+  relics07,
+  specialRelics07,
+  runRuleset07,
   cards06,
   runRuleset06,
   relics06,
@@ -21,7 +25,7 @@ import {
   type PlayCommand,
   type RunBattleConfig,
 } from '../src/core'
-import { pairs, pairs05, pairs06 } from '../src/content/advanced'
+import { pairs, pairs05, pairs06, pairs07 } from '../src/content/advanced'
 import { cardName, cardUI, relicName, relicUI, upgradeName } from '../src/ui/catalog041'
 import { live041 } from '../src/ui/live041'
 import { idle, type Aim } from '../src/ui/gesture'
@@ -69,11 +73,16 @@ function display(s: CombatState, uid = 'u0', aim: Aim = idle) {
 test('표시 표와 실제 등록부의 카드 89장·유물 24종, 비용과 역할이 일치한다', () => {
   const ids = [...Object.keys(cards04), ...Object.keys(pairs)]
   expect(ids).toHaveLength(89)
-  expect(Object.keys(cardUI).sort()).toEqual([...Object.keys(cards06), ...Object.keys(pairs06)].sort())
+  expect(Object.keys(cardUI).sort()).toEqual([...Object.keys(cards07), ...Object.keys(pairs07)].sort())
   expect(Object.keys(relics04)).toHaveLength(24)
   expect(Object.keys(relics05)).toHaveLength(30)
-  expect(Object.keys(relicUI)).toHaveLength(36)
-  expect(Object.keys(relicUI).sort()).toEqual(Object.keys(relics06).sort())
+  expect(Object.keys(relics06)).toHaveLength(36)
+  expect(Object.keys(relics07)).toHaveLength(48)
+  expect(Object.keys(specialRelics07)).toHaveLength(12)
+  expect(Object.keys(relicUI)).toHaveLength(60)
+  expect(Object.keys(relicUI).sort()).toEqual(
+    [...Object.keys(relics07), ...Object.keys(specialRelics07)].sort(),
+  )
   const kinds = { ATTACK: '공격', BLOCK: '방어', SKILL: '보조', BY_MODE: '선택' }
   for (const id of ids) {
     const card = effectiveCard(id, 0, undefined, runRuleset04)
@@ -121,7 +130,7 @@ test('국어·음악 40장과 새 융합 9장의 비용과 강화 표시', () =>
   }
 })
 test('수학·미술 40장과 융합 13장의 비용, 역할과 강화 표시가 실제 판정과 일치한다', () => {
-  const ids = Object.keys(cardUI).filter((id) => !cards05[id] && !pairs05[id])
+  const ids = [...Object.keys(cards06), ...Object.keys(pairs06)].filter((id) => !cards05[id] && !pairs05[id])
   expect(ids).toHaveLength(53)
   for (const id of ids) {
     const c = effectiveCard(id, 0, undefined, runRuleset06)
@@ -283,5 +292,20 @@ test('E02 구판 실험실은 체력 경계의 피해와 반환 키 세 개를 �
     const result = projectPlay(t, command(t, s.hand[2], { target: 'e1' }))
     expect(Object.keys(result).sort()).toEqual(['blockSpent', 'hits', 'ok'])
     expect(result).toMatchObject({ ok: true, hits: [{ raw: hp === 45 ? 60 : 30, damage: 17 }] })
+  }
+})
+
+test('졸업일 새벽 80장과 융합 38장의 비용, 역할과 강화 표시가 실제 판정과 일치한다', () => {
+  const ids = [...Object.keys(cards07), ...Object.keys(pairs07)].filter((id) => !cards06[id] && !pairs06[id])
+  expect(ids).toHaveLength(118)
+  for (const id of ids) {
+    const c = effectiveCard(id, 0, undefined, runRuleset07)
+    expect(cardUI[id], id).toMatchObject({
+      cost: c.cost,
+      displayName: c.name,
+      kind04: { ATTACK: '공격', BLOCK: '방어', SKILL: '보조', BY_MODE: '선택' }[c.kind],
+    })
+    if (pairs07[id]) expect(cardUI[id].plusFace).toBeNull()
+    else expect(cardUI[id].plusFace).not.toEqual(cardUI[id].face)
   }
 })

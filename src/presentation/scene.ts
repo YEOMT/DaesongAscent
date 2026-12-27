@@ -13,6 +13,7 @@ export interface MotionOptions {
 }
 function materialOf({ action, id }: Cut, source: Rig) {
   if (action.type === 'TRIGGERED') {
+    if (action.cause === 'poison' || action.cause === 'resonance') return action.cause
     if (action.cardId?.includes('MU')) return 'MU'
     if (action.relicId === 'R11' || action.cause === 'burn') return 'SC'
     return ['stand', 'chair', 'launcher', 'machine', 'scrap'].includes(action.cause) ? 'TE' : 'EN'
@@ -194,6 +195,7 @@ export function scene(
       source.attack(poseTime, impact, cut.end - cut.start - burst, cut.pause, reduced, id, reach, pulse)
     }
 
+    if (id === 'resonance' && first && t < 160) actors[first.target]?.resonate()
     paint.start(cheap)
     if (cut.dust && cut.dust.status !== 'applied') {
       const slot = center('[data-dust-slot]') ?? actors[cut.dust.source]?.note()
@@ -267,7 +269,9 @@ export function scene(
       const speaker = actors[cut.brokenLink.target]
       if (speaker) paint.mark(speaker.guard(), 'split', age, reduced, { 'data-link': 'broken' })
     }
-    if (action.type === 'ENEMY_ACTED' && action.cancelled && !cancelled.has(action.source))
+    if (action.type === 'ENEMY_ACTED' && action.cancelled && source.kind === 'lastBell')
+      paint.festival('cancel07', origin, t, reduced)
+    else if (action.type === 'ENEMY_ACTED' && action.cancelled && !cancelled.has(action.source))
       paint.mark(origin, 'split', t, reduced, { 'data-cancel': id })
     if (action.type === 'ENEMY_ACTED' && action.cancelled && source.kind === 'pe' && !reduced) {
       source.serve(true)
@@ -378,7 +382,15 @@ export function scene(
         if (cut.stand.after && !reduced) paint.thread(source.emit(), stand.emit(), clamp(age / 90), '#f9b831')
       }
     }
-    if (!first && cut.stroke) paint.festival(cut.stroke, guard, age, reduced)
+    if (!first && cut.stroke && !(action.type === 'ENEMY_ACTED' && action.cancelled)) {
+      const pos =
+        source.kind === 'principal' && actors.e1
+          ? midpoint(actors.e1.hurt(), hand)
+          : action.type === 'ENEMY_ACTED'
+            ? hand
+            : guard
+      paint.festival(cut.stroke, pos, age, reduced)
+    }
     if (!first && id === 'return') paint.mark(source.note(), 'hook', age, reduced)
     if (id === 'chair' || id === 'launcher' || id === 'nextBlock') paint.prop(id, device, age, reduced)
     for (const hit of hits) {
@@ -387,7 +399,11 @@ export function scene(
       const elapsed = elapsedOf(hit)
       if (action.type === 'TRIGGERED') {
         const cause = action.cause
-        if (main === 'reel') {
+        if (cause === 'poison' || cause === 'resonance') {
+          // These contacts originate inside the receiving actor.
+          if (!reduced && cause === 'resonance' && elapsed < 0)
+            paint.rings(target, 1 + elapsed / impact, true)
+        } else if (main === 'reel') {
           if (!reduced) paint.preset('reel', source.guard(), target, 1 + elapsed / impact, material)
         } else if (cause === 'burn') {
           paint.scorch(actor.foot(), hit.target, elapsed, reduced)
@@ -431,6 +447,7 @@ export function scene(
       if (!hit.hpAfter && !reduced) paint.exit(actor.hurt(), actor.kind, actor.exit, elapsed, actor.unit())
       if (hit.damage && hit.cause !== 'burn') {
         const hurt = actor.hurt()
+        if (cut.stroke === 'resonance07' && !reduced) paint.rings(hurt, elapsed / 390, false)
         if (cut.stroke) paint.festival(cut.stroke, hurt, elapsed, reduced)
         else paint.splash(hurt, material, hit.target, elapsed, heavy, reduced, actor.unit())
         if (id === 'TE04') paint.prop(id, hurt, elapsed, reduced)

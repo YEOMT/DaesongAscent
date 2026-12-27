@@ -1,5 +1,7 @@
 // Pure selectors. Copy integration/ and mint/ as siblings under src/ui/mintCassette/.
 // The game supplies the absolute period and the encounter locked at battle start.
+import dawn from '../../../data07/encounters07.json'
+import graduation from '../../../data07/visual07.json'
 import encounters from '../../../data06/encounters06.json'
 import visual from '../../../data06/visual06.json'
 import actorData from '../mint/actors.json'
@@ -7,7 +9,7 @@ export type Hero = 'boy' | 'girl'
 export type ActorID = keyof typeof actorData
 export type Place = 'indoor' | 'field' | 'alley'
 export type Pose = 'idle' | 'windup' | 'attack' | 'follow' | 'guard' | 'hurt'
-export type Source = 'festival' | 'ascent' | 'regular' | 'afterSchool' | 'preview' | 'lab'
+export type Source = 'graduation' | 'festival' | 'ascent' | 'regular' | 'afterSchool' | 'preview' | 'lab'
 type Rect = { src: number[]; dst: number[] }
 export function sheet(id: ActorID, pose: Pose = 'idle') {
   const actor = actorData[id]
@@ -24,11 +26,26 @@ export function room(
   teacher?: ActorID,
   previewPlace?: Place,
 ) {
-  const max = { festival: 80, ascent: 60, regular: 40, afterSchool: 20, preview: 100, lab: 1 }[source]
+  const max = {
+    graduation: 100,
+    festival: 80,
+    ascent: 60,
+    regular: 40,
+    afterSchool: 20,
+    preview: 100,
+    lab: 1,
+  }[source]
   if (!max || !Number.isInteger(period) || period < 1 || period > max)
     throw new RangeError('Invalid period for ' + source)
   const zone = source === 'afterSchool' ? 2 : Math.floor((period - 1) / 20)
-  if (source === 'festival' && zone === 3) {
+  if (source === 'graduation' && zone === 4) {
+    const match = [dawn.intro, ...dawn.common, ...dawn.elites, ...dawn.final].find(
+      (row) => row.id === encounter,
+    )
+    const place = (match?.place ?? 'indoor') as Place
+    return { zone, place, curtain: place === 'indoor', path: graduation.dawn[place] }
+  }
+  if ((source === 'festival' || source === 'graduation') && zone === 3) {
     // A mixed faculty always shares one classroom, including a PE examiner.
     const match =
       encounters.elites.find((e) => e.id === encounter) ??

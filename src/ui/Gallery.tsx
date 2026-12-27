@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { runRuleset06, type Subject06 as Subject } from '../core'
+import { runRuleset07, type Subject07 as Subject } from '../core'
 import {
   builds04,
-  subjects06 as courses,
-  unlocks06,
-  type Run06,
+  subjects07 as courses,
+  unlocks07,
+  type FestivalRun,
   type Profile,
   type Run04,
   type Run05,
@@ -32,7 +32,7 @@ import './gallery.css'
 import './outside041.css'
 
 export function itemName(id: string) {
-  return relicUI[id] ? relicName(id, runRuleset06) : cardName(id, runRuleset06)
+  return relicUI[id] ? relicName(id, runRuleset07) : cardName(id, runRuleset07)
 }
 const searchKey = (name: string) =>
   name
@@ -45,7 +45,11 @@ const cardsData = Object.values(cardUI)
   .filter((c) => c.unlockPoints !== null && !c.id.startsWith('BA'))
   .map((c) => ({ ...c, level: c.unlockPoints ?? 0 }))
 const relics = Object.values(relicUI).map((c) => ({ ...c, level: c.unlockPoints }))
-const catalog = [...cardsData, ...relics, ...basics]
+const special = (id: string) => id.startsWith('SP_')
+const fusions = Object.values(cardUI)
+  .filter((c) => c.rarity === '융합')
+  .map((c) => ({ ...c, level: 0 }))
+const catalog = [...cardsData, ...relics, ...basics, ...fusions]
 const searchIndex = new Map(
   catalog.map(({ id }) => [
     id,
@@ -55,7 +59,7 @@ const searchIndex = new Map(
   ]),
 )
 function nextUnlock(subject: Subject, points: number) {
-  const next = Object.entries(unlocks06[subject]).find(([level]) => Number(level) > points)
+  const next = Object.entries(unlocks07[subject]).find(([level]) => Number(level) > points)
   return next
     ? next[1].map(itemName).join(' · ') + '까지 ' + (Number(next[0]) - points) + '점'
     : '모든 연구 완료'
@@ -115,7 +119,7 @@ export function TermReport({
   profile,
   opened,
 }: {
-  s: Run04 | Run05 | Run06
+  s: Run04 | Run05 | FestivalRun
   profile: Profile
   opened: string[]
 }) {
@@ -190,16 +194,22 @@ export function Gallery({
   close: () => void
 }) {
   const [subject, select] = useState<Subject>('EN')
-  const [legends, showLegends] = useState(false)
+  const [tab, setTab] = useState<'regular' | 'fusion' | 'relic' | 'intern'>('regular')
+  const legends = tab === 'relic'
+  const trophies = profile.graduated ?? []
   const [inspect, pick] = useState('')
   const [unread, onlyNew] = useState(false)
   const [query, search] = useState('')
   const term = searchKey(query)
   const entries = term
     ? catalog.filter((c) => searchIndex.get(c.id)!.some((name) => name.includes(term)))
-    : legends
-      ? relics
-      : cardsData.filter((c) => c.id.startsWith(subject))
+    : tab === 'fusion'
+      ? fusions
+      : tab === 'intern'
+        ? relics.filter((r) => special(r.id))
+        : legends
+          ? relics.filter((r) => !special(r.id))
+          : cardsData.filter((c) => c.id.startsWith(subject))
   const points = (title: string) => profile.xp[courses.find((s) => subjects[s] === title) ?? subject] ?? 0
   const newItem = ({ level, id, subject }: { level: number; id: string; subject: string }) =>
     level > 0 && points(subject) >= level && !profile.gallerySeen.includes(id)
@@ -232,10 +242,10 @@ export function Gallery({
         <nav aria-label="도감 종류">
           <button
             data-mint-button="secondary"
-            aria-pressed={!legends && !term}
+            aria-pressed={tab === 'regular' && !term}
             onClick={() => {
               search('')
-              showLegends(false)
+              setTab('regular')
               onlyNew(false)
             }}
           >
@@ -247,14 +257,43 @@ export function Gallery({
             aria-pressed={legends && !term}
             onClick={() => {
               search('')
-              showLegends(true)
+              setTab('relic')
               onlyNew(false)
             }}
           >
             유물
           </button>
+          <button
+            data-mint-button="secondary"
+            data-testid="fusion-gallery"
+            aria-pressed={tab === 'fusion' && !term}
+            onClick={() => {
+              search('')
+              setTab('fusion')
+              onlyNew(false)
+            }}
+          >
+            융합
+          </button>
+          <button
+            data-mint-button="secondary"
+            data-testid="intern-gallery"
+            aria-pressed={tab === 'intern' && !term}
+            onClick={() => {
+              search('')
+              setTab('intern')
+              onlyNew(false)
+            }}
+          >
+            심화 유물
+          </button>
         </nav>
-        {!legends && !term && (
+        {tab === 'intern' && !term && (
+          <p>
+            연구실 인턴 전용 · 졸업 {profile.graduations ?? 0}회 · 심화 공책 {trophies.length} / 12
+          </p>
+        )}
+        {tab === 'regular' && !term && (
           <>
             <nav aria-label="도감 과목">
               {courses.map((k) => (
@@ -278,7 +317,7 @@ export function Gallery({
               <RoomArt id="research" />
               <div>
                 <Research subject={subject} xp={profile.xp[subject] ?? 0} />
-                <small>스테이지 첫 전투 +1점 · 보스 승리 +2점</small>
+                <small>새 과목 첫 승리 +1점 · 시험 승리 +2점 {trophies.includes(subject) && ' · 졸업'}</small>
               </div>
             </div>
           </>
@@ -286,11 +325,17 @@ export function Gallery({
         {legends && !term && <p>한 판 동안 소장 · 전투마다 한 번</p>}
         <div className="shelf-label">
           <b role="status">
-            {term ? '검색 결과 ' + entries.length + '개' : count + ' / ' + entries.length + ' 열림'}
+            {!term && (tab === 'intern' || tab === 'fusion')
+              ? entries.length + '종'
+              : term
+                ? '검색 결과 ' + entries.length + '개'
+                : count + ' / ' + entries.length + ' 열림'}
           </b>
-          <button aria-pressed={unread} onClick={() => onlyNew(!unread)}>
-            새로 열린 것 {waiting.length}
-          </button>
+          {(term || legends || tab === 'regular') && (
+            <button aria-pressed={unread} onClick={() => onlyNew(!unread)}>
+              새로 열린 것 {waiting.length}
+            </button>
+          )}
         </div>
         <div ref={shelf} className="shelf shelf041">
           {!visible.length && (
@@ -314,7 +359,12 @@ export function Gallery({
                 <Illustration id={row.id} ready={ready(row.id)} />
                 <span>
                   <small>
-                    {left > 0 ? (
+                    {special(row.id) ? (
+                      row.subject +
+                      (trophies.some((k) => subjects[k] === row.subject) ? ' · 졸업' : ' · 인턴')
+                    ) : row.id.includes('_') ? (
+                      '융합'
+                    ) : left > 0 ? (
                       <>
                         <Glyph icon="lock" />
                         {row.subject} {left}점 더
@@ -337,7 +387,7 @@ export function Gallery({
                     {artifact ? (
                       <Rich text={relicUI[row.id].effectText} />
                     ) : (
-                      <CardCopy id={row.id} ruleset={runRuleset06} />
+                      <CardCopy id={row.id} ruleset={runRuleset07} />
                     )}
                   </span>
                 </span>
@@ -367,11 +417,16 @@ export function Gallery({
                 </p>
                 <blockquote>{relicUI[inspect].lore}</blockquote>
                 <small>
-                  {relic.subject} · {relic.level ? relic.level + '점에 해금' : '기본 개방'}
+                  {relic.subject} ·{' '}
+                  {special(relic.id)
+                    ? '연구실 인턴 전용'
+                    : relic.level
+                      ? relic.level + '점에 해금'
+                      : '기본 개방'}
                 </small>
               </div>
             ) : (
-              <CardInfo id={inspect} ruleset={runRuleset06} />
+              <CardInfo id={inspect} ruleset={runRuleset07} />
             )}
 
             <button data-mint-button="secondary" onClick={() => pick('')}>

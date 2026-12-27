@@ -1,5 +1,14 @@
 import { useState } from 'react'
-import { subjects06, replaceable06, type Subject06, type Run06, type DualPicks } from '../../run'
+import {
+  subjects06,
+  subjects07,
+  is07,
+  replaceable06,
+  type Subject07,
+  type FestivalRun,
+  type DualChoice,
+  type DualPicks,
+} from '../../run'
 import { Portrait } from '../../presentation/Actor'
 import { MintIcon } from '../mintCassette/MintIcon'
 import { cardName, cardUI } from '../catalog041'
@@ -16,18 +25,22 @@ export const staff = {
   MU: 'music',
   MA: 'math',
   AR: 'art',
+  HI: 'history',
+  HO: 'homeEc',
+  ET: 'ethics',
+  SO: 'social',
 } as const
-type Props = Actions05 & { s: Run06 }
+type Props = Actions05 & { s: FestivalRun }
 export function DualSelect({ s, send }: Props) {
-  const dual = s.dual!
-  const [tab, focus] = useState<Subject06>()
+  const dual: DualChoice = s.dual!
+  const [tab, focus] = useState<Subject07>()
   const [editing, edit] = useState(false)
   const [manage, open] = useState(false)
   const [link, setLink] = useState<string | false>()
   const pair = dual.subjects
   const active = tab && pair.includes(tab) ? tab : pair[0]
   const basics = s.deck.filter((c) => replaceable06(s, c.uid))
-  const selected = (k: Subject06) => dual.offers[k]!.find((c) => c.uid === dual.picks[k]?.uid)
+  const selected = (k: Subject07) => dual.offers[k]!.find((c) => c.uid === dual.picks[k]?.uid)
   const choosing = pair.length < 2 || editing
   if (choosing)
     return (
@@ -35,9 +48,9 @@ export function DualSelect({ s, send }: Props) {
         <h1>
           두 과목 수강 신청 <small>{pair.length} / 2</small>
         </h1>
-        <div className="courses05 dual-teachers">
-          {subjects06
-            .filter((k) => !s.enrolled.includes(k))
+        <div className="courses05 dual-teachers" data-dawn={is07(s)}>
+          {(is07(s) ? subjects07 : subjects06)
+            .filter((k) => !s.enrolled.some((old) => old === k))
             .map((k) => (
               <button
                 key={k}

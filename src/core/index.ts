@@ -16,6 +16,12 @@ export {
   runRuleset04,
   runRuleset05,
   runRuleset06,
+  runRuleset07,
+  isFestivalRuleset,
+  cards07,
+  upgrades07,
+  relics07,
+  specialRelics07,
   isAscentRuleset,
   cards06,
   upgrades06,
@@ -52,7 +58,7 @@ export { choices, playOptions, validate, canHold, battleCard, cardKind } from '.
 export { comeback } from './power'
 export { currentIntent } from './intent'
 export { cost06, exchangeOptions06 } from './festival06'
-export { face06 } from './face06'
+export { face06, face06 as face07 } from './face06'
 export { face05 } from './face05'
 export { replay, replayRunBattle, applyCommand, preview, projectPlay } from './engine'
 export { cardFace, cardDetails, type FaceEffect } from './face'

@@ -1,50 +1,66 @@
+import { fusionByPair07, pairId07 } from '../content/catalog07'
 import { fusionByPair, pairId06 } from '../content/catalog06'
 import type { EncounterId, RunCard } from '../core'
 import encounters from '../data06/encounters06.json'
-import { cardTable, starterOptions06, expose } from './profile'
+import { cardTable, starterOptions07, starterOptions06, expose } from './profile'
 import { validDeck } from './term'
 import { pool05, partner05, refreshLink05, linkOptions05 } from './pool05'
 import { roll05, sample05 } from './map05'
 import {
   subjects06,
-  type Run06,
+  type FestivalRun,
+  is07,
+  subjects07,
+  type Subject07,
   type RunCommand,
   type Subject06,
   type DualPick,
+  type DualChoice,
   type DualPicks,
 } from './types'
 
 export function schedule06(previous: readonly Subject06[], chosen: readonly Subject06[]) {
+  return schedule(previous, chosen, subjects06, (a, b) => fusionByPair[pairId06(a, b)])
+}
+export function schedule07(previous: readonly Subject07[], chosen: readonly Subject07[]) {
+  return schedule(previous, chosen, subjects07, (a, b) => fusionByPair07[pairId07(a, b)])
+}
+function schedule<K extends Subject07>(
+  previous: readonly K[],
+  chosen: readonly K[],
+  subjects: readonly K[],
+  pair: (a: K, b: K) => string,
+) {
   const enrolled = [...previous, ...chosen]
   if (
     previous.length !== 3 ||
     chosen.length !== 2 ||
     new Set(enrolled).size !== 5 ||
-    enrolled.some((k) => !subjects06.includes(k))
+    enrolled.some((k) => !subjects.includes(k))
   )
     throw Error('수강 과목 중복 또는 누락')
-  const teachers = subjects06.filter((k) => chosen.includes(k))
+  const teachers = subjects.filter((k) => chosen.includes(k))
   const all = [...previous, ...teachers]
-  const links = all.flatMap((a, i) => all.slice(i + 1).map((b) => fusionByPair[pairId06(a, b)]))
+  const links = all.flatMap((a, i) => all.slice(i + 1).map((b) => pair(a, b)))
   return {
     teachers,
     enrolled: all,
     links,
-    projects: links.filter((id) => id.split('_').some((k) => teachers.includes(k as Subject06))),
+    projects: links.filter((id) => id.split('_').some((k) => teachers.includes(k as K))),
   }
 }
 
-export function replaceable06(s: Run06, uid: string) {
+export function replaceable06(s: FestivalRun, uid: string) {
   const c = s.deck.find((c) => c.uid === uid)
   return !!c && c.type === 'basic' && !c.copiedFrom && !c.temporary && !reserved06(s, uid)
 }
-export function reserved06(s: Run06, uid: string) {
+export function reserved06(s: FestivalRun, uid: string) {
   return [s.reservedUid, s.companionUid, s.eventUid, s.bossUid, ...s.reservedUids].includes(uid)
 }
 
 // Allocate UIDs before displaying any choices. No deck mutation or RNG depends
 // on tab order, toggles, or whether a learner returns to a previous selection.
-function issue(s: Run06, subject: Subject06, id: string, source: string | number): RunCard {
+function issue(s: FestivalRun, subject: Subject07, id: string, source: string | number): RunCard {
   return {
     uid: 'r' + String(s.nextUid++).padStart(3, '0'),
     subject,
@@ -55,11 +71,14 @@ function issue(s: Run06, subject: Subject06, id: string, source: string | number
     upgrade: 0,
   }
 }
-export function beginDual(s: Run06) {
+const roster = (s: FestivalRun): readonly Subject07[] => (is07(s) ? subjects07 : subjects06)
+const starterIds = (s: FestivalRun, k: Subject07) =>
+  is07(s) ? starterOptions07(k) : starterOptions06(k as Subject06)
+export function beginDual(s: FestivalRun) {
   const offers = Object.fromEntries(
-    subjects06
-      .filter((k) => !s.enrolled.includes(k))
-      .map((k) => [k, starterOptions06(k).map((id) => issue(s, k, id, 'starter'))]),
+    roster(s)
+      .filter((k) => !s.enrolled.some((v) => v === k))
+      .map((k) => [k, starterIds(s, k).map((id) => issue(s, k, id, 'starter'))]),
   )
   s.dual = { subjects: [], offers, picks: {} }
   s.teachers = []
@@ -67,11 +86,12 @@ export function beginDual(s: Run06) {
   s.olderCursor = 0
   s.phase = 'DUAL_SELECT'
 }
-function allowed(s: Run06, k: Subject06, pick: DualPick) {
+function allowed(s: FestivalRun, k: Subject07, pick: DualPick) {
+  const dual: DualChoice | undefined = s.dual
   if (
-    !s.dual ||
-    !s.dual.subjects.includes(k) ||
-    s.enrolled.includes(k) ||
+    !dual ||
+    !dual.subjects.includes(k) ||
+    s.enrolled.some((v) => v === k) ||
     !pick ||
     typeof pick !== 'object' ||
     Array.isArray(pick) ||
@@ -79,8 +99,8 @@ function allowed(s: Run06, k: Subject06, pick: DualPick) {
   )
     return
   if ('replace' in pick && (!pick.replace || !replaceable06(s, pick.replace))) return
-  const options = s.dual.offers[k]
-  const approved = starterOptions06(k)
+  const options = dual.offers[k]
+  const approved = starterIds(s, k)
   if (
     options?.length !== 3 ||
     new Set(options.map((c) => c.uid)).size !== 3 ||
@@ -100,8 +120,8 @@ function allowed(s: Run06, k: Subject06, pick: DualPick) {
   return options.find((c) => c.uid === pick.uid && !s.deck.some((old) => old.uid === c.uid))
 }
 
-function commit(s: Run06, picks: DualPicks, link?: string | false) {
-  const d = s.dual
+function commit(s: FestivalRun, picks: DualPicks, link?: string | false) {
+  const d: DualChoice | undefined = s.dual
   if (
     !d ||
     !picks ||
@@ -112,10 +132,12 @@ function commit(s: Run06, picks: DualPicks, link?: string | false) {
     !d.subjects.every((k) => Object.hasOwn(picks, k))
   )
     return false
-  const plan = schedule06(s.enrolled, d.subjects)
+  const plan = is07(s)
+    ? schedule07(s.enrolled, d.subjects)
+    : schedule06(s.enrolled, d.subjects as Subject06[])
   const deck = [...s.deck],
     reserved: string[] = [],
-    starters = { ...s.starterBySubject }
+    starters: Partial<Record<Subject07, string>> = { ...s.starterBySubject }
   for (const k of plan.teachers) {
     const pick = picks[k]!
     const card = allowed(s, k, pick)
@@ -143,8 +165,8 @@ function commit(s: Run06, picks: DualPicks, link?: string | false) {
   return true
 }
 
-export function dualStep(s: Run06, c: RunCommand) {
-  const d = s.dual
+export function dualStep(s: FestivalRun, c: RunCommand) {
+  const d: DualChoice | undefined = s.dual
   if (!d || s.phase !== 'DUAL_SELECT' || s.stage !== 4 || s.floor !== 61 || s.enrolled.length !== 3)
     return false
   const only = (...keys: string[]) =>
@@ -153,20 +175,20 @@ export function dualStep(s: Run06, c: RunCommand) {
     case 'TOGGLE_SUBJECT': {
       if (
         !only('subject') ||
-        !subjects06.includes(c.subject) ||
-        s.enrolled.includes(c.subject) ||
+        !roster(s).includes(c.subject) ||
+        s.enrolled.some((v) => v === c.subject) ||
         !d.offers[c.subject]
       )
         return false
       if (d.subjects.includes(c.subject)) d.subjects = d.subjects.filter((k) => k !== c.subject)
       else if (d.subjects.length === 2) return false
-      else d.subjects = subjects06.filter((k) => k === c.subject || d.subjects.includes(k))
+      else d.subjects = roster(s).filter((k) => k === c.subject || d.subjects.includes(k))
       return true
     }
     case 'PICK_DUAL': {
       if (
         !only('subject', 'uid', 'replace') ||
-        !subjects06.includes(c.subject) ||
+        !roster(s).includes(c.subject) ||
         ('replace' in c && typeof c.replace !== 'string')
       )
         return false
@@ -188,9 +210,9 @@ export function dualStep(s: Run06, c: RunCommand) {
   }
 }
 
-export function offer61(s: Run06) {
+export function offer61(s: FestivalRun) {
   const cards = s.teachers.map((k) => {
-    const starter = s.starterBySubject[k]!
+    const starter = (s.starterBySubject as Partial<Record<Subject07, string>>)[k]!
     const valid = pool05(s, k).filter((id) => id !== starter)
     const partner = partner05({ ...s, starterId: starter })
     const options = valid.filter((id) => {
@@ -212,7 +234,7 @@ export function offer61(s: Run06) {
   )
   s.phase = 'REWARD_61'
 }
-export function accept61(s: Run06, offerId: string, chosen: string[]) {
+export function accept61(s: FestivalRun, offerId: string, chosen: string[]) {
   const offer = s.reward61
   if (
     !offer ||
@@ -230,7 +252,7 @@ export function accept61(s: Run06, offerId: string, chosen: string[]) {
     options.some(
       (c, i) =>
         c.subject !== s.teachers[i] ||
-        c.id === s.starterBySubject[s.teachers[i]] ||
+        c.id === (s.starterBySubject as Partial<Record<Subject07, string>>)[s.teachers[i]] ||
         c.id !== c.baseId ||
         c.type !== 'subject' ||
         c.copiedFrom ||
@@ -249,7 +271,11 @@ export function accept61(s: Run06, offerId: string, chosen: string[]) {
   return true
 }
 
-export function formation06(s: Run06, kind: 'intro' | 'elite' | 'battle', avoidMarked = false): EncounterId {
+export function formation06(
+  s: FestivalRun,
+  kind: 'intro' | 'elite' | 'battle',
+  avoidMarked = false,
+): EncounterId {
   if (kind === 'intro') return 'FEST_INTRO'
   if (kind === 'elite') {
     const first = roll05({ ...s, currentNode: 'elite' }, 'order', 0, 2)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
-  is06,
+  isFestivalRun,
+  is07,
   canCopy,
   canRemove,
   canUpgrade,
@@ -40,7 +41,7 @@ export function Workshop05({ s, send }: Actions05) {
   const upgrades = s.deck.filter((c) => canUpgrade(s, c.uid))
   const removal = s.deck.filter((c) => canRemove(s, c.uid))
   const reserveList = s.deck.filter((c) => canReserve(s, c.uid))
-  const options = project ? fusionOptions05(s).filter((id) => !is06(s) || canCraft05(s, id)) : []
+  const options = project ? fusionOptions05(s).filter((id) => !isFestivalRun(s) || canCraft05(s, id)) : []
   const title = reserve
     ? s.reselectFrom === 'event'
       ? '시작 손패 지정'
@@ -49,7 +50,9 @@ export function Workshop05({ s, send }: Actions05) {
       ? '카드 강화'
       : project
         ? '특별 정비'
-        : '자습'
+        : is07(s) && s.floor === 97
+          ? '마지막 자습'
+          : '자습'
   const edit = (kind: 'REMOVE' | 'UPGRADE' | 'RESERVE', list: RunCard[]) =>
     pick({
       title: kind === 'RESERVE' ? '보스 시작 손패 지정' : verbs[kind],
@@ -88,7 +91,7 @@ export function Workshop05({ s, send }: Actions05) {
           )}
           {!project && (
             <Action05 icon="UI.hand" onClick={() => edit('RESERVE', reserveList)}>
-              보스 시작 손패 지정
+              {is07(s) && s.stage === 5 ? '98층 시작 손패 지정' : '보스 시작 손패 지정'}
             </Action05>
           )}
           {project && fallback && (
@@ -99,7 +102,9 @@ export function Workshop05({ s, send }: Actions05) {
         </div>
       )}
       {project ? (
-        s.local !== 19 && <button onClick={() => send({ kind: 'DEFER', visitId })}>미루기</button>
+        s.local !== (is07(s) && s.stage === 5 ? 17 : 19) && (
+          <button onClick={() => send({ kind: 'DEFER', visitId })}>미루기</button>
+        )
       ) : (
         <button onClick={() => send({ kind: 'PASS', visitId })}>건너뛰기</button>
       )}
@@ -173,9 +178,11 @@ export function Campus05({ s, send }: Actions05) {
             extra
               ? '추가 강화'
               : r.task === 'PICK'
-                ? r.selected?.length
-                  ? '두 번째 카드'
-                  : '첫 번째 카드'
+                ? r.eventId === 'E58'
+                  ? '교환할 카드'
+                  : r.selected?.length
+                    ? '두 번째 카드'
+                    : '첫 번째 카드'
                 : verbs[r.task!]
           }
           list={s.deck.filter((c) => (extra ? canUpgrade(s, c.uid) : r.targets.includes(c.uid)))}
@@ -285,7 +292,7 @@ export function Campus05({ s, send }: Actions05) {
                 })
               }
             >
-              보스 시작 손패 지정
+              {is07(s) && s.stage === 5 ? '98층 시작 손패 지정' : '보스 시작 손패 지정'}
             </Action05>
           )}
           {nurse && !!status.length && (

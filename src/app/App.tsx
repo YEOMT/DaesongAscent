@@ -1,3 +1,4 @@
+import { watchHelpPointer } from '../ui/Help'
 import { openingRelics } from '../presentation/relics'
 import { createPracticeB, createPracticeC, runRuleset04 } from '../core'
 import {
@@ -8,9 +9,9 @@ import {
   isProfileRun,
   rulesC,
   runOpened,
-  unlocks06,
+  unlocks07,
   blankProfile,
-  start06,
+  start07,
   samePractice,
   applyRun,
   type Device,
@@ -83,6 +84,7 @@ function Practice({
   )
 }
 export function App() {
+  useEffect(watchHelpPointer, [])
   const [stored, setStored] = useState(loadRecord)
   const [slot, refresh] = useState<RunSlot>({ raw: null, state: null, error: null, unavailable: false })
   const [device, show] = useState<Device>()
@@ -257,7 +259,7 @@ export function App() {
           const ids = runOpened(next).slice(runOpened(run).length, runOpened(run).length + 2)
           const names = ids.map(itemName)
           const total = saved.profile.xp[milestone.subject] ?? 0
-          const threshold = Object.keys(unlocks06[milestone.subject])
+          const threshold = Object.keys(unlocks07[milestone.subject])
             .map(Number)
             .find((level) => level > total)
           const first = Object.values(saved.profile.xp).reduce((n, a) => n + a, 0) === 1
@@ -287,7 +289,7 @@ export function App() {
   async function start(n: number, guest = false) {
     if (!profile) return
     const done = await persist(
-      start06(n, newRunId(), guest ? blankProfile(newRunId()) : profile, guest ? 'guest' : 'regular'),
+      start07(n, newRunId(), guest ? blankProfile(newRunId()) : profile, guest ? 'guest' : 'regular'),
     )
     if (done) enterRun(done)
   }
