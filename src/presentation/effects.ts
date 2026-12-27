@@ -72,6 +72,7 @@ export function drawPreset(
   material: string,
   cheap: boolean,
   girl: boolean,
+  flight?: { x: number; y: number },
 ) {
   if (progress < 0 || progress > 1.62) return
   const p = clamp(progress),
@@ -83,9 +84,9 @@ export function drawPreset(
   const floor = name === 'land' || name === 'kick' || name === 'roll' || name === 'dash'
   const throwArc = name === 'launch' || name === 'chip' || name === 'ball' || name === 'disk'
   const angle = name === 'ink' && material === 'BA' ? 0 : floor ? 0 : (Math.atan2(dy, dx) * 180) / Math.PI
-  const x = lerp(from.x, to.x, p)
-  let y = lerp(from.y, to.y, p)
-  if (throwArc)
+  const x = flight?.x ?? lerp(from.x, to.x, p)
+  let y = flight?.y ?? lerp(from.y, to.y, p)
+  if (throwArc && !flight)
     y -= scale * (name === 'ball' ? Math.abs(Math.sin(p * Math.PI * 1.85)) * (1 - p) * 92 : q * 48)
   const base = {
     transform: `translate(${x} ${y}) scale(${scale}) rotate(${angle})`,

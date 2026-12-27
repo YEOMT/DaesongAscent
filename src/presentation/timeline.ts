@@ -11,21 +11,30 @@ import {
   type CombatState,
   type Strike,
 } from '../core'
+import { cards073 } from './profiles073'
+import type { Timbre } from '../audio/impact073'
 import type { SoundKey } from '../audio/sound'
 import { EXIT } from './rig'
 
 type EventOf<T extends CombatEvent['type']> = Extract<CombatEvent, { type: T }>
 type Action = EventOf<'CARD_PLAYED' | 'ENEMY_ACTED' | 'TRIGGERED' | 'BLOCK_GAINED'>
 type Hit = EventOf<'DAMAGE'>
-export type Cue = { at: number; key: SoundKey; id: string; scale: number; breakGuard: boolean }
+export type Cue = {
+  at: number
+  key: SoundKey
+  timbre?: Timbre
+  id: string
+  scale: number
+  breakGuard: boolean
+}
 export const gap = 90
 
 /** DODGED is a log entry. The matching DAMAGE is the sole source of a
  * physical contact, both for a dodge and for the other three outcomes. */
 export function verdict(hit: Strike): SoundKey | undefined {
   if (hit.dodged) return 'evade'
-  if (hit.blocked) return hit.damage ? 'guard.partial' : 'guard.full'
   if (hit.reduced && !hit.damage) return 'clip.close'
+  if (hit.blocked) return hit.damage ? 'guard.partial' : 'guard.full'
   if (hit.damage) return hit.cause === 'burn' || hit.cause === 'poison' ? 'status.burn' : 'hit.hp'
 }
 
@@ -174,6 +183,14 @@ function cutOf(
   const note = entries.find((e) => e.type === 'NOTE_CHANGED' && e.after > 0)
   const heat = entries.find((e) => e.type === 'RESOURCE_CHANGED' && e.resource === 'heat')
   const cost = entries.find((e) => e.type === 'RESOURCE_CHANGED' && e.resource === 'hp')
+  const spentParts = entries.reduce(
+    (total, e) =>
+      total +
+      (e.type === 'RESOURCE_CHANGED' && e.resource === 'parts'
+        ? Math.max(0, Number(e.before) - Number(e.after))
+        : 0),
+    0,
+  )
   const opening = entries.find((e) => e.type === 'OPENING_CHANGED' && e.after && e.cardId === 'BA03')
   const beaker = entries.find((e) => e.type === 'BEAKER_CHANGED' && e.before > e.after && e.cardId)
   const stand = entries.find((e) => e.type === 'STAND_CHANGED')
@@ -244,7 +261,6 @@ function cutOf(
         hits.some((h) => h.blocked && !h.damage) ? visual.fxDurationMs.seal06 : 0,
       )
     : 0
-  const pause = motion || stroke?.endsWith('07') ? 45 : heavy ? 65 : id === 'BA03' ? 28 : 20
   const spacing = id === 'milkKick' ? milkMs.secondKick : gap
   const delay = spacing * Math.max(0, ...hits.map((h) => h.hit - firstHit))
   const duration =
@@ -294,10 +310,11 @@ function cutOf(
     anticipation,
     spacing,
     stroke,
-    pause,
     heavy,
     hits,
     firstHit,
+    lastPart: !later,
+    spentParts,
     shakeAt: shake ? delay : -Infinity,
     heat: heat?.type === 'RESOURCE_CHANGED' ? Number(heat.after) - Number(heat.before) : 0,
     cost: cost?.type === 'RESOURCE_CHANGED' ? Number(cost.before) - Number(cost.after) : 0,
@@ -356,7 +373,27 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
     at = 0,
     rosterAt = 0,
     nextHit = 1
+  // A partial strike already contains both a shield and an HP layer.
+  // Simultaneous targets may need distinct visual responses, not stacked
+  // copies of those same two sounds.
+  const played = new Set<string>()
   const cue = (event: CombatEvent, key: SoundKey, at: number, scale = 0.85, breakGuard = false) => {
+    const signature = [event.source, at, key].join('/')
+    if (played.has(signature)) return
+    played.add(signature)
+    let timbre: Timbre | undefined
+    if (cut && key.startsWith('launch.') && cut.action.type === 'CARD_PLAYED' && cut.hits.length) {
+      if (cards073[cut.id] === 'melee') timbre = 'swing'
+      else if (cut.id === 'SC05' || cut.id === 'AR04') timbre = 'shoot'
+    }
+    if (cut && (key === 'hit.hp' || key === 'guard.partial') && event.type === 'DAMAGE') {
+      if (
+        cut.heavy ||
+        cut.hits.some((h) => h.hit === event.hit && h.damage && (!h.hpAfter || h.damage >= 15))
+      )
+        timbre = 'heavy'
+      else if (cut.id === 'SC05' || cut.id === 'AR04') timbre = 'spark'
+    }
     const id = [
       before.rev + 1,
       input.indexOf(event),
@@ -365,7 +402,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
       'hit' in event ? event.hit : 0,
       key,
     ].join('/')
-    cues.push({ at, key, id, scale, breakGuard })
+    cues.push({ at, key, id, scale, breakGuard, ...(timbre ? { timbre } : {}) })
   }
   for (const [i, event] of events.entries()) {
     const actor =
@@ -657,7 +694,10 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
           activations.push({ at, id: 'R22', icon: false, target: event.target })
         const key = verdict(event)
         const scale = cut?.hits.some((h) => h.target !== event.target) ? 0.62 : cut?.heavy ? 1 : 0.85
-        if (key) cue(event, key, at, scale, !event.blockAfter)
+        const combined =
+          (key === 'guard.full' || key === 'hit.hp') &&
+          cut?.hits.some((h) => h.hit === event.hit && verdict(h) === 'guard.partial')
+        if (key && !combined) cue(event, key, at, scale, !event.blockAfter)
         if (!event.hpAfter && event.damage && enemy?.id !== 'candy') cue(event, 'ko', at + 45, scale)
         break
       }

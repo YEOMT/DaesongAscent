@@ -1,4 +1,5 @@
 import { useStoryInput } from '../ui/v072/useStoryInput'
+import { useRunCards073 } from '../ui/v073/runCards'
 import { playStory071 } from '../ui/v071/Story071'
 import { watchHelpPointer } from '../ui/Help'
 import { openingRelics } from '../presentation/relics'
@@ -116,6 +117,7 @@ export function App() {
     trained = useRef(practiced())
   useSound(scene(view, rehearse, run), prefs.prefs)
   const inRun = view === 'run'
+  const cards073 = useRunCards073(inRun && !rehearse && !stale ? run : null, session, prefs.prefs)
   useStoryInput(run, inRun)
   function save(next: BattleRecord) {
     setStored({ record: next, unavailable: !saveRecord(next), error: null, raw: null })
@@ -351,10 +353,22 @@ export function App() {
         : action.kind === 'PICK_STARTER' || action.kind === 'COMMIT_COURSE'
           ? action.id
           : null
-    const source = picked && document.querySelector<HTMLElement>('[data-offer="' + picked + '"] .sample-art')
-    const destination = document.querySelector<HTMLElement>('[data-testid=run-deck]')
-    const finish = await persist(result.state)
-    if (!finish) return
+    const publishCards =
+      isPageRun(initial) && isPageRun(result.state)
+        ? cards073.prepare(initial, result.state, action)
+        : undefined
+    // The historical course screens still use the original transfer.
+    const source =
+      !isPageRun(initial) &&
+      picked &&
+      document.querySelector<HTMLElement>('[data-offer="' + picked + '"] .sample-art')
+    const destination = source && document.querySelector<HTMLElement>('[data-testid=run-deck]')
+    const saved = await persist(result.state)
+    if (!saved) return
+    const finish = () => {
+      publishCards?.()
+      saved()
+    }
     playStory071(run, result.state, action, prefs.prefs)
     warn('')
     if (
@@ -516,6 +530,7 @@ export function App() {
               key={run.runId + '-' + run.period + '-' + session}
               {...prefs}
               run={run}
+              opening073={() => cards073.opening(run)}
               gear={gear}
               home={home}
               execute={(cmd: Command) => step({ kind: 'COMBAT', command: cmd })}
@@ -532,6 +547,7 @@ export function App() {
                     : run.rev)
               }
               {...{ run, gear, home }}
+              revealTab={() => cards073.tab(run, prefs.prefs)}
               profile={profile!}
               preferences={prefs}
               send={(action) => void step(action)}

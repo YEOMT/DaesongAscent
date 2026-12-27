@@ -1,14 +1,18 @@
+import { contacts073, style073, shake073, pulse073 } from './contact073'
+import { haptics073 } from './haptics073'
+import './impact073.css'
 import { activateRelic, stopRelics } from './relics'
 import { comeback, isBuildRuleset, type CombatEvent, type CombatState } from '../core'
 import { presets } from './effects'
 import { playSfx, stopSfx } from '../audio/sound'
 import { painter } from './paint'
-import { clamp, rig, type Rig } from './rig'
+import { clamp, flightMs073, rig, type Rig } from './rig'
 import { storyboard, type Cue, type Cut } from './timeline'
 
 export interface MotionOptions {
   speed: 0 | 1 | 2
   shake: boolean
+  haptics?: boolean
   reduced: boolean
 }
 function materialOf({ action, id }: Cut, source: Rig) {
@@ -32,6 +36,7 @@ export function scene(
   onFrame: (s: CombatState) => void,
   play?: (cue: Cue) => void,
   committed?: CombatState,
+  pulseDevice?: (milliseconds: number) => void,
 ) {
   const { cuts, duration, frames, cues, transfers, activations, reactions } = storyboard(
     before,
@@ -41,6 +46,29 @@ export function scene(
   const actors: Record<string, Rig> = {}
   for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[data-actor]'))
     actors[svg.dataset.actor!] = rig(svg)
+  // One immutable contact schedule per command. Mixed-area hits share a camera,
+  // sound and pulse time but each receiver has its own shield and recoil.
+  const motion = new Map(
+    cuts.map((c) => {
+      const actor = actors[c.action.source]?.id ?? ''
+      const groups = contacts073(c, actor)
+      const style = groups[0]?.style ?? style073(c, actor)
+      const contacts = groups.map((group) => ({
+        ...group,
+        strikes: c.hits.filter((h) => c.start + c.impact + (h.hit - c.firstHit) * c.spacing === group.at),
+      }))
+      return [
+        c,
+        {
+          style,
+          contacts,
+          flight: flightMs073(c.id, actor, style, c.impact, groups.length > 1 ? c.spacing : 0),
+        },
+      ] as const
+    }),
+  )
+  const groups = cuts.flatMap((c) => motion.get(c)!.contacts)
+  const launches = new Map<number, DOMPoint>()
   const paint = painter(stage)
   const room = stage.parentElement?.querySelector<SVGSVGElement>('.room')
   const page = stage.closest('.battle')
@@ -115,6 +143,10 @@ export function scene(
   function render(ms: number, options: MotionOptions) {
     const { reduced } = options
     if (ms > previous && previous && ms - previous > 36 * options.speed) cheap = true
+    if (pulseDevice) {
+      const milliseconds = pulse073(groups, previous, ms, options)
+      if (milliseconds) pulseDevice(milliseconds)
+    }
     previous = ms
     while (lastFrame + 1 < frames.length && frames[lastFrame + 1][0] <= ms) onFrame(frames[++lastFrame][1])
     while (nextRelic < activations.length && activations[nextRelic].at <= ms) {
@@ -144,30 +176,41 @@ export function scene(
     const { action, id, hits, heavy, impact, block, cost, heat, note, opening, beaker, spacing: gap } = cut
     const source = actors[action.source],
       t = ms - cut.start,
-      age = t - impact,
-      shakeAge = age - cut.shakeAt
+      age = t - impact
+    const { style, contacts, flight } = motion.get(cut)!
     const material = materialOf(cut, source)
-    if (options.shake && !reduced && shakeAge >= 0 && shakeAge < 90) {
-      const dx = Math.cos(shakeAge * 0.22) * (stage.clientWidth < 600 ? 2 : 4) * (1 - shakeAge / 90)
+    const group = contacts.findLast((g) => g.at <= ms)
+    const dx = group ? shake073(group, ms, { ...options, compact: stage.clientWidth < 600 }) : 0
+    if (dx) {
       for (const actor of Object.values(actors)) actor.shake(dx)
       if (room) room.style.translate = dx + 'px 0'
     }
     const first = hits[0]
-    // The receiver is posed before measuring the emission and contact points.
-    // For multi-hit moves the later pose replaces rather than compounds the first.
-    const elapsedOf = (hit: typeof first) => age - (hit.hit - cut.firstHit) * gap
+    const atOf = (hit: typeof first) => cut.start + impact + (hit.hit - cut.firstHit) * gap
+    const elapsedOf = (hit: typeof first) => ms - atOf(hit)
     const targetOf = (hit: typeof first) => {
       const actor = actors[hit.target]
-      return hit.blocked || hit.dodged ? actor.guard() : actor.hurt()
+      return hit.blocked || hit.dodged || (hit.reduced && !hit.damage) ? actor.guard() : actor.hurt()
     }
-    for (const hit of hits) {
-      const actor = actors[hit.target],
-        elapsed = elapsedOf(hit),
-        fatal = !hit.hpAfter
-      if (hit.dodged && elapsed >= -45 && elapsed < 130) actor.dodge(elapsed, reduced)
-      if (hit.blocked && elapsed >= -45 && elapsed < 134) actor.brace(elapsed, reduced)
-      if (hit.damage && elapsed >= 0 && (elapsed < cut.pause + 142 || fatal))
-        actor.hit(elapsed, fatal, reduced, cut.pause)
+    // Choose one local pose per receiver. Earlier contacts keep their own
+    // numbers and marks, but never compound transforms with a later one.
+    const posed = new Set<string>()
+    for (let i = hits.length - 1; i >= 0; i--) {
+      const hit = hits[i],
+        elapsed = elapsedOf(hit)
+      if (posed.has(hit.target) || elapsed < (hit.blocked || hit.dodged ? -45 : 0)) continue
+      const contact = contacts.find((g) => g.at === atOf(hit))
+      const receiver = contact?.targets.find((t) => t.target === hit.target)
+      if (!receiver || !contact) continue
+      const fatal = !hit.hpAfter,
+        actor = actors[hit.target]
+      const pause = reduced ? 0 : receiver.hitPauseMs,
+        ink = reduced ? 0 : receiver.inkMs
+      posed.add(hit.target)
+      if (hit.dodged && elapsed < 130) actor.dodge(elapsed, reduced)
+      else if (hit.damage && elapsed >= 0 && (elapsed < pause + 142 || fatal))
+        actor.hit(elapsed, fatal, reduced, pause, receiver.recoilScale, ink, style)
+      else if (hit.blocked && elapsed < 134) actor.brace(elapsed, reduced, reduced ? 0 : contact.hold, ink)
     }
     const active = hits.findLast((h) => elapsedOf(h) >= -45) ?? first
     if (
@@ -186,18 +229,37 @@ export function scene(
       if (reach && active.dodged) reach.y -= stage.clientHeight * 0.15
       // Hold a single advancing pose through a burst, and restart recovery
       // only after the final contact in the current (possibly interrupted) cut.
-      const burst = (hits.length ? hits.at(-1)!.hit - cut.firstHit : 0) * gap
-      // Both kicks fit the same 410 ms move. Release the foot only after
-      // the second impact at 340 ms, then recover over the last 70 ms.
-      const poseTime =
-        id === 'milkKick' && burst && age > burst
-          ? impact + ((age - burst) * (cut.end - cut.start - impact)) / (cut.end - cut.start - impact - burst)
-          : t - Math.min(burst, Math.max(0, age))
-      const pulse =
-        age > 0 && age < burst
-          ? Math.sin(Math.PI * clamp(((age % gap) - cut.pause) / (gap - cut.pause))) ** 2
-          : 0
-      source.attack(poseTime, impact, cut.end - cut.start - burst, cut.pause, reduced, id, reach, pulse)
+      const burst = contacts.length ? contacts.at(-1)!.at - cut.start - impact : 0
+      const pause = reduced ? 0 : (contacts.at(-1)?.hold ?? 0)
+      const pose = (time: number) => {
+        const dt = time - impact
+        // Milk's second kick and both releases fit its original 410 ms clip.
+        const poseTime =
+          id === 'milkKick' && burst && dt > burst
+            ? impact +
+              ((dt - burst) * (cut.end - cut.start - impact)) / (cut.end - cut.start - impact - burst)
+            : time - Math.min(burst, Math.max(0, dt))
+        const held = contacts.findLast((g) => g.at <= cut.start + time)?.hold ?? 0
+        const pulse =
+          !reduced && dt > 0 && dt < burst
+            ? Math.sin(Math.PI * clamp(((dt % gap) - held) / (gap - held))) ** 2
+            : 0
+        source.attack(poseTime, impact, cut.end - cut.start - burst, pause, reduced, id, reach, pulse, style)
+      }
+      // A skipped RAF or a direct seek into a flight still launches from
+      // the pose at release. Keep that origin in unshaken screen coordinates.
+      if (!reduced && (style === 'shot' || style === 'arc' || style === 'wave')) {
+        for (const g of contacts) {
+          if (ms < g.at - flight || ms > g.at + 85 || launches.has(g.at)) continue
+          pose(g.at - cut.start - flight)
+          const pos =
+            id === 'EN03' || id === 'EN06'
+              ? source.guard()
+              : source.emit(g.strikes[0].hit === 2 || id === 'follow')
+          launches.set(g.at, shift(pos, -dx, 0))
+        }
+      }
+      pose(t)
     }
 
     if (id === 'resonance' && first && t < 160) actors[first.target]?.resonate()
@@ -243,7 +305,7 @@ export function scene(
         }
         if (t < impact * 0.74 && id.startsWith('EN') && !id.includes('_'))
           paint.prop('notebook', guard, t, false)
-        if (t < impact * 0.74 && id.startsWith('SC') && !id.includes('_'))
+        if (t < impact * 0.74 && id.startsWith('SC') && id !== 'SC05' && !id.includes('_'))
           paint.prop('beaker', guard, t, false)
       }
       if (action.type === 'ENEMY_ACTED' && !action.cancelled) {
@@ -432,31 +494,45 @@ export function scene(
           paint.rebound(pos, target, elapsed, hit.raw, cause, reduced)
         }
       } else if (!reduced && hit.raw > hit.disrupted) {
-        const dest = hit.dodged ? shift(target, 0, -stage.clientHeight * 0.15) : target
-        const launch = id === 'EN03' || id === 'EN06' ? guard : source.emit(hit.hit === 2 || id === 'follow')
-        const move =
-          id === 'land' && before.enemies.find((e) => e.instanceId === action.source)?.landing === 6
-            ? 'landWeak'
-            : id
-        if (action.type === 'CARD_PLAYED' && main) {
-          const floorMove = floor(main)
-          const from = floorMove ? foot : main === 'release' || !id.startsWith('BA') ? guard : launch
-          const to = floorMove ? actor.foot() : dest
-          const window = single ? impact * (id.startsWith('BA') ? 0.48 : 0.75) : impact * 0.55
-          paint.preset(main, from, to, 1 + elapsed / window, material, skin === 'girl')
-        } else {
-          const flight = paint.trail(
-            launch,
-            dest,
-            material,
-            elapsed + impact,
-            impact,
+        const row = contacts.find((g) => g.at === atOf(hit))
+        if (row && row.strikes.find((h) => h.raw > h.disrupted) === hit && elapsed >= -flight) {
+          const move =
+            id === 'land' && before.enemies.find((e) => e.instanceId === action.source)?.landing === 6
+              ? 'landWeak'
+              : id
+          const pos = launches.get(row.at)
+          const points = row.strikes
+            .filter((h) => h.raw > h.disrupted)
+            .map((h) => {
+              const p = targetOf(h)
+              return h.dodged ? shift(p, 0, -stage.clientHeight * 0.15) : p
+            })
+          const to =
+            points.length === 1
+              ? points[0]
+              : new DOMPoint(
+                  points.reduce((n, p) => n + p.x, 0) / points.length,
+                  points.reduce((n, p) => n + p.y, 0) / points.length,
+                )
+          const thrown = paint.travel({
+            floor: style === 'area' ? actor.foot() : undefined,
+            id,
             move,
-            hit.hit === 2,
-            hit.hit,
-          )
-          // Mask the grip only for a projectile that was actually painted.
-          if (flight && source.kind === 'pe') source.serve()
+            style,
+            from: pos
+              ? shift(pos, dx, 0)
+              : source.emit(id === 'follow' || (style !== 'melee' && hit.hit === 2)),
+            to,
+            material,
+            elapsed,
+            duration: flight,
+            hit: hit.hit,
+            spend: cut.spentParts || (action.type === 'CARD_PLAYED' ? (action.spend ?? 0) : 0),
+            girl: skin === 'girl',
+            main,
+            actor: source.id,
+          })
+          if (source.kind === 'pe' && (thrown || (id === 'spike' && elapsed < 85))) source.serve()
         }
       }
       if (elapsed < 0) continue
@@ -468,7 +544,7 @@ export function scene(
         const hurt = actor.hurt()
         if (cut.stroke === 'resonance07' && !reduced) paint.rings(hurt, elapsed / 390, false)
         if (cut.stroke) paint.festival(cut.stroke, hurt, elapsed, reduced)
-        else paint.splash(hurt, material, hit.target, elapsed, heavy, reduced, actor.unit())
+        else paint.splash(hurt, material, hit.target, elapsed, heavy, reduced, actor.unit(), id)
         if (id === 'TE04') paint.prop(id, hurt, elapsed, reduced)
       }
       if (id === 'EN05' && block && !reduced) paint.thread(target, guard, clamp(elapsed / 100), '#298cd9')
@@ -516,7 +592,10 @@ export function animateBattle(
   events: readonly CombatEvent[],
   options: MotionOptions,
   onFrame: (display: CombatState) => void,
+  onSkip?: () => void,
 ) {
+  const physical = haptics073()
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let current = options
   let animation: ReturnType<typeof scene> | undefined
   let handle = 0,
@@ -529,7 +608,7 @@ export function animateBattle(
   })
   const prefix = ++serial + '/'
   function play(cue: Cue) {
-    playSfx(cue.key, prefix + cue.id, cue.scale, cue.breakGuard)
+    playSfx(cue.key, prefix + cue.id, cue.scale, cue.breakGuard, cue.timbre)
   }
   function finish(cancel = false) {
     if (stopped) return
@@ -537,10 +616,14 @@ export function animateBattle(
     document.removeEventListener('visibilitychange', visibility)
     cancelAnimationFrame(handle)
     try {
+      reducedMotion.removeEventListener('change', accessibility)
+      window.removeEventListener('blur', physical.stop)
+      physical.stop()
       animation?.dispose()
       if (cancel) {
         stopSfx()
         stopRelics(stage)
+        onSkip?.()
       }
       onFrame(after)
     } finally {
@@ -549,6 +632,12 @@ export function animateBattle(
   }
   function skip() {
     finish(true)
+  }
+  function accessibility() {
+    if (current.reduced || reducedMotion.matches || !current.haptics) {
+      physical.stop()
+      if (current.reduced || reducedMotion.matches) stopRelics(stage)
+    }
   }
   function visibility() {
     if (document.hidden) skip()
@@ -560,7 +649,10 @@ export function animateBattle(
       elapsed += (time - previous) * current.speed
       previous = time
       if (!current.speed || !animation || !stage.isConnected || document.hidden) return skip()
-      animation.render(Math.min(elapsed, animation.duration), current)
+      animation.render(
+        Math.min(elapsed, animation.duration),
+        reducedMotion.matches ? { ...current, reduced: true } : current,
+      )
       if (elapsed >= animation.duration) return finish()
       handle = requestAnimationFrame(tick)
     } catch (error) {
@@ -582,7 +674,9 @@ export function animateBattle(
     }
   } else {
     try {
-      animation = scene(stage, before, events, onFrame, play, after)
+      animation = scene(stage, before, events, onFrame, play, after, physical.send)
+      window.addEventListener('blur', physical.stop)
+      reducedMotion.addEventListener('change', accessibility)
       document.addEventListener('visibilitychange', visibility)
       tick(previous)
     } catch (error) {
@@ -595,7 +689,7 @@ export function animateBattle(
     skip,
     setOptions(value: MotionOptions) {
       current = value
-      if (value.reduced) stopRelics(stage)
+      accessibility()
       if (!value.speed) skip()
     },
   }

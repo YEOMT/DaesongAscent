@@ -30,7 +30,7 @@ export const staff = {
   SO: 'social',
 } as const
 type Props = Actions05 & { s: FestivalRun }
-export function DualSelect({ s, send }: Props) {
+export function DualSelect({ s, send, revealTab }: Props & { revealTab?: () => void }) {
   const dual: DualChoice = s.dual!
   const [tab, focus] = useState<Subject07>()
   const [editing, edit] = useState(false)
@@ -107,7 +107,10 @@ export function DualSelect({ s, send }: Props) {
             data-testid={'tab-' + k}
             aria-pressed={active === k}
             data-course={k}
-            onClick={() => focus(k)}
+            onClick={() => {
+              if (k !== active) revealTab?.()
+              focus(k)
+            }}
           >
             <Portrait actor={staff[k]} />
             <span>

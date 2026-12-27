@@ -1,0 +1,46 @@
+/* Scope to ephemeral nodes. Keep the existing frame, grade, costs and course colors. */
+.card041 .halo073,
+.card041 .halo073 > i,
+.card041 .halo073 > b,
+.card041 .sweep073 {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.card041 .halo073 {
+  inset: 0;
+  z-index: 8;
+  color: #8fcafa;
+}
+.card041[data-grade='희귀'] .halo073 {
+  color: #edaffc;
+}
+.card041[data-grade='전설'] .halo073 {
+  color: #f9d052;
+}
+.card041 .halo073 > i {
+  inset: 0;
+  border: 2px solid currentColor;
+  border-radius: 6%;
+  opacity: 0;
+}
+.card041 .halo073 > b {
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
+  opacity: 0;
+}
+.card041 .sweep073 {
+  inset: 0;
+  clip-path: inset(0);
+  background: linear-gradient(110deg, transparent 30%, #fff9 50%, transparent 70%);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card041 .halo073,
+  .card041 .sweep073 {
+    display: none;
+  }
+}

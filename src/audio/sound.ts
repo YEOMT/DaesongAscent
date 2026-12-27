@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { layers, render, type Cue, type SoundKey } from './foley'
+import type { Timbre } from './impact073'
+import { layers, render, type SoundKey } from './foley'
 import { Player, type Manifest, type Track } from './music'
 export type { SoundKey }
 declare const __BGM__: Manifest
@@ -34,7 +35,8 @@ function mixer() {
     music,
     duck,
     player: new Player(ctx, music, files),
-    buffers: new Map<Cue, AudioBuffer>(),
+    buffers: new Map<string, AudioBuffer>(),
+    duckUntil: 0,
   }
 }
 let bus: ReturnType<typeof mixer> | undefined
@@ -48,7 +50,7 @@ function stop(node: AudioBufferSourceNode) {
 export function stopSfx() {
   for (const node of voices.keys()) stop(node)
 }
-export function playSfx(key: SoundKey, id: string, scale = 1, breakGuard = true) {
+export function playSfx(key: SoundKey, id: string, scale = 1, breakGuard = true, timbre?: Timbre) {
   if (ledger.has(id)) return
   ledger.add(id)
   if (ledger.size > 512) ledger.delete(ledger.values().next().value!)
@@ -57,18 +59,21 @@ export function playSfx(key: SoundKey, id: string, scale = 1, breakGuard = true)
   if (ctx.state !== 'running') return
   try {
     const start = ctx.currentTime
-    if ((key === 'ko' || key === 'hit.hp' || key === 'guard.full') && scale >= 1) {
+    if ((key === 'ko' || key === 'hit.hp' || key === 'guard.full') && scale >= 1 && start >= bus.duckUntil) {
+      bus.duckUntil = start + 0.18
       duck.gain.cancelScheduledValues(start)
       duck.gain.setValueAtTime(0.708, start)
       duck.gain.linearRampToValueAtTime(1, start + 0.18)
     }
     for (const [cue, offset, weight] of layers(key, breakGuard)) {
-      let buffer = buffers.get(cue)
+      const flavor = cue === 'hit.hp' || cue.startsWith('launch.') ? timbre : undefined
+      const cache = flavor ?? cue
+      let buffer = buffers.get(cache)
       if (!buffer) {
-        const data = render(cue, ctx.sampleRate)
+        const data = render(cue, ctx.sampleRate, flavor)
         buffer = ctx.createBuffer(1, data.length, ctx.sampleRate)
         buffer.getChannelData(0).set(data)
-        buffers.set(cue, buffer)
+        buffers.set(cache, buffer)
       }
       if (voices.size >= 8) stop([...voices.entries()].sort((a, b) => a[1] - b[1])[0][0])
       const src = ctx.createBufferSource()
@@ -85,7 +90,7 @@ export function playSfx(key: SoundKey, id: string, scale = 1, breakGuard = true)
       if (import.meta.env.DEV)
         window.dispatchEvent(
           new CustomEvent('daesong-cue', {
-            detail: { cue, id, offset, at: start + offset / 1000, frame: performance.now() },
+            detail: { cue, id, timbre: flavor, offset, at: start + offset / 1000, frame: performance.now() },
           }),
         )
     }

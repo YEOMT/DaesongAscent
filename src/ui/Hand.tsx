@@ -21,6 +21,7 @@ import { liveEffects } from './CardCopy'
 import { CardArt } from './CardArt'
 import { Glyph, symbolText } from './Glyph'
 import type { Controls } from './useAim'
+import type { HandDraw073 } from './v073/draws'
 import { handTargets, resolveGesture, revealCard } from './gesture'
 
 import { Kind, kindLabel } from './Kind'
@@ -110,11 +111,13 @@ export function Hand({
   c,
   busy,
   practice,
+  draw,
 }: {
   s: CombatState
   c: Controls
   busy: boolean
   practice?: string
+  draw?: HandDraw073
 }) {
   const { aim, opts, problem, ghost } = c
   const targets = handTargets(s, aim.uid)
@@ -123,6 +126,9 @@ export function Hand({
   const picking = !busy ? c.picking : undefined
   const [left, anchor] = useState(0)
   const { hand, track } = useHandLane(s.hand.length)
+  useLayoutEffect(() => {
+    if (hand.current) draw?.(hand.current, s)
+  }, [draw, s])
   const floating = problem?.uid || aim.uid
   useLayoutEffect(() => {
     if (!busy && practice) {

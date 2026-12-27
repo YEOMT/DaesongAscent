@@ -32,13 +32,19 @@ import { Classroom } from './Classroom'
 import { Details, Result, type Detail } from './Details'
 import { cardName, colors041, relicName } from './catalog041'
 import { Hand } from './Hand'
+import { useDraw073 } from './v073/draws'
 import { Beats, Intent05, Intent, Resources, Meters, Vital, EnemyStatus, BlockHelp } from './Indicators'
 import { Glyph } from './Glyph'
 import { useAim } from './useAim'
 import { candidates, resolveGesture, revealCard, type Aim } from './gesture'
 
 type Step = { after: CombatState; events: readonly CombatEvent[]; finish?: () => void }
-type Props = SettingsProps & { home: () => void; gear: ReactNode; origin?: RunState } & (
+type Props = SettingsProps & {
+  home: () => void
+  gear: ReactNode
+  origin?: RunState
+  opening073?: () => string | undefined
+} & (
     | {
         record: BattleRecord
         save: (next: BattleRecord) => void
@@ -105,6 +111,7 @@ function FirstTip({ tip }: { tip: 'burn' | 'process' }) {
 export function Battle(props: Props) {
   const { home, gear, record, run, prefs, change, practice } = props
   const [s, display] = useState(record?.state ?? run!.battle!)
+  const draws = useDraw073(prefs, props.opening073)
   const [detail, show] = useState<Detail>()
   const [detailAim, remember] = useState<Aim>()
   const [busy, lock] = useState(false)
@@ -168,9 +175,13 @@ export function Battle(props: Props) {
       playback.current?.skip()
     }
   }, [])
+  const motionOptions = useMemo(
+    () => (props.review || practice ? { ...prefs, haptics: false } : prefs),
+    [prefs, props.review, practice],
+  )
   useEffect(() => {
-    playback.current?.setOptions(prefs)
-  }, [prefs])
+    playback.current?.setOptions(motionOptions)
+  }, [motionOptions])
   useEffect(() => {
     if (practice && lesson === 'done' && !busy) {
       const timer = setTimeout(() => practice(false), 1150)
@@ -237,7 +248,16 @@ export function Battle(props: Props) {
       )
         firstGuard.current = step.after.rev
       g.rev = step.after.rev
-      const running = animateBattle(stage.current!, s, step.after, step.events, prefs, display)
+      const frame = draws.begin(run, s, step.events, display)
+      const running = animateBattle(
+        stage.current!,
+        s,
+        step.after,
+        step.events,
+        motionOptions,
+        frame,
+        draws.stop,
+      )
       playback.current = running
       const deadline = window.setTimeout(running.skip, s.dawn ? 8000 : 4000)
       try {
@@ -662,7 +682,7 @@ export function Battle(props: Props) {
             <CourseStrip s={s}>
               <Beats s={s} />
             </CourseStrip>
-            <Hand s={s} c={controls} busy={busy} practice={lesson} />
+            <Hand s={s} c={controls} busy={busy} practice={lesson} draw={draws.paint} />
             {!busy && pending && <AfterDraw s={s} submit={submit} discard={controls.discard} />}
             {!busy && controls.swap && (
               <div className="chips exchange" role="group" aria-label="손패 교환">

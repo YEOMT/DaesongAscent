@@ -121,15 +121,14 @@ async function screens() {
       await p.goto(root)
       await p.getByTestId('new-run').click()
       await p.getByTestId('create-run').click()
-      await p.getByTestId('course-SC').click()
+      await p.getByTestId('course-SC').waitFor()
       await shot(p, 'enrollment')
-      await p.getByTestId('enroll').click()
-      // The lobby starts the current regular course, unlike the B fixtures below.
+      await p.getByTestId('course-SC').click()
+      // Choosing a subject opens the starter draft. Its selection enters battle directly.
       const starter = 'SC04'
       await p.getByTestId('starter-' + starter).waitFor()
       await shot(p, 'starter')
       await p.getByTestId('starter-' + starter).click()
-      await p.getByTestId('skip-practice').click()
       await p.locator('.hand .card[data-id=' + starter + ']').waitFor()
       await shot(p, 'first-hand')
       await go(p, 'scene=book')

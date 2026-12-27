@@ -10,6 +10,7 @@ export type Prefs = AudioPrefs & {
   speed: 0 | 1 | 2
   reduced: boolean
   shake: boolean
+  haptics?: boolean
   effectColors?: boolean
   hero?: Hero
 }
@@ -21,6 +22,7 @@ function read(): Prefs {
     hero: 'boy',
     effectColors: true,
     shake: true,
+    haptics: false,
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   }
   try {
@@ -31,6 +33,7 @@ function read(): Prefs {
         speed: p.speed,
         hero: p.hero === 'girl' ? 'girl' : 'boy',
         shake: p.shake,
+        haptics: p.haptics === true,
         effectColors: p.effectColors !== false,
         reduced: p.reduced,
         ...Object.fromEntries(
@@ -108,12 +111,21 @@ export function Settings({
         />
       </label>
       <label className="toggle">
-        강타 시 화면 흔들기
+        타격 시 화면 흔들기
         <input
           type="checkbox"
           checked={prefs.shake && !prefs.reduced}
           disabled={prefs.reduced}
           onChange={(e) => change({ ...prefs, shake: e.target.checked })}
+        />
+      </label>
+      <label className="toggle">
+        타격 진동{typeof navigator.vibrate !== 'function' && ' (기기 미지원)'}
+        <input
+          type="checkbox"
+          checked={!!prefs.haptics && !prefs.reduced && typeof navigator.vibrate === 'function'}
+          disabled={prefs.reduced || typeof navigator.vibrate !== 'function'}
+          onChange={(e) => change({ ...prefs, haptics: e.target.checked })}
         />
       </label>
       <h3>소리</h3>

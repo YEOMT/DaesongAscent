@@ -68,7 +68,7 @@ function packagedImages(htmlFile: string) {
     relics: 66,
     frames: 5,
     spots: 21,
-    actors: 20,
+    actors: 23,
     vfx: 24,
     rooms: 17,
   }
@@ -158,7 +158,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('0.7.2 · 웹·오프라인 원화 468개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
+test('0.7.3 · 웹·오프라인 원화 471개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
@@ -192,7 +192,7 @@ test('0.7.2 · 웹·오프라인 원화 468개', { tag: '@smoke' }, async ({ pag
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
   const registry = packagedImages(join(isolated, file))
-  expect(registry).toHaveLength(468)
+  expect(registry).toHaveLength(471)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {
