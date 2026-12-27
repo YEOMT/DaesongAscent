@@ -143,7 +143,7 @@ export function useHelp(
     (anchor: HTMLElement, path: Tip['path']) => {
       if (busy || !anchor.isConnected || anchor.closest('[hidden]') || document.querySelector('dialog[open]'))
         return
-      if (path === 'mouse' && page.current?.querySelector('.card[aria-pressed="true"], .ghost')) return
+      if (path === 'mouse' && page.current?.querySelector('.ghost')) return
       close()
       const next = { anchor, path, rev, key: anchor.dataset.help! }
       anchor.setAttribute('aria-describedby', id)
@@ -171,7 +171,7 @@ export function useHelp(
       close()
       return
     }
-    let keyboard = false
+    let keyboard = true
     let swallowed = false
     // A newly mounted hand under a stationary pointer dispatches pointerover without movement.
     let waiting: HTMLElement | null = null
@@ -254,14 +254,14 @@ export function useHelp(
       if (e.key === 'Escape') {
         const visible = !!shown.current
         close()
-        if (visible) {
+        if (visible && !root.querySelector('.card[aria-pressed="true"]')) {
           e.preventDefault()
           e.stopImmediatePropagation()
         }
       }
       if (e.key.toLowerCase() === 'i' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const el = shown.current?.anchor ?? from(document.activeElement)
-        if (el && (el.dataset.uid || el.dataset.move)) {
+        if (!e.repeat && el && (el.dataset.uid || el.dataset.move)) {
           e.preventDefault()
           e.stopImmediatePropagation()
           close()
@@ -277,13 +277,21 @@ export function useHelp(
       if (shown.current?.path === 'key') close()
     }
     const observer = new MutationObserver(() => {
-      if (document.querySelector('dialog[open]') || root.closest('[hidden]')) close()
+      const live = shown.current?.anchor
+      if (
+        live &&
+        (!live.isConnected ||
+          live.closest('[hidden]') ||
+          live.dataset.help !== shown.current?.key ||
+          document.querySelector('dialog[open]'))
+      )
+        close()
     })
     observer.observe(document.body, {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ['open', 'hidden'],
+      attributeFilter: ['open', 'hidden', 'data-help'],
     })
     const abort = new AbortController()
     const options = { signal: abort.signal, capture: true }
@@ -295,8 +303,37 @@ export function useHelp(
     root.addEventListener('focusin', focus, options)
     root.addEventListener('focusout', blur, options)
     window.addEventListener('keydown', key, options)
-    for (const name of ['pointercancel', 'resize', 'blur', 'orientationchange', 'scroll', 'visibilitychange'])
-      window.addEventListener(name, close, name === 'blur' ? { signal: abort.signal } : options)
+    function clear() {
+      waiting = null
+      close()
+    }
+    const scroll = () => {
+      // Logical keyboard focus follows the card during its own minimal reveal.
+      const current = shown.current
+      if (
+        current?.path === 'key' &&
+        current.anchor === document.activeElement &&
+        current.anchor.dataset.uid
+      ) {
+        const frame = current.anchor.closest('.hand')?.getBoundingClientRect(),
+          box = current.anchor.getBoundingClientRect()
+        if (frame && box.left >= frame.left && box.right <= frame.right) {
+          if (pop.current) position(pop.current, current.anchor)
+          return
+        }
+      }
+      clear()
+    }
+    window.addEventListener('scroll', scroll, options)
+    for (const name of [
+      'pointercancel',
+      'resize',
+      'blur',
+      'orientationchange',
+      'visibilitychange',
+      'pageshow',
+    ])
+      window.addEventListener(name, clear, name === 'blur' ? { signal: abort.signal } : options)
     return () => {
       observer.disconnect()
       abort.abort()
@@ -316,7 +353,7 @@ export function useHelp(
                 {copy.icon && <Glyph icon={copy.icon} />}
                 {copy.typeLabel}
               </span>
-              <span className="intent-action">{copy.action}</span>
+              {copy.action !== copy.typeLabel && <span className="intent-action">{copy.action}</span>}
             </strong>
             {!!copy.effect?.length && (
               <b className="intent-effect">

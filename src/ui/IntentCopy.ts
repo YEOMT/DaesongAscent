@@ -1,6 +1,5 @@
 import { cardName } from './catalog041'
 import {
-  amounts,
   currentIntent,
   actionName,
   runRuleset04,
@@ -189,9 +188,11 @@ export function following(s: CombatState, p: Plan): Line {
 // 05 exposes only the confirmed action. In particular, never ask the legacy
 // intent presenter to compute a follow-up or simulate a hovered hand card.
 export function currentLabel(s: CombatState, e: Enemy) {
-  const { hits, block, cancelled, heavy } = currentIntent(s, e)
-  const attack = hits.some((n) => n > 0)
-  const cut = cancelled || e.intent === 'fall'
+  const intent = currentIntent(s, e)
+  const cut = intent.cancelled || e.intent === 'fall'
+  const hits = cut ? [] : intent.hits.filter((n) => n > 0)
+  const block = cut ? 0 : intent.block
+  const attack = hits.length > 0
   const special: Record<string, [string, string]> = {
     dawn:
       e.id === 'principal'
@@ -224,7 +225,6 @@ export function currentLabel(s: CombatState, e: Enemy) {
   }
   const [icon, kind] =
     e.id === 'stand' ? ['device', '지지대'] : (special[e.intent ?? ''] ?? ['charge', '준비'])
-  const value = amounts(hits)
   const striking =
     e.id === 'lastBell'
       ? 'bell07'
@@ -239,28 +239,37 @@ export function currentLabel(s: CombatState, e: Enemy) {
               : e.id === 'gradBanner'
                 ? 'ribbon07'
                 : 'attack06'
-  const label = cut
-    ? '취소'
-    : [
-        attack
-          ? s.dawn
-            ? value.replaceAll('+', ' + ') + ' 피해'
-            : s.festival
-              ? hits.length > 1
-                ? value
-                : value + ' 피해'
-              : (hits.length > 1 ? '연속 공격 · ' : '공격 · ') + value
-          : '',
-        block ? '방어 ' + block : '',
-        !attack && !block ? kind : '',
-      ]
-        .filter(Boolean)
-        .join(' · ')
+  const action =
+    e.intent === 'read'
+      ? '읽기'
+      : !e.intent
+        ? kind
+        : e.intent === 'dawn' || e.intent === 'festival'
+          ? attack || block || cut
+            ? actionName(s.ruleset, e.intent)
+            : kind
+          : actionName(s.ruleset, e.intent)
+  const typeLabel = cut ? '취소' : attack ? '공격' : block ? '방어' : kind
+  const effect = separate([
+    ...(attack ? [strike(hits)] : []),
+    ...(block ? [part('guard', '방어 ' + block)] : []),
+  ])
+  const label = [
+    typeLabel,
+    action === typeLabel ? '' : action,
+    speech(effect),
+    e.subject && s.festival?.exam?.crossed.includes(e.subject) ? '취소선' : '',
+  ]
+    .filter(Boolean)
+    .join(', ')
   return {
-    label: label + (e.subject && s.festival?.exam?.crossed.includes(e.subject) ? ' · 취소선' : ''),
+    label,
+    action,
+    typeLabel,
+    effect,
     hits,
     block,
-    heavy: !cut && heavy,
+    heavy: !cut && attack && intent.heavy,
     cancelled: cut,
     icon: cut
       ? 'broken'

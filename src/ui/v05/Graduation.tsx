@@ -17,8 +17,8 @@ import { Choice05, Pick05, type Actions05 } from './Choices'
 type Props = Actions05 & { s: Run07 }
 const methods = {
   intern: ['연구실 인턴', '심화 유물 획득'],
-  edit: ['첨삭', '미강화 카드 모두 강화'],
-  contest: ['경시대회', '상금 카드 한 장 선택'],
+  edit: ['첨삭', '이 과목의 미강화 카드 강화'],
+  contest: ['경시대회', '보상 카드 1장 선택'],
 } as const
 export function Major07({ s, send }: Props) {
   const [major, select] = useState<Subject07>()
@@ -29,14 +29,14 @@ export function Major07({ s, send }: Props) {
     return (
       <>
         <h1>
-          경시대회 <small>{subjects[s.major!]} · 상금 카드</small>
+          경시대회 <small>{subjects[s.major!]} · 보상 카드</small>
         </h1>
         <div className="picks05">
           {offer.cards.map(({ id, upgrade }) => (
             <Choice05
               key={id}
-              id={id}
-              plus={!!upgrade}
+              s={s}
+              card={{ id, uid: offer.newUid, upgrade }}
               label="받기"
               testId={'prize-' + id}
               select={() => send({ kind: 'PRIZE', visitId, offerId: offer.id, id })}
@@ -88,8 +88,9 @@ export function Major07({ s, send }: Props) {
               <span>
                 <b>{methods[k][0]}</b>
                 <small>
-                  {methods[k][1]}
-                  {k === 'edit' && options ? ' · ' + options.editable.length + '장' : ''}
+                  {k === 'edit' && options
+                    ? '이 과목의 미강화 카드 ' + options.editable.length + '장 강화'
+                    : methods[k][1]}
                 </small>
               </span>
             </button>
@@ -117,7 +118,7 @@ export function BellReserve({ s, send }: Props) {
   const visitId = s.visitId
   return (
     <>
-      <h1>100층 시작 손패</h1>
+      <h1>100층 첫 손패에 넣기</h1>
       <button data-testid="skip-bell" onClick={() => send({ kind: 'LEAVE', visitId })}>
         건너뛰기
       </button>
@@ -138,10 +139,21 @@ type DiplomaProps = {
   practice: () => void
   deck: () => void
   history: () => void
+  relics: () => void
   home: () => void
   reduced: boolean
 }
-export function Graduation({ s, profile, retry, practice, deck, history, home, reduced }: DiplomaProps) {
+export function Graduation({
+  s,
+  profile,
+  retry,
+  practice,
+  deck,
+  relics,
+  history,
+  home,
+  reduced,
+}: DiplomaProps) {
   const [fade, animate] = useState(!reduced && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   return (
     <div className="dawn07" data-testid="graduation" data-fade={fade} onAnimationEnd={() => animate(false)}>
@@ -164,21 +176,22 @@ export function Graduation({ s, profile, retry, practice, deck, history, home, r
         <div className="seal07">100층 완주</div>
         {s.mode === 'regular' ? (
           <small>
-            졸업 {profile.graduations}회 · 심화 공책 {profile.graduated?.length} / 12
+            졸업 {profile.graduations}회 · 심화 졸업 과목 {profile.graduated?.length ?? 0} / 12
           </small>
         ) : (
           <small>연습 등반</small>
         )}
         <nav>
           <button data-testid="run-deck" onClick={deck}>
-            덱 보기
+            덱 보기 · {s.deck.length}장
           </button>
+          <button onClick={relics}>유물 {s.relics.length + Number(!!s.majorRelic)}개</button>
           <button onClick={history}>기록</button>
           <button data-testid="home" onClick={home}>
             로비
           </button>
           <button data-testid="same-practice" onClick={practice}>
-            같은 시드 연습
+            같은 조건으로 연습
           </button>
           <button className="primary" data-testid="retry-run" onClick={retry}>
             다시 등반

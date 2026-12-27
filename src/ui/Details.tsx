@@ -1,3 +1,5 @@
+import type { Aim } from './gesture'
+import terms from './v072/terms072.json'
 import {
   isCourseRuleset,
   actionName,
@@ -291,7 +293,7 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
   }
 }
 function Piles({ s, initial }: { s: CombatState; initial: 'draw' | 'discard' }) {
-  const names = { draw: '뽑기', discard: '버림', exhaust: '소멸', hand: '손패', deck: '덱 원형' }
+  const names = { ...terms.zones, deck: '전체 카드' }
   type Name = keyof typeof names
   const [current, set] = useState<Name>(initial)
   return (
@@ -299,15 +301,15 @@ function Piles({ s, initial }: { s: CombatState; initial: 'draw' | 'discard' }) 
       <div className="row wrap">
         {(Object.keys(names) as Name[]).map((k) => (
           <button key={k} aria-pressed={current === k} onClick={() => set(k)}>
-            {names[k]} {k !== 'deck' && s[k].length}
+            {names[k]} {k === 'deck' ? Object.keys(s.cards).length : s[k].length}
           </button>
         ))}
       </div>
       <p>
         {current === 'draw'
-          ? '이름순으로 표시합니다. 뽑는 순서는 비공개입니다.'
+          ? '이름순 · 뽑는 순서와 달라요'
           : current === 'deck'
-            ? '전투 시작 시 구성입니다.'
+            ? '이번 전투에서 생긴 임시 카드도 포함해요.'
             : '첫 장부터 실제 순서대로 표시합니다.'}
       </p>
       {s.confiscated?.map((uid) => (
@@ -322,19 +324,27 @@ function Piles({ s, initial }: { s: CombatState; initial: 'draw' | 'discard' }) 
               )
             : s[current]
         ).map((uid) => {
-          const { id, upgrade } = s.cards[uid]
+          const { id, upgrade, temporaryUpgrade, processed } = s.cards[uid]
           return (
             <li key={uid}>
               <details>
                 <summary>
                   <span className="pile041">
                     {isBuildRuleset(s.ruleset) && cardUI[id] ? (
-                      <Card041 id={id} upgrade={upgrade} size="mini" />
+                      <Card041
+                        id={id}
+                        uid={uid}
+                        ruleset={s.ruleset}
+                        upgrade={upgrade}
+                        processed={processed}
+                        temporaryUpgrade={temporaryUpgrade}
+                        size="mini"
+                      />
                     ) : (
                       <CardArt id={id} upgrade={upgrade} ruleset={s.ruleset} />
                     )}
                   </span>
-                  {cardName(id, s.ruleset, upgrade)} ·{' '}
+                  {cardName(id, s.ruleset, !!(upgrade || temporaryUpgrade))} ·{' '}
                   {cardUI[id]?.subject ?? (isAscentRuleset(s.ruleset) ? '상태 카드' : '오염')} · 정신력{' '}
                   {battleCard(s, uid).cost}
                   {s.cards[uid].processed
@@ -355,6 +365,7 @@ function Piles({ s, initial }: { s: CombatState; initial: 'draw' | 'discard' }) 
 export type Detail = 'piles' | 'discard' | 'log' | 'enemy' | { uid: string }
 export function Details({
   kind,
+  aim,
   review,
   s,
   record,
@@ -362,6 +373,7 @@ export function Details({
   close,
 }: {
   review?: boolean
+  aim?: Aim
   kind: Detail
   s: CombatState
   record?: BattleRecord
@@ -369,10 +381,10 @@ export function Details({
   close: () => void
 }) {
   if (typeof kind !== 'string') {
-    const { id, upgrade } = s.cards[kind.uid]
+    const { id, upgrade, temporaryUpgrade } = s.cards[kind.uid]
     return (
-      <Modal title={cardName(id, s.ruleset, upgrade)} close={close}>
-        <CardInfo id={id} upgrade={upgrade} uid={kind.uid} s={s} />
+      <Modal title={cardName(id, s.ruleset, !!(upgrade || temporaryUpgrade))} close={close}>
+        <CardInfo id={id} upgrade={upgrade} uid={kind.uid} s={s} aim={aim} />
       </Modal>
     )
   }
@@ -448,17 +460,18 @@ export function Details({
         <Piles key={kind} s={s} initial={kind === 'discard' ? 'discard' : 'draw'} />
       ) : (
         <>
-          <p>
-            {label} · {deckNames[s.config.deck]} 덱 · 시드 {run?.seed ?? s.config.seed} · {s.rev}회 행동
-          </p>
-          <p>학생 / {s.enemies.map((e) => enemies[e.id].name).join(' · ')}</p>
-          {record && !review && (
-            <>
-              <ChallengeLink config={record.config} />
-              <Export data={exportJSON(record)} />
-            </>
-          )}
-          {run && <Export data={exportRun(run)} run />}
+          <h3>
+            {s.enemies.map((e) => enemies[e.id].name).join(' · ')} · {s.turn}턴
+          </h3>
+          <details className="preferences072">
+            <summary data-testid="battle-meta">기록 상세</summary>
+            <p>
+              {label} · {deckNames[s.config.deck]} 덱 · 시드 {run?.seed ?? s.config.seed} · {s.rev}회 행동
+            </p>
+            {record && !review && <Export data={exportJSON(record)} />}
+            {run && <Export data={exportRun(run)} run />}
+          </details>
+          {record && !review && <ChallengeLink config={record.config} />}
           <div className="history">
             <h3>1턴</h3>
             {(record?.events ?? run?.events ?? []).map((e, i, events) => {
@@ -489,7 +502,7 @@ export function Result({
         <Icon name={won ? 'star' : 'retry'} fill={won ? '#ffcd44' : 'none'} size={50} />
         <h1>{won ? '전투 승리' : '전투 패배'}</h1>
         <p>
-          {record.state.turn}턴 · 시드 {record.config.seed}
+          {record.state.enemies.map((e) => enemies[e.id].name).join(' · ')} · {record.state.turn}턴
           {!won && <Effect kind="hit">{lastBlow(record.events)}</Effect>}
         </p>
         <div className="stats">
@@ -510,7 +523,7 @@ export function Result({
         </button>
         <div className="row">
           <button data-testid="home" onClick={home}>
-            전투실로
+            전투 연습실로
           </button>
           <button data-testid="log" onClick={log}>
             전투 기록

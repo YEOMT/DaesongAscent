@@ -13,8 +13,7 @@ import { Portrait } from '../../presentation/Actor'
 import { MintIcon } from '../mintCassette/MintIcon'
 import { cardName, cardUI } from '../catalog041'
 import { subjects, Modal } from '../common'
-import { copyLabel } from '../Review'
-import { Choice05, Links05, type Actions05 } from './Choices'
+import { Choice05, Links05, swapLabel, type Actions05 } from './Choices'
 
 export const staff = {
   EN: 'teacher',
@@ -113,7 +112,9 @@ export function DualSelect({ s, send }: Props) {
             <Portrait actor={staff[k]} />
             <span>
               {subjects[k]}
-              <small>{selected(k) ? cardName(selected(k)!.id, s.ruleset) : '선택 전'}</small>
+              <small>
+                {selected(k) ? cardName(selected(k)!.id, s.ruleset, selected(k)!.upgrade) : '선택 전'}
+              </small>
             </span>
           </button>
         ))}
@@ -133,28 +134,31 @@ export function DualSelect({ s, send }: Props) {
             <div className="dual-summary" data-course={k}>
               <Portrait actor={staff[k]} />
               <b>{subjects[k]}</b>
-              <select
-                aria-label={subjects[k] + ' 카드 편입'}
-                data-testid={'replace-' + k}
-                disabled={!picked}
-                value={picked?.replace ?? ''}
-                onChange={(e) => select(picked!.uid, e.target.value)}
-              >
-                <option value="">덱에 추가</option>
-                {basics
-                  .filter((c) => c.uid !== other || c.uid === picked?.replace)
-                  .map((c) => (
-                    <option key={c.uid} value={c.uid} disabled={c.uid === other}>
-                      {copyLabel(s.deck, c, s.ruleset)} 교체
-                    </option>
-                  ))}
-              </select>
+              {basics.some((c) => c.uid !== other || c.uid === picked?.replace) && (
+                <select
+                  aria-label={subjects[k] + ' 카드 추가 또는 교체'}
+                  data-testid={'replace-' + k}
+                  disabled={!picked}
+                  value={picked?.replace ?? ''}
+                  onChange={(e) => select(picked!.uid, e.target.value)}
+                >
+                  <option value="">덱에 추가</option>
+                  {basics
+                    .filter((c) => c.uid !== other || c.uid === picked?.replace)
+                    .map((c) => (
+                      <option key={c.uid} value={c.uid} disabled={c.uid === other}>
+                        {swapLabel(s, c)}
+                      </option>
+                    ))}
+                </select>
+              )}
             </div>
             <div className="picks05">
               {dual.offers[k]!.map((c) => (
                 <Choice05
                   key={c.uid}
-                  id={c.id}
+                  s={s}
+                  card={c}
                   testId={'starter-' + c.id}
                   selected={picked?.uid === c.uid}
                   label={picked?.uid === c.uid ? '선택됨' : '선택'}
@@ -171,7 +175,7 @@ export function DualSelect({ s, send }: Props) {
         disabled={!ready}
         onClick={() => send({ kind: 'COMMIT_DUAL', picks, ...(link === undefined ? {} : { link }) })}
       >
-        수강 확정 · {s.deck.length + 2 - pair.filter((k) => picks[k]?.replace).length}장
+        수강 확정 · 덱 {s.deck.length + 2 - pair.filter((k) => picks[k]?.replace).length}장
       </button>
       {manage && (
         <Modal title="덱 관리" close={() => open(false)}>
@@ -202,7 +206,8 @@ export function DualReward({ s, send }: Props) {
           const yes = offer.chosen.includes(c.uid)
           return (
             <Choice05
-              id={c.id}
+              s={s}
+              card={c}
               key={c.uid}
               selected={yes}
               testId={'reward-' + c.id}

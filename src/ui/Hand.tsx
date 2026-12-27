@@ -21,7 +21,7 @@ import { liveEffects } from './CardCopy'
 import { CardArt } from './CardArt'
 import { Glyph, symbolText } from './Glyph'
 import type { Controls } from './useAim'
-import { handTargets, resolveGesture } from './gesture'
+import { handTargets, resolveGesture, revealCard } from './gesture'
 
 import { Kind, kindLabel } from './Kind'
 
@@ -58,6 +58,53 @@ function Value({ value }: { value: string }) {
     </b>
   )
 }
+// The tray can change width without a viewport resize (safe areas, split panes).
+// Read its grid cell, excluding both tool columns, and keep scroll ticks off the card render path.
+function useHandLane(count: number) {
+  const hand = useRef<HTMLDivElement>(null)
+  const track = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const lane = hand.current!,
+      bar = track.current!
+    const position = () => {
+      const width = lane.clientWidth,
+        remaining = lane.scrollWidth - width
+      bar.hidden = remaining <= 1
+      if (bar.hidden) return
+      const left = Math.min(remaining, Math.max(0, lane.scrollLeft))
+      // End gutters are not hidden cards.
+      const inset = parseFloat(lane.style.getPropertyValue('--hand-inset'))
+      bar.dataset.before = String(left > inset + 1)
+      bar.dataset.after = String(remaining - left > inset + 1)
+      bar.style.setProperty('--start', (100 * left) / lane.scrollWidth + '%')
+      bar.style.setProperty('--size', (100 * width) / lane.scrollWidth + '%')
+    }
+    const layout = () => {
+      const width = lane.clientWidth
+      const seats = width >= 897 ? 6 : width >= 582 ? 5 : 0
+      const gap = seats === 6 ? 9 : 8
+      const limit = seats ? Math.floor((width - gap * (seats - 1)) / seats) : width
+      lane.style.setProperty('--hand-limit', limit + 'px')
+      lane.style.setProperty('--hand-gap', gap + 'px')
+      lane.style.setProperty('--hand-inset', seats && count <= seats ? '0px' : '9px')
+      bar.style.left = lane.offsetLeft + width / 2 + 'px'
+      bar.style.top = lane.offsetTop + lane.offsetHeight - 6 + 'px'
+      const selected = document.activeElement
+      if (selected instanceof HTMLElement && lane.contains(selected)) revealCard(selected)
+      position()
+    }
+    layout()
+    const resize = new ResizeObserver(layout)
+    resize.observe(lane)
+    lane.addEventListener('scroll', position)
+    return () => {
+      resize.disconnect()
+      lane.removeEventListener('scroll', position)
+    }
+  }, [count])
+  return { hand, track }
+}
+
 export function Hand({
   s,
   c,
@@ -71,21 +118,15 @@ export function Hand({
 }) {
   const { aim, opts, problem, ghost } = c
   const targets = handTargets(s, aim.uid)
-  const previewAim =
-    c.chosen && !aim.over && !aim.confirmed && aim.uid && battleCard(s, aim.uid).target === 'one'
-      ? { ...aim, over: c.chosen }
-      : aim
+  const { previewAim } = c
   const exchanging = !busy && !!s.advanced?.exchange
   const picking = !busy ? c.picking : undefined
   const [left, anchor] = useState(0)
-  const hand = useRef<HTMLDivElement>(null)
+  const { hand, track } = useHandLane(s.hand.length)
   const floating = problem?.uid || aim.uid
   useLayoutEffect(() => {
     if (!busy && practice) {
-      hand.current?.querySelector<HTMLElement>('[data-lit=true]')?.scrollIntoView({
-        inline: 'center',
-        block: 'nearest',
-      })
+      revealCard(hand.current?.querySelector<HTMLElement>('[data-lit=true]'))
     }
   }, [practice, busy])
   useLayoutEffect(() => {
@@ -108,7 +149,7 @@ export function Hand({
   const valid = !!(drop?.command || drop?.aim.confirmed)
   return (
     <>
-      <div className="hand" ref={hand}>
+      <div className="hand lane072" ref={hand}>
         {s.hand.map((uid, i) => {
           const selected = aim.uid === uid
           const instance = s.cards[uid]
@@ -387,6 +428,9 @@ export function Hand({
           )
         })}
       </div>
+      <div className="hand-track072" aria-hidden="true" ref={track} hidden>
+        <i />
+      </div>
       {c.branches.length > 0 && (
         <div
           className="chips combat-modes"
@@ -445,7 +489,7 @@ export function Hand({
           {(c.pay ? (['free', 'paid'] as const) : opts).map((option) => {
             const n = typeof option === 'number' ? option : undefined
             const mode = typeof option === 'string' ? option : undefined
-            const q = choiceInfo(s, aim.uid, n, mode, aim.confirmed || aim.over)
+            const q = choiceInfo(s, aim.uid, n, mode, previewAim.confirmed || previewAim.over)
             return (
               <button
                 key={option}

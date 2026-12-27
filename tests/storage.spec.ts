@@ -42,6 +42,7 @@ test('B04 / A09 턴 종료 직후와 두 번의 페이지 넘기기 도중 새�
   expect(after.commands).toHaveLength(3)
   await expect(end).toBeEnabled()
   await page.getByTestId('log').click()
+  await page.getByTestId('battle-meta').click()
   const downloading = page.waitForEvent('download')
   await page.getByTestId('export').click()
   const file = await (await downloading).path()

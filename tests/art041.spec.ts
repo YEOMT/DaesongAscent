@@ -1,3 +1,4 @@
+import { install, type Save } from './device-checkpoint'
 import { verifyPoses07 } from './motion07-render'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
@@ -67,7 +68,7 @@ function packagedImages(htmlFile: string) {
     relics: 66,
     frames: 5,
     spots: 21,
-    actors: 17,
+    actors: 20,
     vfx: 24,
     rooms: 17,
   }
@@ -157,7 +158,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('0.7.1 · 웹·오프라인 원화 465개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
+test('0.7.2 · 웹·오프라인 원화 468개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
@@ -172,13 +173,26 @@ test('0.7.1 · 웹·오프라인 원화 465개', { tag: '@smoke' }, async ({ pag
       { encoding: 'utf8' },
     ),
   )
+  const milk: Save = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        '--import',
+        'tsx',
+        '--input-type=module',
+        '-e',
+        "import {drawer} from './tests/story071.ts'; process.stdout.write(JSON.stringify(drawer()))",
+      ],
+      { encoding: 'utf8' },
+    ),
+  )
   const file = 'DaesongAscent-v' + manifest.version + '.html'
   const isolated = testInfo.outputPath('isolated')
   await mkdir(isolated, { recursive: true })
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
   const registry = packagedImages(join(isolated, file))
-  expect(registry).toHaveLength(465)
+  expect(registry).toHaveLength(468)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {
@@ -219,6 +233,11 @@ test('0.7.1 · 웹·오프라인 원화 465개', { tag: '@smoke' }, async ({ pag
     await frame(fusion, offline)
     await expect(page.locator('.bookshelf-list summary [data-glint]')).toHaveCount(0)
     await expect(page.locator('[data-art-error]')).toHaveCount(0)
+    await install(page, milk)
+    await expect(page.locator('.event05 .caption072')).toHaveText(['빨대 꽂기', '서랍에 넣기'])
+    await page.getByRole('button', { name: '빨대 꽂기' }).click()
+    await expect(page.locator('.receipt05 [data-change071=hp]')).toHaveText('체력 +7')
+    await expect(page.locator('.receipt05 [data-change071=block]')).toHaveText('다음 전투 첫 턴 · 방어 +3')
     expect(errors).toEqual([])
   }
 })

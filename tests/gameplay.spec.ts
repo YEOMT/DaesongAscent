@@ -132,7 +132,7 @@ test.describe('터치', () => {
 })
 
 test('B02 과학 덱의 전체 공격, 자기 방어와 열 0 사용', async ({ page }) => {
-  await page.getByLabel('실험 덱').selectOption('SC')
+  await page.getByLabel('연습 덱').selectOption('SC')
   await page.getByLabel('적 편성').selectOption('BROADCAST')
   await page.getByLabel('시드', { exact: true }).fill('1')
   await button(page, 'start').click()

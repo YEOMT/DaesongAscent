@@ -2,6 +2,7 @@ import visual from '../data07/visual07.json'
 import { motion07 } from './dawn'
 import './bell.css'
 import { useId } from 'react'
+import inkR4 from './inkR4.json'
 import { Faculty, Elite } from './Faculty'
 import { currentIntent, isAscentRuleset, plan, type CombatState, type EnemyId } from '../core'
 import { useHero } from '../ui/mintCassette/Hero'
@@ -15,6 +16,15 @@ export type ActorKind = 'student' | EnemyId
  * Only the viewport (never the image URL) is changed by the rig. */
 function Frame({ actor }: { actor: ActorID }) {
   const { src, dst, size, path } = sheet(actor)
+  const inkId = useId()
+  const ink =
+    actor === 'teacher' && path === 'actors/englishR4.png'
+      ? inkR4.teacher
+      : actor === 'homeEc' && path === 'actors/homeEcR4.png'
+        ? inkR4.homeEc
+        : actor === 'pe' && path === 'actors/peR4.png'
+          ? inkR4.pe
+          : undefined
   return (
     <svg
       data-crop=""
@@ -27,7 +37,19 @@ function Frame({ actor }: { actor: ActorID }) {
       overflow="hidden"
       style={{ overflow: 'hidden' }}
     >
-      <image width={size[0]} height={size[1]} href={mintURL(path)} />
+      {ink && (
+        <defs>
+          <clipPath id={inkId} clipPathUnits="userSpaceOnUse">
+            <path d={ink} clipRule="evenodd" />
+          </clipPath>
+        </defs>
+      )}
+      <image
+        width={size[0]}
+        height={size[1]}
+        href={mintURL(path)}
+        clipPath={ink ? 'url(#' + inkId + ')' : undefined}
+      />
     </svg>
   )
 }

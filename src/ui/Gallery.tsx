@@ -51,14 +51,13 @@ const fusions = Object.values(cardUI)
   .filter((c) => c.rarity === '융합')
   .map((c) => ({ ...c, level: 0 }))
 const catalog = [...cardsData, ...relics, ...basics, ...fusions]
-const searchIndex = new Map(
-  catalog.map(({ id }) => [
-    id,
-    [itemName(id), (relicUI[id] ?? cardUI[id]).legacyName, ...(id === 'BA01' ? penAliases : [])].map(
-      searchKey,
-    ),
-  ]),
-)
+function matchedAlias(id: string, term: string) {
+  if (!term || searchKey(itemName(id)).includes(term)) return
+  const previous = (relicUI[id] ?? cardUI[id])?.legacyName
+  return [previous, ...(id === 'BA01' ? penAliases : [])].find(
+    (name) => name && searchKey(name).includes(term),
+  )
+}
 function nextUnlock(subject: Subject, points: number) {
   const next = Object.entries(unlocks07[subject]).find(([level]) => Number(level) > points)
   return next
@@ -204,7 +203,11 @@ export function Gallery({
   const term = searchKey(query)
   const unseen = (id: string) => souvenir(id) && !profile.gallerySeen.includes(id)
   const entries = term
-    ? catalog.filter((c) => !unseen(c.id) && searchIndex.get(c.id)!.some((name) => name.includes(term)))
+    ? catalog
+        .filter(
+          (c) => !unseen(c.id) && (searchKey(itemName(c.id)).includes(term) || matchedAlias(c.id, term)),
+        )
+        .sort((a, b) => Number(!!matchedAlias(a.id, term)) - Number(!!matchedAlias(b.id, term)))
     : tab === 'fusion'
       ? fusions
       : tab === 'intern'
@@ -223,7 +226,7 @@ export function Gallery({
   const relic = relics.find((r) => r.id === inspect)
   const listed = catalog.find(({ id }) => id === inspect)
   const extra = listed ? listed.level - points(listed.subject) : 0
-  const alias = (relicUI[inspect] ?? cardUI[inspect])?.legacyName
+  const alias = inspect ? matchedAlias(inspect, term) : undefined
   const count = entries.filter((row) => !unseen(row.id) && points(row.subject) >= row.level).length
   return (
     <Modal title="카드 · 유물 도감" close={close}>
@@ -233,8 +236,8 @@ export function Gallery({
           <input
             data-testid="gallery-search"
             type="search"
-            placeholder="카드나 유물 이름 · 이전 이름도 검색돼요"
-            aria-label="카드와 유물 이름 또는 이전 이름 검색"
+            placeholder="카드·유물 검색"
+            aria-label="카드·유물 검색"
             value={query}
             onChange={(e) => {
               search(e.currentTarget.value)
@@ -306,7 +309,7 @@ export function Gallery({
         </nav>
         {tab === 'intern' && !term && (
           <p>
-            연구실 인턴 전용 · 졸업 {profile.graduations ?? 0}회 · 심화 공책 {trophies.length} / 12
+            연구실 인턴 전용 · 졸업 {profile.graduations ?? 0}회 · 심화 졸업 과목 {trophies.length} / 12
           </p>
         )}
         {tab === 'regular' && !term && (
@@ -333,9 +336,12 @@ export function Gallery({
               <RoomArt id="research" />
               <div>
                 <Research subject={subject} xp={profile.xp[subject] ?? 0} />
-                <small>새 과목 첫 승리 +1점 · 시험 승리 +2점 {trophies.includes(subject) && ' · 졸업'}</small>
+                <small>
+                  1~4구간 새 과목 첫 승리 +1점 · 시험 승리 +2점 {trophies.includes(subject) && ' · 졸업'}
+                </small>
               </div>
             </div>
+            <small>공동 수강은 두 과목 모두 받아요. 연구로 열린 카드와 유물은 다음 등반부터 나와요.</small>
           </>
         )}
         {legends && !term && <p>한 판 동안 소장 · 전투마다 한 번</p>}
@@ -429,10 +435,7 @@ export function Gallery({
                 <Glyph icon="lock" /> {listed.subject} 연구점 {listed.level}점에 해금 · {extra}점 더
               </p>
             )}
-            {inspect === 'BA01' && <p className="alias041">학생 외형에 따라 {penAliases.join(' · ')}</p>}
-            {inspect !== 'BA01' && alias && alias !== itemName(inspect) && (
-              <p className="alias041">이전 이름 · {alias}</p>
-            )}
+            {alias && <p className="alias041">이전 이름 · {alias}</p>}
             {relic ? (
               <div className="legend">
                 <Illustration id={inspect} />
@@ -455,7 +458,7 @@ export function Gallery({
                 )}
               </div>
             ) : (
-              <CardInfo id={inspect} ruleset={runRuleset07} />
+              <CardInfo lore id={inspect} ruleset={runRuleset07} />
             )}
 
             <button data-mint-button="secondary" onClick={() => pick('')}>

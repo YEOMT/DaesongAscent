@@ -210,7 +210,7 @@
   height: 6.4cqw;
 }
 :root:not([data-no-effect-colors]) .mint-game .card041 .sheet041 .role[data-role='공격'] {
-  color: var(--fx-hit, #b62032);
+  color: var(--fx-hit, #c32c32);
 }
 :root:not([data-no-effect-colors]) .mint-game .card041 .sheet041 .role[data-role='방어'] {
   color: var(--fx-guard, #1259b0);
@@ -397,4 +397,78 @@
 }
 .mint-game .card041[data-partner='SO'] {
   --partner-art: var(--mint-so);
+}
+/* A long condition borrows space from the illustration. Avoid clipping the
+   end of the name or the '+' when the tray scales to 110px cards. */
+.mint-game .card041 .sheet041 {
+  grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+}
+.mint-game .card041[data-dense] .sheet041 {
+  grid-template-rows: 47cqw 17cqw auto minmax(0, 1fr);
+}
+.mint-game .card041[data-dense][data-size] .sheet041 .ill > :is(img, svg) {
+  height: 35cqw;
+}
+.mint-game .card041 .sheet041 .cname.small[data-long] {
+  font-size: 8.1cqw;
+}
+.mint-game .card041 .sheet041 .result041 {
+  line-height: 1.16;
+  word-spacing: 0.08em;
+  padding-block: 1.1cqw;
+  margin-top: 2cqw;
+  text-wrap: pretty;
+}
+.mint-game .card041 .result041 .minor,
+.mint-game .card041 .result041 .minor.lng {
+  font-size: 7.2cqw;
+  line-height: 1.18;
+}
+.mint-game .card041 .result041 .mainline.lng {
+  font-size: 7.5cqw;
+}
+.mint-game .card041 .result041 > span {
+  max-width: 100%;
+}
+.mint-game .card041 .result041 [data-tone] {
+  white-space: normal;
+  word-break: keep-all;
+}
+.mint-game .card041 .result041 .glyph[data-glyph^='Tone.'] {
+  width: 1em;
+  height: 1em;
+}
+.mint-game .card041 .result041 > span[data-current] {
+  background: var(--mint-face);
+}
+.mint-game .card041[data-size='hand'] .sheet041 .sub041 {
+  font-size: 7.4cqw;
+}
+.mint-game .card041[data-size='hand'] .sheet041 .sub041 .subject072 {
+  display: none;
+}
+.mint-game .card041[data-size='hand'] .sheet041 .role[data-role] {
+  font-size: 7.4cqw;
+}
+.mint-game .card041[data-size='hand'] .sheet041 .role[data-role*='·'] {
+  font-size: 6.5cqw;
+}
+.mint-game .info041 :is(.rule072, [data-live-card]),
+.mint-game [data-card-summary] {
+  background: #fffef9;
+  color: #192942;
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+.mint-game .info041 :is(.rule072, [data-live-card]) {
+  padding: 0.6em 0.75em;
+  border-radius: 0.45em;
+}
+.mint-game [data-card-summary] {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.mint-game [data-card-summary] [data-tone] {
+  white-space: normal;
 }

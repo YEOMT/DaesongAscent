@@ -444,7 +444,20 @@ export function scene(
           const to = floorMove ? actor.foot() : dest
           const window = single ? impact * (id.startsWith('BA') ? 0.48 : 0.75) : impact * 0.55
           paint.preset(main, from, to, 1 + elapsed / window, material, skin === 'girl')
-        } else paint.trail(launch, dest, material, elapsed + impact, impact, move, hit.hit === 2, hit.hit)
+        } else {
+          const flight = paint.trail(
+            launch,
+            dest,
+            material,
+            elapsed + impact,
+            impact,
+            move,
+            hit.hit === 2,
+            hit.hit,
+          )
+          // Mask the grip only for a projectile that was actually painted.
+          if (flight && source.kind === 'pe') source.serve()
+        }
       }
       if (elapsed < 0) continue
       if (hit.reduced) paint.festival('ring071', actor.guard(), elapsed, reduced)

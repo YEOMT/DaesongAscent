@@ -72,6 +72,14 @@
   font-weight: inherit;
   white-space: normal;
 }
+[data-tone] > .glyph[data-glyph^='Tone.'] {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.12em;
+  vertical-align: -0.14em;
+  color: inherit;
+}
 [data-struck] {
   text-decoration: line-through 2px;
 }

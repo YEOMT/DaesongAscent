@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import eventCopy from '../v072/event-copy072.json'
 import scenes from '../../data071/event-scenes.json'
 import { RelicPicture } from '../Art041'
 import { cardUI, displayCopy, relicUI } from '../catalog041'
@@ -77,15 +78,20 @@ export function Prop071({ id, flags, choice }: Art071) {
   )
 }
 type Gain = NonNullable<Room05['gain']>
-export function Changes071({ gain }: { gain: Gain }) {
+export function Changes071({ gain, compact = false }: { gain: Gain; compact?: boolean }) {
   return (
     <span className="changes071">
       {(['hp', 'won', 'block', 'focus', 'hand'] as const).map((k) => {
         const n = gain[k]
         if (!n) return null
-        const name = { hp: '체력', won: '돈', block: '방어', focus: '정신력', hand: '첫 손' }[k]
+        const unit = k === 'won' ? '원' : k === 'hand' ? '장' : ''
+        const label = { hp: '체력', won: '', block: '방어', focus: '정신력', hand: '첫 손패' }[k]
+        const amount = (n > 0 ? '+' : '−') + Math.abs(n).toLocaleString('ko-KR') + unit
+        const change = [label, amount].filter(Boolean).join(' ')
+        const when = k === 'hand' ? '다음 전투' : k === 'block' || k === 'focus' ? '다음 전투 첫 턴' : ''
+        const full = when ? when + ' · ' + change : change
         return (
-          <span key={k} data-change071={k} role="img" aria-label={name + ' ' + (n > 0 ? '+' : '') + n}>
+          <span key={k} data-change071={k} role="img" aria-label={full}>
             {k === 'won' ? (
               <MintIcon name="Preview.coin" size={18} />
             ) : k === 'hand' ? (
@@ -93,9 +99,7 @@ export function Changes071({ gain }: { gain: Gain }) {
             ) : (
               <Glyph icon={k === 'hp' ? 'Icon.heart' : k === 'focus' ? 'Status.energy' : 'guard'} />
             )}
-            {n > 0 ? '+' : ''}
-            {n.toLocaleString('ko-KR')}
-            {k === 'won' ? '원' : ''}
+            {compact ? amount : k === 'focus' && gain.block ? change : full}
           </span>
         )
       })}
@@ -115,16 +119,35 @@ export function Changes071({ gain }: { gain: Gain }) {
     </span>
   )
 }
-export function Receipt071({ room, close }: { room: Room05; close: () => void }) {
+// Historical runs store settled text. Add timing labels to the known tokens
+// only, without replaying outcomes or changing the serialized receipt.
+export function legacyReceipt072(result: string, opening = '다음 전투 첫 손패') {
+  const entries = displayCopy(result).split(' · ')
+  const timed: string[] = []
+  const immediate: string[] = []
+  for (const [i, item] of entries.entries()) {
+    if (/^(방어|정신력) [−+]|^회피 [1-9]/.test(item)) timed.push(item)
+    else if (item === '시작 손패') immediate.push(opening)
+    else if (item.startsWith('첫 손 ')) immediate.push(item.replace('첫 손 ', '첫 손패 '))
+    else if (item.startsWith('두 번째 턴 ')) timed.push(item)
+    else if (i && item.startsWith('첫 턴 ') && entries[i - 1] === '다음 전투') {
+      immediate.pop()
+      immediate.push('다음 전투 첫 턴', item.slice(4))
+    } else immediate.push(item)
+  }
+  if (timed.length) immediate.push('다음 전투 첫 턴', ...timed)
+  return immediate.join(' · ')
+}
+export function Receipt071({ room, close, opening }: { room: Room05; close: () => void; opening?: string }) {
   const id = room.eventId
   const start = useRef<number | undefined>(undefined)
   const after = hasProp(id)
   const note = useRef<HTMLElement>(null)
   useEffect(() => {
-    const content = note.current?.closest('.content05')
+    const content = note.current?.closest<HTMLElement>('.content05')
     if (!content) return
-    const tap = (event: Event) => {
-      if (event.target === content || event.target === content.firstElementChild) close()
+    const tap = (event: MouseEvent) => {
+      if (event.target === content && event.detail === 1) close()
     }
     content.addEventListener('click', tap)
     return () => content.removeEventListener('click', tap)
@@ -148,7 +171,7 @@ export function Receipt071({ room, close }: { room: Room05; close: () => void })
     >
       {after && (
         <>
-          <h1>{scenes[id].title}</h1>
+          <h1>{eventCopy[id]?.title ?? scenes[id].title}</h1>
           <Prop071 id={id} choice={room.choice} flags={room.flags} />
         </>
       )}
@@ -157,11 +180,18 @@ export function Receipt071({ room, close }: { room: Room05; close: () => void })
         {room.gain ? (
           <Changes071 gain={room.gain} />
         ) : (
-          room.result && <span className="receipt-text071">{displayCopy(room.result)}</span>
+          room.result && <span className="receipt-text071">{legacyReceipt072(room.result, opening)}</span>
         )}
       </span>
-      <button type="button" data-testid="leave" aria-label="나가기">
-        <MintIcon name="Icon.right" />
+      <button
+        type="button"
+        data-testid="leave"
+        aria-label="계속"
+        onKeyDown={(e) => {
+          if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
+        }}
+      >
+        계속 <MintIcon name="Icon.right" size={18} />
       </button>
     </section>
   )

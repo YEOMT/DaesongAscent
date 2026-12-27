@@ -1,6 +1,151 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { install, read, type Save } from './device-checkpoint'
+import type { Run071 } from '../src/run'
 const out = 'test-results/screens'
+// Only regular, accepted commands. Stop at the two shops straddling the price
+// of the upgraded card, and resume each visit through the actual save reader.
+function rewardVisits072(): Record<string, Save> {
+  return JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        '--import',
+        'tsx',
+        '--input-type=module',
+        '-e',
+        `
+    import {route07,profile07} from './tests/route07.ts'
+    import {exportRun} from './src/run/index.ts'
+    import {settlement} from './src/run/profile.ts'
+    const visits={},done={}
+    let prior,profile=profile07()
+    try {
+      route07(42,s=>{
+        if(prior)profile=settlement(profile,prior,s).profile
+        prior=s
+        const {rev,runId,floor,milestones}=s
+        if(visits[floor]||!(floor===1&&s.phase==='REWARD'||[3,14].includes(floor)&&s.room?.kind==='shop'))return
+        visits[floor]={profile,active:{raw:exportRun(s),rev,runId},milestones,id:'visit'+floor}
+        if(floor===14)throw done
+      },'intern',{runId:'shop072'})
+    }catch(e){if(e!==done)throw e}
+    process.stdout.write(JSON.stringify(visits))
+  `,
+      ],
+      { encoding: 'utf8' },
+    ),
+  )
+}
+
+test.describe('0.7.2 보상 실물과 터치', () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true })
+  let visits: Record<string, Save>
+  test.beforeAll(() => {
+    visits = rewardVisits072()
+  })
+  test('H1 · 8px까지 상세, 이동·스크롤·취소 후 결제 없음', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (err) => errors.push(err.message))
+    await page.goto('/')
+    await expect(page.getByTestId('gallery')).toBeEnabled({ timeout: 20000 })
+    await install(page, visits[1])
+    const offer = page.getByTestId('reward-MU04')
+    const dialog = page.getByRole('dialog')
+    const pointer = (type: string, dx = 0, id = 42) =>
+      offer.dispatchEvent(type, {
+        pointerId: id,
+        pointerType: 'touch',
+        isPrimary: true,
+        clientX: 70 + dx,
+        clientY: 210,
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+      })
+    const clickAfterRelease = () => offer.dispatchEvent('click', { detail: 1 })
+    await expect(offer).toBeVisible()
+    const original = await read<Run071>(page)
+    for (const dx of [2, 8]) {
+      await pointer('pointerdown')
+      await pointer('pointermove', dx)
+      await pointer('pointermove', 30, 44)
+      await expect(dialog).toBeVisible()
+      await pointer('pointerup', dx)
+      await clickAfterRelease()
+      await expect(dialog).toBeVisible()
+      await dialog.getByRole('button', { name: '닫기' }).tap()
+      await expect(dialog).toHaveCount(0)
+    }
+    for (const reason of ['move', 'cancel', 'scroll']) {
+      if (reason === 'scroll') await page.setViewportSize({ width: 360, height: 470 })
+      await pointer('pointerdown')
+      if (reason === 'move') await pointer('pointermove', 9)
+      if (reason === 'cancel') await pointer('pointercancel')
+      if (reason === 'scroll') {
+        const scroller = page.locator('.content05')
+        expect(
+          await scroller.evaluate((el) => {
+            el.scrollTop = el.scrollHeight
+            return el.scrollTop
+          }),
+        ).toBeGreaterThan(0)
+      }
+      await page.waitForTimeout(625)
+      await expect(dialog).toHaveCount(0)
+      await pointer('pointerup')
+      await clickAfterRelease()
+      await expect(offer).toBeVisible()
+    }
+    await page.setViewportSize({ width: 390, height: 844 })
+    await offer.press('i')
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(offer).toBeFocused()
+    expect(await read<Run071>(page)).toEqual(original)
+    await offer.tap()
+    await expect(page.locator('.route05')).toBeVisible()
+    const accepted = await read<Run071>(page)
+    expect(accepted.run.rev).toBe(original.run.rev + 1)
+    expect(accepted.run.deck.at(-1)?.id).toBe('MU04')
+    expect(errors).toEqual([])
+  })
+  test('C1 · 두 번째 매점 카드는 강화 실물', async ({ page, browserName }) => {
+    const errors: string[] = []
+    page.on('pageerror', (err) => errors.push(err.message))
+    const dialog = page.getByRole('dialog')
+    await page.goto('/')
+    await expect(page.getByTestId('gallery')).toBeEnabled()
+    await install(page, visits[3])
+    const locked = page.getByTestId('buy-MU11')
+    await expect(locked).toBeDisabled()
+    await expect(locked).toHaveAccessibleName(/후렴 한 번 더\+.*7 피해씩 2회.*900원.*200원 부족/)
+    await page.getByRole('button', { name: '후렴 한 번 더+ 상세' }).tap()
+    await expect(dialog).toHaveAccessibleName('후렴 한 번 더+')
+    await expect(dialog).toContainText('7×2')
+    await page.keyboard.press('Escape')
+    expect((await read<Run071>(page)).run.won).toBe(700)
+    await install(page, visits[14])
+    const buy = page.getByTestId('buy-MU08')
+    await expect(buy).toHaveAccessibleName(/보면대 뒤로\+.*9.*900원/)
+    await buy.hover()
+    await expect(page.getByRole('tooltip')).toContainText('9')
+    await buy.press('i')
+    await expect(dialog).toHaveAccessibleName('보면대 뒤로+')
+    await expect(dialog).toContainText('9')
+    await page.keyboard.press('Escape')
+    await expect(buy).toBeFocused()
+    await capture(page, browserName + '-072-shop')
+    const before = await read<Run071>(page)
+    await buy.tap()
+    await expect(buy).toContainText('구매함')
+    const { run } = await read<Run071>(page)
+    expect(run.won).toBe(before.run.won - 900)
+    expect(run.deck.at(-1)).toMatchObject({ id: 'MU08', upgrade: 1 })
+    expect(run.rev).toBe(before.run.rev + 1)
+    expect(errors).toEqual([])
+  })
+})
 const capture = async (page: Page, name: string) => {
   if (process.env.UI_EVIDENCE !== '1') return
   await mkdir(out, { recursive: true })

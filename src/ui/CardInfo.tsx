@@ -1,6 +1,8 @@
-import { Card041 } from './Card041'
+import { Card041, cardView } from './Card041'
 import { live041 } from './live041'
-import { cardName, cardUI, displayCopy, colors041, upgradeName } from './catalog041'
+import { cardUI, displayCopy, colors041, type CardIdentity } from './catalog041'
+import terms from './v072/terms072.json'
+import type { Aim } from './gesture'
 import {
   actionName,
   isBuildRuleset,
@@ -11,7 +13,7 @@ import {
 } from '../core'
 import { pairs } from '../content/advanced'
 import { CardCopy, CardRule, liveEffects } from './CardCopy'
-import { Effect, EffectText } from './Effects'
+import { Effect, EffectText, Rich } from './Effects'
 import { cardDetails, cardFace, type CombatState } from '../core'
 import { CardArt } from './CardArt'
 import { Glyph } from './Glyph'
@@ -55,10 +57,10 @@ const tips: Record<string, string> = {
   TE20: '분리수거를 먼저 하세요. 적이 하나뿐이면 단일 공격과 비교해요.',
   PE09: '기세 둘부터 한 번 더 쳐요. 기세를 쓰는 마무리는 나중에 내요.',
   PE10: '역전 카드가 손에 있을 때 먼저 써요. 이미 역전했다면 방어만 보고 골라요.',
-  PE11: '공격 직후에 막고 한 장 더 뽑아요. 보조 카드는 그 뒤에 써요.',
+  PE11: '공격 직후에 막고 한 장 더 뽑아요. 유틸 카드는 그 뒤에 써요.',
   PE12: '마무리 직전에 기세를 채워요. 이미 가득 찼다면 아껴요.',
   PE13: '공격 직후 큰 타격을 피하세요. 완전 방어 반격이 필요하면 순서를 바꿔요.',
-  PE14: '방어 직후에 쳐요. 중간에 보조 카드를 넣으면 이어지지 않아요.',
+  PE14: '방어 직후에 쳐요. 중간에 유틸 카드를 넣으면 이어지지 않아요.',
   PE15: '기세를 모은 뒤 한 명을 마무리해요. 구르기로 막을 기세도 사라져요.',
   PE16: '역전 중 큰 타격을 버텨요. 작전 시간이 있다면 먼저 내세요.',
   PE17: '역전 중 다음 공격을 찾아요. 정신력이 없다면 뽑아도 쓰기 어려워요.',
@@ -89,15 +91,8 @@ const tips: Record<string, string> = {
   PE03: '체력이 절반 이하일 때 강해져요. 펌핑을 먼저 쓰면 더 유리해요.',
   PE04: '기세를 모아 두 타에 쓰세요. 적 체력이 얼마 남지 않았다면 기세를 아껴 보세요.',
 }
-const kinds = { ATTACK: '공격', BLOCK: '방어', SKILL: '보조', BY_MODE: '방어 유지 / 공격 전환' }
-const targets = {
-  'student-or-card': '학생 또는 기본기 한 장',
-  card: '다른 손패 한 장',
-  self: '학생',
-  all: '모든 적',
-  one: '적 하나',
-  'student-or-one': '학생 또는 적 하나',
-}
+const kinds = { ...terms.role, BY_MODE: '방어 유지 / 공격 전환' }
+const targets = terms.target
 const subjects: Record<string, string> = {
   EN: '영어',
   BA: '기본',
@@ -110,53 +105,74 @@ const subjects: Record<string, string> = {
   AR: '미술',
 }
 export function CardInfo({
-  id,
-  upgrade = 0,
+  id: prototype,
+  upgrade: level,
   s,
   uid,
+  aim,
+  processed,
+  temporaryUpgrade,
+  copiedFrom,
   ruleset = s?.ruleset,
-}: {
-  id: string
-  upgrade?: 0 | 1
-  s?: CombatState
-  ruleset?: string
-  uid?: string
-}) {
-  const live = s && uid ? cardFace(s, uid) : undefined
+  lore = false,
+}: CardIdentity & { s?: CombatState; aim?: Aim; lore?: boolean }) {
+  const physical = uid ? s?.cards[uid] : undefined
+  const id = physical?.id ?? prototype
+  const temp = physical?.temporaryUpgrade ?? temporaryUpgrade
+  const upgrade = (physical?.upgrade ?? level) || temp ? 1 : 0
+  const acquired = uid ? s?.runConfig?.deck.find((c) => c.uid === uid) : undefined
+  const copy = acquired?.copiedFrom ?? copiedFrom
+  const aimed = aim && aim.uid === uid ? aim : undefined
+  const live =
+    s && uid && physical
+      ? cardFace(s, uid, aimed?.spend, aimed?.confirmed || aimed?.over, aimed?.mode, aimed?.waive)
+      : undefined
   const { card, formula, upgradeText } = live ?? cardDetails(id, upgrade, ruleset)
   const b = isCourseRuleset(ruleset)
-  const physical = uid ? s?.cards[uid] : undefined
-  const acquired = uid ? s?.runConfig?.deck.find((c) => c.uid === uid) : undefined
   const pair = pairs[id]
   if (isBuildRuleset(ruleset) && cardUI[id]) {
-    const row = cardUI[id]
-    const state = upgradeName(id, upgrade, physical?.temporaryUpgrade)
-    const view = s && uid && s.hand.includes(uid) ? live041(s, uid, { uid }) : undefined
+    const identity = {
+      id,
+      ruleset,
+      uid,
+      upgrade,
+      temporaryUpgrade: temp,
+      processed: physical?.processed ?? processed,
+      copiedFrom: copy,
+    }
+    const { row, state, detail } = cardView(identity)
+    const view = s && uid && s.hand.includes(uid) ? live041(s, uid, aim ?? { uid }) : undefined
     return (
-      <div className="info041" style={colors041}>
+      <div className="info041" data-surface="light" style={colors041} data-instance={uid}>
         {view && (
-          <p className="formula">
-            지금 · 정신력 {view.cost} · {view.role} · {view.target} ·{' '}
-            <EffectText parts={view.rows.flatMap((line, i) => (i ? [' · ', ...line] : line))} />
+          <p className="formula" data-live-card={uid}>
+            지금 · <Effect kind="flow">정신력 {view.cost}</Effect> · {view.role} · {view.target} ·{' '}
+            <EffectText parts={view.rows.flatMap((line, i) => (i ? [' · ', ...line] : line))} icons />
           </p>
         )}
-        {physical?.temporaryUpgrade && <p>임시 강화 · 이 카드를 한 번 쓰거나 전투가 끝나면 사라집니다.</p>}
-        {!!physical?.processed && <p>가공 +{physical.processed} · 다음 사용 한 번. 버려도 유지됩니다.</p>}
+        {view?.context && s?.festival && <p>{view.context}</p>}
+        {copy && <p>복사본</p>}
+        {temp && <p>임시 강화 · 한 번 쓰거나 전투가 끝나면 풀립니다.</p>}
+        {!!identity.processed && <p>가공 +{identity.processed} · 다음 사용 한 번. 버려도 유지됩니다.</p>}
+        <p className="rule072">
+          <Rich text={detail} />
+        </p>
         <div className="compare041">
           <div>
-            {row.plusFace && <span className="caption041">{state ? '강화 전' : '기본'}</span>}
-            <Card041 id={id} />
+            {row.plusFace && (
+              <span className="caption041">
+                {state === '임시' ? '임시 강화' : state ? '강화 적용' : '기본'}
+              </span>
+            )}
+            <Card041 {...identity} />
           </div>
           {row.plusFace && (
             <div>
-              <span className="caption041">
-                {state === '임시' ? '임시 강화' : state ? '강화 적용' : '강화 시'}
-              </span>
-              <Card041 id={id} upgrade={1} />
+              <span className="caption041">{state ? '강화 전' : '강화 시'}</span>
+              <Card041 id={id} ruleset={ruleset} upgrade={!state} processed={identity.processed} />
             </div>
           )}
         </div>
-        <CardRule id={id} ruleset={ruleset} />
         {!isAscentRuleset(ruleset) && live && formula && formula !== live.summary && (
           <details>
             <summary>현재 수치 계산</summary>
@@ -166,17 +182,10 @@ export function CardInfo({
         {(pair || id.includes('_')) && (
           <p>제작할 때 두 과목의 원본은 모두 덱에 남습니다. 강화·복사·융합 재료로는 쓸 수 없습니다.</p>
         )}
-        {acquired?.copiedFrom && <p>사본 · {cardName(id, ruleset)}의 원형과 이름을 공유합니다.</p>}
         {physical?.exhaust && <p>사용하면 이 전투에서 소멸</p>}
-        {['TE06', 'TE08', 'TE12'].includes(id) && (
-          <p>
-            {physical?.holdUsed
-              ? '이미 보류했습니다.'
-              : '부품이 부족하면 한 번만 다음 손까지 보류할 수 있습니다.'}
-          </p>
-        )}
+        {physical?.holdUsed && <p>이미 보류했습니다.</p>}
         {!isAscentRuleset(ruleset) && tips[id] && <p className="study-tip">{displayCopy(tips[id])}</p>}
-        <p className="lore041">{row.lore}</p>
+        {lore && row.lore && <p className="lore041">{row.lore}</p>}
       </div>
     )
   }
@@ -242,7 +251,7 @@ export function CardInfo({
           </p>
         </>
       )}
-      {acquired?.copiedFrom && <p>사본 · {cardName(id, ruleset)}의 원형과 이름을 공유합니다.</p>}
+      {copy && <p>복사본</p>}
       {upgradeText && (
         <p>
           <b>{b && upgrade ? '강화 전' : upgrade ? '강화 적용' : '강화 시'}</b>{' '}
@@ -325,7 +334,7 @@ const examChanges = {
   PE: (
     <>
       스파이크{' '}
-      <Effect kind="hit" speech="9씩 2회 피해">
+      <Effect kind="hit" speech="9 피해씩 2회">
         9×2 피해
       </Effect>{' '}
       · 두 타의 체력 손실을 합쳐 착지를 결정합니다.

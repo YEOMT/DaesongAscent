@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { verifyPoses07, cast07, entry07 } from './motion07-render'
+import { verifyPoses07, cast07, castSheets, entry07 } from './motion07-render'
 
 const ready = (page: Page) => expect(page.locator('main.battle')).toHaveAttribute('data-busy', 'false')
 const card = (page: Page, id: string) => page.locator('.hand .card[data-id="' + id + '"]')
@@ -55,10 +55,10 @@ test('새벽 배우의 실제 33자세와 발 고정점', async ({ page }) => {
   for (const id of cast07)
     for (const frame of ['idle', 'attack', 'hurt'] as const)
       expect(images).toContainEqual({ id, frame, src: entry07(id, frame).src.join(' ') })
-  const registry = cast07.map((id) => ({
-    name: entry07(id).path,
+  const registry = castSheets.map((name) => ({
+    name,
     index: 0,
-    path: '/src/ui/mintCassette/mint/' + entry07(id).path,
+    path: '/src/ui/mintCassette/mint/' + name,
   }))
   await verifyPoses07(page, false, registry)
   await capture(page, 'cast')
@@ -75,15 +75,15 @@ test('81층과 98·99층 실제 의도, 중첩, 지시 취소', async ({ page })
   await expect(page.locator('[data-question07]')).toHaveAttribute('data-question07', 'AR')
   await open(page, 'HEAD_98')
   const first = page.getByTestId('intent-e1')
-  await expect(first).toHaveAccessibleName('12 피해')
+  await expect(first).toHaveAccessibleName(/, 12 피해$/)
   await capture(page, '98')
   await end(page)
-  await expect(first).toHaveAccessibleName('방어 10')
+  await expect(first).toHaveAccessibleName(/, 방어 10$/)
   await end(page)
-  await expect(first).toHaveAccessibleName('22 피해')
+  await expect(first).toHaveAccessibleName(/, 22 피해$/)
   for (const [loss, label] of [
-    [11, '12 + 6 피해'],
-    [12, '6×2 피해'],
+    [11, /, 12 피해, 이어서 6 피해$/],
+    [12, /, 6 피해씩 2회$/],
   ] as const) {
     await open(page, 'ADMIN_99&broadcast=' + loss)
     await end(page)
@@ -104,7 +104,9 @@ for (const width of [360, 1280])
       await play(page, 'BA01', 'e1')
       const charged = loss === 28
       await expect(page.locator('[data-bell-slots]')).toHaveAttribute('data-bell-slots', charged ? '0' : '2')
-      await expect(page.getByTestId('intent-e1')).toHaveAccessibleName(charged ? '취소' : '22 피해')
+      await expect(page.getByTestId('intent-e1')).toHaveAccessibleName(
+        charged ? /^취소, 졸업$/ : /, 22 피해$/,
+      )
       await expect(page.locator('.foe .life strong')).toContainText(charged ? '150' : '196')
       if (charged) await capture(page, '100-cancel-' + width)
       await end(page)
@@ -120,15 +122,15 @@ test('졸업 정예의 사진 충전과 리본 수', async ({ page }) => {
   const first = page.getByTestId('intent-e1')
   await expect(page.locator('[data-resource=flash]')).toBeVisible()
   await end(page)
-  await expect(first).toHaveAccessibleName('6×3 피해')
-  await expect(page.getByTestId('intent-e2')).toHaveAccessibleName('6 피해')
+  await expect(first).toHaveAccessibleName(/, 6 피해씩 3회$/)
+  await expect(page.getByTestId('intent-e2')).toHaveAccessibleName(/, 6 피해$/)
   await capture(page, '86')
   await open(page, 'DAWN_HALL')
   await expect(page.locator('.stage-ribbons g')).toHaveCount(2)
-  await expect(first).toHaveAccessibleName('7×2 피해')
+  await expect(first).toHaveAccessibleName(/, 7 피해씩 2회$/)
   await capture(page, '93')
   await end(page)
-  await expect(first).toHaveAccessibleName('8×2 피해')
+  await expect(first).toHaveAccessibleName(/, 8 피해씩 2회$/)
   await end(page)
   await expect(page.locator('.stage-ribbons')).toHaveCount(0)
 })
@@ -142,10 +144,10 @@ test('신규 과목 네 교사의 준비와 기록', async ({ page }) => {
     ['SO', '방어 12', '10 피해'],
   ]) {
     await open(page, code)
-    await expect(page.getByTestId('intent-e1')).toHaveAccessibleName(first)
+    await expect(page.getByTestId('intent-e1')).toHaveAccessibleName(new RegExp('(^|, )' + first + '(, |$)'))
     await capture(page, code)
     await end(page)
-    await expect(page.getByTestId('intent-e1')).toHaveAccessibleName(second)
+    await expect(page.getByTestId('intent-e1')).toHaveAccessibleName(new RegExp('(^|, )' + second + '(, |$)'))
   }
 })
 test('신규 과목 전투 상태와 턴 전환', async ({ page }) => {

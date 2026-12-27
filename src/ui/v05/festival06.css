@@ -66,7 +66,7 @@
 .dual06 .dual-head button {
   padding: 7px 11px;
   font-size: 14px;
-  min-height: 40px;
+  min-height: 44px;
 }
 .dual06 .dual-head h1 {
   font-size: 22px;
@@ -107,8 +107,7 @@
   max-width: 210px;
   padding-inline: 3px;
   font-size: 13px;
-  min-height: 42px;
-  text-overflow: ellipsis;
+  min-height: 44px;
 }
 .dual-row .picks05 {
   gap: 12px;
@@ -140,7 +139,7 @@
 .links05 button[data-course] {
   min-width: 48px;
   font-size: 15px;
-  min-height: 40px;
+  min-height: 44px;
 }
 .dual-reward .offer05 {
   width: min(44%, 210px);
@@ -271,7 +270,7 @@
     max-width: 316px;
   }
   .dual06 > button.primary {
-    position:absolute;
+    position: absolute;
     bottom: 0;
     right: 0;
     width: calc(50% - 6px);

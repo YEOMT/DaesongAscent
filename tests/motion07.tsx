@@ -1,3 +1,4 @@
+import { Cast072 } from './r4'
 import { createRoot } from 'react-dom/client'
 import { useState, useLayoutEffect, useRef } from 'react'
 import '../src/ui/base.css'
@@ -55,14 +56,17 @@ function prepare() {
   const subject = solo ? (key as Subject07) : 'AR'
   const swapping = params.has('discard')
   const classes = params.has('cases')
-  const ids = swapping
-    ? ['HO19', 'HO20', 'BA02', 'SO01', 'BA01', 'HI02', 'HO11']
-    : classes
-      ? ['HI01', 'HO02', 'ET01', 'SO01', 'BA02']
-      : ['BA01', 'BA02', 'MA01', 'AR03', 'AR01']
-  const deck: RunCard[] = ids.map((id, i) => ({ id, uid: 'u' + i, upgrade: 0 }))
+  const hand = Number(params.get('hand072'))
+  const ids = hand
+    ? ['BA01', 'BA02', 'BA03', 'HI04', 'TE11', 'TE14'].slice(0, hand)
+    : swapping
+      ? ['HO19', 'HO20', 'BA02', 'SO01', 'BA01', 'HI02', 'HO11']
+      : classes
+        ? ['HI01', 'HO02', 'ET01', 'SO01', 'BA02']
+        : ['BA01', 'BA02', 'MA01', 'AR03', 'AR01']
+  const deck: RunCard[] = ids.map((id, i) => ({ id, uid: 'u' + i, upgrade: hand && i === 3 ? 1 : 0 }))
   const state = createRunBattle({
-    ruleset: milk ? runRuleset071 : runRuleset07,
+    ruleset: milk || hand ? runRuleset071 : runRuleset07,
     deck,
     seed: 11,
     encounter,
@@ -70,16 +74,19 @@ function prepare() {
     period: milk ? 88 : (info?.floor ?? 60),
     subject,
     link: false,
-    enrolled: solo
-      ? ['KO', 'EN', subject]
-      : classes || swapping
-        ? ['HI', 'HO', 'ET', 'SO', 'AR']
-        : ['MA', 'HI', 'HO', 'ET', 'AR'],
+    ...(hand ? { effects: { hand: hand - 5 }, reservedUids: ['u0', 'u1'] } : {}),
+    enrolled: hand
+      ? ['TE', 'HI', 'HO', 'ET', 'AR']
+      : solo
+        ? ['KO', 'EN', subject]
+        : classes || swapping
+          ? ['HI', 'HO', 'ET', 'SO', 'AR']
+          : ['MA', 'HI', 'HO', 'ET', 'AR'],
     ...(!solo
       ? {
           major: 'AR',
           majorRelic: 'SP_AR',
-          bellSubjects: [classes || swapping ? 'HI' : 'MA', 'AR'],
+          bellSubjects: [hand || classes || swapping ? 'HI' : 'MA', 'AR'],
           relics: milk ? ['R54'] : ['R37', 'R40', 'R42', 'R44'],
         }
       : {}),
@@ -110,4 +117,6 @@ function Harness() {
     </HeroProvider>
   )
 }
-createRoot(document.querySelector('#root')!).render(location.search === '?sheet' ? <Sheet /> : <Harness />)
+createRoot(document.querySelector('#root')!).render(
+  location.search === '?r4' ? <Cast072 /> : location.search === '?sheet' ? <Sheet /> : <Harness />,
+)

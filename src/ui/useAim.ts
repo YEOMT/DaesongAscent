@@ -11,6 +11,7 @@ import {
   battleCard,
   exchangeOptions06,
   canHold,
+  isBuildRuleset,
   cardFace,
   choices,
   validate,
@@ -23,10 +24,14 @@ import {
   handTargets,
   idle,
   paired,
+  previewAim,
+  revealCard,
   resolveGesture,
   type Aim,
   type Tap,
 } from './gesture'
+
+import { live041 } from './live041'
 
 type Down = Tap & {
   node: HTMLButtonElement
@@ -108,8 +113,6 @@ export function useAim(
     busy || !!page.current?.closest('[hidden]') || !!document.querySelector('dialog[open]')
   function detail(uid: string) {
     if (blocked()) return
-    reset()
-    page.current?.querySelector<HTMLElement>('[data-uid="' + uid + '"]')?.focus({ preventScroll: true })
     inspect(uid)
   }
   function allowed(uid: string) {
@@ -120,33 +123,35 @@ export function useAim(
     const text =
       practice && practice !== card.id
         ? '빛나는 곳을 눌러요'
-        : locked === 'ENERGY'
-          ? '정신력 부족'
-          : locked === 'HP_COST'
-            ? '체력 부족'
-            : locked
-              ? card.ops[0][0] === 'ascent' || card.ops[0][0] === 'festival' || card.ops[0][0] === 'dawn'
-                ? context
-                : card.target === 'card'
-                  ? card.ops.some(([op]) => op === 'freeMod')
-                    ? '가공할 기본기 없음'
-                    : '버릴 카드 없음'
-                  : card.id === 'TE12'
-                    ? s.advanced?.machine
-                      ? '이미 설치됨'
-                      : '부품 ' + Math.max(0, card.ops[0][1] - s.student.parts) + '개 부족'
-                    : ['BLANK', 'CRAMP'].includes(card.id)
-                      ? '사용할 수 없는 오염'
-                      : ['EN02', 'EN03', 'EN18'].includes(card.id)
-                        ? '방어 필요'
-                        : s.student.attackLocked
-                          ? '공격 종료'
-                          : card.id.startsWith('TE')
-                            ? '부품 또는 대상 필요'
-                            : card.id === 'SC07'
-                              ? '열 필요'
-                              : '이미 준비됨'
-              : ''
+        : isBuildRuleset(s.ruleset) && locked
+          ? live041(s, uid, { uid }).reason
+          : locked === 'ENERGY'
+            ? '정신력 부족'
+            : locked === 'HP_COST'
+              ? '체력 부족'
+              : locked
+                ? card.ops[0][0] === 'ascent' || card.ops[0][0] === 'festival' || card.ops[0][0] === 'dawn'
+                  ? context
+                  : card.target === 'card'
+                    ? card.ops.some(([op]) => op === 'freeMod')
+                      ? '가공할 기본기 없음'
+                      : '버릴 카드 없음'
+                    : card.id === 'TE12'
+                      ? s.advanced?.machine
+                        ? '이미 설치됨'
+                        : '부품 ' + Math.max(0, card.ops[0][1] - s.student.parts) + '개 부족'
+                      : ['BLANK', 'CRAMP'].includes(card.id)
+                        ? '사용할 수 없는 오염'
+                        : ['EN02', 'EN03', 'EN18'].includes(card.id)
+                          ? '방어 필요'
+                          : s.student.attackLocked
+                            ? '공격 종료'
+                            : card.id.startsWith('TE')
+                              ? '부품 또는 대상 필요'
+                              : card.id === 'SC07'
+                                ? '열 필요'
+                                : '이미 준비됨'
+                : ''
     if (!text) return true
     reset()
     report({ uid, text })
@@ -161,7 +166,7 @@ export function useAim(
       page.current?.querySelector<HTMLElement>('.chips button:not(:disabled)') ??
       page.current?.querySelector<HTMLElement>('[data-actionable=true]')
     target?.focus({ preventScroll: true })
-    if (target?.dataset.uid) target.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+    revealCard(target)
   }, [page, aim])
   function take(a: Aim, where: string, key = false) {
     last.current = undefined
@@ -234,7 +239,7 @@ export function useAim(
     set({ uid })
     if (key) {
       const el = page.current?.querySelector<HTMLElement>('[data-uid="' + uid + '"]')
-      el?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+      revealCard(el)
       moveFocus.current = true
     }
   }
@@ -354,6 +359,7 @@ export function useAim(
   useEffect(() => {
     reset()
     const scrolled = () => {
+      last.current = undefined
       if (active.current?.mode === 'tap') release()
     }
     const root = page.current
@@ -389,6 +395,10 @@ export function useAim(
       }
       const a = current.current
       if (e.key === 'Escape') {
+        if (a.uid)
+          page.current
+            ?.querySelector<HTMLElement>('.hand [data-uid="' + a.uid + '"]')
+            ?.focus({ preventScroll: true })
         preselect(undefined)
         toggleSwap(undefined)
         stageDiscard(undefined)
@@ -415,7 +425,7 @@ export function useAim(
         const i = controls.indexOf(document.activeElement as HTMLElement)
         controls[
           (i + controls.length + (['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 1)) % controls.length
-        ]?.focus()
+        ]?.focus({ preventScroll: true })
       }
     }
     window.addEventListener('keydown', key)
@@ -438,6 +448,7 @@ export function useAim(
       toggleSwap(swap ? undefined : s.rev)
     },
     aim,
+    previewAim: previewAim(s, aim, chosen),
     reset,
     ghost,
     problem,

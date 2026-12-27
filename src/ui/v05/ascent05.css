@@ -78,6 +78,27 @@
   height: 100%;
   min-height: 0;
   position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.legend072 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1.5px solid;
+  padding: 6px 14px max(7px, env(safe-area-inset-bottom));
+  gap: 12px;
+  font-size: 14px;
+  background: #faf9f2;
+}
+.legend072 span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.legend072 span:first-child {
+  font-weight: 740;
+  font-variant-numeric: tabular-nums;
 }
 .scroll05 {
   height: 100%;
@@ -112,8 +133,8 @@
 }
 .paper05 .available,
 .paper05 .walked {
-  stroke: #e65f40;
-  stroke-width: 3.5;
+  stroke: #b34c31;
+  stroke-width: 4;
   stroke-dasharray: none;
 }
 .paper05 .walked {
@@ -149,9 +170,27 @@
   color: #212e48;
 }
 .ascent05 .pin05[data-state='next'] {
-  box-shadow: 0 3px #212e48;
+  border-width: 3px;
+  box-shadow:
+    0 3px #212e48,
+    0 0 0 3px #fafffa;
 }
-.ascent05 .pin05[data-state='next']:hover {
+.ascent05 .pin05[data-state='past'] {
+  color: #435c69;
+}
+.visited072 {
+  position: absolute;
+  background: #fff;
+  border: 1.5px solid #212e48;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  right: -5px;
+  bottom: -5px;
+}
+.ascent05 .pin05[data-state='next']:is(:hover, :focus-visible) {
   outline: 3px solid #397479;
   outline-offset: 4px;
 }
@@ -182,9 +221,8 @@
   color: #212e48;
 }
 .ascent05 .locate05 {
-  position: absolute;
-  bottom: 10px;
-  right: 15px;
+  min-height: 44px;
+  padding: 6px 12px;
   background: #212e48;
   color: white;
   border-color: #faf9f2;
@@ -385,18 +423,24 @@
 }
 .peek05 {
   position: absolute;
-  bottom: 52px;
+  bottom: 56px;
   left: 0;
   width: 100%;
   pointer-events: none;
   padding: 10px;
   border: 1px solid #212e48;
   border-radius: 8px;
-  color: white;
-  background: #212e48f2;
+  color: #212e48;
+  background: #fffef8;
+  box-shadow:
+    0 3px 0 #212e48,
+    0 8px 18px #212e4830;
   z-index: 5;
   font-size: 14px;
   text-align: left;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .offer05 {
   width: calc((100% - 52px) / 3);
@@ -413,6 +457,35 @@
   border: 0;
   box-shadow: none;
   background: none;
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.offer05 button.sample-art:focus-visible,
+.offer05 button.info05:focus-visible {
+  outline: 3px solid #126756;
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.mint-game .shop05 .offer05 button.sample-art:disabled {
+  opacity: 1;
+}
+.shop05 .offer05 button.sample-art:disabled > b {
+  background: #ecece1;
+  box-shadow: none;
+  color: #384756;
+  font-size: 14px;
+  padding-inline: 3px;
+  word-break: keep-all;
+  line-height: 1.35;
+}
+.shop05 .offer05 button.sample-art {
+  height: 100%;
+  justify-content: space-between;
+}
+.shop05 button:not(.sample-art) b {
+  word-break: keep-all;
 }
 .offer05 .sample-art > b {
   display: flex;

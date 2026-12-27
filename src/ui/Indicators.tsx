@@ -14,6 +14,7 @@ import { pairs07 } from '../content/advanced'
 import { currentLabel, intentCopy } from './IntentCopy'
 import { Effect, part, tone, type Tone, type Line, speech } from './Effects'
 import { help } from './Help'
+import { term } from './v072/term'
 import statuses from '../../docs/brief/v0.2-b/data/status-guide.json'
 import { type Enemy, type CombatState } from '../core'
 import { Glyph } from './Glyph'
@@ -253,7 +254,15 @@ function CurrentEffects({ s }: { s: CombatState }) {
           const title =
             relic.displayName +
             ' · 전투당 1회 · ' +
-            (used ? '사용함' : isAscentRuleset(s.ruleset) ? '미사용' : detail ? '현재 조건 미충족' : '준비')
+            (isAscentRuleset(s.ruleset)
+              ? used
+                ? '발동함'
+                : '발동 전'
+              : used
+                ? '사용함'
+                : detail
+                  ? '현재 조건 미충족'
+                  : '준비')
           const text = authored(relic.effectText)
           return (
             <button
@@ -707,7 +716,7 @@ export function Intent05({
 }) {
   const { label, hits, block, heavy, cancelled, icon } = now
   const hit = !cancelled && hits.some((n) => n > 0)
-  const value = hit ? (s.dawn ? amounts(hits).replaceAll('+', ' + ') : amounts(hits)) : ''
+  const value = hit ? amounts(hits).replaceAll('+', ' + ') : ''
   return (
     <button
       type="button"
@@ -717,7 +726,14 @@ export function Intent05({
       data-cancelled={cancelled || undefined}
       data-surface="light"
       aria-label={label}
-      {...help(id + '-intent', { title: label, text: '' })}
+      {...help(id + '-intent', {
+        title: label,
+        text: '',
+        typeLabel: now.typeLabel,
+        action: now.action,
+        effect: now.effect,
+        icon,
+      })}
     >
       {!(s.festival?.exam && !e.intent) && (
         <span className="now" key={label + heavy}>
@@ -745,6 +761,8 @@ function Status05({
   icon,
   tone = 'resource',
   openingFor,
+  text,
+  remaining,
   id,
 }: {
   name: string
@@ -752,9 +770,11 @@ function Status05({
   icon: string
   tone?: Tone
   openingFor?: string
+  text: string | Line
+  remaining?: number
   id: string
 }) {
-  const title = [name, value].filter((x) => x !== undefined).join(' ')
+  const title = remaining ? name : [name, value].filter((x) => x !== undefined).join(' ')
   return (
     <button
       className="status"
@@ -762,18 +782,20 @@ function Status05({
       data-opening={openingFor}
       data-note={id === 'note' ? value : undefined}
       type="button"
-      aria-label={title}
-      {...help(id, { title, text: '' })}
+      aria-label={[title, typeof text === 'string' ? text : speech(text)].join(', ')}
+      {...help(id, { title, icon, text })}
     >
       <span data-surface="light" data-tone={tone}>
         <Glyph icon={icon} />
         {value}
+        {remaining && <small>·{remaining}회</small>}
       </span>
     </button>
   )
 }
 
 function Confirmed({ e, s }: { e: Enemy; s: CombatState }) {
+  const target = enemies[e.id].name
   const kind = e.id === 'korean' ? e.recordedKind : e.id === 'music' ? e.thirdKind : undefined
   const role = kind === 'ATTACK' ? '공격' : kind === 'BLOCK' ? '방어' : '유틸'
   return (
@@ -781,7 +803,19 @@ function Confirmed({ e, s }: { e: Enemy; s: CombatState }) {
       <Record07 s={s} e={e} />
       <FacultyMarks s={s} e={e} />
       {e.burn && (
-        <Status05 id="burn" name="화상" tone="dot" icon="burn" value={e.burn.amount + '×' + e.burn.turns} />
+        <Status05
+          id="burn"
+          name="화상"
+          tone="dot"
+          icon="burn"
+          value={e.burn.amount}
+          remaining={e.burn.turns}
+          text={[
+            target + ' 행동 전마다 ',
+            part('dot', e.burn.amount + ' 피해'),
+            ' · ' + e.burn.turns + '회 남음',
+          ]}
+        />
       )}
       {!!e.openingTurns && (
         <Status05
@@ -791,25 +825,58 @@ function Confirmed({ e, s }: { e: Enemy; s: CombatState }) {
           tone="debuff"
           icon="opening"
           value={e.openingTurns}
+          text={[
+            target + ' · ',
+            part('debuff', '직접 공격으로 받는 피해 +50%'),
+            ' · ' + e.openingTurns + '턴 남음',
+          ]}
         />
       )}
       {e.id === 'science' && e.beaker !== undefined && (
-        <Status05 id="beaker" name="비커" value={e.beaker} icon="beaker" />
+        <Status05
+          id="beaker"
+          name="비커"
+          value={e.beaker}
+          text={'남은 ' + e.beaker + '칸 · 한 칸마다 폭발 피해 +8'}
+          icon="beaker"
+        />
       )}
-      {e.id === 'teacher' && !!e.note && <Status05 id="note" name="기록" value={e.note} icon="note" />}
+      {e.id === 'teacher' && !!e.note && (
+        <Status05
+          id="note"
+          name="기록"
+          value={e.note}
+          text="예문을 방어해 막은 양을 최대 8까지 기록한다."
+          icon="note"
+        />
+      )}
       {kind && (
         <Status05
           id={e.id === 'korean' ? 'record' : 'score'}
           name={'기록 · ' + role}
+          text={
+            e.id === 'korean'
+              ? '처음 낸 카드의 종류를 기록한다.'
+              : '세 번째로 낸 카드의 종류가 합주 타수를 정한다.'
+          }
           icon={kind.toLowerCase()}
           tone="ink"
         />
       )}
-      {e.dust === 'pending' && <Status05 id="powder" name="가루" tone="debuff" icon="dust" />}
+      {e.dust === 'pending' && (
+        <Status05
+          id="powder"
+          name="가루"
+          text="이번 가루 공격이 시작되면 1장을 덜 뽑는다."
+          tone="debuff"
+          icon="dust"
+        />
+      )}
       {!!e.marked && (
         <Status05
           id="mark"
           name={e.id === 'paper' ? '빨간 줄' : '책갈피'}
+          text={e.id === 'paper' ? '표시된 카드를 손에 남기면 1턴 동안 압수한다.' : '손패에 표시된 카드 1장.'}
           tone="debuff"
           icon={e.id === 'paper' ? 'redLine' : 'lost'}
         />
@@ -830,7 +897,7 @@ function Manuscript({ s }: { s: CombatState }) {
       data-resource="manuscript"
       data-saved={sheet.saved}
       aria-label={title}
-      {...help('manuscript', { title, text: '' })}
+      {...help('manuscript', { title, text: term(sheet.saved ? '보관' : '원고') })}
     >
       <span data-tone={attack ? 'hit' : 'guard'} data-surface="light">
         <Glyph icon="note" />
@@ -846,11 +913,19 @@ export function Beats({ s }: { s: CombatState }) {
   if (!isAscentRuleset(s.ruleset) || !hasSubject(s, 'MU')) return null
   // A full cassette stays lit until the next card. Automatic hits spend no beat.
   const count = s.played.length
-  const filled = count ? ((count - 1) % 3) + 1 : 0
+  const beat = count + (s.dawn?.music ? 2 : 0)
+  const filled = beat ? ((beat - 1) % 3) + 1 : 0
   const rest = count === 2 && s.advanced?.rest
   const label = '박자 ' + filled + ' / 3' + (rest ? ' · 쉼표' : '')
   return (
-    <div className="beats" data-resource="beats" data-beat={filled} aria-label={label} role="img">
+    <button
+      type="button"
+      className="beats"
+      data-resource="beats"
+      data-beat={filled}
+      aria-label={label}
+      {...help('beats', { title: label, text: term(rest ? '쉼표' : '박자') })}
+    >
       <i />
       {[1, 2, 3].map((n) => (
         <b key={n} data-on={n <= filled}></b>
@@ -861,6 +936,6 @@ export function Beats({ s }: { s: CombatState }) {
           <path d="M6 1l6 5-4 3 4 4q-8-3-5 4l-4-5 5-2-4-4 5-1Z" fill="currentColor" />
         </svg>
       )}
-    </div>
+    </button>
   )
 }
