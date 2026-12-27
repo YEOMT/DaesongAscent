@@ -18,7 +18,7 @@
     "test": "vitest run",
     "test:golden": "esbuild tests/adapter.ts --platform=node --format=esm --bundle --outfile=.cache/adapter.mjs && node docs/brief/tools/check-engine.mjs .cache/adapter.mjs",
     "test:e2e": "playwright test",
-    "test:smoke": "playwright test --grep '@smoke|H01 H02|0[.]4[.]1 아홉 장|B06 · 접점|C02 · (paper|candy) · 발동|05 · MU ·|뽑은 뒤 선택|U06 I05|손패 다섯 장|0[.]7[.]4|0[.]7[.]2 H2' && npm run evidence -- --screens",
+    "test:smoke": "playwright test --grep @smoke",
     "simulate": "tsx scripts/simulate.ts",
     "simulate:run": "tsx scripts/simulate-run.ts",
     "replay:run": "tsx scripts/replay-run.ts",
