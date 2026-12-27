@@ -882,30 +882,6 @@ export function painter(stage: HTMLElement) {
         })
       }
   }
-  function pulse(at: DOMPoint, id: string, age: number, reduced: boolean) {
-    if (age < 0 || age > 145) return
-    const { x, y } = point(at)
-    const radius = scale * (reduced ? 25 : 14 + age * 0.15)
-    shape('circle', {
-      cx: x,
-      cy: y,
-      r: radius,
-      fill: 'none',
-      stroke: '#fff387',
-      'stroke-width': 3,
-      opacity: clamp((145 - age) / 64),
-      'data-pulse': id,
-    })
-    for (const side of [-1, 1]) {
-      shape('path', {
-        d: 'M0-7 2-2 7 0 2 2 0 7-2 2-7 0-2-2Z',
-        transform: `translate(${x + radius * side} ${y - 0.4 * radius * side}) scale(${scale})`,
-        fill: '#fff3a6',
-        stroke: ink,
-        'stroke-width': 2,
-      })
-    }
-  }
   function automatic(
     kind: 'scrap' | 'machine' | 'relic',
     from: DOMPoint,
@@ -1259,7 +1235,6 @@ export function painter(stage: HTMLElement) {
     start,
     finish,
     fusion,
-    pulse,
     automatic,
     scorch,
     transfer,

@@ -1,0 +1,22 @@
+{
+  "일반": {
+    "tone": "#9AA7B8",
+    "frame": "assets/frames/common.svg"
+  },
+  "고급": {
+    "tone": "#3478EC",
+    "frame": "assets/frames/advanced.svg"
+  },
+  "희귀": {
+    "tone": "#BF52DF",
+    "frame": "assets/frames/rare.svg"
+  },
+  "전설": {
+    "tone": "#FFC52D",
+    "frame": "assets/frames/legend.svg"
+  },
+  "융합": {
+    "tone": "#263B5A",
+    "frame": "assets/frames/dual.svg"
+  }
+}

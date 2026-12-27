@@ -1,17 +1,32 @@
 import { useState } from 'react'
 import { CardCopy } from './CardCopy'
-import { cards, createReview, type RunCard } from '../core'
-import { isTermRun, type RunState } from '../run'
+import { createReview, effectiveCard, runRuleset04, type RunCard } from '../core'
+import { isTermRun, is04, type RunState } from '../run'
+import { cardUI, cardName, targetName } from './catalog041'
+import { Card041 } from './Card041'
 import type { SettingsProps } from '../app/preferences'
 import { createRecord } from '../persistence'
 import { Battle } from './Battle'
 import { CardArt } from './CardArt'
 
-export function copyLabel(deck: RunCard[], card: RunCard) {
+// Miniature portraits are decorative. Read the same information in the row.
+export function CardMeta({ card }: { card: RunCard }) {
+  const info = cardUI[card.id]
+  if (!info) return null
+  const cost = effectiveCard(card.id, card.upgrade, undefined, runRuleset04).cost
+  return (
+    <span className="sr">
+      {' '}
+      · {info.rarity} · {card.upgrade ? '강화 · ' : ''}
+      {info.subject} · {info.role} · {targetName(info.target)} · 정신력 {cost}
+    </span>
+  )
+}
+
+export function copyLabel(deck: RunCard[], card: RunCard, ruleset?: string) {
   const copies = deck.filter((c) => c.id === card.id && c.upgrade === card.upgrade)
   return (
-    cards[card.id].name +
-    (card.upgrade ? ' +' : '') +
+    cardName(card.id, ruleset, card.upgrade) +
     (card.copiedFrom ? ' · 사본' : '') +
     (copies.length > 1 ? ' · ' + (copies.findIndex((c) => c.uid === card.uid) + 1) + '번' : '')
   )
@@ -43,7 +58,7 @@ export function Pair({ run, start }: { run: RunState; start: (a: string, b?: str
         {other && <option value="">고르지 않기 · 기본기부터 채우기</option>}
         {deck.map((c) => (
           <option key={c.uid} value={c.uid} disabled={other && c.uid === first}>
-            {copyLabel(deck, c)}
+            {copyLabel(deck, c, run.ruleset)}
           </option>
         ))}
       </select>
@@ -51,12 +66,23 @@ export function Pair({ run, start }: { run: RunState; start: (a: string, b?: str
   )
   return (
     <section className="review-picker">
-      <div className="review-pair">
+      <div className={is04(run) ? 'review041' : 'review-pair'}>
         {[first, second].map((uid, i) => {
           const item = deck.find((c) => c.uid === uid)
           return (
             <div key={i}>
-              {item ? <CardArt id={item.id} upgrade={item.upgrade} /> : <b>?</b>}
+              {item ? (
+                is04(run) && cardUI[item.id] ? (
+                  <span className="mini041">
+                    <Card041 id={item.id} size="mini" upgrade={item.upgrade} />
+                    <CardMeta card={item} />
+                  </span>
+                ) : (
+                  <CardArt id={item.id} upgrade={item.upgrade} />
+                )
+              ) : (
+                <b>?</b>
+              )}
               {select(i === 1)}
               {item && <CardCopy id={item.id} upgrade={item.upgrade} ruleset={run.ruleset} />}
             </div>

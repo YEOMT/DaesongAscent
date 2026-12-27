@@ -1,4 +1,7 @@
-import { actionName, runRulesetC, isCourseRuleset, type Subject } from '../core'
+import { Card041 } from './Card041'
+import { live041 } from './live041'
+import { cardUI, displayCopy, colors041, upgradeName } from './catalog041'
+import { actionName, runRuleset04, runRulesetC, isCourseRuleset, type Subject } from '../core'
 import { pairs } from '../content/advanced'
 import { CardCopy, CardRule, liveEffects } from './CardCopy'
 import { Effect, EffectText } from './Effects'
@@ -104,11 +107,63 @@ export function CardInfo({
 }) {
   const live = s && uid ? cardFace(s, uid) : undefined
   const { card, formula, upgradeText } = live ?? cardDetails(id, upgrade, ruleset)
-  const now = live && s ? liveEffects(s, card, live.effects) : []
   const b = isCourseRuleset(ruleset)
   const physical = uid ? s?.cards[uid] : undefined
   const acquired = uid ? s?.runConfig?.deck.find((c) => c.uid === uid) : undefined
   const pair = pairs[id]
+  if (ruleset === runRuleset04 && cardUI[id]) {
+    const row = cardUI[id]
+    const state = upgradeName(id, upgrade, physical?.temporaryUpgrade)
+    const view = s && uid && s.hand.includes(uid) ? live041(s, uid, { uid }) : undefined
+    return (
+      <div className="info041" style={colors041}>
+        {view && (
+          <p className="formula">
+            지금 · {view.role} · {view.target} ·{' '}
+            <EffectText parts={view.rows.flatMap((line, i) => (i ? [' · ', ...line] : line))} />
+          </p>
+        )}
+        {physical?.temporaryUpgrade && <p>임시 강화 · 이 카드를 한 번 쓰거나 전투가 끝나면 사라집니다.</p>}
+        {!!physical?.processed && <p>가공 +{physical.processed} · 다음 사용 한 번. 버려도 유지됩니다.</p>}
+        <div className="compare041">
+          <div>
+            {row.plusFace && <span className="caption041">{state ? '강화 전' : '기본'}</span>}
+            <Card041 id={id} />
+          </div>
+          {row.plusFace && (
+            <div>
+              <span className="caption041">
+                {state === '임시' ? '임시 강화' : state ? '강화 적용' : '강화 시'}
+              </span>
+              <Card041 id={id} upgrade={1} />
+            </div>
+          )}
+        </div>
+        <CardRule id={id} ruleset={ruleset} />
+        {live && formula && formula !== live.summary && (
+          <details>
+            <summary>현재 수치 계산</summary>
+            <p>{displayCopy(formula)}</p>
+          </details>
+        )}
+        {pair && (
+          <p>제작할 때 두 과목의 원본은 모두 덱에 남습니다. 강화·복사·융합 재료로는 쓸 수 없습니다.</p>
+        )}
+        {acquired?.copiedFrom && <p>사본 · {row.displayName}의 원형과 이름을 공유합니다.</p>}
+        {physical?.exhaust && <p>사용하면 이 전투에서 소멸</p>}
+        {['TE06', 'TE08', 'TE12'].includes(id) && (
+          <p>
+            {physical?.holdUsed
+              ? '이미 보류했습니다.'
+              : '부품이 부족하면 한 번만 다음 손까지 보류할 수 있습니다.'}
+          </p>
+        )}
+        {tips[id] && <p className="study-tip">{displayCopy(tips[id])}</p>}
+        <p className="lore041">{row.lore}</p>
+      </div>
+    )
+  }
+  const now = live && s ? liveEffects(s, card, live.effects) : []
   const blocked = id === 'BLANK' || id === 'CRAMP'
   const pollution = card.ops[0][0] === 'pollution'
   return (

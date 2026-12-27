@@ -1,0 +1,37 @@
+{
+  "BA": {
+    "label": "기본",
+    "accent": "#9dc2db",
+    "tint": "#e0ecf0",
+    "rim": "#d8ae66",
+    "corner": 0
+  },
+  "EN": {
+    "label": "영어",
+    "accent": "#58c7ff",
+    "tint": "#dcf3ff",
+    "rim": "#3273bc",
+    "corner": 30
+  },
+  "SC": {
+    "label": "과학",
+    "accent": "#65d79b",
+    "tint": "#d4f8df",
+    "rim": "#25946d",
+    "corner": 60
+  },
+  "TE": {
+    "label": "기술",
+    "accent": "#ffb340",
+    "tint": "#fff0ba",
+    "rim": "#b76524",
+    "corner": 135
+  },
+  "PE": {
+    "label": "체육",
+    "accent": "#ff674d",
+    "tint": "#ffdbb3",
+    "rim": "#cb5037",
+    "corner": 90
+  }
+}

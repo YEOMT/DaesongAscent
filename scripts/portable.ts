@@ -13,14 +13,43 @@ function entry(ext: string) {
   if (matches.length !== 1) throw new Error('단일 번들이 필요합니다. ' + ext)
   return text(join('dist/assets', matches[0]))
 }
-const css = entry('.css').replace(
-  /url\(["']?(?:\.\/)?([\w.-]+\.(woff2?))["']?\)/g,
-  (_, file, kind) => 'url(' + asset(join('dist/assets', file), 'font/' + kind) + ')',
+// Vite's relative base emits new URL("id-HASH.png",import.meta.url).href
+// for JS imports, and url(./id-HASH.svg) in CSS. Only inline emitted files.
+// Keep the v041 JSON and import.meta.glob source keys as ordinary strings.
+const images = new Map(
+  entries
+    .filter((file) => /\.(png|svg)$/.test(file))
+    .map((file) => [
+      file,
+      asset(join('dist/assets', file), file.endsWith('.png') ? 'image/png' : 'image/svg+xml'),
+    ]),
 )
+const embedded = new Set<string>()
+function image(file: string) {
+  const contents = images.get(file)
+  if (!contents) throw new Error('빌드 이미지 누락 ' + file)
+  embedded.add(file)
+  return contents
+}
+const css = entry('.css')
+  .replace(
+    /url\(["']?(?:\.\/)?([\w.-]+\.(woff2?))["']?\)/g,
+    (_, file, kind) => 'url(' + asset(join('dist/assets', file), 'font/' + kind) + ')',
+  )
+  .replace(
+    /url\(["']?(?:\.\/)?(?:assets\/)?([\w.-]+\.(?:png|svg))["']?\)/g,
+    (_, file: string) => 'url(' + image(file) + ')',
+  )
 const code = entry('.js')
   .replace(/\.\/audio\/bgm\/[\w-]+\.mp3/g, (file) => asset(join('dist', file), 'audio/mpeg'))
   .replaceAll('./badge.svg', badge)
+  .replace(
+    /(["'`])(?:\.\/)?(?:assets\/)?([\w.-]+\.(?:png|svg))\1/g,
+    (original, quote: string, file: string) => (images.has(file) ? quote + image(file) + quote : original),
+  )
   .replace(/<\/script/gi, '<\\/script')
+const missing = [...images.keys()].filter((file) => !embedded.has(file))
+if (missing.length) throw Error('인라인 이미지 누락 ' + missing.join(', '))
 const licenses = readdirSync('dist/licenses')
   .map((n) => text(join('dist/licenses', n)))
   .join('\n\n')

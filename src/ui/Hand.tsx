@@ -1,6 +1,9 @@
+import { Card041, handView } from './Card041'
+import { cardUI } from './catalog041'
 import { help } from './Help'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
+  runRuleset04,
   processPreview,
   scrapPreview,
   cardKind,
@@ -89,7 +92,9 @@ export function Hand({
     panel.addEventListener('scroll', align)
     return () => panel.removeEventListener('scroll', align)
   }, [floating])
-  const branch = aim.uid && s.cards[aim.uid].id === 'EN06' ? cardFace(s, aim.uid).effects : null
+  const modern = s.ruleset === runRuleset04
+  const branch = !modern && aim.uid && s.cards[aim.uid].id === 'EN06' ? cardFace(s, aim.uid).effects : null
+  const dragged = ghost && modern && cardUI[s.cards[ghost.uid].id] ? handView(s, ghost.uid, aim) : undefined
   const drop = ghost && resolveGesture(s, aim, aim.over ?? '')
   const valid = !!(drop?.command || drop?.aim.confirmed)
   return (
@@ -97,6 +102,42 @@ export function Hand({
       <div className="hand" ref={hand}>
         {s.hand.map((uid, i) => {
           const selected = aim.uid === uid
+          const instance = s.cards[uid]
+          if (modern && cardUI[instance.id]) {
+            const view = dragged && ghost?.uid === uid ? dragged : handView(s, uid, aim)
+            const actionable = exchanging || targets.includes(uid)
+            const cue = exchanging ? '눌러서 교환' : ''
+            return (
+              <button
+                type="button"
+                key={uid}
+                className="card"
+                {...c.bind(uid)}
+                {...help('card-' + uid, {
+                  title: view.title,
+                  text: view.summary,
+                  detail: cue || view.detail,
+                })}
+                data-triggered={view.active || undefined}
+                data-actionable={actionable}
+                data-processed={instance.processed}
+                data-held={instance.held}
+                data-testid={'card-' + i}
+                data-uid={uid}
+                data-id={instance.id}
+                data-red-line={view.mark === 'redLine' || undefined}
+                data-bookmark={view.mark === 'lost' || undefined}
+                data-subject={instance.id.slice(0, 2)}
+                data-lit={instance.id === practice}
+                data-poor={!actionable && !!view.reason}
+                aria-label={[i + 1 + '번 ' + view.label, cue].filter(Boolean).join(', ')}
+                aria-pressed={selected}
+                disabled={busy}
+              >
+                <Card041 id={instance.id} size="hand" live={view} />
+              </button>
+            )
+          }
           const living = s.enemies.filter((enemy) => enemy.hp)
           const previewTarget =
             living.length === 1
@@ -451,8 +492,17 @@ export function Hand({
               strokeDasharray="9 7"
             />
           </svg>
-          <div className="ghost" data-valid={valid} style={{ left: ghost.x, top: ghost.y }}>
-            <CardArt id={s.cards[ghost.uid].id} upgrade={s.cards[ghost.uid].upgrade} />
+          <div
+            aria-hidden="true"
+            className="ghost"
+            data-valid={valid}
+            style={{ left: ghost.x, top: ghost.y }}
+          >
+            {dragged ? (
+              <Card041 id={s.cards[ghost.uid].id} size="hand" live={dragged} />
+            ) : (
+              <CardArt id={s.cards[ghost.uid].id} upgrade={s.cards[ghost.uid].upgrade} />
+            )}
           </div>
         </>
       )}

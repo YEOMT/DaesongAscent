@@ -1,0 +1,624 @@
+.card041 {
+  --medal: #435568;
+  --foil: #eef4ff;
+  --shine: #c1cfdf;
+  --paper: #fff6d9;
+  --title: #fff;
+  --dark: #1d2a43;
+  display: block;
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--dark);
+  text-align: center;
+  word-break: keep-all;
+  line-height: 1.15;
+}
+.card041 * {
+  box-sizing: border-box;
+}
+.card041 .sheet041 {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  inset: 6.6cqw;
+  background: linear-gradient(180deg, var(--paper), #fffdf3 53%, #fff9e9);
+  border: 0.56cqw solid #fff9e1;
+  border-radius: 3.65cqw;
+  overflow: hidden;
+  align-items: center;
+}
+.card041 .ill {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: 52cqw;
+  width: 100%;
+  flex: none;
+  background:
+    radial-gradient(closest-side, #fff9, transparent 96%),
+    repeating-conic-gradient(from var(--corner) at 50% 59%, #ffffff59 0 7deg, transparent 8deg 16deg),
+    linear-gradient(180deg, #ffffff03, #ffffff22), linear-gradient(var(--accent), var(--tint));
+  border-bottom: 0.7cqw solid #19294465;
+}
+.card041 .ill > img,
+.card041 .ill > svg {
+  margin-top: 2.15cqw;
+  max-height: 44.2cqw;
+  height: 44.2cqw;
+  width: 85%;
+  object-fit: contain;
+  filter: drop-shadow(0.5cqw 1cqw 0.1cqw #222f502a);
+}
+.card041 .grade,
+.card041 .price041,
+.card041 .mod {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 950;
+  line-height: 1.1;
+}
+.card041 .price041 {
+  font-size: 11.6cqw;
+  left: -1.1cqw;
+  top: -1.1cqw;
+  background: linear-gradient(145deg, #6796e6, #213f83 63%);
+  border: 1.25cqw solid var(--dark);
+  width: 21cqw;
+  height: 21cqw;
+  box-shadow:
+    inset 0 0 0 1cqw #deeaff,
+    0 0.8cqw 0 #19263e;
+  color: white;
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0.4cqw 0.7cqw #152856;
+}
+.card041 .grade {
+  left: 50%;
+  transform: translateX(-50%);
+  top: 1.35cqw;
+  height: 12.1cqw;
+  width: 42cqw;
+  gap: 2cqw;
+  font-size: 6.5cqw;
+  background: linear-gradient(180deg, #ffffff16, transparent 60%, #00000012), var(--medal);
+  color: var(--title);
+  border-radius: 0 0 4cqw 4cqw;
+  box-shadow:
+    0 0 0 0.58cqw var(--shine),
+    0 1.12cqw 0 #15294391;
+  letter-spacing: 0.2cqw;
+  border: 0.68cqw solid #16204390;
+  font-weight: 900;
+}
+.card041 .grade svg {
+  width: 11cqw;
+  height: 7cqw;
+  fill: var(--foil);
+  stroke: none;
+}
+.card041 .mod {
+  right: 6.5cqw;
+  top: 38cqw;
+  padding: 1.3cqw 2.2cqw;
+  border-radius: 3cqw;
+  color: #492100;
+  background: #ffcf64;
+  font-size: 5.6cqw;
+  border: 0.8cqw solid #723c13;
+}
+.card041 .role {
+  margin-top: -6.5cqw;
+  height: 12cqw;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.3cqw;
+  color: white;
+  background: #056579;
+  border: 0.8cqw solid #fff9eb;
+  border-radius: 5cqw;
+  box-shadow: 0 0.6cqw 0.5cqw #1929453a;
+  padding: 0 4.3cqw;
+  font-size: 6.2cqw;
+  font-weight: 900;
+  z-index: 1;
+}
+.card041 .role svg {
+  width: 7.2cqw;
+  height: 7.2cqw;
+}
+.card041 .role[data-role='공격'] {
+  background: #b62231;
+}
+.card041 .role[data-role='방어'] {
+  background: #1355a2;
+}
+.card041 .role[data-role='공격·방어'] {
+  background: linear-gradient(110deg, #ad1f2f 48%, #155499 49%);
+}
+.card041 .cname {
+  white-space: nowrap;
+  font-size: 8.3cqw;
+  letter-spacing: -0.44cqw;
+  font-weight: 1000;
+  line-height: 1.18;
+  display: block;
+  margin: 3cqw auto 1.6cqw;
+  position: relative;
+  z-index: 1;
+}
+.card041 .small {
+  font-size: 7.1cqw;
+}
+.card041 .sub041 {
+  color: #4c5968;
+  font-size: 5.6cqw;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.card041 .result041 {
+  font-weight: 900;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+  white-space: normal;
+  margin-top: 1.6cqw;
+  width: 96%;
+  border-top: 0.52cqw solid #18263f26;
+  padding: 1cqw 0.2cqw 1.4cqw;
+  line-height: 1.18;
+  letter-spacing: -0.22cqw;
+  text-wrap: balance;
+}
+.card041 .mainline {
+  font-size: 8.6cqw;
+}
+.card041 .mainline.med {
+  font-size: 6.78cqw;
+}
+.card041 .mainline.lng {
+  font-size: 5.83cqw;
+}
+.card041 .minor {
+  font-size: 5.58cqw;
+  margin-top: 1.2cqw;
+  font-weight: 740;
+  line-height: 1.26;
+}
+.card041 .minor.lng {
+  font-size: 5.22cqw;
+}
+.card041.compact041 .sub041 {
+  font-size: 6.1cqw;
+}
+.card041.compact041 .minor {
+  font-size: 6.33cqw;
+}
+.card041.compact041 .mainline {
+  font-size: 9.4cqw;
+}
+.card041.compact041 .mainline.med {
+  font-size: 7.26cqw;
+}
+.card041.compact041 .mainline.lng {
+  font-size: 6.5cqw;
+}
+.card041.compact041 .ill {
+  height: 55cqw;
+}
+.card041.compact041 .ill > img,
+.card041.compact041 .ill > svg {
+  height: 45cqw;
+}
+.card041[data-grade='융합'] .ill {
+  background:
+    radial-gradient(closest-side, #fff9, transparent 96%),
+    repeating-conic-gradient(from 0deg at 50% 59%, #ffffff59 0 7deg, transparent 8deg 16deg),
+    linear-gradient(var(--accent), var(--tint)) left/50% 100% no-repeat,
+    linear-gradient(var(--accent2), var(--tint2)) right/50% 100% no-repeat;
+}
+.card041 .sub041 > span {
+  display: inline-block;
+  font-weight: 900;
+  color: #162743;
+  border-radius: 1.8cqw;
+  padding: 0.42cqw 1.75cqw;
+  background: var(--accent);
+  box-shadow: inset 0 -0.5cqw 0 #18263f2d;
+}
+.card041[data-partner=''] .sub041 > span {
+  background: color-mix(in srgb, var(--accent) 66%, white);
+}
+.card041:not([data-partner='']) .sub041 > span {
+  background: linear-gradient(90deg, var(--accent) 50%, var(--accent2) 50%);
+  color: #192944;
+}
+.card041 .frame {
+  position: relative;
+  display: block;
+  border: 0;
+  aspect-ratio: 5 / 7;
+  padding: 6.6cqw;
+  box-shadow:
+    0 1.85cqw 0 #111d31,
+    0 3cqw 4.5cqw #12203444;
+  background: linear-gradient(90deg, var(--rim) 50%, var(--rim2, var(--rim)) 50%);
+  border-radius: 8.5cqw;
+}
+.card041 .frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--frameArt) center/100% 100% no-repeat;
+}
+.card041 .price041,
+.card041 .grade,
+.card041 .mod {
+  z-index: 4;
+}
+.card041[data-grade='일반'] {
+  --medal: #46536a;
+  --foil: #ecf2fb;
+  --shine: var(--gradeTone);
+}
+.card041[data-grade='고급'] {
+  --medal: #174ebe;
+  --foil: #deeeff;
+  --shine: var(--gradeTone);
+}
+.card041[data-grade='희귀'] {
+  --medal: #8523ad;
+  --foil: #fff0ff;
+  --shine: var(--gradeTone);
+}
+.card041[data-grade='전설'] {
+  --medal: var(--gradeTone);
+  --foil: #593000;
+  --shine: #fff09e;
+  --title: #4a2800;
+}
+.card041[data-grade='융합'] {
+  --medal: #1e3048;
+  --foil: #fff5ce;
+  --shine: #fff8d8;
+}
+.card041 .cname i {
+  color: inherit;
+  font-style: normal;
+  font-weight: 950;
+  font-size: 1.14em;
+  line-height: 0;
+  margin-left: 0.36cqw;
+  letter-spacing: 0;
+}
+.card041 .role[data-role='공격·유틸'] {
+  background: linear-gradient(110deg, #ad1f2f 48%, #056579 49%);
+}
+.card041 {
+  pointer-events: none;
+  white-space: normal;
+  text-shadow: none;
+  letter-spacing: 0;
+}
+.card041 .ill > :is(img, svg) {
+  display: block;
+  max-width: 100%;
+  border: 0;
+}
+.card041 .mod {
+  top: auto;
+  bottom: 1cqw;
+  right: 1cqw;
+  gap: 1cqw;
+  font-size: 7cqw;
+}
+.card041 .mod .glyph {
+  width: 1em;
+  height: 1em;
+}
+.card041 .flags041 {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  top: 5cqw;
+  right: 3cqw;
+  z-index: 4;
+}
+.card041 .flags041 .glyph {
+  color: #ffda66;
+  background: #132b47;
+  border-radius: 50%;
+  padding: 1cqw;
+  width: 14cqw;
+  height: 14cqw;
+}
+.card041 .cname {
+  color: #182841;
+}
+.card041 .sub041 {
+  white-space: nowrap;
+}
+.card041 .result041 span {
+  display: inline;
+  white-space: normal;
+}
+.card041 .result041 span[data-tone] {
+  white-space: nowrap;
+}
+.card041 .result041 > span {
+  display: block;
+}
+.card041 [data-current] {
+  background: #ffef9e;
+  border-radius: 1.7cqw;
+  box-shadow: 0 0 0 0.55cqw #c18b26;
+}
+.card041[data-size='mini'] .frame {
+  aspect-ratio: 1;
+}
+.card041[data-size='mini'] .ill {
+  height: 100%;
+  border: 0;
+}
+.card041[data-size='mini'] .ill > :is(img, svg) {
+  height: 69cqw;
+  max-height: 69cqw;
+  margin-top: 12cqw;
+}
+.card041[data-size='mini'] .grade {
+  width: 66cqw;
+  height: 19cqw;
+  font-size: 11cqw;
+}
+.card041[data-size='mini'] .grade svg {
+  width: 18cqw;
+  height: 10cqw;
+}
+.battle[data-v041] {
+  --cw: clamp(145px, 21vh, 198px);
+  --tray: calc(var(--cw) * 1.4 + 36px);
+}
+.battle[data-v041] .hand {
+  min-height: 0;
+  padding: 8px 12px;
+  gap: 10px;
+  scroll-padding-inline: 12px;
+}
+.battle[data-v041] .hand .card:has(.card041) {
+  width: var(--cw);
+  min-width: var(--cw);
+  height: auto;
+  border-radius: 8%;
+  overflow: visible;
+  transition: transform 120ms;
+  scroll-margin-inline: 4px;
+}
+.battle[data-v041] .hand .card:is([aria-pressed='true'], :focus-visible):has(.card041) {
+  z-index: 3;
+  outline: 3px solid white;
+  outline-offset: 2px;
+  transform: translateY(-4px);
+}
+.battle[data-v041] .hand .card[data-actionable='true']:has(.card041) {
+  outline: 2px dashed #ffc343;
+  outline-offset: 2px;
+}
+.battle[data-v041] .hand .card[data-poor='true'] .ill {
+  filter: saturate(0.38);
+}
+.battle[data-v041] .hand .card[data-poor='true'] .price041 {
+  background: #5d4156;
+}
+.battle[data-v041] .hand .card .result041 {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  gap: 0;
+  text-align: center;
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+}
+.battle[data-v041] .ghost:has(.card041) {
+  width: 132px;
+  height: auto;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -110%) rotate(5deg);
+}
+.battle[data-v041] .card041 .role {
+  font-size: 7.3cqw;
+}
+.battle[data-v041] .card041 .grade {
+  font-size: 7.1cqw;
+}
+.battle[data-v041] .card041 .cname {
+  font-size: 9.6cqw;
+  margin: 2.3cqw auto 1cqw;
+}
+.battle[data-v041] .card041 .small {
+  font-size: 8.2cqw;
+}
+.battle[data-v041] .card041 .sub041 {
+  font-size: 6.7cqw;
+}
+.battle[data-v041] .card041 .minor {
+  font-size: 7.2cqw;
+}
+.battle[data-v041] .card041 .minor.lng {
+  font-size: 6.15cqw;
+}
+.battle[data-v041] .card041 .ill {
+  height: 47cqw;
+}
+.battle[data-v041] .card041 .ill > :is(img, svg) {
+  height: 39cqw;
+}
+.battle[data-v041] .card041 .result041 .mainline.med {
+  font-size: 8cqw;
+}
+.battle[data-v041] .card041 .result041 .mainline.lng {
+  font-size: 6.9cqw;
+}
+
+/* Leave room for the forecast and two rows of interactive effects even
+   when the hand occupies more of a short screen. */
+.battle[data-v041] .field {
+  container-type: size;
+  --floor: 83cqh;
+}
+.battle[data-v041] .fighter {
+  width: min(var(--fig), max(68px, calc(var(--floor) - 90px)));
+}
+.battle[data-v041] .player:has(.current-effects) {
+  width: min(var(--fig), max(68px, calc(var(--floor) - 122px)));
+}
+.battle[data-v041] .resources:has(.current-effects) {
+  width: 45vw;
+  max-height: 103px;
+  justify-content: safe center;
+  overflow: auto;
+  scrollbar-width: thin;
+  pointer-events: auto;
+}
+.battle[data-v041] .current-effects {
+  flex-wrap: wrap;
+}
+.battle[data-v041] .current-effects button[data-relic] {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.battle[data-v041] .current-effects button[data-relic] > span {
+  width: 42px;
+  height: 42px;
+}
+.battle[data-v041] [data-relic] .relic-picture {
+  display: block;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+.battle[data-v041] [data-relic][data-used='true'] .relic-picture {
+  filter: saturate(0.22);
+}
+.pile041 {
+  display: inline-block;
+  width: 64px;
+  vertical-align: middle;
+  margin: 4px 10px 8px 0;
+}
+.compare041 {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 10px auto 18px;
+  max-width: 530px;
+}
+.compare041 > div {
+  width: calc(50% - 6px);
+  min-width: 0;
+  text-align: center;
+}
+.compare041 .caption041 {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.info041 {
+  font-size: max(15px, 1em);
+  word-break: keep-all;
+}
+.info041 .lore041 {
+  padding-left: 12px;
+  border-left: 3px solid #cb9231;
+  font-style: italic;
+}
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+  .battle[data-v041] {
+    --cw: clamp(141px, 19vh, 185px);
+    --tray: calc(var(--cw) * 1.4 + 102px);
+  }
+  .battle[data-v041] .field {
+    --floor: 77cqh;
+  }
+  .battle[data-v041] .tray {
+    grid-template-rows: minmax(0, 1fr) 64px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .battle[data-v041] {
+    --cw: clamp(128px, 24vh, 151px);
+    --tray: calc(var(--cw) * 0.98 + 26px);
+  }
+  .battle[data-v041] .field {
+    --floor: 74cqh;
+  }
+  .battle[data-v041] .field .fighter {
+    width: min(var(--fig), max(56px, calc(var(--floor) - 67px)));
+  }
+  .battle[data-v041] .field .resources {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: safe center;
+    pointer-events: auto;
+    max-height: 56px;
+  }
+  .battle[data-v041] .field .current-effects {
+    width: auto;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .battle[data-v041] .field .resources .status {
+    flex: none;
+  }
+  .battle[data-v041] .tray {
+    grid-template-rows: 100%;
+  }
+  .battle[data-v041] .hand {
+    padding-block: 2px;
+  }
+  .battle[data-v041] .hand .card041 .frame {
+    aspect-ratio: 100/98;
+  }
+  .battle[data-v041] .hand .card041 .ill {
+    height: 21cqw;
+  }
+  .battle[data-v041] .hand .card041 .ill > :is(img, svg) {
+    height: 21cqw;
+    margin: 0 0 0 55cqw;
+  }
+  .battle[data-v041] .hand .card041 .role {
+    height: 10cqw;
+  }
+  .battle[data-v041] .hand .card041 .sub041 {
+    font-size: 6.3cqw;
+  }
+  .battle[data-v041] .hand .card041 .cname {
+    margin: 0.8cqw auto;
+  }
+  .battle[data-v041] .hand .card041 .result041 {
+    margin: 0;
+    padding: 0;
+  }
+}
+[data-reduced='true'] .battle[data-v041] .hand .card:has(.card041) {
+  transition: none;
+}

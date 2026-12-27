@@ -1,0 +1,340 @@
+/* 0.4 only. A small portrait keeps the printed frame. Its name and
+   rules stay in a sibling so the two columns can wrap independently. */
+.mini041 {
+  display: block;
+  width: clamp(72px, 13vw, 98px);
+  flex: none;
+  min-width: 0;
+}
+.legend041 {
+  display: block;
+  width: 96px;
+  flex: none;
+  aspect-ratio: 1;
+}
+.legend041 > :is(img, svg) {
+  display: block;
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+}
+.name041 {
+  white-space: nowrap;
+  font-weight: 900;
+  letter-spacing: -0.055em;
+}
+
+.teacher-offer[data-draft041] .first-draft .sample-art {
+  height: auto;
+  display: block;
+  border: none;
+  background: none;
+}
+.teacher-offer[data-draft041] .draft-description {
+  background-color: transparent;
+}
+.teacher-offer[data-draft041='sheet'] .first-draft {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: min(100%, 830px);
+  margin-inline: auto;
+}
+.teacher-offer[data-draft041='sheet'] button.draft-pick {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 5px;
+  gap: 7px;
+  width: 100%;
+  border: 2px solid transparent;
+  background: none;
+  box-shadow: none;
+}
+.teacher-offer[data-draft041='sheet'] .first-draft .sample-art {
+  width: min(100%, clamp(180px, 31vh, 264px));
+  flex: none;
+}
+.teacher-offer[data-draft041='sheet'] button.draft-pick:is(:hover, :focus-visible) {
+  border-color: var(--ink);
+  background: #fffaf0;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.teacher-offer[data-draft041='sheet'] .draft-description {
+  padding: 0;
+  text-align: center;
+  align-items: center;
+}
+.teacher-offer[data-draft041='sheet'] .inspect-starter {
+  position: static;
+}
+.teacher-offer[data-draft041='row'] .first-draft article {
+  position: relative;
+}
+.teacher-offer[data-draft041='row'] button.draft-pick {
+  align-items: center;
+  flex-direction: row;
+  padding: 8px;
+  gap: 10px;
+}
+.teacher-offer[data-draft041='row'] .first-draft .sample-art {
+  flex: none;
+  width: clamp(90px, 27vw, 120px);
+}
+.teacher-offer[data-draft041='row'] .draft-description {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  font-size: 15px;
+  padding: 0 0 33px;
+}
+.teacher-offer[data-draft041='row'] .draft-description small {
+  font-size: 13px;
+  font-weight: 700;
+  color: #384765;
+}
+.teacher-offer[data-draft041='row'] .inspect-starter {
+  position: absolute;
+  bottom: 2px;
+  right: 5px;
+}
+.teacher-offer[data-draft041] .draft-description .partner {
+  align-self: center;
+  padding: 3px 13px;
+  border: 1px solid #865114;
+}
+.teacher-offer[data-draft041='row'] .draft-description :is(.entry, .partner) {
+  align-self: flex-start;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .teacher-offer[data-draft041='sheet'] .first-draft .sample-art {
+    width: min(100%, clamp(151px, 46vh, 192px));
+  }
+  .teacher-offer[data-draft041='sheet'] .draft-description .entry {
+    font-size: 12px;
+  }
+  .teacher-offer[data-draft041] button.pass-card {
+    position: static;
+    padding: 8px;
+  }
+}
+
+.lookup041 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 4px 0 13px;
+}
+.lookup041 input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 16px;
+  background: #fffdf9;
+  color: var(--ink);
+  border: 2px solid #607491;
+  border-radius: 12px;
+}
+.lookup041 button {
+  font-size: 14px;
+  padding-inline: 10px;
+}
+.alias041 {
+  font-size: 15px;
+  color: #4b5665;
+  margin: 0 0 12px;
+}
+.shelf.shelf041 button {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 11px;
+  font-size: 15px;
+  min-width: 0;
+  padding: 9px;
+}
+.shelf041 .mini041 {
+  width: clamp(77px, 11vw, 94px);
+}
+.shelf041 .legend041 {
+  width: 112px;
+}
+.shelf041 button[data-locked='true'] :is(.mini041, .legend041) {
+  filter: saturate(0.6);
+}
+.shelf041 small {
+  flex-wrap: wrap;
+}
+.shelf041 [data-tone] {
+  white-space: nowrap;
+}
+.legend .legend041 {
+  width: min(160px, 75%);
+  margin: 12px auto;
+}
+.build-pair .mini041,
+.build-pair .legend041 {
+  width: min(100%, 96px);
+  margin: 0 auto 6px;
+}
+.build-pair > span:has(.legend041) {
+  align-self: center;
+}
+.unlocks .mini041,
+.unlocks .legend041 {
+  width: 78px;
+}
+@media (max-width: 465px) {
+  .build-pair:has(.mini041) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shelf.shelf041 button:has(.legend041) {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+  }
+  .shelf041 .legend041 {
+    margin-inline: auto;
+  }
+  .shelf041 button:has(.legend041) small {
+    justify-content: center;
+  }
+}
+
+.bookshelf-list summary:has(.mini041) {
+  gap: 8px;
+  padding-block: 5px;
+}
+.bookshelf-list .mini041 {
+  width: 70px;
+}
+.book-label041,
+.pick041 button > span:last-child,
+.stock041 > span:last-child {
+  min-width: 0;
+  word-break: keep-all;
+}
+.book-label041 small,
+.pick041 small {
+  display: block;
+  font-weight: 550;
+  font-size: 15px;
+  margin: 4px 0;
+}
+.pick041,
+.review041 {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pick041 button,
+.review041 > div,
+.stock041,
+.fusion-preview041 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  font-size: 16px;
+  min-width: 0;
+}
+.review041 > div {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 5px 12px;
+  padding: 8px;
+  border: 1px solid #ad9b79;
+  border-radius: 12px;
+  background: #fffaf1;
+}
+.review041 .mini041,
+.review041 > div > b,
+.review041 > div > svg {
+  width: 100%;
+  grid-row: 1/3;
+}
+.review041 > div > b {
+  text-align: center;
+  font-size: 34px;
+}
+.review041 select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  font-size: 15px;
+  height: 44px;
+}
+.review041 label {
+  font-weight: 800;
+  font-size: 15px;
+  min-width: 0;
+}
+.stock041 {
+  flex: 1;
+  font-size: 15px;
+}
+.stock041 b {
+  font-size: 16px;
+  display: block;
+  margin: 3px 0;
+}
+.stock-preview .stock041 {
+  padding: 10px;
+  background: #e4eff8;
+  border-radius: 12px;
+  flex: 1 1 270px;
+  max-width: 360px;
+}
+.shop-grid > button:has(.stock041) {
+  min-width: 0;
+}
+.shop-grid button:has(.stock041) > strong {
+  max-width: none;
+  align-self: center;
+}
+.dual041 {
+  display: block;
+  flex: none;
+  width: clamp(155px, 19vw, 200px);
+}
+.fusion-preview041 {
+  margin: 9px 0;
+}
+.fusion-ticket:has(.dual041) {
+  text-align: left;
+}
+@media (max-width: 650px) {
+  .fusion-ticket:has(.dual041) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  .fusion-ticket:has(.dual041) button {
+    grid-column: 1;
+  }
+  .dual041 {
+    width: min(100%, 195px);
+  }
+  .relic .legend041 {
+    width: 84px;
+  }
+  .shop-grid button:has(.stock041) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+@media (max-width: 400px) {
+  .bookshelf-list summary:has(.mini041) {
+    display: grid;
+    grid-template-columns: 66px minmax(0, 1fr) auto;
+  }
+  .bookshelf-list summary:has(.mini041)::after {
+    display: none;
+  }
+  .bookshelf-list .mini041 {
+    width: 66px;
+  }
+  .pick041 button {
+    padding: 8px;
+  }
+}

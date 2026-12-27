@@ -10,8 +10,7 @@ import './battle-choices.css'
 import './classroom04.css'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  cards,
-  advancedLabel,
+  runRuleset04,
   enemies,
   projectPlay,
   validate,
@@ -26,6 +25,7 @@ import { speedLabel, type SettingsProps } from '../app/preferences'
 import { Icon } from './common'
 import { Classroom } from './Classroom'
 import { Details, Result, type Detail } from './Details'
+import { cardName, colors041, relicName } from './catalog041'
 import { Hand } from './Hand'
 import { Intent, Resources, Vital, EnemyStatus, BlockHelp } from './Indicators'
 import { Glyph } from './Glyph'
@@ -58,7 +58,7 @@ function narration(s: CombatState, events: readonly CombatEvent[]) {
   return events
     .map((e) =>
       e.type === 'ADVANCED'
-        ? advancedLabel(e.effect)
+        ? relicName(e.effect, s.ruleset)
         : e.type === 'ENEMY_ACTED'
           ? actor(e.source) + ' ' + actionName(s.ruleset, e.move) + (e.cancelled ? ' 취소' : '')
           : e.type === 'DAMAGE'
@@ -66,7 +66,7 @@ function narration(s: CombatState, events: readonly CombatEvent[]) {
             : e.type === 'BLOCK_GAINED'
               ? actor(e.target) + ' 방어 ' + e.amount
               : e.type === 'CARD_PLAYED'
-                ? cards[e.cardId].name
+                ? cardName(e.cardId, s.ruleset, s.ruleset === runRuleset04 && !!e.upgrade)
                 : e.type === 'TURN_CHANGED'
                   ? e.after + '턴'
                   : '',
@@ -283,6 +283,8 @@ export function Battle(props: Props) {
   return (
     <main
       className="battle"
+      data-v041={s.ruleset === runRuleset04 || undefined}
+      style={s.ruleset === runRuleset04 ? colors041 : undefined}
       data-busy={busy}
       data-lesson={lesson}
       data-reduced={prefs.reduced}

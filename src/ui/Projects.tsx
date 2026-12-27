@@ -15,11 +15,14 @@ import {
 } from '../run'
 import { CardInfo } from './CardInfo'
 import { CardArt } from './CardArt'
+import { Card041 } from './Card041'
+import { RelicPicture } from './Art041'
+import { cardUI, cardName, relicName, relicUI } from './catalog041'
 import { CardCopy } from './CardCopy'
 import { Rich, Effect } from './Effects'
 import { RelicArt } from './SchoolArt'
 import { Modal, subjects, Icon } from './common'
-import { copyLabel } from './Review'
+import { copyLabel, CardMeta } from './Review'
 import { Faculty, type TermProps } from './Timetable'
 import data from '../../docs/brief/v0.3/data/content.json'
 import text from '../../docs/brief/v0.3/data/advanced.json'
@@ -30,7 +33,7 @@ const requirements: Record<string, string> = {
   pay: '체력 지불',
   'heat+cool': '열 획득과 소비',
   'part+spend2': '부품 획득과 2개 소비',
-  landing: '매트 착지 또는 구르기',
+  landing: '매트 착지 또는 낙법 구르기',
   twoClasses: '서로 다른 두 과목',
   cashGuard: '방어를 쓰는 공격',
   blockCard: '방어 카드',
@@ -52,12 +55,18 @@ export function Relic({ id, s }: { id: string; s: Run03 }) {
   if (!relic) throw new Error('유물 정보 누락 ' + id)
   const inactive = current && s.relics.includes(id) && !relicReady(s, id)
   return (
-    <span className="relic">
-      <RelicArt id={id} />
+    <span className="relic" data-owned-relic={current && s.relics.includes(id) ? id : undefined}>
+      {current ? (
+        <span className="legend041">
+          <RelicPicture id={id} />
+        </span>
+      ) : (
+        <RelicArt id={id} />
+      )}
       <span>
-        <b>{relic.name}</b>
+        <b>{current ? relicName(id, s.ruleset) : relic.name}</b>
         <small>
-          <Rich text={current ? relics04[id].text : text.relics[id as keyof typeof text.relics]} />
+          <Rich text={current ? relicUI[id].effectText : text.relics[id as keyof typeof text.relics]} />
         </small>
         {inactive && (
           <small className="bad">현재 덱에서 발동 불가 · {requirements[relics04[id].requires]} 필요</small>
@@ -123,9 +132,23 @@ export function Synergy({ s, send }: TermProps) {
       {id && (
         <section className="pair-book">
           <Progress s={s} />
-          <h3>
-            {cards[id].name} · 연계 {s.activeLink ? '켜짐' : '꺼짐'}
-          </h3>
+          {is04(s) ? (
+            <div className="fusion-preview041" data-fusion-preview={id}>
+              <span className="mini041">
+                <Card041 id={id} size="mini" upgrade={0} />
+              </span>
+              <div>
+                <h3>
+                  {cardName(id, s.ruleset)} · 연계 {s.activeLink ? '켜짐' : '꺼짐'}
+                </h3>
+                <CardCopy id={id} ruleset={s.ruleset} />
+              </div>
+            </div>
+          ) : (
+            <h3>
+              {cards[id].name} · 연계 {s.activeLink ? '켜짐' : '꺼짐'}
+            </h3>
+          )}
           <p>
             <Rich text={text.pairs[id as keyof typeof text.pairs].link} /> 전투당 한 번
           </p>
@@ -192,9 +215,11 @@ export function TargetPick({
     <Modal title={label} close={cancel}>
       {inspect ? (
         <>
-          <h3>{copyLabel(s.deck, inspect)}</h3>
-          <CardInfo ruleset={s.ruleset} id={inspect.id} upgrade={upgrade ? 1 : inspect.upgrade} />
-          {inspect.uid === s.reservedUid && <p>첫 손에 예약된 카드예요.</p>}
+          <h3>{copyLabel(s.deck, inspect, s.ruleset)}</h3>
+          <CardInfo ruleset={s.ruleset} id={inspect.id} upgrade={upgrade && !is04(s) ? 1 : inspect.upgrade} />
+          {(inspect.uid === s.reservedUid || (is04(s) && inspect.uid === s.companionUid)) && (
+            <p>첫 손에 예약된 카드예요.</p>
+          )}
           {note && <p>{note(inspect)}</p>}
           <div className="row wrap">
             <button onClick={() => pick(undefined)}>다시 고르기</button>
@@ -204,16 +229,20 @@ export function TargetPick({
           </div>
         </>
       ) : (
-        <div className="pick-grid">
+        <div className={is04(s) ? 'pick041' : 'pick-grid'}>
           {choices.map((c) => (
             <button key={c.uid} data-testid={'target-' + c.uid} onClick={() => pick(c)}>
-              <span>
-                <CardArt id={c.id} upgrade={c.upgrade} />
+              <span className={is04(s) ? 'mini041' : undefined}>
+                {is04(s) && cardUI[c.id] ? (
+                  <Card041 id={c.id} size="mini" upgrade={c.upgrade} />
+                ) : (
+                  <CardArt id={c.id} upgrade={c.upgrade} />
+                )}
               </span>
               <span>
-                {copyLabel(s.deck, c)}
-                {c.copiedFrom ? ' · 사본' : ''}
-                {c.uid === s.reservedUid ? ' · 예약' : ''}
+                {copyLabel(s.deck, c, s.ruleset)}
+                {is04(s) && <CardMeta card={c} />}
+                {c.uid === s.reservedUid || (is04(s) && c.uid === s.companionUid) ? ' · 예약' : ''}
                 <small>
                   <CardCopy ruleset={s.ruleset} id={c.id} upgrade={c.upgrade} />
                 </small>
@@ -247,7 +276,8 @@ export function Workshop({ s, send }: TermProps) {
       ? s.deck.filter((v) => v.groupId === c.groupId && v.id === 'BLANK').length
       : 0
   const reason = (c: RunCard) => {
-    if (edit === 'UPGRADE') return '강화한 뒤의 효과예요.'
+    if (edit === 'UPGRADE')
+      return is04(s) ? '강화하면 ' + cardName(c.id, s.ruleset, 1) + '가 돼요.' : '강화한 뒤의 효과예요.'
     if (edit === 'RESERVE')
       return s.reselectFrom === 'event' ? '다음 전투 첫 손에 들어와요.' : '시험 첫 손에 들어와요.'
     if (group(c)) return '이 사건의 백지 ' + group(c) + '장을 한 번에 반납해요.'
@@ -256,7 +286,7 @@ export function Workshop({ s, send }: TermProps) {
       c.type === 'basic' &&
       s.deck.filter((v) => v.type === 'basic').length === 1
     )
-      return '마지막 기본기예요. 글루건 예열로 가공할 카드가 사라져요.'
+      return '마지막 기본기예요. ' + cardName('TE05', s.ruleset) + '로 가공할 카드가 사라져요.'
     const rest = s.deck.filter((v) => v.uid !== c.uid)
     if (s.enrolled.some((k) => qualified(rest, k) < qualified(s.deck, k)))
       return '덱에서 이 원본을 지우면 과목 종류가 줄어들어요. 만든 융합은 남아요.'
@@ -279,15 +309,27 @@ export function Workshop({ s, send }: TermProps) {
       )}
       {pair && (
         <section className="fusion-ticket">
-          <span className="fusion-art">
-            <CardArt id={pair} />
-          </span>
+          {is04(s) ? (
+            <span className="dual041">
+              <Card041 id={pair} upgrade={0} size="tile" />
+            </span>
+          ) : (
+            <span className="fusion-art">
+              <CardArt id={pair} />
+            </span>
+          )}
           <div>
             <Progress s={s} />
-            <h3>
-              {cards[pair].name} · 정신력 {cards[pair].cost}
-            </h3>
-            <Rich text={text.pairs[pair as keyof typeof text.pairs].lines} />
+            {is04(s) ? (
+              <h3>{cardName(pair, s.ruleset)} 제작</h3>
+            ) : (
+              <>
+                <h3>
+                  {cards[pair].name} · 정신력 {cards[pair].cost}
+                </h3>
+                <Rich text={text.pairs[pair as keyof typeof text.pairs].lines} />
+              </>
+            )}
             <small>
               {canCraft(s)
                 ? '재료를 남기고 융합 카드 한 장을 더해요.'

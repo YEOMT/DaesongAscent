@@ -1,10 +1,12 @@
+import { RelicPicture } from './Art041'
+import { cardName, relicUI } from './catalog041'
 import { RelicArt } from './SchoolArt'
 import { authored, separate } from './Effects'
-import { advancedLabel, hasSubject, relics04, runRuleset04 } from '../core'
+import { advancedLabel, hasSubject, runRuleset04 } from '../core'
 import advanced from '../../docs/brief/v0.3/data/advanced.json'
 import { isVisitorMove, type VisitorMove } from '../content/visitors'
 import { amounts } from '../core/intent'
-import { isCourseRuleset, cards, comeback, pressure, enemies } from '../core'
+import { isCourseRuleset, comeback, pressure, enemies } from '../core'
 import { intentCopy } from './IntentCopy'
 import { Effect, part, tone, type Line, speech } from './Effects'
 import { help } from './Help'
@@ -181,7 +183,7 @@ function CurrentEffects({ s }: { s: CombatState }) {
           className="status"
           data-resource="machine"
           {...help('machine', {
-            title: '자동 연필깎이 · ' + a.machine.stages + '회 남음',
+            title: cardName('TE12', s.ruleset) + ' · ' + a.machine.stages + '회 남음',
             text: ['내 턴 종료 시 모든 적에게 ', part('hit', a.machine.amount + ' 피해')],
           })}
         >
@@ -194,10 +196,10 @@ function CurrentEffects({ s }: { s: CombatState }) {
       )}
       {!classic &&
         relics.map((id) => {
-          const relic = relics04[id],
+          const relic = relicUI[id],
             used = a.usedRelics.includes(id)
-          const title = relic.name + (used ? ' · 사용함' : ' · 1회 남음')
-          const text = authored(relic.text)
+          const title = relic.displayName + ' · 전투당 1회' + (used ? ' · 사용함' : ' · 준비')
+          const text = authored(relic.effectText)
           return (
             <button
               key={id}
@@ -209,7 +211,7 @@ function CurrentEffects({ s }: { s: CombatState }) {
               {...help(id, { title, text })}
             >
               <span data-surface="dark">
-                <RelicArt id={id} used={used} />
+                <RelicPicture id={id} used={used} />
                 <i aria-hidden="true" />
               </span>
             </button>
@@ -289,7 +291,11 @@ export function Resources({ s, forecast }: { s: CombatState; forecast?: Spent })
           forecast?.heatSpent,
         )}
       {s.confiscated?.map((uid) => {
-        const name = cards[s.cards[uid].id].name
+        const name = cardName(
+          s.cards[uid].id,
+          s.ruleset,
+          s.ruleset === runRuleset04 && !!s.cards[uid].upgrade,
+        )
         return (
           <button
             className="status"

@@ -1,4 +1,14 @@
-import { actionName, enemies, intentHelp, isCourseRuleset, plan, type CombatState, type Enemy } from '../core'
+import { cardName } from './catalog041'
+import {
+  actionName,
+  runRuleset04,
+  enemies,
+  intentHelp,
+  isCourseRuleset,
+  plan,
+  type CombatState,
+  type Enemy,
+} from '../core'
 import { part, separate, speech, strike, type Line } from './Effects'
 import type { IntentCounts } from '../core/visitors'
 
@@ -141,7 +151,14 @@ export function intentCopy(s: CombatState, e: Enemy, counts?: IntentCounts) {
     cause === 'burn'
       ? [part('dot', '행동 전 화상으로 쓰러짐')]
       : cause === 'machine'
-        ? [part('hit', '연필깎이로 행동 전 쓰러짐')]
+        ? [
+            part(
+              'hit',
+              s.ruleset === runRuleset04
+                ? cardName('TE12', s.ruleset) + '로 행동 전 쓰러짐'
+                : '연필깎이로 행동 전 쓰러짐',
+            ),
+          ]
         : condition(s, e, p, h, counts)
   const name = enemies[e.id].name
   const label = [name, h.badge, h.action, speech(effects), speech(warning)].filter(Boolean).join(', ')

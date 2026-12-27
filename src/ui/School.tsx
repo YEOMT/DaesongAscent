@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { cards, relics04, effectiveCard, type RunCard } from '../core'
+import { cards, relics04, effectiveCard, runRuleset04, type RunCard } from '../core'
+import { cardName, relicName, cardUI, targetName } from './catalog041'
+import { Card041 } from './Card041'
 import {
   canRemove,
   canUpgrade,
   canCopy,
   canReserve,
   reachable,
+  is04,
   type Run03,
   type SchoolAction,
   type SchoolRoom,
@@ -38,7 +41,50 @@ export function schoolName(r: SchoolRoom) {
   return data.events.find((e) => e.id === r.eventId)?.name ?? names[r.kind]
 }
 
+// Receipts in existing runs are stored as text. Translate only whole item
+// names at the start of an outcome, without guessing from the present deck.
+function receipt(s: Run03) {
+  const room = s.room!
+  if (!is04(s) || !room.result) return room.result
+  if (room.relic && room.result === relics04[room.relic].name + ' 획득')
+    return relicName(room.relic, s.ruleset) + ' 획득'
+  return room.result
+    .split(' → ')
+    .map((part) => {
+      const row = Object.values(cardUI).find(
+        ({ id }) => cards[id] && (part === cards[id].name || part.startsWith(cards[id].name + ' ')),
+      )
+      if (!row) return part
+      const suffix = part.slice(cards[row.id].name.length)
+      const plus = suffix.startsWith(' +')
+      return cardName(row.id, s.ruleset, plus) + (plus ? suffix.slice(2) : suffix)
+    })
+    .join(' → ')
+}
+
 function StockCard({ id, plus, ruleset }: { ruleset: string; id: string; plus: boolean }) {
+  if (ruleset === runRuleset04 && cardUI[id]) {
+    const upgrade = plus ? 1 : 0
+    return (
+      <span className="stock041">
+        <span className="mini041">
+          <Card041 id={id} upgrade={upgrade} size="mini" />
+        </span>
+        <span>
+          <small>
+            <span className="sr">
+              {cardUI[id].rarity} · {plus ? '강화 · ' : ''}
+              {targetName(cardUI[id].target)} ·{' '}
+            </span>
+            {cardUI[id].subject} · {cardUI[id].role} · 정신력{' '}
+            {effectiveCard(id, upgrade, undefined, ruleset).cost}
+          </small>
+          <b className="name041">{cardName(id, ruleset, plus)}</b>
+          <CardCopy id={id} ruleset={ruleset} upgrade={upgrade} />
+        </span>
+      </span>
+    )
+  }
   return (
     <span className="shop-card">
       <span>
@@ -128,7 +174,7 @@ export function School({ s, send }: TermProps) {
       return (
         <div className="school-receipt">
           <small>처리 완료</small>
-          <h3 role="status">{r.result}</h3>
+          <h3 role="status">{receipt(s)}</h3>
           {leave}
         </div>
       )
@@ -182,7 +228,7 @@ export function School({ s, send }: TermProps) {
                   </span>
                 ))}
                 {needsTarget(key, i ? 'B' : 'A') && <small>카드 지정 후 확정</small>}
-                {i === 0 && key === 'E14' && <small>{r.relic && relics04[r.relic]?.name}</small>}
+                {i === 0 && key === 'E14' && <small>{r.relic && relicName(r.relic, s.ruleset)}</small>}
               </button>
             ))}
           </div>
@@ -246,7 +292,7 @@ export function School({ s, send }: TermProps) {
               )
             })}
           </div>
-          {r.result && <p role="status">{r.result}</p>}
+          {r.result && <p role="status">{receipt(s)}</p>}
           {leave}
         </>
       )
@@ -255,8 +301,8 @@ export function School({ s, send }: TermProps) {
         return (
           <>
             <p>
-              {cards[convert.id].name}
-              {convert.upgrade ? ' +' : ''} 대신 하나를 골라요. 강화와 사본 여부는 유지돼요.
+              {cardName(convert.id, s.ruleset, convert.upgrade)} 대신 하나를 골라요. 강화와 사본 여부는
+              유지돼요.
             </p>
             <div className="term-options">
               {r.offers[convert.uid].map((id) => (
@@ -310,7 +356,7 @@ export function School({ s, send }: TermProps) {
     const pollution = s.deck.filter((c) => c.type === 'pollution' && !c.temporary)
     return (
       <>
-        {r.result && <p>{r.result}</p>}
+        {r.result && <p>{receipt(s)}</p>}
         <div className="row wrap term-actions">
           {(lunch || s.hp < 80) && (
             <button data-testid="school-heal" onClick={() => act({ action: 'HEAL' })}>

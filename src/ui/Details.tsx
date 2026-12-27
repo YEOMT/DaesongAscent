@@ -4,13 +4,15 @@ import {
   amounts,
   regularNames,
   advancedStatus,
-  advancedLabel,
+  runRuleset04,
   type Subject,
 } from '../core'
 import { Effect, EffectText, resolved, strike, tone } from './Effects'
 import { intentCopy, following } from './IntentCopy'
 import { useState } from 'react'
-import { cards, enemies, type CombatEvent, type CombatState } from '../core'
+import { Card041 } from './Card041'
+import { cardUI, cardName, relicName, displayCopy } from './catalog041'
+import { enemies, type CombatEvent, type CombatState } from '../core'
 import { exportJSON, type BattleRecord } from '../persistence'
 import { ChallengeLink } from './ChallengeLink'
 import { exportRun, type RunState } from '../run'
@@ -62,10 +64,13 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
           state.enemies.find((x) => x.instanceId === id)?.id ??
             (state.config.encounter === 'M02' && id === 'e1' ? 'candy' : 'stand')
         ].name
-  const named = (uid: string) => {
+  const named = (uid: string, up = false) => {
     const c = state.cards[uid]
     const instances = Object.keys(state.cards).filter((id) => state.cards[id].id === c.id)
-    return cards[c.id].name + (instances.length > 1 ? ' ' + (instances.indexOf(uid) + 1) + '번' : '')
+    return (
+      cardName(c.id, state.ruleset, up) +
+      (instances.length > 1 ? ' ' + (instances.indexOf(uid) + 1) + '번' : '')
+    )
   }
   switch (e.type) {
     case 'CARD_MOVED':
@@ -82,7 +87,7 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
         )
       break
     case 'RED_LINE':
-      return cards[state.cards[e.uid].id].name + (e.active ? ' · 빨간 줄' : ' · 빨간 줄 해제')
+      return cardName(state.cards[e.uid].id, state.ruleset) + (e.active ? ' · 빨간 줄' : ' · 빨간 줄 해제')
     case 'SPLIT':
       return '두 조각으로 분열 · 초과 피해 ' + e.overkill
     case 'DUST':
@@ -99,9 +104,9 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'REVISION':
       return '기록 ' + e.amount + (e.success ? ' 반환 성공' : ' 반환 실패')
     case 'HELD':
-      return cards[state.cards[e.uid].id].name + (e.active ? ' 보류' : ' 보류 종료')
+      return cardName(state.cards[e.uid].id, state.ruleset) + (e.active ? ' 보류' : ' 보류 종료')
     case 'PROCESSED':
-      return cards[state.cards[e.uid].id].name + ' 가공 +' + e.amount
+      return cardName(state.cards[e.uid].id, state.ruleset) + ' 가공 +' + e.amount
     case 'BELL':
       return '시간 압박 +' + e.amount
     case 'LINK_CANCELLED':
@@ -119,15 +124,15 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'ADVANCED':
       return (
         <b>
-          {advancedLabel(e.effect)}
+          {relicName(e.effect, state.ruleset)}
           {e.amount !== undefined && ' · ' + e.amount}
         </b>
       )
     case 'CARD_PLAYED':
       return (
         <b>
-          {named(e.uid)}
-          {e.upgrade ? '+' : ''} →{' '}
+          {named(e.uid, state.ruleset === runRuleset04 && !!e.upgrade)}
+          {state.ruleset !== runRuleset04 && e.upgrade ? '+' : ''} →{' '}
           {e.targetUid ? named(e.targetUid) : e.target === 'all' ? '모든 적' : name(e.target)}
           {e.waive && <Effect kind="pay"> · 체력 면제</Effect>}
           {e.mode === 'attack'
@@ -160,22 +165,22 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'NOTE_CHANGED':
       return e.cycle + '주기 · 기록 ' + e.before + ' → ' + e.after
     case 'PREPARED':
-      return cards[e.cardId].name + ' 준비 · ' + e.amount
+      return cardName(e.cardId, state.ruleset) + ' 준비 · ' + e.amount
     case 'TRIGGERED':
       return e.cause === 'return'
         ? e.cycle + '주기 · 기록 반환'
         : e.cause === 'counter'
-          ? (e.cardId ? cards[e.cardId].name : '빈칸 추론') + ' · 반격'
+          ? (e.cardId ? cardName(e.cardId, state.ruleset) : '빈칸 추론') + ' · 반격'
           : e.cardId
-            ? cards[e.cardId].name + ' · 자동 발동'
-            : '시험 범위 밖 숙어 · 예약 발동'
+            ? cardName(e.cardId, state.ruleset) + ' · 자동 발동'
+            : cardName('EN08', state.ruleset) + ' · 예약 발동'
     case 'DAMAGE':
       return (
         <span>
           {e.cause === 'burn' && <Effect kind="dot">화상 </Effect>}
           {e.cause === 'scrap' && '직접 버리기 · '}
-          {e.relicId && advancedLabel(e.relicId) + ' · '}
-          {e.cause === 'machine' && '자동 연필깎이 · '}
+          {e.relicId && relicName(e.relicId, state.ruleset) + ' · '}
+          {e.cause === 'machine' && cardName('TE12', state.ruleset) + ' · '}
           {name(e.target)} {e.hit}타 ·{' '}
           <Effect kind={e.cause === 'burn' ? 'dot' : e.raw ? 'hit' : 'quiet'}>원피해 {e.raw}</Effect>
           {e.bonus !== 0 && (
@@ -243,7 +248,7 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'SHUFFLE':
       return e.count + '장 다시 섞기'
     case 'DRAW':
-      return cards[state.cards[e.uid].id].name + ' 뽑기'
+      return cardName(state.cards[e.uid].id, state.ruleset) + ' 뽑기'
     case 'TURN_CHANGED':
       return <h3>{e.after}턴</h3>
     case 'RESOURCE_CHANGED': {
@@ -290,14 +295,14 @@ function Piles({ s }: { s: CombatState }) {
             : '첫 장부터 실제 순서대로 표시합니다.'}
       </p>
       {s.confiscated?.map((uid) => (
-        <p key={uid}>{cards[s.cards[uid].id].name} · 압수 1턴</p>
+        <p key={uid}>{cardName(s.cards[uid].id, s.ruleset)} · 압수 1턴</p>
       ))}
       <ul className="list">
         {(current === 'deck'
           ? Object.keys(s.cards)
           : current === 'draw'
             ? [...s.draw].sort((a, b) =>
-                cards[s.cards[a].id].name.localeCompare(cards[s.cards[b].id].name, 'ko'),
+                cardName(s.cards[a].id, s.ruleset).localeCompare(cardName(s.cards[b].id, s.ruleset), 'ko'),
               )
             : s[current]
         ).map((uid) => {
@@ -306,8 +311,17 @@ function Piles({ s }: { s: CombatState }) {
             <li key={uid}>
               <details>
                 <summary>
-                  {cards[id].name}
-                  {upgrade ? '+' : ''} {s.cards[uid].processed ? ' · 가공' : ''}
+                  {s.ruleset === runRuleset04 && cardUI[id] && (
+                    <span className="pile041">
+                      <Card041 id={id} upgrade={upgrade} size="mini" />
+                    </span>
+                  )}
+                  {s.ruleset === runRuleset04
+                    ? cardName(id, s.ruleset, upgrade)
+                    : cardName(id, s.ruleset) + (upgrade ? '+' : '')}{' '}
+                  {s.cards[uid].processed
+                    ? ' · 가공' + (s.ruleset === runRuleset04 ? ' +' + s.cards[uid].processed : '')
+                    : ''}
                   {s.enemies.some((e) => e.id === 'paper' && e.marked === uid) ? ' · 빨간 줄' : ''}
                 </summary>
                 <CardInfo {...{ id, s, uid, upgrade }} />
@@ -339,7 +353,7 @@ export function Details({
   if (typeof kind !== 'string') {
     const { id, upgrade } = s.cards[kind.uid]
     return (
-      <Modal title={cards[id].name + (upgrade ? ' +' : '')} close={close}>
+      <Modal title={cardName(id, s.ruleset, upgrade)} close={close}>
         <CardInfo id={id} upgrade={upgrade} uid={kind.uid} s={s} />
       </Modal>
     )
@@ -353,7 +367,7 @@ export function Details({
             <section>
               <h3>이번 전투 효과</h3>
               {advancedStatus(s).map((line) => (
-                <p key={line}>{line}</p>
+                <p key={line}>{s.ruleset === runRuleset04 ? displayCopy(line) : line}</p>
               ))}
             </section>
           )}
