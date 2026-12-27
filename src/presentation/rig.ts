@@ -1,3 +1,4 @@
+import { motion07, attack07, hit07 } from './dawn'
 import { subjects as teacher06 } from '../data06/visual06.json'
 import type { ActorKind } from './Actor'
 import {
@@ -35,6 +36,8 @@ export function rig(svg: SVGSVGElement) {
   const kind = svg.dataset.kind as ActorKind
   const host = svg.querySelector<SVGGElement>('[data-sprite]')!
   const id = host.dataset.sprite as ActorID
+  const motion = motion07(id),
+    pivot = motion?.anchorY ?? 227
   const shadow = svg.querySelector<SVGGElement>('[data-shadow]')!
   const viewport = host.querySelector<SVGSVGElement>('[data-crop]')!
   const art = host.querySelector<SVGGElement>('[data-art]')!
@@ -117,17 +120,18 @@ export function rig(svg: SVGSVGElement) {
     hold(held, f.pose)
     host.setAttribute(
       'transform',
-      `translate(${f.x} ${f.y}) translate(128 227) rotate(${f.rotate}) scale(${f.sx} ${f.sy}) translate(-128 -227)`,
+      `translate(${f.x} ${f.y}) translate(128 ${pivot}) rotate(${f.rotate}) scale(${f.sx} ${f.sy}) translate(-128 -${pivot})`,
     )
     shadow.setAttribute(
       'transform',
       `translate(${f.x} 0) translate(128 227) scale(${f.sx * (1 - clamp(-f.y / 150) * 0.35)} 1) translate(-128 -227)`,
     )
     host.style.opacity = String(f.opacity)
-    const teacher = id === 'music' || id === 'korean' || id === 'math' || id === 'art'
+    const teacher = motion || id === 'music' || id === 'korean' || id === 'math' || id === 'art'
     shadow.style.opacity = String(teacher && pose === 'death' ? f.opacity * f.opacity : f.opacity)
   }
   function reset() {
+    if (id === 'lastBell') delete svg.dataset.resonating
     if (svg.dataset.pose) {
       frame('idle')
       hold(pen, 'idle')
@@ -182,6 +186,10 @@ export function rig(svg: SVGSVGElement) {
     reach?: DOMPoint,
     pulse = 0,
   ) {
+    if (motion) {
+      sample(attack07(id, motion, ms, impact, pulse, reduced), 'attack', 'focus')
+      return
+    }
     const guard = move === 'BA02'
     const melee = student && (move === 'BA01' || move === 'BA03')
     const direct = reach && (melee || ['taxi', 'paper', 'candy', 'scooter', 'cleat'].includes(id))
@@ -291,6 +299,11 @@ export function rig(svg: SVGSVGElement) {
   }
   function hit(age: number, fatal: boolean, reduced: boolean, pause: number) {
     // Respect the existing impact hold. Fatal exits always begin at +45 ms.
+    if (motion) {
+      if (id === 'lastBell' && fatal) svg.dataset.resonating = ''
+      sample(hit07(id, motion, age, fatal, reduced), fatal ? 'death' : 'hit', fatal ? 'defeat' : 'hurtFace')
+      return
+    }
     const elapsed = fatal ? age : Math.max(0, age - pause)
     const f = recoil(id, elapsed, fatal, reduced, EXIT)
     if (reduced) f.pose = 'hurt'
@@ -322,6 +335,9 @@ export function rig(svg: SVGSVGElement) {
     exit: actorData[id].exit,
     shake(dx: number) {
       svg.style.translate = dx + 'px 0'
+    },
+    resonate() {
+      svg.dataset.resonating = ''
     },
     retire() {
       svg.style.opacity = '0'

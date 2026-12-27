@@ -332,7 +332,9 @@ describe('축제 교사', () => {
         for (let seed = 0; seeds.size < 2 && seed < 100; seed++) {
           const exam = startExam06([a, b], seed)
           expect(startExam06([b, a], seed)).toEqual(exam)
-          seeds.set(exam.order[0], seed)
+          const first = exam.order[0]
+          if (first !== a && first !== b) throw Error('수강하지 않은 출제자')
+          seeds.set(first, seed)
         }
         expect(seeds.size).toBe(2)
         for (const seed of seeds.values())

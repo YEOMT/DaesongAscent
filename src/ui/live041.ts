@@ -381,7 +381,13 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
   const pending = s.festival?.pending
   if (pending && pending.kind !== 'AR07' && pending.candidates.includes(uid)) {
     const text =
-      pending.kind === 'MA09' ? '정신력 ' + card.cost + ' → ' + Math.max(0, card.cost - 1) : '한 장 버리기'
+      pending.kind === 'HO19' || pending.kind === 'HO20'
+        ? '버릴 카드 선택'
+        : pending.kind === 'SO08'
+          ? '정신력 ' + card.cost + ' → ' + Math.max(1, card.cost - 2)
+          : pending.kind === 'MA09'
+            ? '정신력 ' + card.cost + ' → ' + Math.max(0, card.cost - 1)
+            : '한 장 버리기'
     return { ...view, active: false, context: '', rows: [[flow(text)]] }
   }
   if (s.advanced?.exchange) return { ...view, active: false, context: '', rows: [[flow('눌러서 교환')]] }
@@ -421,7 +427,8 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
         ],
       }
   }
-  if (card.ops[0][0] === 'ascent' || card.ops[0][0] === 'festival') return ascentRows(s, uid, face, view)
+  if (card.ops[0][0] === 'ascent' || card.ops[0][0] === 'festival' || card.ops[0][0] === 'dawn')
+    return ascentRows(s, uid, face, view)
   const reason = lockReason(s, face, kind)
   if (reason) return { ...view, active: false, reason, context: '', rows: [[part('quiet', reason)]] }
   if (!entry) return { ...view, rows: [[face.summary]] }

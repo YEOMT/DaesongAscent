@@ -1,0 +1,79 @@
+import { expect, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import type visualType from '../src/data07/visual07.json'
+import type actorsType from '../src/ui/mintCassette/mint/actors.json'
+const visual: typeof visualType = JSON.parse(readFileSync('src/data07/visual07.json', 'utf-8'))
+const actors: typeof actorsType = JSON.parse(readFileSync('src/ui/mintCassette/mint/actors.json', 'utf-8'))
+export function entry07(id: keyof typeof visual.motions, pose: 'idle' | 'attack' | 'hurt' = 'idle') {
+  return { ...actors[id].frames[pose], path: actors[id].sheet }
+}
+
+type Asset = { name: string; path: string; index: number }
+export const cast07 = Object.keys(visual.motions) as (keyof typeof visual.motions)[]
+const poses = ['idle', 'attack', 'hurt'] as const
+
+/** Sample the actual decoded pixels in each build, with the same uneven
+ * crops/offsets as Actor. Never inject assets or flags into the running game. */
+export async function verifyPoses07(page: Page, offline: boolean, registry: readonly Asset[]) {
+  const frames = cast07.flatMap((id) =>
+    poses.map((pose) => {
+      const { src, dst, path } = entry07(id, pose)
+      const file = registry.find((f) => f.name.replaceAll('\\', '/') === path)
+      if (!file) throw Error('배우 원화 누락 ' + path)
+      return { id, pose, src, dst, ...file }
+    }),
+  )
+  const samples = await page.evaluate(
+    async ({ frames, offline }) => {
+      const blobs = offline
+        ? (document
+            .querySelector('script[type=module]')
+            ?.textContent?.match(
+              /data:image\/png;base64,[A-Za-z0-9+/=]+|data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+/g,
+            ) ?? [])
+        : []
+      const atlas = new Map<string, HTMLImageElement>()
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 256
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+      const result = []
+      for (const { id, pose, src, dst, path, index } of frames) {
+        let img = atlas.get(path)
+        if (!img) {
+          img = new Image()
+          img.src = offline ? blobs[index] : path
+          await img.decode()
+          atlas.set(path, img)
+        }
+        const [sx, sy, sw, sh] = src,
+          [x, y, w, h] = dst
+        ctx.clearRect(0, 0, 256, 256)
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h)
+        const data = ctx.getImageData(0, 0, 256, 256).data
+        let count = 0,
+          low = 0,
+          edge = false,
+          checksum = 0
+        for (let i = 3; i < data.length; i += 4)
+          if (data[i] > 64) {
+            count++
+            low = i >>> 10
+            const col = (i >> 2) & 255
+            if (col === 0 || col === 255 || low === 0 || low === 255) edge = true
+            checksum = (Math.imul(checksum, 31) + i + data[i - 3]) >>> 0
+          }
+        result.push({ id, pose, count, low, edge, checksum })
+      }
+      return result
+    },
+    { frames, offline },
+  )
+  expect(samples).toHaveLength(33)
+  for (const sample of samples) {
+    const key = sample.id + '/' + sample.pose
+    expect(sample.edge, key).toBe(false)
+    expect(sample.count, key).toBeGreaterThan(1800)
+    expect(Math.abs(sample.low - visual.motions[sample.id].anchorY), key).toBeLessThan(5)
+  }
+  expect(new Set(samples.map((f) => f.checksum)).size).toBe(33)
+}

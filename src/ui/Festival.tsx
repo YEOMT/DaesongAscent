@@ -1,5 +1,6 @@
+import { Trade07, DawnField } from './Dawn'
 import type { ReactNode } from 'react'
-import { type CardRole, type CombatState, type Enemy, type Subject06, type Command } from '../core'
+import { type CardRole, type CombatState, type Enemy, type Subject07, type Command } from '../core'
 import visual from '../data06/visual06.json'
 import { Glyph } from './Glyph'
 import { help } from './Help'
@@ -65,12 +66,17 @@ export function CourseStrip({ s, children }: { s: CombatState; children: ReactNo
           {f.preserve > 0 && <b>×{f.preserve}</b>}
         </span>
       )}
+      <Trade07 s={s} />
       {children}
     </div>
   )
 }
 
-const stamps: Record<Subject06, string> = {
+const stamps: Record<Subject07, string> = {
+  HI: 'hi07',
+  HO: 'ho07',
+  ET: 'et07',
+  SO: 'so07',
   EN: 'book06',
   SC: 'beaker',
   TE: 'device',
@@ -80,7 +86,11 @@ const stamps: Record<Subject06, string> = {
   MA: visual.subjects.MA.shape,
   AR: visual.subjects.AR.shape,
 }
-const courses: Record<Subject06, string> = {
+const courses: Record<Subject07, string> = {
+  HI: '역사',
+  HO: '가정',
+  ET: '도덕',
+  SO: '사회',
   EN: '영어',
   SC: '과학',
   TE: '기술',
@@ -95,7 +105,7 @@ function Paper({
   crossed,
   badge = false,
 }: {
-  subject: Subject06
+  subject: Subject07
   crossed: boolean
   badge?: boolean
 }) {
@@ -113,6 +123,7 @@ function Paper({
   )
 }
 export function FieldProps({ s }: { s: CombatState }) {
+  if (s.dawn && ['DAWN_HALL', 'ADMIN_99'].includes(s.config.encounter)) return <DawnField s={s} />
   if (s.config.encounter === 'FEST_INTRO' && s.festival) {
     const f = s.festival
     return (
@@ -158,7 +169,7 @@ export function ExamPaper({ s, e }: { s: CombatState; e: Enemy }) {
  * target value, or prediction for the remainder of the turn. */
 export function FacultyMarks({ s, e }: { s: CombatState; e: Enemy }) {
   const f = s.festival,
-    subject = e.subject
+    subject = ['gradeHead', 'lateSheets', 'lastBell'].includes(e.id) ? s.dawn?.question : e.subject
   if (!f) return null
   if (e.sheets)
     return (
@@ -173,10 +184,40 @@ export function FacultyMarks({ s, e }: { s: CombatState; e: Enemy }) {
         <Glyph icon="echo06" />
       </span>
     )
-  if (!subject || !['prepare', 'question', 'solo', 'measure'].includes(e.intent ?? '')) return null
+  if (!subject || !['prepare', 'question', 'solo', 'measure', 'dawn'].includes(e.intent ?? '')) return null
   const preparing = e.intent === 'prepare'
   const paid = preparing ? 0 : f.paid
   const roles = preparing ? [] : f.roles
+  if (subject === 'HI' || subject === 'HO' || subject === 'ET' || subject === 'SO') {
+    const marks = subject === 'HI' ? [roles[0], roles.length > 1 ? roles.at(-1) : undefined] : []
+    const stock = s.dawn?.stock ?? 0
+    return (
+      <span className="status06" role="img" data-sketch={subject} aria-label={courses[subject] + ' 기록'}>
+        <Glyph icon={stamps[subject]} />
+        {subject === 'HI' &&
+          marks.map((role, i) =>
+            role ? <Glyph icon={role.toLowerCase()} key={i} /> : <i className="blank07" key={i} />,
+          )}
+        {subject === 'HO' && (
+          <>
+            <Glyph icon="bento07" />
+            {stock > 0 && stock}
+          </>
+        )}
+        {subject === 'ET' && (
+          <>
+            <Glyph icon="pledge07" />
+            {roles.length}
+          </>
+        )}
+        {subject === 'SO' && (
+          <svg viewBox="0 0 28 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M14 3V20M7 20H21M2 6H26M6 6L2 14H10ZM22 6L18 14H26Z" />
+          </svg>
+        )}
+      </span>
+    )
+  }
   if (subject === 'MA')
     return (
       <span className="status06" role="img" aria-label={'지불 ' + paid} data-ruler={Math.min(5, paid)}>
@@ -276,9 +317,32 @@ export function FacultyMarks({ s, e }: { s: CombatState; e: Enemy }) {
     </span>
   )
 }
-export function AfterDraw({ s, submit }: { s: CombatState; submit: (command: Command) => void }) {
+export function AfterDraw({
+  s,
+  submit,
+  discard,
+}: {
+  s: CombatState
+  submit: (command: Command) => void
+  discard: string[]
+}) {
   const waiting = s.festival?.pending
   if (!waiting) return null
+  if (waiting.kind === 'HO19' || waiting.kind === 'HO20')
+    return (
+      <div className="chips exchange discard07" role="group" aria-label="버릴 카드 선택">
+        <span>
+          버리기 {discard.length}/{waiting.max}
+        </span>
+        <button
+          type="button"
+          data-testid="discard-submit"
+          onClick={() => submit({ kind: 'DISCARD', rev: s.rev, uids: discard })}
+        >
+          {discard.length ? discard.length + '장 버리기' : '건너뛰기'}
+        </button>
+      </div>
+    )
   if (waiting.kind === 'AR07')
     return (
       <div role="group" className="chips exchange choose-color" aria-label="밑색 선택">
@@ -297,7 +361,7 @@ export function AfterDraw({ s, submit }: { s: CombatState; submit: (command: Com
     )
   return (
     <div className="chips exchange" role="status">
-      {waiting.kind === 'MA09' ? '할인할 카드 한 장' : '버릴 카드 한 장'}
+      {waiting.kind === 'MA09' || waiting.kind === 'SO08' ? '할인할 카드 한 장' : '버릴 카드 한 장'}
     </div>
   )
 }

@@ -1,0 +1,28 @@
+{
+  "single":{"floor":[20,40,60],"hp":[116,132,150],"judgeTurn":2,
+    "HI":{"first":[7,8,9],"secondBlock":[8,10,12],"passHits":[[8],[10],[12]],"failHits":[[7,8],[9,11],[12,14]]},
+    "HO":{"firstStock":2,"second":[8,10,12],"base":[8,10,12],"stockHit":[4,5,7],"passStock":0,"partialStock":1,"failStock":2},
+    "ET":{"first":[7,9,11],"second":[],"passHit":[8,10,12],"failHit":[16,20,26]},
+    "SO":{"firstBlock":[8,10,12],"second":[6,8,10],"passHit":[8,10,12],"failHit":[16,20,26]}
+  },
+  "dual":{"floor":80,"hpEach":110,"asks":[10,10],"jointBase":12,"jointAfterCross":6,"bothEnergy":1,"soloAsk":10,"soloPass":9,"soloFail":15},
+  "intro":{"id":"DAWN_PAPER","floor":81,"place":"indoor","actors":["lateSheets"],"hp":[72],"turns":[7,9,12],"nextBlockPerSubject":4,"money":400},
+  "common":[
+    {"id":"DAWN_1","from":82,"through":89,"place":"indoor","actors":["comic","paper"],"hp":[42,43]},
+    {"id":"DAWN_2","from":82,"through":89,"place":"alley","actors":["taxi"],"hp":[90]},
+    {"id":"DAWN_3","from":82,"through":95,"place":"field","actors":["sign","hornet"],"hp":[56,32]},
+    {"id":"DAWN_4","from":82,"through":95,"place":"indoor","actors":["pollock","chalk"],"hp":[55,39]},
+    {"id":"DAWN_5","from":90,"through":95,"place":"alley","actors":["senior","candy"],"hp":[66,35]},
+    {"id":"DAWN_6","from":90,"through":95,"place":"field","actors":["cleat","scooter"],"hp":[46,59]}
+  ],
+  "elites":[
+    {"id":"DAWN_PHOTO","floor":86,"place":"field","actors":["gradCamera","tornBook"],"hp":[74,52],"chargeBlock":10,"breakHp":14,"camera":[[],[6,6,6],[9]],"book":[[8],[6],[8]],"broken":[6],"cameraSolo":[[11],[6,6]],"bookSolo":[[9],[13]]},
+    {"id":"DAWN_HALL","floor":93,"place":"indoor","actors":["broom","gradBanner"],"hp":[85,58],"open":[true,true,false],"broom":[[7,7],[8,8],[11]],"banner":[[],[6],[9]],"broomSolo":[[11],[15]],"bannerSolo":[[7,7],[10]]}
+  ],
+  "final":[
+    {"id":"HEAD_98","floor":98,"place":"indoor","actors":["gradeHead"],"hp":[155],"ask":12,"block":10,"success":12,"base":18,"perFailure":4,"max":26,"heal":8},
+    {"id":"ADMIN_99","floor":99,"place":"indoor","actors":["vice","principal"],"hp":[100,125],"vice":[[10],[6,6],[14]],"principal":[[],[],[8]],"soloOrderHit":10,"block":10,"cut":12,"orderFirstBonus":6,"heal":12},
+    {"id":"BELL_100","floor":100,"place":"indoor","actors":["lastBell"],"hp":[280],"hits":[[12],[7,7],[22]],"threshold":35,"slots":3,"resonance":45}
+  ],
+  "economy":{"boss80":{"healMissingRate":0.5,"round":"ceil","money":500,"emptyRelic":300},"battle":250,"elite":450,"rareAfterMisses":3,"maxConsecutiveBefore98":2,"maxBattlesBefore98":10,"openingHitCap":22}
+}

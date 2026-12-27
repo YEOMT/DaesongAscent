@@ -1,3 +1,6 @@
+import visual from '../data07/visual07.json'
+import { motion07 } from './dawn'
+import './bell.css'
 import { useId } from 'react'
 import { Faculty, Elite } from './Faculty'
 import { currentIntent, isAscentRuleset, plan, type CombatState, type EnemyId } from '../core'
@@ -92,7 +95,7 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
   const fallen = enemy?.intent === 'fall'
   const base = sheet(actor)
   const radius = kind === 'piece' ? 40 : Math.min(84, base.dst[2] * 0.49)
-  const points = { ...anchors(actor), top: [128, 10], foot: [128, 227] }
+  const points = { ...anchors(actor), top: [128, 10], foot: [128, motion07(actor)?.anchorY ?? 227] }
   return (
     <svg
       data-actor={id}
@@ -114,7 +117,12 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
         <ellipse cx="128" cy="227" rx={radius * 0.7} ry="5" opacity=".21" />
       </g>
       <g data-body="">
-        <g key={actor} data-sprite={actor} data-frame="idle">
+        <g
+          key={actor}
+          data-sprite={actor}
+          data-frame="idle"
+          data-bell-slots={kind === 'lastBell' ? (state?.dawn?.slots ?? 0) : undefined}
+        >
           {(kind === 'student' || kind === 'pe') && (
             <defs>
               <clipPath id={clip} data-grip="">
@@ -140,6 +148,20 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
           </g>
           {kind === 'student' && <Props />}
           <g stroke="#212e48" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" fill="none">
+            {kind === 'lastBell' &&
+              Object.entries(visual.lights).map(([pose, lights]) => (
+                <g key={pose} data-bell-pose={pose} stroke="none" fill={visual.lightColor}>
+                  {lights.map(([cx, cy], i) => (
+                    <circle
+                      key={i}
+                      cx={cx}
+                      cy={cy}
+                      r={visual.lightRadius}
+                      data-on={i < (state?.dawn?.slots ?? 0)}
+                    />
+                  ))}
+                </g>
+              ))}
             {faculty && <Faculty enemy={enemy} />}
             {current && enemy && <Elite enemy={enemy} hits={current.hits} />}
             {linked && <path d="M34 117q-17 18 0 36m-10-44q-28 26 0 52" stroke="#006b82" strokeWidth="5" />}

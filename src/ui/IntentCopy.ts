@@ -193,8 +193,21 @@ export function currentLabel(s: CombatState, e: Enemy) {
   const attack = hits.some((n) => n > 0)
   const cut = cancelled || e.intent === 'fall'
   const special: Record<string, [string, string]> = {
+    dawn:
+      e.id === 'principal'
+        ? ['principal07', '방송 준비']
+        : e.id === 'gradCamera'
+          ? ['photo07', '충전']
+          : e.id === 'gradBanner'
+            ? ['ribbon07', '펼치기']
+            : e.id === 'ethics'
+              ? ['pledge07', '매듭']
+              : e.id === 'homeEc'
+                ? ['bento07', '재료 준비']
+                : ['book06', '준비'],
     question: ['question06', '출제'],
-    prepare: ['question06', '준비'],
+    measure: e.id === 'ethics' ? ['pledge07', '매듭'] : ['question06', '기록'],
+    prepare: e.id === 'homeEc' ? ['bento07', '재료 준비'] : ['question06', '준비'],
     festival: e.id === 'broom' ? ['pile06', '종이'] : ['charge', '준비'],
     '': ['paper06', '대기'],
     charge: ['charge', '준비'],
@@ -212,15 +225,31 @@ export function currentLabel(s: CombatState, e: Enemy) {
   const [icon, kind] =
     e.id === 'stand' ? ['device', '지지대'] : (special[e.intent ?? ''] ?? ['charge', '준비'])
   const value = amounts(hits)
+  const striking =
+    e.id === 'lastBell'
+      ? 'bell07'
+      : e.id === 'gradeHead'
+        ? 'head07'
+        : e.id === 'vice'
+          ? 'vice07'
+          : e.id === 'principal'
+            ? 'principal07'
+            : e.id === 'gradCamera'
+              ? 'photo07'
+              : e.id === 'gradBanner'
+                ? 'ribbon07'
+                : 'attack06'
   const label = cut
     ? '취소'
     : [
         attack
-          ? s.festival
-            ? hits.length > 1
-              ? value
-              : value + ' 피해'
-            : (hits.length > 1 ? '연속 공격 · ' : '공격 · ') + value
+          ? s.dawn
+            ? value.replaceAll('+', ' + ') + ' 피해'
+            : s.festival
+              ? hits.length > 1
+                ? value
+                : value + ' 피해'
+              : (hits.length > 1 ? '연속 공격 · ' : '공격 · ') + value
           : '',
         block ? '방어 ' + block : '',
         !attack && !block ? kind : '',
@@ -237,7 +266,7 @@ export function currentLabel(s: CombatState, e: Enemy) {
       ? 'broken'
       : attack
         ? s.festival
-          ? 'attack06'
+          ? striking
           : 'blade'
         : block
           ? s.festival

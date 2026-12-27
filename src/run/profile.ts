@@ -3,7 +3,12 @@ import builds04 from '../../docs/brief/v0.4/data/builds.json'
 import relics04 from '../../docs/brief/v0.4/data/relics.json'
 import unlocks04 from '../../docs/brief/v0.4/data/unlocks.json'
 import {
-  is06,
+  isFestivalRun,
+  is07,
+  subjects07,
+  type Run07,
+  type Subject07,
+  type XP07,
   subjects06,
   type Run06,
   type Subject06,
@@ -33,13 +38,15 @@ export function blankProfile(profileId: string): Profile {
     schema: 1,
     profileId,
     rev: 0,
-    xp: { EN: 0, SC: 0, TE: 0, PE: 0, KO: 0, MU: 0, MA: 0, AR: 0 },
+    xp: { EN: 0, SC: 0, TE: 0, PE: 0, KO: 0, MU: 0, MA: 0, AR: 0, HI: 0, HO: 0, ET: 0, SO: 0 },
+    graduated: [],
+    graduations: 0,
     newlyAvailable: [],
     gallerySeen: [],
   }
 }
 
-function ladder(sub: 'KO' | 'MU' | 'MA' | 'AR', relic: string, rare: string) {
+function ladder(sub: Exclude<Subject07, Subject>, relic: string, rare: string) {
   return {
     2: [sub + '15', sub + '16'],
     4: [relic],
@@ -51,6 +58,21 @@ function ladder(sub: 'KO' | 'MU' | 'MA' | 'AR', relic: string, rare: string) {
 }
 export const unlocks05 = { ...unlocks04, KO: ladder('KO', 'R26', 'R27'), MU: ladder('MU', 'R29', 'R30') }
 export const unlocks06 = { ...unlocks05, MA: ladder('MA', 'R32', 'R33'), AR: ladder('AR', 'R35', 'R36') }
+export const unlocks07 = {
+  ...unlocks06,
+  HI: ladder('HI', 'R38', 'R39'),
+  HO: ladder('HO', 'R41', 'R42'),
+  ET: ladder('ET', 'R44', 'R45'),
+  SO: ladder('SO', 'R47', 'R48'),
+}
+export function fullXp07(xp: XP): XP07 {
+  return { ...fullXp06(xp), HI: xp.HI ?? 0, HO: xp.HO ?? 0, ET: xp.ET ?? 0, SO: xp.SO ?? 0 }
+}
+export function starterOptions07(k: Subject07) {
+  return k === 'HI' || k === 'HO' || k === 'ET' || k === 'SO'
+    ? [k + '01', k + '02', k + '03']
+    : starterOptions06(k)
+}
 export function fullXp06(xp: XP): XP06 {
   return { ...fullXp(xp), MA: xp.MA ?? 0, AR: xp.AR ?? 0 }
 }
@@ -66,7 +88,7 @@ export function starterOptions05(k: Subject05) {
 function extendSnapshot(
   base: ReturnType<typeof snapshot>,
   xp: XP,
-  added: Subject06[],
+  added: Subject07[],
   initialRelics: string[],
 ) {
   const open = added.flatMap((k) => openedAt(xp, k))
@@ -85,8 +107,11 @@ export function snapshot05(xp: XP) {
 export function snapshot06(xp: XP) {
   return extendSnapshot(snapshot05(xp), xp, ['MA', 'AR'], ['R31', 'R34'])
 }
-export function openedAt(xp: XP, subject: Subject06) {
-  return Object.entries(unlocks06[subject]).flatMap(([level, ids]) =>
+export function snapshot07(xp: XP) {
+  return extendSnapshot(snapshot06(xp), xp, ['HI', 'HO', 'ET', 'SO'], ['R37', 'R40', 'R43', 'R46'])
+}
+export function openedAt(xp: XP, subject: Subject07) {
+  return Object.entries(unlocks07[subject]).flatMap(([level, ids]) =>
     (xp[subject] ?? 0) >= Number(level) ? ids : [],
   )
 }
@@ -104,7 +129,7 @@ export function snapshot(xp: XP) {
   }
 }
 export const knownId = (id: string) =>
-  /^(?:(?:KO|MU|MA|AR)(?:0[1-9]|1[0-9]|20)|R(?:2[5-9]|3[0-6]))$/.test(id) ||
+  /^(?:(?:KO|MU|MA|AR|HI|HO|ET|SO)(?:0[1-9]|1[0-9]|20)|R(?:2[5-9]|3[0-9]|4[0-8]))$/.test(id) ||
   Object.hasOwn(cardTable, id) ||
   relics04.some((r) => r.id === id)
 const validId = (id: unknown) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id)
@@ -114,7 +139,7 @@ const unique = (ids: string[]) =>
   ids.length === new Set(ids).size
 export function validateProfile(p: Profile) {
   const count = Object.keys(p?.xp ?? {}).length
-  const keys = count === 4 ? subjects : count === 6 ? subjects05 : subjects06
+  const keys = count === 4 ? subjects : count === 6 ? subjects05 : count === 8 ? subjects06 : subjects07
   if (
     !p ||
     p.schema !== 1 ||
@@ -127,14 +152,23 @@ export function validateProfile(p: Profile) {
       (k) => Object.hasOwn(p.xp, k) && Number.isInteger(p.xp[k]) && p.xp[k]! >= 0 && p.xp[k]! <= 18,
     ) ||
     !unique(p.newlyAvailable) ||
-    !unique(p.gallerySeen)
+    !unique(p.gallerySeen) ||
+    ((p.graduated !== undefined || p.graduations !== undefined) &&
+      (!Array.isArray(p.graduated) ||
+        !Number.isSafeInteger(p.graduations) ||
+        p.graduations! < p.graduated.length ||
+        !!p.graduations !== !!p.graduated.length ||
+        (count < 12 && p.graduations !== 0) ||
+        p.graduated.length !== new Set(p.graduated).size ||
+        p.graduated.some((k) => !subjects07.includes(k))))
   )
     throw Error('연구 기록을 읽을 수 없습니다.')
   if (
-    count < 8 &&
+    count < 12 &&
     p.gallerySeen.some(
       (id) =>
-        /^(MA|AR|R3[1-6])/.test(id) ||
+        /^(HI|HO|ET|SO|R3[7-9]|R4)/.test(id) ||
+        (count < 8 && /^(MA|AR|R3[1-6])/.test(id)) ||
         (count === 4 && !Object.hasOwn(cardTable, id) && !relics04.some((r) => r.id === id)),
     )
   )
@@ -165,12 +199,12 @@ export function initial04(s: Run03, p: Profile, mode: RunMode): Run04 {
   }
 }
 
-type ProfileRun = Run04 | Run05 | Run06
+type ProfileRun = Run04 | Run05 | Run06 | Run07
 
-function awardSubjects(s: ProfileRun): Subject06[] {
+function awardSubjects(s: ProfileRun): Subject07[] {
   const start = Math.floor((s.period - 1) / 20)
   const expected = s.enrolled.slice(start, start + (start === 3 ? 2 : 1))
-  const teachers = is06(s) ? s.teachers : [s.currentTeacher]
+  const teachers = isFestivalRun(s) ? s.teachers : [s.currentTeacher]
   if (
     expected.length !== (start === 3 ? 2 : 1) ||
     new Set(expected).size !== expected.length ||
@@ -185,7 +219,7 @@ function awardSubjects(s: ProfileRun): Subject06[] {
 function checkpoint(s: ProfileRun): s is ProfileRun & { period: Milestone['period'] } {
   return (
     [1, 20, 21, 40, 41, 60, 61, 80].includes(s.period) &&
-    s.period <= (is06(s) ? 80 : s.ruleset === rules04 ? 40 : 60)
+    s.period <= (isFestivalRun(s) ? 80 : s.ruleset === rules04 ? 40 : 60)
   )
 }
 function grant(period: number, previous: number) {
@@ -195,7 +229,7 @@ function grant(period: number, previous: number) {
 export function markMilestone(s: ProfileRun) {
   if (!checkpoint(s) || s.mode !== 'regular') return
   const { period } = s
-  const xp = fullXp06(s.previousXp)
+  const xp = fullXp07(s.previousXp)
   for (const m of s.milestones) xp[m.subject] += m.points
   const added = awardSubjects(s).map((subject) => ({ period, subject, points: grant(period, xp[subject]) }))
   s.milestones = [...s.milestones, ...added]
@@ -204,7 +238,7 @@ export function expose(s: ProfileRun, ids: readonly string[]) {
   s.remainingPriority = s.remainingPriority.filter((id) => !ids.includes(id))
 }
 export function runOpened(s: ProfileRun) {
-  const xp = fullXp06(s.previousXp)
+  const xp = fullXp07(s.previousXp)
   const ids: string[] = []
   for (const m of s.milestones) {
     const before = openedAt(xp, m.subject)
@@ -234,7 +268,7 @@ export function settlement(p: Profile, before: ProfileRun, after: ProfileRun) {
   const consumed = before.remainingPriority.filter((id) => !after.remainingPriority.includes(id))
   const next = {
     ...p,
-    xp: fullXp06(p.xp),
+    xp: fullXp07(p.xp),
     newlyAvailable: p.newlyAvailable.filter((id) => !consumed.includes(id)),
   }
   const milestones = after.milestones.slice(before.milestones.length)
@@ -264,6 +298,14 @@ export function settlement(p: Profile, before: ProfileRun, after: ProfileRun) {
         .sort(),
     )
   }
-  if (milestones.length || consumed.length) next.rev++
-  return { profile: next, milestones }
+  const graduation =
+    is07(after) && after.graduated && won && before.period === 100 && after.phase === 'RESULT'
+      ? after.major
+      : undefined
+  if (graduation) {
+    next.graduations = (p.graduations ?? 0) + 1
+    next.graduated = [...new Set([...(p.graduated ?? []), graduation])]
+  }
+  if (milestones.length || consumed.length || graduation) next.rev++
+  return { profile: next, milestones, graduation }
 }

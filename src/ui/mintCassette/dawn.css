@@ -1,0 +1,172 @@
+/* Dawn keeps the same warm paper and ink as earlier rooms. Only the accents
+ * on the props change. The hand register never steals a tap from a card. */
+.mint-game .festival-strip > .trade07 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18em;
+  line-height: 1.05;
+  background: #bbe5ea;
+  border: 1.7px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 1px 1px var(--ink);
+  padding: 0.25em 0.32em;
+  color: var(--ink);
+}
+.mint-game main.battle[data-dawn] .field .marker07 {
+  min-height: 44px;
+  min-width: 44px;
+  position: relative;
+}
+.mint-game main.battle[data-dawn] .marker07 > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+}
+.mint-game main.battle[data-dawn] .field .enemy-status .marker07[data-resource='poison'] > span {
+  color: var(--fx-dot);
+  border-color: var(--fx-dot);
+  background: #e4f9df;
+}
+.mint-game .marker07[data-resource='trust'] > span {
+  background: #e1efcb;
+}
+.mint-game .marker07[data-resource='lunch'] > span {
+  background: #ffd8da;
+}
+.mint-game .marker07[data-broken] > span:after {
+  content: '';
+  height: 2.6px;
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 50%;
+  transform: rotate(-30deg);
+  box-shadow: 0 1px white;
+  background: #b42d28;
+}
+.mint-game .blank07 {
+  width: 0.88em;
+  height: 0.88em;
+  border: 1.7px solid var(--ink);
+  border-radius: 1px;
+}
+.mint-game .bell-loss small {
+  font-size: 0.78em;
+  opacity: 0.8;
+}
+.mint-game main.battle .field .current-effects [data-special] > span {
+  background: #fcdeb0;
+  box-shadow: 2px 2px var(--ink);
+}
+.mint-game main.battle[data-dawn] .field [data-special] {
+  order: -1;
+}
+.mint-game main.battle[data-dawn] .field .enemy-status {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0;
+  align-items: center;
+  pointer-events: none;
+}
+.mint-game main.battle[data-dawn] .field .enemy-status button {
+  pointer-events: auto;
+}
+.mint-game main.battle[data-dawn] .field .enemy-status > .status {
+  padding: 0 1px;
+}
+.mint-game main.battle[data-dawn] .field .enemy-status .glyph {
+  height: 1.05em;
+  width: 1.05em;
+}
+.mint-game main.battle[data-dawn] .current-intent .now:has([data-tone='hit']) .move-symbol .glyph {
+  color: var(--fx-hit);
+}
+.mint-game main.battle[data-dawn] .current-intent[data-cancelled] .now {
+  background: #fff0b0;
+}
+.mint-game main.battle[data-dawn] .current-intent .move-symbol[data-cut]::after {
+  background: #ac302f;
+}
+.mint-game main.battle[data-dawn] .instruction-wire {
+  width: 14%;
+  z-index: 1;
+  pointer-events: none;
+}
+.mint-game main.battle[data-dawn] .stage-ribbons {
+  width: 18%;
+}
+.mint-game main.battle[data-dawn] .hand .card[data-discard07='true'] {
+  outline: 3px solid #194f53;
+  outline-offset: 2px;
+}
+.mint-game main.battle[data-dawn] .hand .card[data-discard07='true']::after {
+  content: '✓';
+  position: absolute;
+  right: 0.3em;
+  bottom: 0.3em;
+  color: white;
+  background: #194f53;
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  border: 1px solid white;
+}
+.mint-game main.battle[data-dawn] .discard07 button {
+  background: var(--mi-cta);
+  min-height: 44px;
+}
+.mint-game main.battle[data-dawn] .status07[aria-disabled] {
+  cursor: default;
+}
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+  .mint-game main.battle[data-dawn] .field .enemy-status > .status > span {
+    font-size: 12px;
+    padding: 3px;
+  }
+  .mint-game main.battle[data-dawn] .field .enemy-status {
+    max-width: var(--vitals);
+  }
+  .mint-game main.battle[data-dawn] .field .status06 {
+    font-size: 11px;
+    padding: 0.25em 0.3em;
+  }
+  .mint-game main.battle[data-dawn] .field[data-duo='true'] .fighter .current-intent .now {
+    font-size: min(4.45vw, 21px);
+  }
+  .mint-game main.battle[data-dawn] .field .current-intent {
+    font-variant-numeric: tabular-nums;
+  }
+  .mint-game main.battle[data-dawn] .field .actor-name {
+    font-size: min(3.4vw, 14px);
+    letter-spacing: -0.025em;
+  }
+  .mint-game main.battle[data-dawn] .field:not([data-duo='true']) .actor-name:has(+ .life) {
+    max-width: 59%;
+  }
+  .mint-game main.battle[data-dawn] .field[data-trio] .fighter .vital .actor-name {
+    font-size: min(2.9vw, 13px);
+  }
+  .mint-game main.battle[data-dawn] .field .soundwire {
+    left: 66.5%;
+    width: 18%;
+  }
+  .mint-game main.battle[data-dawn] .festival-strip {
+    font-size: 10px;
+    gap: 3px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mint-game main.battle[data-dawn] .field .stage .fighter.player .resources {
+    flex-wrap: nowrap;
+    max-width: 33vw;
+    overflow: auto;
+  }
+  .mint-game main.battle[data-dawn] .field .stage .player .resources .current-effects {
+    flex-wrap: nowrap;
+  }
+}

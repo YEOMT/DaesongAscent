@@ -367,3 +367,34 @@
     transition: none;
   }
 }
+
+.mint-game {
+  --mint-hi: #e9c197;
+  --mint-ho: #ffc0c8;
+  --mint-et: #ccdfab;
+  --mint-so: #a6dce3;
+}
+.mint-game .card041[data-subject='HI'] {
+  --subject-art: var(--mint-hi);
+}
+.mint-game .card041[data-partner='HI'] {
+  --partner-art: var(--mint-hi);
+}
+.mint-game .card041[data-subject='HO'] {
+  --subject-art: var(--mint-ho);
+}
+.mint-game .card041[data-partner='HO'] {
+  --partner-art: var(--mint-ho);
+}
+.mint-game .card041[data-subject='ET'] {
+  --subject-art: var(--mint-et);
+}
+.mint-game .card041[data-partner='ET'] {
+  --partner-art: var(--mint-et);
+}
+.mint-game .card041[data-subject='SO'] {
+  --subject-art: var(--mint-so);
+}
+.mint-game .card041[data-partner='SO'] {
+  --partner-art: var(--mint-so);
+}

@@ -1,9 +1,14 @@
+import grad from '../data07/visual07.json'
 import visual from '../data06/visual06.json'
-import type { Subject06 } from '../core'
+import type { Subject07 } from '../core'
 import { CardPicture } from './Art041'
 import { glyphPath } from './Glyph'
 
 const paint = {
+  HI: grad.subjects.HI.color,
+  HO: grad.subjects.HO.color,
+  ET: grad.subjects.ET.color,
+  SO: grad.subjects.SO.color,
   MA: visual.subjects.MA.color,
   AR: visual.subjects.AR.color,
   KO: '#F2CFDF',
@@ -13,7 +18,7 @@ const paint = {
   SC: '#A6E1C7',
   PE: '#FFB6A5',
 }
-export function SubjectArt({ subject }: { subject: Subject06 }) {
+export function SubjectArt({ subject }: { subject: Subject07 }) {
   return (
     <svg
       data-subject-art={subject}

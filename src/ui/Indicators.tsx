@@ -1,3 +1,4 @@
+import { Record07, Student07, Question07 } from './Dawn'
 import { ExamPaper, FacultyMarks } from './Festival'
 import { MintIcon } from './mintCassette/MintIcon'
 import { RelicPicture } from './Art041'
@@ -9,7 +10,7 @@ import advanced from '../../docs/brief/v0.3/data/advanced.json'
 import { isVisitorMove, type VisitorMove } from '../content/visitors'
 import { amounts } from '../core/intent'
 import { isCourseRuleset, comeback, pressure, enemies } from '../core'
-import { pairs06 } from '../content/advanced'
+import { pairs07 } from '../content/advanced'
 import { currentLabel, intentCopy } from './IntentCopy'
 import { Effect, part, tone, type Tone, type Line, speech } from './Effects'
 import { help } from './Help'
@@ -162,7 +163,9 @@ function missingPrerequisite(s: CombatState, id: string): string {
 function CurrentEffects({ s }: { s: CombatState }) {
   const a = s.advanced
   if (!a) return null
-  const relics = s.runConfig?.relics ?? []
+  const special = s.runConfig?.majorRelic
+  const base = s.runConfig?.relics ?? []
+  const relics = special ? [special, ...base.filter((id) => id !== special)] : base
   const link = a.link
   const classic = !isBuildRuleset(s.ruleset)
   const relicHelp: Line = (classic ? relics : []).flatMap((id) => [
@@ -170,7 +173,7 @@ function CurrentEffects({ s }: { s: CombatState }) {
     ...authored(advanced.relics[id as keyof typeof advanced.relics]),
     ' ',
   ])
-  const linkHelp = link ? authored(pairs06[link]?.link ?? '') : []
+  const linkHelp = link ? authored(pairs07[link]?.link ?? '') : []
   const timing: Line = []
   if (a.firstHitBonus) timing.push(part('hit', '다음 공격 첫 타 +' + a.firstHitBonus))
   for (const box of a.musicBox ?? []) timing.push(part('hit', '오르골 · 다음 턴 ' + box.amount + '×2 피해'))
@@ -258,6 +261,7 @@ function CurrentEffects({ s }: { s: CombatState }) {
               type="button"
               className="status"
               data-relic={id}
+              data-special={special === id || undefined}
               data-used={used}
               data-relic-state={used ? 'used' : detail ? 'unmet' : 'ready'}
               aria-label={[title, speech(text), detail].filter(Boolean).join(' · ')}
@@ -351,6 +355,7 @@ export function Resources({ s, forecast }: { s: CombatState; forecast?: Spent })
   const reserved = s.enemies.find((e) => e.instanceId === p.reserve?.target)
   return (
     <div className="resources">
+      <Student07 s={s} />
       <Manuscript s={s} />
       <CurrentEffects s={s} />
       {!!p.dodge &&
@@ -702,7 +707,7 @@ export function Intent05({
 }) {
   const { label, hits, block, heavy, cancelled, icon } = now
   const hit = !cancelled && hits.some((n) => n > 0)
-  const value = hit ? amounts(hits) : ''
+  const value = hit ? (s.dawn ? amounts(hits).replaceAll('+', ' + ') : amounts(hits)) : ''
   return (
     <button
       type="button"
@@ -728,6 +733,7 @@ export function Intent05({
           )}
         </span>
       )}
+      <Question07 s={s} e={e} />
       <ExamPaper s={s} e={e} />
     </button>
   )
@@ -772,6 +778,7 @@ function Confirmed({ e, s }: { e: Enemy; s: CombatState }) {
   const role = kind === 'ATTACK' ? '공격' : kind === 'BLOCK' ? '방어' : '유틸'
   return (
     <div className="enemy-status">
+      <Record07 s={s} e={e} />
       <FacultyMarks s={s} e={e} />
       {e.burn && (
         <Status05 id="burn" name="화상" tone="dot" icon="burn" value={e.burn.amount + '×' + e.burn.turns} />

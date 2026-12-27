@@ -5,6 +5,8 @@ import type { SchoolRoom, SchoolAction } from './school'
 export const periods = [1, 4, 7, 10, 13, 17, 20] as const
 export const subjects = ['EN', 'SC', 'TE', 'PE'] as const
 export type Subject = (typeof subjects)[number]
+export const isClassicSubject = (subject: unknown): subject is Subject =>
+  subjects.some((key) => key === subject)
 export const rulesA = 'run-0.2-a.1'
 export const rulesB = 'run-0.2-b.1'
 export const rulesC = 'run-0.2-c.1'
@@ -14,8 +16,14 @@ export const subjects06 = ['KO', 'MA', 'EN', 'SC', 'TE', 'AR', 'MU', 'PE'] as co
 export type Subject06 = (typeof subjects06)[number]
 export const rules06 = 'run-0.6.0'
 export const is06 = (s: RunState): s is Run06 => s.ruleset === rules06
-export type PageRun = Run05 | Run06
-export const isPageRun = (s: RunState): s is PageRun => is05(s) || is06(s)
+export const subjects07 = [...subjects06, 'HI', 'HO', 'ET', 'SO'] as const
+export type Subject07 = (typeof subjects07)[number]
+export const rules07 = 'run-0.7.0'
+export const is07 = (s: RunState): s is Run07 => s.ruleset === rules07
+export type FestivalRun = Run06 | Run07
+export const isFestivalRun = (s: RunState): s is FestivalRun => is06(s) || is07(s)
+export type PageRun = Run05 | FestivalRun
+export const isPageRun = (s: RunState): s is PageRun => is05(s) || isFestivalRun(s)
 export const rules05 = 'run-0.5.0'
 export const is05 = (s: RunState): s is Run05 => s.ruleset === rules05
 export const isProfileRun = (s: RunState): s is Run04 | PageRun => is04(s) || isPageRun(s)
@@ -33,7 +41,8 @@ export const isCourseRun = (state: { ruleset: string }) =>
   state.ruleset === rules03 ||
   state.ruleset === rules04 ||
   state.ruleset === rules05 ||
-  state.ruleset === rules06
+  state.ruleset === rules06 ||
+  state.ruleset === rules07
 export type RunRuleset =
   | typeof rulesA
   | typeof rulesB
@@ -42,10 +51,14 @@ export type RunRuleset =
   | typeof rules04
   | typeof rules05
   | typeof rules06
+  | typeof rules07
 export type Period = (typeof periods)[number] | 21 | 24 | 27 | 30 | 33 | 37 | 40
 export type Route = 'NOISE' | 'BROADCAST' | 'GRADING' | 'CAMPUS' | 'STREET'
 export type RegularEncounters = { four: 'RUSH' | 'M02' | 'M05' | 'M07'; elite: 'BROADCAST' | 'GRADING' }
 export type RunPhase =
+  | 'MAJOR'
+  | 'PRIZE'
+  | 'BELL_RESERVE'
   | 'DUAL_SELECT'
   | 'REWARD_61'
   | 'EXAM_GIFT'
@@ -70,22 +83,32 @@ export type RunPhase =
   | 'RESULT'
 
 export type DualPick = { uid: string; replace?: string }
-export type DualPicks = Partial<Record<Subject06, DualPick>>
-export type DualChoice = {
-  subjects: Subject06[]
-  offers: Partial<Record<Subject06, RunCard[]>>
+export type DualPicks = Partial<Record<Subject07, DualPick>>
+export type DualChoice<K extends Subject07 = Subject07> = {
+  subjects: K[]
+  offers: Partial<Record<K, RunCard[]>>
   picks: DualPicks
 }
 export type Reward61 = { id: string; cards: RunCard[]; chosen: string[] }
+export type MajorMethod = 'intern' | 'edit' | 'contest'
+export type MajorOffer = {
+  id: string
+  roll: number
+  rarity: '전설' | '희귀'
+  newUid: string
+  cards: Omit<RunCard, 'uid'>[]
+}
 export type RunAction =
-  | { kind: 'TOGGLE_SUBJECT'; subject: Subject06 }
-  | { kind: 'PICK_DUAL'; subject: Subject06; uid: string; replace?: string }
+  | { kind: 'MAJOR'; visitId: string; subject: Subject07; method: MajorMethod }
+  | { kind: 'PRIZE'; visitId: string; offerId: string; id: string }
+  | { kind: 'TOGGLE_SUBJECT'; subject: Subject07 }
+  | { kind: 'PICK_DUAL'; subject: Subject07; uid: string; replace?: string }
   | { kind: 'COMMIT_DUAL'; picks: DualPicks; link?: string | false }
   | { kind: 'TOGGLE_61'; uid: string }
   | { kind: 'REWARD_61'; offerId: string; chosenUids: string[] }
   | { kind: 'REROLL'; offerId: string }
   | SchoolAction
-  | { kind: 'CHOOSE_SUBJECT'; subject: Subject06 }
+  | { kind: 'CHOOSE_SUBJECT'; subject: Subject07 }
   | { kind: 'COMMIT_COURSE'; id: string; replaceUid?: string; tutorial: boolean; link?: string | false }
   | { kind: 'ENTER'; nodeId: string }
   | { kind: 'LINK'; enabled: boolean; pair?: never }
@@ -115,7 +138,7 @@ export type RunState = {
   period: number
   phase: RunPhase
   decisions: Decision[]
-  subject?: Subject06
+  subject?: Subject07
   starterId?: string
   starterChoices?: string[]
   tutorial?: boolean
@@ -199,7 +222,8 @@ export type Run03 = RunState & {
   streak: number
 }
 
-export type XP = Record<Subject, number> & Partial<Record<'KO' | 'MU' | 'MA' | 'AR', number>>
+export type XP = Record<Subject, number> & Partial<Record<Exclude<Subject07, Subject>, number>>
+export type XP07 = Record<Subject07, number>
 export type XP06 = Record<Subject06, number>
 export type XP05 = Record<Subject05, number>
 export type Profile = {
@@ -209,9 +233,11 @@ export type Profile = {
   xp: XP
   newlyAvailable: string[]
   gallerySeen: string[]
+  graduated?: Subject07[]
+  graduations?: number
 }
 export type RunMode = 'regular' | 'practice' | 'guest'
-export type Milestone = { period: 1 | 20 | 21 | 40 | 41 | 60 | 61 | 80; subject: Subject06; points: number }
+export type Milestone = { period: 1 | 20 | 21 | 40 | 41 | 60 | 61 | 80; subject: Subject07; points: number }
 export type Run04 = Run03 & {
   ruleset: typeof rules04
   mode: RunMode
@@ -229,9 +255,10 @@ export type Run04 = Run03 & {
 export type Node05 = { id: string; floor: number; x: number; kind: MapKind; next: string[] }
 export type EventId05 = keyof typeof import('../data05/event-scenes.json')
 export type EventId06 = keyof typeof import('../data06/event-scenes.json')
+export type EventId07 = keyof typeof import('../data07/event-scenes.json')
 export type Room05 = Omit<SchoolRoom, 'step' | 'eventId'> & {
   step: SchoolRoom['step'] | 'target'
-  eventId?: EventId05 | EventId06
+  eventId?: EventId05 | EventId06 | EventId07
   selected?: string[]
   drawSeed?: number
   line?: string
@@ -240,7 +267,7 @@ export type Room05 = Omit<SchoolRoom, 'step' | 'eventId'> & {
   paid?: boolean
 }
 export type Stage05 = 1 | 2 | 3
-type PageBase<K extends Subject06, Stage extends number> = RunState &
+type PageBase<K extends Subject07, Stage extends number> = RunState &
   Pick<
     Run04,
     | 'mode'
@@ -296,7 +323,7 @@ type PageBase<K extends Subject06, Stage extends number> = RunState &
     olderOffers: K[]
     prioritized: K[]
     eventHistory: {
-      id: EventId05 | EventId06
+      id: EventId05 | EventId06 | EventId07
       choice: string
       outcomeId: number
       line: string
@@ -310,13 +337,9 @@ export type Run05 = PageBase<Subject05, Stage05> & {
   previousXp: XP05
   graphVersion: 2
 }
-export type Run06 = PageBase<Subject06, Stage05 | 4> & {
-  ruleset: typeof rules06
-  catalogVersion: '06.1'
-  previousXp: XP06
-  graphVersion: 3
-  teachers: Subject06[]
-  dual?: DualChoice
+type FestivalBase<K extends Subject07, Stage extends number> = PageBase<K, Stage> & {
+  teachers: K[]
+  dual?: DualChoice<K>
   reward61?: Reward61
   specialRewards?: Reward61
   reservedUids: string[]
@@ -327,4 +350,26 @@ export type Run06 = PageBase<Subject06, Stage05 | 4> & {
   reroll?: boolean
   canRefresh?: boolean
   forfeit?: boolean
+}
+export type Run06 = FestivalBase<Subject06, Stage05 | 4> & {
+  ruleset: typeof rules06
+  catalogVersion: '06.1'
+  previousXp: XP06
+  graphVersion: 3
+}
+export type Run07 = FestivalBase<Subject07, Stage05 | 4 | 5> & {
+  ruleset: typeof rules07
+  catalogVersion: '07.1'
+  previousXp: XP07
+  graphVersion: 4
+  major?: Subject07
+  majorMethod?: MajorMethod
+  majorRelic?: string | null
+  majorOffer?: MajorOffer
+  majorReceipt?: MajorOffer & { chosen: string }
+  bellSubjects?: Subject07[]
+  primaryCursor: number
+  lastPlayed?: { uid: string; id: string; upgrade: 0 | 1 }
+  graduated?: true
+  pendingEffects: { hand?: number }
 }

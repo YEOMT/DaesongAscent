@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CardCopy } from './CardCopy'
-import { createReview, effectiveCard, isAscentRuleset, runRuleset06, type RunCard } from '../core'
-import { isTermRun, isProfileRun, isPageRun, type RunState } from '../run'
+import { createReview, effectiveCard, isAscentRuleset, runRuleset07, type RunCard } from '../core'
+import { is07, isTermRun, isProfileRun, isPageRun, type RunState } from '../run'
 import { cardUI, cardName, targetName } from './catalog041'
 import { Card041 } from './Card041'
 import type { SettingsProps } from '../app/preferences'
@@ -26,7 +26,7 @@ export function PrintedCard({ card, ruleset }: { card: RunCard; ruleset: string 
 export function CardMeta({ card }: { card: RunCard }) {
   const info = cardUI[card.id]
   if (!info) return null
-  const cost = effectiveCard(card.id, card.upgrade, undefined, runRuleset06).cost
+  const cost = effectiveCard(card.id, card.upgrade, undefined, runRuleset07).cost
   return (
     <span className="sr">
       {' '}
@@ -143,12 +143,13 @@ export function Review({
             enrolled: [...run.enrolled],
             link: run.activeLink,
             relics: [...run.relics],
+            ...(is07(run) && run.majorRelic ? { major: run.major, majorRelic: run.majorRelic } : {}),
           }
         : undefined,
     )
     return {
       ...createRecord({
-        deck: subject === 'KO' || subject === 'MU' || subject === 'MA' || subject === 'AR' ? 'EN' : subject,
+        deck: subject === 'SC' || subject === 'TE' || subject === 'PE' ? subject : 'EN',
         encounter: 'BOOK',
         seed: state.config.seed,
       }),

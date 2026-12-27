@@ -40,7 +40,10 @@ export function unknownWeights05(s: PageRun) {
   if (!candidates05(s).length) delete weights.event
   if (!services(s).length) delete weights.help
   if (s.won < 700 && (s.won < 600 || s.hp === 80)) delete weights.shop
-  if (!Object.keys(weights).length) weights.empty = 1
+  if (!Object.keys(weights).length) {
+    if (s.stage === 5) weights.help = 1
+    else weights.empty = 1
+  }
   return weights
 }
 export function resolveUnknown05(s: PageRun): UnknownKind {
@@ -89,7 +92,8 @@ export function openSchool05(s: PageRun, kind: Room05['kind']) {
     case 'shop': {
       const pool = availableCards05(s)
       const fresh = s.remainingPriority.find((id) => pool.includes(id))
-      const first = fresh ?? sample05(s, 'shop', pool05(s, s.currentTeacher!), 1)[0]
+      const first =
+        fresh ?? sample05(s, 'shop', pool05(s, s.stage === 5 ? s.major! : s.currentTeacher!), 1)[0]
       const second = sample05(
         s,
         'shop+',

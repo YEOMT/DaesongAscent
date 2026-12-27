@@ -145,7 +145,10 @@ export function resolved(hit: { dodged: boolean; blocked: number; damage: number
   if (hit.dodged) return [part('guard', '회피')]
   const out: Line = []
   if (hit.blocked) out.push(part('guard', hit.blocked + ' 막음'))
-  if (hit.damage) out.push(part(hit.cause === 'burn' ? 'dot' : 'hit', '실제 ' + hit.damage + ' 피해'))
+  if (hit.damage)
+    out.push(
+      part(hit.cause === 'burn' || hit.cause === 'poison' ? 'dot' : 'hit', '실제 ' + hit.damage + ' 피해'),
+    )
   else out.push(part('guard', hit.blocked ? '완전 방어' : '피해 없음'))
   return separate(out)
 }

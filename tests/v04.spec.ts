@@ -27,7 +27,7 @@ test('정규 기술 · 첫 짝꿍과 직접 버리기, 연구점 보존', { tag:
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
   await expect(page.locator('img.mint-title-art')).toBeInViewport()
-  // New climbs use 06. Resume a real, unmodified four-subject enrollment.
+  // New climbs use 07. Resume a real, unmodified four-subject enrollment.
   const snapshot = JSON.parse(
     execFileSync(
       process.execPath,
@@ -131,9 +131,22 @@ test('정규 기술 · 첫 짝꿍과 직접 버리기, 연구점 보존', { tag:
   await look(page, 'comparison')
   await page.keyboard.press('Escape')
   await click('legends')
-  await expect(gallery.locator('[data-locked=false]')).toHaveCount(20)
-  await expect(gallery.locator('[data-locked=true]')).toHaveCount(16)
+  // Keep the legacy 36 and the new 12 on the same shelf. Intern items have a separate tab.
+  const rows = gallery.locator('[data-entry]')
+  await expect(rows).toHaveCount(48)
+  await expect(gallery.locator('[data-locked=false]')).toHaveCount(24)
+  await expect(gallery.locator('[data-locked=true]')).toHaveCount(24)
+  for (const start of [37, 40, 43, 46]) {
+    await expect(page.getByTestId('entry-R' + start)).toHaveAttribute('data-locked', 'false')
+    for (const n of [start + 1, start + 2])
+      await expect(page.getByTestId('entry-R' + n)).toHaveAttribute('data-locked', 'true')
+  }
   await look(page, 'relic')
+  await click('intern-gallery')
+  await expect(gallery.locator('[data-entry^="SP_"]')).toHaveCount(12)
+  await click('fusion-gallery')
+  await expect(rows).toHaveCount(66)
+  await expect(page.getByTestId('entry-HI_EN')).toHaveCount(1)
   expect(errors).toEqual([])
 })
 
