@@ -1,0 +1,39 @@
+/* Neither :active translation nor the older :focus lift may move the hit box.
+   The slot keeps its own outline while the two inner layers move independently. */
+.mint-game main.battle .tray .hand.lane072 button.card[data-uid] {
+  transform: none;
+  translate: none;
+  transition: none;
+  filter: none;
+}
+.hand.lane072 .slide074,
+.hand.lane072 .lift074 {
+  display: block;
+  width: 100%;
+}
+.hand.lane072 .slide074,
+.hand.lane072 .slide074 *,
+.mint-game main.battle .tray .ghost,
+.mint-game main.battle .tray .ghost * {
+  pointer-events: none;
+}
+.mint-game main.battle .tray .ghost {
+  transition: none;
+  transform: translate(-50%, -110%) rotate(var(--tilt074, 0deg));
+}
+.hand.lane072[data-motion074='2'] {
+  --rate074: 0.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hand.lane072[data-motion074] .lift074 {
+    transition: transform calc(100ms * var(--rate074, 1)) ease-out;
+  }
+  .hand.lane072[data-motion074] [data-lift074='over'] .lift074 {
+    transform: translateY(var(--rise074)) scale(var(--zoom074));
+    transition-duration: calc(90ms * var(--rate074, 1));
+  }
+  .hand.lane072[data-motion074] [data-lift074='press'] .lift074 {
+    transform: scale(0.985);
+    transition-duration: calc(55ms * var(--rate074, 1));
+  }
+}

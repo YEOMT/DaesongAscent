@@ -33,6 +33,7 @@ import { Details, Result, type Detail } from './Details'
 import { cardName, colors041, relicName } from './catalog041'
 import { Hand } from './Hand'
 import { useDraw073 } from './v073/draws'
+import { useHandMotion074 } from './v074/handMotion074'
 import { Beats, Intent05, Intent, Resources, Meters, Vital, EnemyStatus, BlockHelp } from './Indicators'
 import { Glyph } from './Glyph'
 import { useAim } from './useAim'
@@ -136,6 +137,7 @@ export function Battle(props: Props) {
   const ended = !busy && (props.review ? isReviewDone(s) : s.phase !== 'PLAYER')
   const b = isCourseRuleset(s.ruleset)
   const current = isAscentRuleset(s.ruleset)
+  const handMotion = useHandMotion074(run, s, prefs, current && !practice && !props.review)
   const previewIntent = !current && (b || isRegularEncounter(s.config.encounter))
   const help = useHelp(page, s.rev, busy || ended || !!detail, inspect)
   const lesson = practice
@@ -155,6 +157,7 @@ export function Battle(props: Props) {
     },
     lesson,
     help,
+    prefs,
   )
   const { previewAim: aim, reset } = controls
   function inspect(uid?: string) {
@@ -219,6 +222,7 @@ export function Battle(props: Props) {
       return
     if (lesson && (command.kind === 'PLAY' ? s.cards[command.uid].id : 'end') !== lesson) return
     if (command.kind === 'END_TURN' && prefs.speed === 0 && performance.now() - g.end < 310) return
+    handMotion.prepare(page.current)
     help.close()
     g.busy = true
     if (command.kind === 'END_TURN') g.end = performance.now()
@@ -235,7 +239,10 @@ export function Battle(props: Props) {
         props.save(r.record)
         step = { after: r.record.state, events: r.events }
       }
-      if (!step) return
+      if (!step) {
+        handMotion.stop()
+        return
+      }
       if (!g.alive) {
         // Home was pressed while waiting for the cross-tab lock.
         step.finish?.()
@@ -248,16 +255,12 @@ export function Battle(props: Props) {
       )
         firstGuard.current = step.after.rev
       g.rev = step.after.rev
+      handMotion.begin(step.events)
       const frame = draws.begin(run, s, step.events, display)
-      const running = animateBattle(
-        stage.current!,
-        s,
-        step.after,
-        step.events,
-        motionOptions,
-        frame,
-        draws.stop,
-      )
+      const running = animateBattle(stage.current!, s, step.after, step.events, motionOptions, frame, () => {
+        draws.stop()
+        handMotion.stop()
+      })
       playback.current = running
       const deadline = window.setTimeout(running.skip, s.dawn ? 8000 : 4000)
       try {
@@ -266,6 +269,7 @@ export function Battle(props: Props) {
         clearTimeout(deadline)
       }
     } catch (error) {
+      handMotion.stop()
       console.warn('전투 연출 중단', error)
     } finally {
       playback.current = null
@@ -273,6 +277,7 @@ export function Battle(props: Props) {
         g.busy = false
         lock(false)
         if (step) {
+          handMotion.commit(step.after, step.events)
           display(step.after)
           speak(narration(s, step.events))
           step.finish?.()
@@ -682,7 +687,16 @@ export function Battle(props: Props) {
             <CourseStrip s={s}>
               <Beats s={s} />
             </CourseStrip>
-            <Hand s={s} c={controls} busy={busy} practice={lesson} draw={draws.paint} />
+            <Hand
+              s={s}
+              c={controls}
+              busy={busy}
+              practice={lesson}
+              draw={(lane, frame) => {
+                handMotion.paint(lane, frame)
+                draws.paint(lane, frame)
+              }}
+            />
             {!busy && pending && <AfterDraw s={s} submit={submit} discard={controls.discard} />}
             {!busy && controls.swap && (
               <div className="chips exchange" role="group" aria-label="손패 교환">

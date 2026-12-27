@@ -157,11 +157,12 @@ export function face06(s: CombatState, uid: string, target?: string) {
       action.addParts ||
       card.cost < base
     )
-  return { hits, all, others, block, draw, active, detail: details.join(' · '), reason, locked }
+  return { action, hits, all, others, block, draw, active, detail: details.join(' · '), reason, locked }
 }
 export function courseFace06(s: CombatState, uid: string, target?: string) {
   const card = battleCard(s, uid)
-  const { hits, all, block, draw, active, detail, reason, locked } = face06(s, uid, target)
+  const result074 = face06(s, uid, target)
+  const { hits, all, block, draw, active, detail, reason, locked } = result074
   const effects: FaceEffect[] = []
   if (hits.length)
     effects.push({ icon: 'blade', tone: 'hit', value: amounts(hits), caption: amounts(hits) + ' 피해' })
@@ -176,6 +177,7 @@ export function courseFace06(s: CombatState, uid: string, target?: string) {
   if (draw) effects.push({ icon: 'draw', tone: 'flow', value: String(draw), caption: draw + '장 뽑기' })
   return {
     card,
+    result074,
     effects,
     active,
     locked,

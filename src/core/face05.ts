@@ -89,12 +89,13 @@ export function face05(s: CombatState, uid: string, target?: string, mode?: Mode
     detail.push('손에 남김')
   const active =
     !locked && !!(action.active || action.erase || action.edit || action.rest || action.heat || action.parts)
-  return { hits, all, block, draw, active, detail: detail.join(' · '), reason, locked }
+  return { action, hits, all, block, draw, active, detail: detail.join(' · '), reason, locked }
 }
 
 export function courseFace05(s: CombatState, uid: string, target?: string, mode?: Mode) {
   const card = battleCard(s, uid, mode)
-  const { hits, all, block, draw, active, detail, reason, locked } = face05(s, uid, target, mode)
+  const result074 = face05(s, uid, target, mode)
+  const { hits, all, block, draw, active, detail, reason, locked } = result074
   const effects: FaceEffect[] = []
   if (hits.length)
     effects.push({ icon: 'blade', tone: 'hit', value: amounts(hits), caption: amounts(hits) + ' 피해' })
@@ -111,6 +112,7 @@ export function courseFace05(s: CombatState, uid: string, target?: string, mode?
   const summary = effects.map((e) => e.caption).join(' · ') || detail
   return {
     card,
+    result074,
     effects,
     active,
     locked,

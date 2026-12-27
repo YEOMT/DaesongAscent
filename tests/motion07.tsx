@@ -14,7 +14,8 @@ import {
   type Subject07,
   type RunCard,
 } from '../src/core'
-import { createRecord } from '../src/persistence'
+import { start071, blankProfile } from '../src/run'
+import { advance, createRecord } from '../src/persistence'
 import { usePrefs } from '../src/app/preferences'
 import { useSound } from '../src/audio/sound'
 
@@ -46,8 +47,47 @@ function Sheet() {
 }
 // Test-only checkpoints: play and all follow-up inputs still pass through
 // the production command, event, targeting and playback APIs.
+function prepareHand074(scene: string) {
+  const approved = ['BA01', 'BA02', 'SC17', 'SC13', 'SC12']
+  const ids =
+    scene === 'chain'
+      ? ['BA02', 'MA02', 'AR03', 'EN03', 'BA01']
+      : scene === 'discard'
+        ? ['TE11', 'TE14', 'BA02', 'BA01', 'TE17']
+        : scene === 'nine'
+          ? [...approved, 'AR06', 'MA_AR', 'EN03', 'SC16']
+          : scene === 'six'
+            ? [...approved, 'AR06']
+            : approved
+  const deck: RunCard[] = [...ids, 'BA03', 'BA01'].map((id, i) => ({
+    id,
+    uid: 'u' + i,
+    upgrade: id === 'AR06' || (id === 'BA02' && !['chain', 'discard'].includes(scene)) ? 1 : 0,
+  }))
+  const state = createRunBattle({
+    ruleset: runRuleset071,
+    deck,
+    seed: 11,
+    encounter: 'MILK071',
+    hp: 80,
+    period: 88,
+    subject: 'AR',
+    link: false,
+    enrolled: ['SC', 'EN', 'TE', 'MA', 'AR'],
+    major: 'AR',
+    bellSubjects: ['MA', 'AR'],
+  })
+  state.hand = deck.slice(0, ids.length).map((c) => c.uid)
+  state.draw = deck.slice(ids.length).map((c) => c.uid)
+  state.student.heat = scene === 'chain' || scene === 'discard' ? 0 : 2
+  state.student.energy = 8
+  return { ...createRecord({ deck: 'EN', encounter: 'BOOK', seed: 11 }), state, ruleset: state.ruleset }
+}
+
 function prepare() {
   const params = new URLSearchParams(location.search)
+  const scene = params.get('hand074')
+  if (scene) return prepareHand074(scene)
   const key = params.get('fight') ?? 'DAWN_PAPER'
   const info = [encounters.intro, ...encounters.elites, ...encounters.final].find((e) => e.id === key)
   const milk = key === 'MILK071'
@@ -109,11 +149,32 @@ function prepare() {
 }
 function Harness() {
   const [record, save] = useState(prepare)
+  const [run] = useState(() =>
+    new URLSearchParams(location.search).has('hand074')
+      ? start071(11, 'hand074', blankProfile('hand'))
+      : null,
+  )
+  const current = run && { ...run, floor: 88, period: 88, rev: record.state.rev, battle: record.state }
   const options = usePrefs()
   useSound('NORMAL_1', options.prefs)
   return (
     <HeroProvider {...options}>
-      <Battle {...options} gear={null} record={record} save={save} home={() => {}} retry={() => {}} />
+      {current ? (
+        <Battle
+          {...options}
+          gear={null}
+          home={() => {}}
+          run={current}
+          execute={async (command) => {
+            const step = advance(record, command)
+            if (!step.ok) throw Error('승인되지 않은 전투 명령')
+            save(step.record)
+            return { after: step.record.state, events: step.events }
+          }}
+        />
+      ) : (
+        <Battle {...options} gear={null} record={record} save={save} home={() => {}} retry={() => {}} />
+      )}
     </HeroProvider>
   )
 }

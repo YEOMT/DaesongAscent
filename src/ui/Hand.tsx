@@ -16,7 +16,7 @@ import {
   battleCard,
   type CombatState,
 } from '../core'
-import { Effect, speech, tone } from './Effects'
+import { authored, Effect, speech, tone } from './Effects'
 import { liveEffects } from './CardCopy'
 import { CardArt } from './CardArt'
 import { Glyph, symbolText } from './Glyph'
@@ -25,6 +25,8 @@ import type { HandDraw073 } from './v073/draws'
 import { handTargets, resolveGesture, revealCard } from './gesture'
 
 import { Kind, kindLabel } from './Kind'
+import { tilt074 } from './v074/input074'
+import './v074/input074.css'
 
 // Animate a change on the same physical card, never a draw or a rerender.
 function Value({ value }: { value: string }) {
@@ -151,11 +153,11 @@ export function Hand({
   const branch = !modern && aim.uid && s.cards[aim.uid].id === 'EN06' ? cardFace(s, aim.uid).effects : null
   const dragged =
     ghost && modern && cardUI[s.cards[ghost.uid].id] ? handView(s, ghost.uid, previewAim) : undefined
-  const drop = ghost && resolveGesture(s, aim, aim.over ?? '')
+  const drop = ghost && resolveGesture(s, aim, aim.over ?? '', c.chosen)
   const valid = !!(drop?.command || drop?.aim.confirmed)
   return (
     <>
-      <div className="hand lane072" ref={hand}>
+      <div className="hand lane072" ref={hand} data-motion074={c.motion || undefined}>
         {s.hand.map((uid, i) => {
           const selected = aim.uid === uid
           const instance = s.cards[uid]
@@ -189,11 +191,16 @@ export function Hand({
                 data-lit={instance.id === practice}
                 data-poor={!actionable && !!view.reason}
                 aria-label={[i + 1 + '번 ' + view.label, cue].filter(Boolean).join(', ')}
+                aria-description={speech(authored(view.print.detail))}
                 aria-pressed={selected || c.discard.includes(uid)}
                 data-discard07={c.discard.includes(uid) || undefined}
                 disabled={busy}
               >
-                <Card041 id={instance.id} size="hand" live={view} />
+                <span className="slide074">
+                  <span className="lift074">
+                    <Card041 id={instance.id} size="hand" live={view} />
+                  </span>
+                </span>
               </button>
             )
           }
@@ -571,7 +578,7 @@ export function Hand({
                 ' ' +
                 ghost.x +
                 ' ' +
-                (ghost.y - 72)
+                ghost.y
               }
               stroke={valid ? '#397479' : '#212e48'}
               fill="none"
@@ -582,8 +589,15 @@ export function Hand({
           <div
             aria-hidden="true"
             className="ghost"
+            inert
             data-valid={valid}
-            style={{ left: ghost.x, top: ghost.y }}
+            style={
+              {
+                left: ghost.x,
+                top: ghost.y,
+                '--tilt074': (c.motion ? tilt074(ghost.x - ghost.from) : 0) + 'deg',
+              } as CSSProperties
+            }
           >
             {dragged ? (
               <Card041 id={s.cards[ghost.uid].id} size="hand" live={dragged} />

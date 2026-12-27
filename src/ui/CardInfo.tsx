@@ -5,6 +5,7 @@ import terms from './v072/terms072.json'
 import type { Aim } from './gesture'
 import {
   actionName,
+  cost06,
   isBuildRuleset,
   isAscentRuleset,
   runRulesetC,
@@ -142,15 +143,28 @@ export function CardInfo({
     }
     const { row, state, detail } = cardView(identity)
     const view = s && uid && s.hand.includes(uid) ? live041(s, uid, aim ?? { uid }) : undefined
+    const base = uid && s?.festival && physical ? cost06(s, uid).base : undefined
+    const marker = uid ? s?.enemies.find((e) => e.hp && e.marked === uid) : undefined
     return (
       <div className="info041" data-surface="light" style={colors041} data-instance={uid}>
         {view && (
           <p className="formula" data-live-card={uid}>
-            지금 · <Effect kind="flow">정신력 {view.cost}</Effect> · {view.role} · {view.target} ·{' '}
+            지금 · <Effect kind="flow">정신력 {view.cost}</Effect>
+            {base !== undefined && base !== view.cost && ' (기본 비용 ' + base + ')'} · {view.role} ·{' '}
+            {view.target} ·{' '}
             <EffectText parts={view.rows.flatMap((line, i) => (i ? [' · ', ...line] : line))} icons />
+            {view.badge && (
+              <>
+                {' '}
+                · <Effect kind={view.badge === view.reason ? 'quiet' : 'resource'}>{view.badge}</Effect>
+              </>
+            )}
           </p>
         )}
-        {view?.context && s?.festival && <p>{view.context}</p>}
+        {view?.context && <p>{view.context}</p>}
+        {id === 'SO19' && <p>현재 판에서는 교역권을 써도 방어가 지급되지 않습니다.</p>}
+        {marker && <p>{marker.id === 'paper' ? '빨간 줄' : '책갈피'}</p>}
+        {physical?.held && <p>보류 중</p>}
         {copy && <p>복사본</p>}
         {temp && <p>임시 강화 · 한 번 쓰거나 전투가 끝나면 풀립니다.</p>}
         {!!identity.processed && <p>가공 +{identity.processed} · 다음 사용 한 번. 버려도 유지됩니다.</p>}
@@ -182,7 +196,7 @@ export function CardInfo({
         {(pair || id.includes('_')) && (
           <p>제작할 때 두 과목의 원본은 모두 덱에 남습니다. 강화·복사·융합 재료로는 쓸 수 없습니다.</p>
         )}
-        {physical?.exhaust && <p>사용하면 이 전투에서 소멸</p>}
+        {(physical?.exhaust || view?.exhaust074) && <p>사용하면 이 전투에서 소멸</p>}
         {physical?.holdUsed && <p>이미 보류했습니다.</p>}
         {!isAscentRuleset(ruleset) && tips[id] && <p className="study-tip">{displayCopy(tips[id])}</p>}
         {lore && row.lore && <p className="lore041">{row.lore}</p>}

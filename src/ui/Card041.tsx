@@ -8,6 +8,7 @@ export { cardView } from './catalog041'
 import { live041 } from './live041'
 import type { Aim } from './gesture'
 import './card041.css'
+import { frame074 } from './v074/frame074'
 
 export function Badge({ name }: { name: string }) {
   return (
@@ -29,7 +30,8 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
   const live = live041(s, uid, aim)
   const print = cardView({ ...physical, uid, ruleset: s.ruleset })
   const { state, row } = print
-  const { processed, held, exhaust } = physical
+  const { processed, held } = physical
+  const exhaust = physical.exhaust || live.exhaust074
   const base = s.festival ? cost06(s, uid).base : live.cost
   const enemy = s.enemies.find((e) => e.hp && e.marked === uid)
   const mark = enemy?.id === 'paper' ? 'redLine' : enemy ? 'lost' : undefined
@@ -49,11 +51,16 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
   ]
   const title = print.name + ' · ' + row.rarity + ' · ' + live.role + ' · ' + live.target
   const summary = live.rows.flatMap((line, i) => (i ? [' · ', ...line] : line))
-  const notes = [...flags, live.context].filter(Boolean).join(' · ')
-  const rule =
-    !s.festival?.pending && !s.advanced?.exchange && (!aim.uid || aim.uid === uid) && !live.reason
-      ? authored(print.detail)
-      : []
+  const notes = [
+    ...flags.filter(
+      (flag) => !live.rows.some((row) => row.some((p) => typeof p !== 'string' && p.text === flag)),
+    ),
+    live.badge,
+    live.context,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const rule = authored(print.detail)
   const detail: Line = rule.length ? [...(notes ? [notes + ' · '] : []), ...rule] : [notes].filter(Boolean)
   const label = [title, row.subject, '정신력 ' + live.cost, speech(summary), notes].filter(Boolean).join(', ')
   return {
@@ -68,13 +75,13 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
     held,
     exhaust,
     mark,
-    title,
+    title: isAscentRuleset(s.ruleset) ? title + ' · 정신력 ' + live.cost : title,
     summary,
     detail,
     label,
   }
 }
-function Results({ rows, active }: { rows: Line[]; active?: boolean }) {
+function Results({ rows, active, hand }: { rows: Line[]; active?: boolean; hand?: boolean }) {
   const result = useRef<HTMLSpanElement>(null)
   const value = rows.map(speech).join(' ')
   const previous = useRef(value)
@@ -85,6 +92,7 @@ function Results({ rows, active }: { rows: Line[]; active?: boolean }) {
     if (
       !node ||
       !changed ||
+      node.closest('[data-mint074]') ||
       node.closest('[data-reduced="true"]') ||
       matchMedia('(prefers-reduced-motion: reduce)').matches
     )
@@ -96,7 +104,15 @@ function Results({ rows, active }: { rows: Line[]; active?: boolean }) {
     <>
       {rows.map((parts, i) => {
         const length = parts.map((p) => (typeof p === 'string' ? p : p.text)).join('').length
-        const width = i ? (length > 19 ? 'lng' : '') : length > 14 ? 'lng' : length > 8 ? 'med' : ''
+        const width = i
+          ? length > (hand ? 12 : 19)
+            ? 'lng'
+            : ''
+          : length > 14
+            ? 'lng'
+            : length > 8
+              ? 'med'
+              : ''
         return (
           <span
             key={i}
@@ -104,7 +120,18 @@ function Results({ rows, active }: { rows: Line[]; active?: boolean }) {
             className={(i ? 'minor ' : 'mainline ') + width}
             data-current={(!i && active) || undefined}
           >
-            <EffectText parts={parts} icons={length <= 7} />
+            <EffectText
+              parts={parts}
+              icons={
+                hand
+                  ? !i &&
+                    length <= 7 &&
+                    parts.length === 1 &&
+                    typeof parts[0] !== 'string' &&
+                    ['hit', 'guard'].includes(parts[0].tone)
+                  : length <= 7
+              }
+            />
           </span>
         )
       })}
@@ -152,7 +179,12 @@ export function Card041({
   const dest = live?.target ?? view.target
   const name = cardName(id, ruleset)
   const label = live?.label ?? view.label
+  const newHand = !!live && size === 'hand' && isAscentRuleset(live.ruleset)
+  const portrait = !mini && size !== 'hand' && isAscentRuleset(ruleset)
+  const art074 = newHand || portrait ? frame074(grade) : undefined
+  const skin074 = art074 ? 'frame' : newHand && grade === '융합' ? 'dual' : undefined
   const style = {
+    ...art074,
     ...colors041,
     '--frameArt': 'url("' + frameUrl(grade) + '")',
     '--gradeTone': 'var(--band)',
@@ -162,8 +194,11 @@ export function Card041({
       className={'card041' + (compact ? ' compact041' : '')}
       data-surface="light"
       data-size={size}
-      data-dense={dense || undefined}
+      data-dense={(!newHand && dense) || undefined}
       data-instance={view.uid}
+      data-mint074={skin074}
+      data-copy074={newHand ? 'short' : undefined}
+      data-locked074={newHand && live.reason ? true : undefined}
       data-up={up}
       data-grade={grade}
       data-subject={first}
@@ -187,6 +222,7 @@ export function Card041({
                 <Glyph icon={live.mark} />
               </span>
             )}
+            {newHand && live.badge && <span className="badge074">{live.badge}</span>}
             {!!processed && (
               <span className="mod">
                 <Glyph icon="process" />
@@ -219,7 +255,7 @@ export function Card041({
                 {dest}
               </span>
               <span className={live ? 'result041 effects' : 'result041'}>
-                <Results rows={rows} active={live?.active} />
+                <Results rows={rows} hand={newHand} active={live?.active} />
               </span>
             </>
           )}

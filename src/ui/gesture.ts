@@ -20,6 +20,18 @@ export function paired(a: Tap | undefined, b: Tap) {
     Math.hypot(b.x - a.x, b.y - a.y) <= (mouse ? 12 : 24)
   )
 }
+// Decide only while a press is still a tap candidate. Captured movement keeps
+// the first direction even if the user reverses it or leaves the hand lane.
+export function handMotion(type: string, dx: number, dy: number, overflow: number) {
+  if (Math.hypot(dx, dy) < 10) return 'tap'
+  return type === 'touch' && overflow > 1 && Math.abs(dx) > Math.abs(dy) ? 'scroll' : 'play'
+}
+
+export function toggleDiscard(chosen: string[], uid: string, limit: number) {
+  if (chosen.includes(uid)) return chosen.filter((id) => id !== uid)
+  return chosen.length < limit ? [...chosen, uid] : chosen
+}
+
 export type Aim = {
   uid: string
   spend?: number
@@ -85,11 +97,23 @@ export function candidates(s: CombatState, uid: string, mode?: Mode) {
   ]
 }
 // 'auto' belongs to a quick activation. 'floor' is only dispatched for drops.
-export function resolveGesture(s: CombatState, a: Aim, where: string): { aim: Aim; command?: Command } {
+export function resolveGesture(
+  s: CombatState,
+  a: Aim,
+  where: string,
+  chosen?: string,
+): { aim: Aim; command?: Command } {
   if (!s.hand.includes(a.uid)) return { aim: idle }
   const { uid } = a
   const t = battleCard(s, uid).target
   const live = candidates(s, uid, a.mode)
+  if (
+    chosen &&
+    live.includes(chosen) &&
+    (where === 'auto' || where === 'floor') &&
+    (t === 'one' || t === 'student-or-one')
+  )
+    where = chosen
   const multiple = where === 'auto' && live.length > 1 && t !== 'all'
   if (multiple) return { aim: a }
   const dest =

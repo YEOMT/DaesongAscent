@@ -12,7 +12,7 @@ type Copy = {
   detail?: string | Line
   icon?: string
 }
-type Tip = { anchor: HTMLElement; key: string; path: 'mouse' | 'key' | 'pin'; rev: number }
+type Tip = { anchor: HTMLElement; key: string; path: 'mouse' | 'key' | 'pin'; rev: number; copy?: string }
 const selector = '[data-help]'
 function from(node: EventTarget | null) {
   return node instanceof Element ? node.closest<HTMLElement>(selector) : null
@@ -145,13 +145,23 @@ export function useHelp(
         return
       if (path === 'mouse' && page.current?.querySelector('.ghost')) return
       close()
-      const next = { anchor, path, rev, key: anchor.dataset.help! }
-      anchor.setAttribute('aria-describedby', id)
+      const next = { anchor, path, rev, key: anchor.dataset.help!, copy: anchor.dataset.copy }
+      // Live cards already expose the current numbers in their name and
+      // the full rule in aria-description. Don't read the same copy again.
+      if (!anchor.hasAttribute('aria-description')) anchor.setAttribute('aria-describedby', id)
       shown.current = next
       set(next)
     },
     [busy, rev, close, id, page],
   )
+  // Focus can select a discard preview in the same React commit. Read the
+  // committed copy before painting, never the previous target's rules.
+  useLayoutEffect(() => {
+    if (!tip || shown.current !== tip || tip.anchor.dataset.copy === tip.copy) return
+    const updated = { ...tip, copy: tip.anchor.dataset.copy }
+    shown.current = updated
+    set(updated)
+  })
   useLayoutEffect(() => {
     if (!tip || !pop.current) return
     if (!tip.anchor.isConnected || tip.anchor.dataset.help !== tip.key || tip.rev !== rev || busy) {
@@ -194,11 +204,17 @@ export function useHelp(
       waiting = el
     }
     const motion = (e: PointerEvent) => {
-      if (released) return
-      if (waiting && from(e.target) === waiting && !e.buttons && e.pointerType === 'mouse') {
-        const el = waiting
+      if (released || e.buttons || e.pointerType !== 'mouse' || shown.current?.path === 'pin') return
+      const el = from(e.target)
+      if (!el || shown.current?.anchor === el) return
+      if (el.dataset.uid) {
+        // Only a real move starts the one-second stationary-card timer.
+        // A fresh hand under a stationary cursor can dispatch pointerover.
+        clearTimeout(timer.current)
+        timer.current = window.setTimeout(() => open(el, 'mouse'), 1000)
+      } else if (el === waiting) {
         waiting = null
-        timer.current = window.setTimeout(() => open(el, 'mouse'), el.dataset.uid ? 1000 : 150)
+        timer.current = window.setTimeout(() => open(el, 'mouse'), 150)
       }
     }
     const leave = (e: PointerEvent) => {
@@ -250,7 +266,12 @@ export function useHelp(
     const key = (e: KeyboardEvent) => {
       if (root.closest('[hidden]') || document.querySelector('dialog[open]')) return
       swallowed = false
-      keyboard = e.key === 'Tab' || e.key.startsWith('Arrow')
+      keyboard =
+        e.key === 'Tab' ||
+        e.key.startsWith('Arrow') ||
+        /^[1-9]$/.test(e.key) ||
+        e.key === 'Enter' ||
+        e.key === ' '
       if (e.key === 'Escape') {
         const visible = !!shown.current
         close()
@@ -331,6 +352,7 @@ export function useHelp(
       'blur',
       'orientationchange',
       'visibilitychange',
+      'pagehide',
       'pageshow',
     ])
       window.addEventListener(name, clear, name === 'blur' ? { signal: abort.signal } : options)
@@ -340,7 +362,7 @@ export function useHelp(
       close()
     }
   }, [page, busy, close, open])
-  const copy: Copy | undefined = tip?.anchor.dataset.copy ? JSON.parse(tip.anchor.dataset.copy) : undefined
+  const copy: Copy | undefined = tip?.copy ? JSON.parse(tip.copy) : undefined
   return {
     close,
     pin: (el: HTMLElement) => open(el, 'pin'),

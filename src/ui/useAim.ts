@@ -8,7 +8,6 @@ import {
   type RefObject,
 } from 'react'
 import {
-  battleCard,
   exchangeOptions06,
   canHold,
   isBuildRuleset,
@@ -19,9 +18,10 @@ import {
   type Command,
 } from '../core'
 import {
-  candidates,
   branchChoices,
   handTargets,
+  handMotion,
+  toggleDiscard,
   idle,
   paired,
   previewAim,
@@ -32,6 +32,7 @@ import {
 } from './gesture'
 
 import { live041 } from './live041'
+import { createLift074, motionSpeed, type InputPrefs } from './v074/input074'
 
 type Down = Tap & {
   node: HTMLButtonElement
@@ -40,10 +41,13 @@ type Down = Tap & {
   timer: number
   mode: 'tap' | 'play' | 'scroll' | 'read'
 }
-const zone = (x: number, y: number) => {
+const zone = (s: CombatState, d: Down, x: number, y: number) => {
   const el = document.elementFromPoint(x, y)
-  const uid = el?.closest<HTMLElement>('.card[data-actionable=true]')?.dataset.uid
-  if (uid) return uid
+  // A fast release may be the first event beyond 10px. The actionable
+  // attribute has not necessarily painted yet. Use legal UIDs from this rev.
+  const uid = el?.closest<HTMLElement>('.hand button.card[data-uid]')?.dataset.uid
+  if (uid) return handTargets(s, d.uid).includes(uid) ? uid : ''
+  if (y >= d.y) return ''
   if (el?.closest('button:not(.target),dialog,.intent,.resources,.chips,[role=tooltip]')) return ''
   return el?.closest<HTMLElement>('[data-drop]')?.dataset.drop ?? ''
 }
@@ -64,7 +68,10 @@ export function useAim(
   submit: (command: Command) => void,
   practice?: string,
   help?: { close: () => void; pin: (el: HTMLElement) => void },
+  prefs: InputPrefs = { speed: 1, reduced: false },
 ) {
+  const [lift] = useState(createLift074)
+  const [motion, setMotion] = useState(() => motionSpeed(prefs))
   const [aim, setAim] = useState<Aim>(idle)
   const [picked, preselect] = useState<{ id: string; rev: number }>()
   const [swapRev, toggleSwap] = useState<number>()
@@ -95,12 +102,13 @@ export function useAim(
   const release = useCallback(() => {
     const d = active.current
     active.current = undefined
+    lift.clear()
     if (d) {
       clearTimeout(d.timer)
       if (d.node.hasPointerCapture(d.pointer)) d.node.releasePointerCapture(d.pointer)
     }
     moveGhost(undefined)
-  }, [])
+  }, [lift])
   const reset = useCallback(() => {
     moveFocus.current = false
     release()
@@ -171,12 +179,7 @@ export function useAim(
   function take(a: Aim, where: string, key = false) {
     last.current = undefined
     if (blocked() || !a.uid) return
-    const useChosen =
-      chosen &&
-      candidates(s, a.uid, a.mode).includes(chosen) &&
-      (where === 'auto' || where === 'floor') &&
-      ['one', 'student-or-one'].includes(battleCard(s, a.uid).target)
-    const { aim: next, command } = resolveGesture(s, a, useChosen ? chosen : where)
+    const { aim: next, command } = resolveGesture(s, a, where, chosen)
     if (command) {
       reset()
       if (!validate(s, command)) submit(command)
@@ -195,6 +198,7 @@ export function useAim(
     }
   }
   function mode(mode: 'paid' | 'free', key: boolean) {
+    last.current = undefined
     const a = { ...current.current, mode }
     if (a.confirmed) take(a, a.confirmed, key)
     else {
@@ -207,6 +211,7 @@ export function useAim(
     take(a, a.confirmed ?? 'auto', key)
   }
   function select(uid: string, key = false) {
+    if (blocked() || !s.hand.includes(uid)) return
     help?.close()
     if (picking) {
       if (blocked() || !picking.includes(uid)) return
@@ -216,11 +221,7 @@ export function useAim(
           const chosen = prev?.rev === s.rev ? prev.uids : []
           return {
             rev: s.rev,
-            uids: chosen.includes(uid)
-              ? chosen.filter((id) => id !== uid)
-              : chosen.length < max
-                ? [...chosen, uid]
-                : chosen,
+            uids: toggleDiscard(chosen, uid, max),
           }
         })
       } else submit(pending ? { kind: 'CHOOSE', rev: s.rev, uid } : { kind: 'EXCHANGE', rev: s.rev, uid })
@@ -234,8 +235,9 @@ export function useAim(
       take(current.current, uid, key)
       return
     }
+    const selected = current.current.uid === uid
     reset()
-    if (!allowed(uid)) return
+    if (selected || !allowed(uid)) return
     set({ uid })
     if (key) {
       const el = page.current?.querySelector<HTMLElement>('[data-uid="' + uid + '"]')
@@ -243,61 +245,73 @@ export function useAim(
       moveFocus.current = true
     }
   }
+  function read(d: Down) {
+    d.mode = 'read'
+    lift.clear()
+    last.current = undefined
+    help?.pin(d.node)
+  }
   function down(e: PE<HTMLButtonElement>, uid: string) {
     pointerType.current = e.pointerType
     if (e.button !== 0 || !e.isPrimary || blocked() || active.current) return
     const node = e.currentTarget
     node.setPointerCapture(e.pointerId)
+    if (node.dataset.actionable === 'true') over(uid)
     const d: Down = {
       ...point(e, uid, s.rev),
       node,
       pointer: e.pointerId,
       mode: 'tap',
       left: node.parentElement!.scrollLeft,
-      timer:
-        e.pointerType === 'mouse'
-          ? 0
-          : window.setTimeout(() => {
-              if (active.current === d && d.mode === 'tap' && !blocked()) {
-                d.mode = 'read'
-                last.current = undefined
-                help?.pin(node)
-              }
-            }, 1000),
+      timer: 0,
     }
     active.current = d
+    lift.pose(node, 'press')
+    if (d.type !== 'mouse')
+      d.timer = window.setTimeout(() => {
+        if (active.current === d && d.mode === 'tap' && !blocked()) read(d)
+      }, 1000)
   }
   function move(e: PE<HTMLButtonElement>) {
     const d = active.current
-    if (!d || d.pointer !== e.pointerId || d.rev !== s.rev) return
+    if (!d) {
+      const node = e.currentTarget
+      if (!e.buttons && e.pointerType === 'mouse' && !blocked()) {
+        if (node.dataset.actionable === 'true') over(node.dataset.uid!)
+        lift.pose(node, 'over')
+      }
+      return
+    }
+    if (d.pointer !== e.pointerId || d.rev !== s.rev) return
     const dx = e.clientX - d.x,
       dy = e.clientY - d.y,
       hand = d.node.parentElement!
-    if (d.mode === 'tap' && Math.hypot(dx, dy) >= 10) {
+    if (d.mode === 'tap') {
+      const next = handMotion(d.type, dx, dy, hand.scrollWidth - hand.clientWidth)
+      if (next === 'tap') return
       help?.close()
       clearTimeout(d.timer)
       last.current = undefined
-      const scroll =
-        d.type === 'touch' && hand.scrollWidth > hand.clientWidth + 1 && Math.abs(dx) > Math.abs(dy)
-      d.mode = scroll ? 'scroll' : picking ? 'read' : 'play'
-      if (scroll) {
-        if (!handTargets(s, current.current.uid).length) set(idle)
-      } else if (allowed(d.uid))
-        set(
-          current.current.uid === d.uid
-            ? {
-                uid: d.uid,
-                spend: current.current.spend,
-                mode: current.current.mode,
-                waive: current.current.waive,
-              }
-            : { uid: d.uid },
-        )
-      else return
+      lift.clear()
+      d.mode = next
+      const targets = handTargets(s, current.current.uid)
+      if (next === 'scroll') {
+        set(targets.length ? { ...current.current, over: undefined } : idle)
+      } else {
+        // Pending discard/exchange taps and a hand target can never turn into
+        // playing that same card when the finger slips.
+        if (picking || s.advanced?.exchange || targets.includes(d.uid) || !allowed(d.uid)) {
+          if (current.current.over) set({ ...current.current, over: undefined })
+          d.mode = 'read'
+          return
+        }
+        const { uid, spend, mode, waive } = current.current
+        set(uid === d.uid ? { uid, spend, mode, waive } : { uid: d.uid })
+      }
     }
     if (d.mode === 'scroll') hand.scrollLeft = d.left - dx
     if (d.mode === 'play') {
-      const dest = zone(e.clientX, e.clientY)
+      const dest = zone(s, d, e.clientX, e.clientY)
       if (dest !== current.current.over) set({ ...current.current, over: dest })
       moveGhost({ uid: d.uid, x: e.clientX, y: e.clientY, from: d.x, top: d.y })
     }
@@ -305,24 +319,18 @@ export function useAim(
   function up(e: PE<HTMLButtonElement>) {
     const d = active.current
     if (!d || d.pointer !== e.pointerId) return
-    if (blocked() || d.rev !== s.rev) {
+    if (blocked() || d.rev !== s.rev || d.node !== e.currentTarget || d.node.dataset.uid !== d.uid) {
       reset()
       return
     }
+    // pointerup can contain a newer position than the last pointermove.
     move(e)
-    if (!active.current) return
+    if (active.current !== d) return
+    if (d.mode === 'tap' && d.type !== 'mouse' && e.timeStamp - d.at >= 1000) read(d)
     release()
     if (d.mode === 'scroll' || d.mode === 'read') return
     if (d.mode === 'play') {
-      if (e.clientY >= d.y && !handTargets(s, d.uid).length) {
-        reset()
-        return
-      }
-      take(current.current, zone(e.clientX, e.clientY))
-      return
-    }
-    if (d.type !== 'mouse' && e.timeStamp - d.at >= 1000) {
-      help?.pin(d.node)
+      take(current.current, current.current.over ?? '')
       return
     }
     const t = point(e, d.uid, s.rev)
@@ -342,13 +350,24 @@ export function useAim(
     return {
       onPointerDown: (e: PE<HTMLButtonElement>) => down(e, uid),
       onPointerMove: move,
+      onPointerLeave: (e: PE<HTMLButtonElement>) => {
+        lift.clear(e.currentTarget)
+        if (e.pointerType !== 'touch' && current.current.over === uid) over('')
+      },
+      onFocus: (e: { currentTarget: HTMLButtonElement }) => {
+        if (e.currentTarget.dataset.actionable === 'true') over(uid)
+      },
+      onBlur: () => {
+        if (current.current.over === uid) over('')
+      },
       onPointerUp: up,
       onPointerCancel: reset,
       onLostPointerCapture: (e: PE) => {
         if (active.current?.pointer === e.pointerId) reset()
       },
-      onClick: (e: { detail: number }) => {
-        if (!e.detail) select(uid, true)
+      onClick: (e: { detail: number; nativeEvent: MouseEvent }) => {
+        // Pointer activation was consumed on up. Accept only a keyboard or AT click here.
+        if (!e.detail && !active.current && !(e.nativeEvent as PointerEvent).pointerType) select(uid, true)
       },
       onContextMenu: (e: { preventDefault: () => void }) => {
         e.preventDefault()
@@ -356,18 +375,39 @@ export function useAim(
       },
     }
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => {
+      lift.clear()
+      setMotion(motionSpeed(prefs))
+    }
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [lift, prefs.reduced, prefs.speed])
+  useLayoutEffect(() => {
     reset()
     const scrolled = () => {
+      lift.clear()
       last.current = undefined
-      if (active.current?.mode === 'tap') release()
+      const d = active.current
+      if (d?.mode === 'scroll') return
+      if (d?.mode === 'play') reset()
+      else if (d) release()
+      const a = current.current
+      if (a.over && a.over !== (document.activeElement as HTMLElement)?.dataset?.uid)
+        set({ ...a, over: undefined })
     }
     const root = page.current
     root?.addEventListener('scroll', scrolled, true)
     const abort = (e: PointerEvent) => {
       if (!e.isPrimary || (active.current && active.current.pointer !== e.pointerId)) reset()
+      else if (e.button !== 0 || !(e.target instanceof Element && e.target.closest('.hand button.card'))) {
+        lift.clear()
+        last.current = undefined
+      }
     }
-    const events = ['resize', 'orientationchange', 'blur', 'pointercancel']
+    const events = ['resize', 'orientationchange', 'blur', 'pointercancel', 'pagehide']
     window.addEventListener('pointerdown', abort, true)
     events.forEach((name) => window.addEventListener(name, reset))
     document.addEventListener('visibilitychange', reset)
@@ -378,7 +418,7 @@ export function useAim(
       document.removeEventListener('visibilitychange', reset)
       reset()
     }
-  }, [reset, release, page, s.rev, busy])
+  }, [reset, release, set, lift, page, s.rev, busy])
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
@@ -393,12 +433,19 @@ export function useAim(
         if (['Enter', ' '].includes(e.key)) e.preventDefault()
         return
       }
+      if (active.current && e.key !== 'Escape') {
+        if (['Enter', ' '].includes(e.key)) e.preventDefault()
+        return
+      }
+      lift.clear()
+      last.current = undefined
       const a = current.current
       if (e.key === 'Escape') {
-        if (a.uid)
-          page.current
-            ?.querySelector<HTMLElement>('.hand [data-uid="' + a.uid + '"]')
-            ?.focus({ preventScroll: true })
+        if (a.uid) {
+          const source = page.current?.querySelector<HTMLElement>('.hand [data-uid="' + a.uid + '"]')
+          source?.focus({ preventScroll: true })
+          revealCard(source)
+        }
         preselect(undefined)
         toggleSwap(undefined)
         stageDiscard(undefined)
@@ -449,6 +496,7 @@ export function useAim(
     },
     aim,
     previewAim: previewAim(s, aim, chosen),
+    motion,
     reset,
     ghost,
     problem,
