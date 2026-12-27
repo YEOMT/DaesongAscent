@@ -17,7 +17,16 @@ import {
   type CombatState,
   type Command,
 } from '../core'
-import { branchChoices, handTargets, idle, paired, resolveGesture, type Aim, type Tap } from './gesture'
+import {
+  candidates,
+  branchChoices,
+  handTargets,
+  idle,
+  paired,
+  resolveGesture,
+  type Aim,
+  type Tap,
+} from './gesture'
 
 type Down = Tap & {
   node: HTMLButtonElement
@@ -56,6 +65,8 @@ export function useAim(
   const [swapRev, toggleSwap] = useState<number>()
   const swap = !!s.festival?.exchange && swapRev === s.rev
   const pending = s.festival?.pending
+  const [selection, stageDiscard] = useState<{ rev: number; uids: string[] }>()
+  const discard = selection?.rev === s.rev ? selection.uids : []
   const picking = pending
     ? pending.kind === 'AR07'
       ? []
@@ -114,7 +125,7 @@ export function useAim(
           : locked === 'HP_COST'
             ? '체력 부족'
             : locked
-              ? card.ops[0][0] === 'ascent' || card.ops[0][0] === 'festival'
+              ? card.ops[0][0] === 'ascent' || card.ops[0][0] === 'festival' || card.ops[0][0] === 'dawn'
                 ? context
                 : card.target === 'card'
                   ? card.ops.some(([op]) => op === 'freeMod')
@@ -157,6 +168,7 @@ export function useAim(
     if (blocked() || !a.uid) return
     const useChosen =
       chosen &&
+      candidates(s, a.uid, a.mode).includes(chosen) &&
       (where === 'auto' || where === 'floor') &&
       ['one', 'student-or-one'].includes(battleCard(s, a.uid).target)
     const { aim: next, command } = resolveGesture(s, a, useChosen ? chosen : where)
@@ -192,8 +204,21 @@ export function useAim(
   function select(uid: string, key = false) {
     help?.close()
     if (picking) {
-      if (!blocked() && picking.includes(uid))
-        submit(pending ? { kind: 'CHOOSE', rev: s.rev, uid } : { kind: 'EXCHANGE', rev: s.rev, uid })
+      if (blocked() || !picking.includes(uid)) return
+      if (pending?.kind === 'HO19' || pending?.kind === 'HO20') {
+        const max = pending.max ?? 0
+        stageDiscard((prev) => {
+          const chosen = prev?.rev === s.rev ? prev.uids : []
+          return {
+            rev: s.rev,
+            uids: chosen.includes(uid)
+              ? chosen.filter((id) => id !== uid)
+              : chosen.length < max
+                ? [...chosen, uid]
+                : chosen,
+          }
+        })
+      } else submit(pending ? { kind: 'CHOOSE', rev: s.rev, uid } : { kind: 'EXCHANGE', rev: s.rev, uid })
       return
     }
     if (s.advanced?.exchange) {
@@ -366,6 +391,7 @@ export function useAim(
       if (e.key === 'Escape') {
         preselect(undefined)
         toggleSwap(undefined)
+        stageDiscard(undefined)
         reset()
         return
       }
@@ -399,6 +425,7 @@ export function useAim(
   const branches = branchChoices(s, aim)
   return {
     picking,
+    discard,
     swap,
     chosen,
     chooseEnemy: (id: string) => {

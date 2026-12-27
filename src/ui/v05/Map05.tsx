@@ -39,7 +39,7 @@ export function Map05({
   function locate(animate: boolean) {
     const el = viewport.current!
     el.scrollTo({
-      top: position - el.clientHeight * 0.77,
+      top: position - el.clientHeight * 0.75,
       behavior:
         animate && !reduced && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant',
     })

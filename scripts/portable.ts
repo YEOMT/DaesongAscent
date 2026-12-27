@@ -40,7 +40,18 @@ const css = entry('.css')
     /url\(["']?(?:\.\/)?(?:assets\/)?([\w.-]+\.(?:png|svg))["']?\)/g,
     (_, file: string) => 'url(' + image(file) + ')',
   )
-const code = entry('.js')
+const bundle = entry('.js')
+// Raw event artwork has no emitted URL. Verify the actual keys included in both bundles.
+for (const [dir, count] of [
+  ['v05/events', 128],
+  ['v071/scenes', 36],
+] as const) {
+  const icons = readdirSync('src/ui/' + dir).filter((name) => name.endsWith('.svg'))
+  if (icons.length !== count) throw Error('사건 원화 수량 오류 ' + dir)
+  for (const name of icons)
+    if (!bundle.includes('/' + dir.split('/')[1] + '/' + name)) throw Error('사건 그림 누락 ' + name)
+}
+const code = bundle
   .replace(/\.\/audio\/bgm\/[\w-]+\.mp3/g, (file) => asset(join('dist', file), 'audio/mpeg'))
   .replaceAll('./badge.svg', badge)
   .replace(

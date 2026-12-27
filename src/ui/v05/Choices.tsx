@@ -1,7 +1,14 @@
 import { useRef, useState, useEffect, type ReactNode } from 'react'
 import { type RunCard } from '../../core'
-import { type PageRun, type Subject06, is06, type RunAction, linkOptions05, qualified } from '../../run'
-import { pairs06 } from '../../content/advanced'
+import {
+  type PageRun,
+  type Subject07,
+  isFestivalRun,
+  type RunAction,
+  linkOptions05,
+  qualified,
+} from '../../run'
+import { pairs07 } from '../../content/advanced'
 import { Card041 } from '../Card041'
 import { CardCopy } from '../CardCopy'
 import { CardInfo } from '../CardInfo'
@@ -71,8 +78,12 @@ export function Choice05({
         className="sample-art"
         aria-pressed={selected}
         disabled={disabled}
-        aria-label={cardName(id, 'run-0.6.0', plus) + ' ' + label}
+        aria-label={cardName(id, 'run-0.7.0', plus) + ' ' + label}
         data-testid={testId}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(':focus-visible')) show(true)
+        }}
+        onBlur={() => show(false)}
         onPointerEnter={(e) => {
           if (e.pointerType === 'mouse') delay(false)
         }}
@@ -109,14 +120,14 @@ export function Choice05({
       )}
       <button
         className="info05"
-        aria-label={cardName(id, 'run-0.6.0') + ' 상세'}
+        aria-label={cardName(id, 'run-0.7.0') + ' 상세'}
         onClick={() => inspect(true)}
       >
         <MintIcon name="Icon.info" />
       </button>
       {info && (
-        <Modal title={cardName(id, 'run-0.6.0', plus)} close={() => inspect(false)}>
-          <CardInfo id={id} ruleset="run-0.6.0" upgrade={plus ? 1 : 0} />
+        <Modal title={cardName(id, 'run-0.7.0', plus)} close={() => inspect(false)}>
+          <CardInfo id={id} ruleset="run-0.7.0" upgrade={plus ? 1 : 0} />
         </Modal>
       )}
     </div>
@@ -141,9 +152,12 @@ export function CardList05({
           <span>
             <b>{copyLabel(s.deck, c, s.ruleset)}</b>
             {c.uid === s.bossUid && <small> · 보스 시작 손패</small>}
-            {[s.reservedUid, s.companionUid, s.eventUid, ...(is06(s) ? s.reservedUids : [])].includes(
-              c.uid,
-            ) && <small> · 시작 손패</small>}
+            {[
+              s.reservedUid,
+              s.companionUid,
+              s.eventUid,
+              ...(isFestivalRun(s) ? s.reservedUids : []),
+            ].includes(c.uid) && <small> · 시작 손패</small>}
             <CardCopy id={c.id} ruleset={s.ruleset} upgrade={c.upgrade} />
           </span>
         </button>
@@ -202,14 +216,14 @@ export function Links05({
   change?: (id: string | false) => void
   pending?: boolean
 }) {
-  const additional = pending ? (is06(s) && s.dual ? s.dual.subjects : s.pendingCourse) : undefined
+  const additional = pending ? (isFestivalRun(s) && s.dual ? s.dual.subjects : s.pendingCourse) : undefined
   const ids = linkOptions05(s, additional)
   const list = [...s.enrolled, ...(Array.isArray(additional) ? additional : additional ? [additional] : [])]
-  const [tab, focus] = useState<Subject06>()
+  const [tab, focus] = useState<Subject07>()
   const selected = tab && list.includes(tab) ? tab : undefined
-  const bySubject = is06(s) && list.length > 2
+  const bySubject = isFestivalRun(s) && list.length > 2
   const visible = bySubject
-    ? ids.filter((id) => (selected ? pairs06[id].subjects.includes(selected) : value === id))
+    ? ids.filter((id) => (selected ? pairs07[id].subjects.includes(selected) : value === id))
     : ids
   if (!ids.length && !value) return null
   return (
@@ -241,7 +255,7 @@ export function Links05({
             onClick={() => change?.(id)}
           >
             <b>{cardUI[id].subject}</b>
-            {pairs06[id].link}
+            {pairs07[id].link}
           </button>
         ))}
         {change && (
@@ -257,7 +271,7 @@ export function PairCount({ s, id }: { s: PageRun; id: string }) {
   return (
     <small>
       {s.enrolled
-        .filter((k) => pairs06[id].subjects.includes(k))
+        .filter((k) => pairs07[id].subjects.includes(k))
         .map((k) => subjects[k] + ' ' + qualified(s.deck, k) + '/2종')
         .join(' · ')}
     </small>

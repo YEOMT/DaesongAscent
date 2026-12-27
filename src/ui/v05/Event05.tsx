@@ -1,51 +1,51 @@
 import type { publicEvent05 } from '../../run'
-import { MintIcon } from '../mintCassette/MintIcon'
+import { Prop071, Picture071, hasProp } from '../v071/Note071'
 
-// Trusted local drawings use currentColor, including in high contrast mode.
-const illustrations = import.meta.glob<string>('./events/*.svg', {
-  eager: true,
-  query: '?raw',
-  import: 'default',
-})
 export function Event05({
   scene,
   choose,
+  flags,
 }: {
   scene: NonNullable<ReturnType<typeof publicEvent05>>
   choose: (option: 'A' | 'B' | 'LEAVE') => void
+  flags?: readonly string[]
 }) {
+  const id = scene.options.A.icon.split('-')[0]
   return (
-    <section className="event05">
-      <MintIcon name="Room.unknown" size={40} />
+    <section className="event05 note071">
       <h1>{scene.title}</h1>
-      <p>{scene.line}</p>
-      <div>
-        {(['A', 'B'] as const).map((key) => {
-          const { icon, label } = scene.options[key]
+      {hasProp(id) && <Prop071 id={id} flags={flags} />}
+      <p className="line071">{scene.line}</p>
+      <div className="choices071">
+        {(['A', 'B'] as const).map((side) => {
+          const { label, icon } = scene.options[side]
           return (
             <button
-              key={key}
+              type="button"
               aria-label={label}
+              key={side}
+              data-choice071={side}
+              onKeyDown={(e) => {
+                if (e.repeat) e.preventDefault()
+              }}
               onClick={(e) => {
-                if (e.detail < 2) choose(key)
+                if (e.detail < 2) choose(side)
               }}
             >
-              <span
-                aria-hidden="true"
-                dangerouslySetInnerHTML={{ __html: illustrations['./events/' + icon + '.svg'].trim() }}
-              />
+              <Picture071 icon={icon} />
             </button>
           )
         })}
       </div>
       <button
+        type="button"
         className="pass05"
         aria-label="지나가기"
         onClick={(e) => {
           if (e.detail < 2) choose('LEAVE')
         }}
       >
-        <MintIcon name="Icon.skip" />
+        지나가기
       </button>
     </section>
   )

@@ -1,6 +1,6 @@
-import { runRuleset05, runRuleset06, type CombatState } from '../../core'
-import { is06, isPageRun, isTermRun, type RunState } from '../../run/types'
-import visual from '../../data06/visual06.json'
+import { runRuleset071, runRuleset07, runRuleset05, runRuleset06, type CombatState } from '../../core'
+import { is07, is06, isPageRun, isTermRun, type RunState } from '../../run/types'
+import visual from '../../data07/visual07.json'
 import { room, type ActorID } from './integration/mint'
 
 // Only the resolved encounter is public. Do not select a room from a future
@@ -10,15 +10,17 @@ export function locationFor(state?: CombatState, run?: RunState) {
   const config = combat?.runConfig
   const modern = run && isPageRun(run) ? run : undefined
   const source =
-    (run && is06(run)) || combat?.ruleset === runRuleset06
-      ? 'festival'
-      : modern || combat?.ruleset === runRuleset05
-        ? 'ascent'
-        : run?.course === 'afterSchool'
-          ? 'afterSchool'
-          : run || config
-            ? 'regular'
-            : 'lab'
+    (run && is07(run)) || combat?.ruleset === runRuleset07 || combat?.ruleset === runRuleset071
+      ? 'graduation'
+      : (run && is06(run)) || combat?.ruleset === runRuleset06
+        ? 'festival'
+        : modern || combat?.ruleset === runRuleset05
+          ? 'ascent'
+          : run?.course === 'afterSchool'
+            ? 'afterSchool'
+            : run || config
+              ? 'regular'
+              : 'lab'
   const period = state?.review && run ? run.period : (config?.period ?? run?.period ?? 1)
   const term = run && isTermRun(run) ? run : undefined
   const node =

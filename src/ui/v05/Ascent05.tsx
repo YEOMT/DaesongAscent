@@ -1,15 +1,22 @@
+import { actionName, enemies } from '../../core'
+import { lastBlow } from '../Details'
+import { Graduation, Major07, BellReserve } from './Graduation'
 import { useState, type ReactNode } from 'react'
 import {
   subjects05,
   subjects06,
+  subjects07,
+  is07,
+  isFestivalRun,
+  type Subject,
   is06,
   type PageRun,
-  type Subject06,
+  type Subject07,
   subjects as original,
   runOpened,
   exportRun,
   publicMap05,
-  starterOptions06,
+  starterOptions07,
   type Profile,
   type RunAction,
 } from '../../run'
@@ -30,6 +37,7 @@ import { Choice05, Links05, Relic05, CardList05, type Actions05 } from './Choice
 import { DualSelect, DualReward, staff } from './Dual06'
 import './ascent05.css'
 import './festival06.css'
+import './graduation.css'
 
 const places: Record<string, string> = {
   intro: '전투',
@@ -44,15 +52,21 @@ const places: Record<string, string> = {
   help: '상담',
   infirmary: '보건실',
 }
-const stages = ['등교', '이동 수업', '방과 후', '축제 전야']
+const stages = ['등교', '이동 수업', '방과 후', '축제 전야', '졸업일 새벽']
 
 function Register({ s, send }: Actions05) {
   const [after, setAfter] = useState(false)
-  const available: readonly Subject06[] = after ? original : is06(s) ? subjects06 : subjects05
+  const available: readonly Subject07[] = after
+    ? original
+    : is07(s)
+      ? subjects07
+      : is06(s)
+        ? subjects06
+        : subjects05
   return (
     <>
       <h1>{after ? '방과 후 연습' : '수강 신청'}</h1>
-      <div className="courses05" data-eight={!after && is06(s) && s.stage <= 2}>
+      <div className="courses05" data-dawn={!after && is07(s)} data-eight={!after && is06(s) && s.stage <= 2}>
         {available
           .filter((id) => !s.enrolled.some((old) => old === id))
           .map((subject) => (
@@ -61,8 +75,8 @@ function Register({ s, send }: Actions05) {
               data-course={subject}
               key={subject}
               onClick={() => {
-                if (after && subject !== 'KO' && subject !== 'MU' && subject !== 'MA' && subject !== 'AR')
-                  send({ kind: 'REGISTER', course: 'afterSchool', subject })
+                if (after && original.some((k) => k === subject))
+                  send({ kind: 'REGISTER', course: 'afterSchool', subject: subject as Subject })
                 else send({ kind: 'CHOOSE_SUBJECT', subject })
               }}
             >
@@ -93,7 +107,7 @@ function Draft({ s, send }: Actions05) {
   const [link, setLink] = useState<string | false | undefined>()
   const course = s.pendingCourse!
   const xp = s.milestones.find((m) => m.period === s.floor)?.points
-  const choices = starter ? (s.starterChoices ?? starterOptions06(course)) : s.offer!.cards
+  const choices = starter ? (s.starterChoices ?? starterOptions07(course)) : s.offer!.cards
   function take(id: string) {
     if (starter)
       send({
@@ -151,7 +165,7 @@ function Draft({ s, send }: Actions05) {
           />
         ))}
       </div>
-      {!starter && is06(s) && s.reroll && (
+      {!starter && isFestivalRun(s) && s.reroll && (
         <button data-testid="reroll" onClick={() => send({ kind: 'REROLL', offerId: s.offer!.id })}>
           다시 뽑기
         </button>
@@ -205,10 +219,15 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
     return <Review run={s} preferences={preferences} selection={selection} back={() => review(undefined)} />
   function view() {
     switch (phase) {
+      case 'MAJOR':
+      case 'PRIZE':
+        return is07(s) && <Major07 s={s} send={send} />
+      case 'BELL_RESERVE':
+        return is07(s) && <BellReserve s={s} send={send} />
       case 'DUAL_SELECT':
-        return is06(s) && <DualSelect s={s} send={send} />
+        return isFestivalRun(s) && <DualSelect s={s} send={send} />
       case 'REWARD_61':
-        return is06(s) && <DualReward s={s} send={send} />
+        return isFestivalRun(s) && <DualReward s={s} send={send} />
       case 'ENROLL':
         return <Register s={s} send={send} />
       case 'STARTER':
@@ -223,8 +242,26 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
       case 'PROJECT':
       case 'MAINTENANCE':
       case 'RESELECT':
-        return <Workshop05 s={s} send={send} />
+        return <Workshop05 key={phase} s={s} send={send} />
       case 'RESULT':
+        if (is07(s) && s.floor === 99 && s.result && !s.result.won)
+          return (
+            <>
+              <h1>99층 · 등반 종료</h1>
+              <p>
+                {enemies[s.result.source].name} · {actionName(s.ruleset, s.result.move)}
+                {lastBlow(s.events)}
+              </p>
+              <div className="row wrap">
+                <button data-testid="retry-run" className="primary" onClick={retry}>
+                  새 등반
+                </button>
+                <button data-testid="same-practice" onClick={practice}>
+                  같은 시드 연습
+                </button>
+              </div>
+            </>
+          )
         return (
           <>
             <MintIcon name={s.result?.won ? 'Room.exam' : 'Preview.tape'} size={56} />
@@ -250,49 +287,67 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
   }
   return (
     <main className="ascent05" data-phase={phase} style={colors041} data-stage={stage} data-reduced={reduced}>
-      <Scenery {...room(is06(s) ? 'festival' : 'ascent', floor, 'BOOK')} reduced={reduced} />
-      <div className="book05">
-        <header>
-          <button data-testid="home" aria-label="로비로" onClick={home}>
-            <Icon name="home" />
-          </button>
-          <b>
-            <small>{s.mode === 'regular' ? '스테이지 ' + stage : '연습 ' + stage}</small>
-            {stages[stage - 1]} · {floor}층
-          </b>
-          <span>
-            <Icon name="heart" size={18} fill="#F27555" />
-            {s.hp}
-          </span>
-          <span data-testid="balance">
-            <MintIcon name="Preview.coin" size={19} />
-            {s.won.toLocaleString('ko-KR')}원
-          </span>
-          <button
-            data-testid="run-deck"
-            aria-label={'덱 ' + s.deck.length + '장'}
-            onClick={() => open('deck')}
-          >
-            <Icon name="cards" />
-            {s.deck.length}
-          </button>
-          <button aria-label="유물" onClick={() => open('relics')}>
-            <MintIcon name="UI.relic" />
-          </button>
-          {gear}
-        </header>
-        {map ? (
-          <Map05
-            page={publicMap05(s)}
+      {is07(s) && s.graduated ? (
+        <Graduation
+          s={s}
+          profile={profile}
+          retry={retry}
+          practice={practice}
+          home={home}
+          deck={() => open('deck')}
+          history={() => open('history')}
+          reduced={reduced}
+        />
+      ) : (
+        <>
+          <Scenery
+            {...room(is07(s) ? 'graduation' : is06(s) ? 'festival' : 'ascent', floor, 'BOOK')}
             reduced={reduced}
-            enter={(nodeId) => send({ kind: 'ENTER', nodeId })}
           />
-        ) : (
-          <div className="content05">
-            <div>{view()}</div>
+          <div className="book05">
+            <header>
+              <button data-testid="home" aria-label="로비로" onClick={home}>
+                <Icon name="home" />
+              </button>
+              <b>
+                <small>{s.mode === 'regular' ? '스테이지 ' + stage : '연습 ' + stage}</small>
+                {stages[stage - 1]} · {floor}층
+              </b>
+              <span>
+                <Icon name="heart" size={18} fill="#F27555" />
+                {s.hp}
+              </span>
+              <span data-testid="balance">
+                <MintIcon name="Preview.coin" size={19} />
+                {s.won.toLocaleString('ko-KR')}원
+              </span>
+              <button
+                data-testid="run-deck"
+                aria-label={'덱 ' + s.deck.length + '장'}
+                onClick={() => open('deck')}
+              >
+                <Icon name="cards" />
+                {s.deck.length}
+              </button>
+              <button aria-label="유물" onClick={() => open('relics')}>
+                <MintIcon name="UI.relic" />
+              </button>
+              {gear}
+            </header>
+            {map ? (
+              <Map05
+                page={publicMap05(s)}
+                reduced={reduced}
+                enter={(nodeId) => send({ kind: 'ENTER', nodeId })}
+              />
+            ) : (
+              <div key={phase} className="content05">
+                <div>{view()}</div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
       {panel && (
         <Modal
           title={
@@ -312,8 +367,8 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
               <p>
                 시드 {s.seed} · {floor}층
               </p>
-              {s.enrolled.slice(0, 4).map((course, i) => (
-                <details key={course}>
+              {[...s.enrolled.slice(0, 4), ...(is07(s) && s.major ? [s.major] : [])].map((course, i) => (
+                <details key={i}>
                   <summary>
                     {stages[i]} ·{' '}
                     {i === 3
@@ -341,7 +396,17 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
             </>
           ) : panel === 'relics' ? (
             <div className="relics05">
-              {s.relics.length ? s.relics.map((id) => <Relic05 key={id} id={id} />) : '아직 유물이 없습니다.'}
+              {is07(s) && s.majorRelic && (
+                <div className="sp07">
+                  <b>심화 유물</b>
+                  <Relic05 id={s.majorRelic} />
+                </div>
+              )}
+              {s.relics.length
+                ? s.relics.map((id) => <Relic05 key={id} id={id} />)
+                : is07(s) && s.majorRelic
+                  ? null
+                  : '아직 유물이 없습니다.'}
             </div>
           ) : (
             <>
@@ -349,7 +414,7 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
                 s={s}
                 value={s.selectedLink}
                 change={
-                  ['ENROLL', 'STARTER', 'DUAL_SELECT', 'RESULT'].includes(phase)
+                  ['ENROLL', 'STARTER', 'DUAL_SELECT', 'MAJOR', 'PRIZE', 'RESULT'].includes(phase)
                     ? undefined
                     : (pair) => send({ kind: 'LINK', pair })
                 }

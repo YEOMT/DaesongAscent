@@ -1,3 +1,4 @@
+import graduation from '../data07/visual07.json'
 import visual from '../data06/visual06.json'
 import { newCards, newRelics } from './v05/catalog'
 import type { CSSProperties } from 'react'
@@ -23,6 +24,9 @@ export const cardUI: Record<string, (typeof names)[keyof typeof names]> = { ...n
 export const relicUI: Record<string, (typeof relics)[keyof typeof relics]> = { ...relics, ...newRelics }
 export const buildUI: Record<string, (typeof builds)[keyof typeof builds]> = builds
 export const colors041 = {
+  ...Object.fromEntries(
+    Object.entries(graduation.subjects).map(([k, v]) => ['--mint-' + k.toLowerCase(), v.color]),
+  ),
   '--mint-ma': visual.subjects.MA.color,
   '--mint-ar': visual.subjects.AR.color,
   ...Object.fromEntries(

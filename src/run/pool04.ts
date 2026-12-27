@@ -14,6 +14,44 @@ const condition: Record<string, string> = {
 }
 const extraTags: Record<string, string[]> = {
   attack: [
+    'HI01',
+    'HI03',
+    'HI04',
+    'HI05',
+    'HI06',
+    'HI11',
+    'HI12',
+    'HI14',
+    'HI15',
+    'HI18',
+    'HI20',
+    'HO02',
+    'HO03',
+    'HO04',
+    'HO08',
+    'HO09',
+    'HO13',
+    'HO14',
+    'HO17',
+    'HO20',
+    'ET02',
+    'ET03',
+    'ET04',
+    'ET06',
+    'ET09',
+    'ET12',
+    'ET14',
+    'ET17',
+    'SO01',
+    'SO02',
+    'SO04',
+    'SO06',
+    'SO10',
+    'SO11',
+    'SO13',
+    'SO14',
+    'SO16',
+    'SO17',
     'MA01',
     'MA03',
     'MA04',
@@ -55,6 +93,31 @@ const extraTags: Record<string, string[]> = {
     'MU18',
   ],
   guard: [
+    'HI02',
+    'HI07',
+    'HI09',
+    'HI10',
+    'HI13',
+    'HI19',
+    'HO01',
+    'HO05',
+    'HO07',
+    'HO15',
+    'HO16',
+    'HO18',
+    'ET01',
+    'ET05',
+    'ET07',
+    'ET11',
+    'ET13',
+    'ET15',
+    'ET19',
+    'ET20',
+    'SO03',
+    'SO05',
+    'SO09',
+    'SO15',
+    'SO18',
     'MA02',
     'MA06',
     'MA07',
@@ -121,7 +184,9 @@ function possible(ids: string[], req: string, hp: number) {
           return (
             new Set(
               ids.flatMap((id) =>
-                (cardTable[id] || /^(KO|MU|MA|AR)\d\d$/.test(id)) && playable(id) ? [id.slice(0, 2)] : [],
+                (cardTable[id] || /^(KO|MU|MA|AR|HI|HO|ET|SO)\d\d$/.test(id)) && playable(id)
+                  ? [id.slice(0, 2)]
+                  : [],
               ),
             ).size >= 2
           )
@@ -171,8 +236,26 @@ export function normalDeck04(cards: RunCard[]) {
   // A single-use chair cannot be the only way to power a guard converter.
   const ids = all.filter(
     (id) =>
-      !['TE06', 'TE08', 'KO19', 'KO20', 'MU15', 'MU20', 'MA04', 'AR14', 'AR15', 'AR20'].includes(id) &&
-      !cardTable[id]?.baseOps?.some((op) => op[0] === 'exhaust'),
+      ![
+        'HI05',
+        'HI14',
+        'HI15',
+        'HI20',
+        'HO14',
+        'HO20',
+        'ET14',
+        'SO14',
+        'TE06',
+        'TE08',
+        'KO19',
+        'KO20',
+        'MU15',
+        'MU20',
+        'MA04',
+        'AR14',
+        'AR15',
+        'AR20',
+      ].includes(id) && !cardTable[id]?.baseOps?.some((op) => op[0] === 'exhaust'),
   )
   return ids.some((id) => {
     if (!tag('attack', id) || (payCost[id] && id !== 'SC05')) return false

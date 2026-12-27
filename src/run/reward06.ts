@@ -1,10 +1,11 @@
+import graduation from '../data07/cards07.json'
 import { courseSubject } from '../core'
 import course from '../data05/cards05.json'
 import festival from '../data06/cards06.json'
 import { pool05 } from './pool05'
 import { sample05, roll05 } from './map05'
 import { expose } from './profile'
-import type { Run06, Subject06 } from './types'
+import { is071, type FestivalRun, type Subject07 } from './types'
 
 // Frozen 04 grades. Those cards predate the numeric catalogue; the UI
 // mappings are not imported into saved gameplay.
@@ -16,17 +17,26 @@ for (const id of 'EN01 EN05 EN06 EN09 EN11 EN12 EN13 EN15 SC03 SC04 SC05 SC06 SC
 for (const id of 'EN02 EN08 EN18 EN19 SC01 SC13 SC16 SC19 TE08 TE15 TE16 TE19 PE02 PE17 PE18 PE19'.split(' '))
   gradeById.set(id, '희귀')
 for (const id of ['EN03', 'EN20', 'SC12', 'SC20', 'TE12', 'TE20', 'PE08', 'PE20']) gradeById.set(id, '전설')
-for (const c of [...course, ...festival]) gradeById.set(c.id, c.rarity)
+for (const id of 'EN04 EN07 EN10 EN14 EN16 EN17 SC02 SC07 SC08 SC15 SC17 SC18 TE03 TE06 TE10 TE13 TE17 TE18 PE03 PE04 PE10 PE12 PE13 PE15'.split(
+  ' ',
+))
+  gradeById.set(id, '고급')
+for (const c of [...course, ...festival, ...graduation]) gradeById.set(c.id, c.rarity)
 export const rarity06 = (id: string) => gradeById.get(id) ?? '고급'
+export function strictRarity(id: string) {
+  const tier = gradeById.get(id)
+  if (!tier) throw new Error('등급이 없는 과목 카드 ' + id)
+  return tier
+}
 const rare = (id: string) => ['희귀', '전설'].includes(rarity06(id))
 
-function older(s: Run06) {
+export function olderFourth(s: FestivalRun) {
   for (let i = 0; i < 3; i++) {
     const index = (s.olderCursor + i) % 3
     const subject = s.enrolled[index]
     if (pool05(s, subject).length) {
       s.olderCursor = (index + 1) % 3
-      s.olderOffers.push(subject)
+      ;(s.olderOffers as Subject07[]).push(subject)
       return subject
     }
   }
@@ -34,20 +44,20 @@ function older(s: Run06) {
 
 // Eligibility is checked once at entry and again before spending the refresh.
 // None of these reads advances the cursor or consumes an unlock notification.
-export function refreshable(s: Run06) {
+export function refreshable(s: FestivalRun) {
   return s.enrolled.every((k) => pool05(s, k).length >= 2)
 }
-export function pastChoices(s: Run06) {
+export function pastChoices(s: FestivalRun) {
   const previous = s.normalOffer
   if (!previous) return []
   return previous.cards.filter((id) => {
     const k = courseSubject(id)
-    return !!k && previous.chosen !== id && s.enrolled.includes(k) && pool05(s, k).includes(id)
+    return !!k && previous.chosen !== id && s.enrolled.some((v) => v === k) && pool05(s, k).includes(id)
   })
 }
 
-export function offerFourth(s: Run06) {
-  const slots = [...s.teachers, older(s)]
+export function offerFourth(s: FestivalRun) {
+  const slots = [...s.teachers, olderFourth(s)]
   const stream = { ...s, currentNode: 'fourth/' + s.rewards.filter((x) => x.period > 61).length }
   const pools = slots.map((k) => (k ? pool05(s, k) : []))
   const choices: string[] = []
@@ -75,7 +85,7 @@ export function offerFourth(s: Run06) {
   return sample05(stream, 'display', choices, 3)
 }
 
-export function reroll06(s: Run06, offerId: string) {
+export function reroll06(s: FestivalRun, offerId: string) {
   const old = s.offer
   if (
     !s.reroll ||
@@ -88,7 +98,7 @@ export function reroll06(s: Run06, offerId: string) {
     return false
   const cards: string[] = []
   for (const [i, id] of old.cards.entries()) {
-    const subject = courseSubject(id) as Subject06 | undefined
+    const subject = courseSubject(id) as Subject07 | undefined
     if (!subject) return false
     let choices = pool05(s, subject).filter((k) => !old.cards.includes(k) && !cards.includes(k))
     const matching = choices.filter((k) => rarity06(k) === rarity06(id))
@@ -106,7 +116,12 @@ export function reroll06(s: Run06, offerId: string) {
       }
     }
   }
-  s.offer = { id: old.id + '-again', period: s.period, cards }
+  s.offer = {
+    id: old.id + '-again',
+    period: s.period,
+    cards,
+    ...(is071(s) ? { key: old.key, tiers: cards.map(strictRarity) } : {}),
+  }
   delete s.reroll
   expose(s, cards)
   return true

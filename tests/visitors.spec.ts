@@ -43,6 +43,9 @@ test('열 가지 전투실 편성과 행동 예고를 직접 선택할 수 있�
     await expect(page.getByTestId('e1')).toHaveAccessibleName(new RegExp(name))
     const icon = page.getByTestId('intent-e1')
     const tip = page.getByRole('tooltip')
+    // The start button can overlap a hand card in WebKit. Begin the intent
+    // check over a neutral part of the scene, with no card hovered.
+    await page.mouse.move(1, 1)
     await expect(tip).toHaveCount(0)
     await icon.hover()
     await expect(tip.locator('.intent-action')).toHaveText(moveNames[loop[0]])

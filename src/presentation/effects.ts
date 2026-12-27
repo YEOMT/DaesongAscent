@@ -5,6 +5,10 @@ import { clamp } from './rig'
 
 export type Preset = keyof typeof fx.presets | 'manuscript' | 'reel' | 'ruler' | 'brush'
 const studio: Record<string, Preset> = {
+  HI: 'read',
+  HO: 'brace',
+  ET: 'release',
+  SO: 'gear',
   MA: 'ruler',
   AR: 'brush',
   KO: 'manuscript',
@@ -17,13 +21,20 @@ const studio: Record<string, Preset> = {
 export function presets(cut: Cut, skin: Hero, legacy: boolean): Preset[] {
   const { action, id } = cut
   if (action.type === 'TRIGGERED') {
+    if (action.cause === 'poison' || action.cause === 'resonance') return []
     if (action.cardId?.includes('MU')) return ['reel']
     if (action.cardId === 'TE_PE') return ['land']
     if (action.cause === 'counter') return [action.cardId === 'EN20' ? 'pause' : 'release']
     return []
   }
   if (action.type !== 'CARD_PLAYED') return []
-  if (id.includes('KO') || id.includes('MU') || id.includes('AR') || id.includes('MA'))
+  if (
+    cut.stroke?.endsWith('07') ||
+    id.includes('KO') ||
+    id.includes('MU') ||
+    id.includes('AR') ||
+    id.includes('MA')
+  )
     return id.split('_').map((subject) => studio[subject.slice(0, 2)])
   if (id === 'TE_PE') return ['brace']
   if (id === 'EN_PE' && action.mode === 'evade') return ['dash']

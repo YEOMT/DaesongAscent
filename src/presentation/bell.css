@@ -1,0 +1,16 @@
+[data-bell-pose] {
+  display: none;
+}
+[data-frame='idle'] [data-bell-pose='idle'],
+[data-frame='attack'] [data-bell-pose='attack'],
+[data-frame='hurt'] [data-bell-pose='hurt'] {
+  display: inline;
+}
+[data-bell-pose] circle {
+  opacity: 0;
+}
+[data-bell-pose] circle[data-on='true'],
+[data-resonating] [data-bell-pose] circle {
+  opacity: 1;
+  filter: drop-shadow(0 0 3px #ffe976);
+}

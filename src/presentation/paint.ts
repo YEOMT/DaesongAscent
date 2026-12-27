@@ -1,3 +1,4 @@
+import { durations, motion07, type Stroke } from './dawn'
 import visual from '../data06/visual06.json'
 import type { Strike } from '../core'
 import { clamp } from './rig'
@@ -193,8 +194,17 @@ export function painter(stage: HTMLElement) {
     const age = elapsed - impactTime
     const timing =
       material === 'math' ? visual.subjects.MA : material === 'art' ? visual.subjects.AR : undefined
+    const motion = motion07(material)
     const progress = clamp(
-      1 + age / (timing ? timing.contactMs - timing.anticipationMs : impactTime === 190 ? 100 : 50),
+      1 +
+        age /
+          (motion && impactTime === motion.contactMs
+            ? motion.contactMs - motion.windupEndMs
+            : timing
+              ? timing.contactMs - timing.anticipationMs
+              : impactTime === 190
+                ? 100
+                : 50),
     )
     if (!progress || age >= 85) return
     const from = point(fromScreen)
@@ -216,6 +226,122 @@ export function painter(stage: HTMLElement) {
     const stroke = (d: string, shade: string, width: number) =>
       shape('path', { ...base, d, stroke: shade, 'stroke-width': width, fill: 'none' })
     switch (material) {
+      case 'milk071': {
+        const tip = Math.max(0, end - q * 2.8)
+        if (id === 'milkStraw') {
+          const d = 'M0 0 L' + tip + ' 0 L' + end + ' ' + -q * 0.65
+          stroke(d, ink, 9 * scale)
+          stroke(d, '#fff7e6', 5 * scale)
+          for (let i = 1; i < 6; i++) {
+            const x = (tip * i) / 6
+            stroke('M' + x + ' -2 l3 4', '#e36149', 3 * scale)
+          }
+        } else {
+          const lift = (second ? -1 : 1) * q * 2.7
+          const arc = 'M0 0 Q' + end * 0.46 + ' ' + lift + ' ' + end + ' 0'
+          stroke(arc, ink, 8 * scale)
+          stroke(arc, '#91e1d1', 4 * scale)
+        }
+        break
+      }
+      case 'ethics':
+      case 'gradBanner': {
+        const ribbon = material === 'ethics'
+        const offset = ribbon ? 1 : 2
+        for (let i = 0; i < offset; i++) {
+          const y = i * q * 0.8,
+            x = Math.max(0, end - q * 8)
+          const d =
+            'M' +
+            x +
+            ' ' +
+            y +
+            'Q' +
+            (x + q * 2) +
+            ' ' +
+            (y - q * 1.6) +
+            ' ' +
+            (x + end) / 2 +
+            ' ' +
+            y +
+            'T' +
+            end +
+            ' ' +
+            y
+          stroke(d, ink, q * 0.55)
+          stroke(d, ribbon ? '#b5e4be' : '#ed927a', q * 0.27)
+        }
+        break
+      }
+      case 'gradeHead':
+      case 'homeEc':
+      case 'social':
+      case 'history':
+      case 'lateSheets': {
+        const box = material === 'homeEc',
+          roll = material === 'history',
+          ledger = material === 'gradeHead',
+          balance = material === 'social'
+        const arc = box ? 0 : Math.sin(progress * Math.PI) * q * (ledger ? -5 : balance ? 3 : -2)
+        const transform =
+          base.transform +
+          ' translate(' +
+          end +
+          ' ' +
+          arc +
+          ') scale(' +
+          scale +
+          ') rotate(' +
+          (box ? 0 : balance ? -32 : roll ? -12 : ledger ? 18 : 4) +
+          ')'
+        const line = (d: string, fill: string, width = 2.3) =>
+          shape('path', { ...base, d, fill, transform, 'stroke-width': width })
+        if (box) {
+          line('M-24-3H19L15 14H-18Z', '#ffb8b1')
+          const h = -12 * (1 - progress)
+          line('M-25 ' + (h - 4) + ' q0-5 6-5 h34q6 0 6 5v5h-46Z', '#c8eed3')
+          line('M-2 -8V13', 'none', 5)
+        } else if (balance) {
+          line('M-21 1H21Q19 15 0 15Q-19 15-21 1M-18 1L0 -21L18 1Z', '#f9cb6c')
+        } else if (ledger) {
+          line('M-22-17H20V15H-22Z', '#568e78')
+          line('M-15-17V15M-8-7H13M-8 2H7', 'none')
+        } else if (roll) {
+          line('M-26-11H18V11H-26Z', '#fff2cf')
+          line('M-22-14H-16V14H-22ZM11-14H18V14H11Z', '#e7aa73')
+          line('M-10-4H6M-10 4H3', 'none')
+        } else line('M-23-14L20 1L-20 13L-14 1L20 1L-8 6L-13 15L-14 1Z', '#fffef9')
+        break
+      }
+      case 'lastBell':
+      case 'vice':
+      case 'principal':
+      case 'gradCamera': {
+        const bell = material === 'lastBell'
+        const flash = material === 'gradCamera'
+        for (let i = 0; i < 3; i++) {
+          const x = Math.max(0, end - i * q * 1.6)
+          const r = (1 + progress) * (bell ? 1.75 : second ? 0.7 : 1) * q * (1 - i * 0.16)
+          const tint = bell ? '#ffe389' : second ? '#ed9bae' : flash ? '#fff8df' : '#97ece7'
+          const arc = 'M' + x + ' ' + -r + 'q' + r + ' ' + r + ' 0 ' + 2 * r
+          if (bell)
+            shape('ellipse', {
+              ...base,
+              cx: x,
+              cy: 0,
+              rx: r / 2,
+              ry: r,
+              fill: 'none',
+              stroke: tint,
+              'stroke-width': 2.8 * scale,
+            })
+          else {
+            stroke(arc, ink, 4.7 * scale)
+            stroke(arc, tint, 2.6 * scale)
+          }
+        }
+        break
+      }
       case 'candy':
       case 'paper': {
         // The physical nib/wrapper moves to the live target. The short
@@ -911,12 +1037,18 @@ export function painter(stage: HTMLElement) {
     }
     if (hit.dodged) mark(pos, 'dodge', age, reduced, { ...tags, 'data-effect': 'dodge' })
     else {
+      if (hit.reduced)
+        label(pos, '−' + hit.reduced, '#FFDA7A', age, -26, true, reduced, {
+          ...tags,
+          'data-effect': 'reduction',
+          'data-relic-id': 'R54',
+        })
       if (hit.blocked > 0) {
         mark(pos, 'shield', age, reduced, {
           ...tags,
           'data-effect': 'block',
           'data-contact': hit.target,
-          'data-verdict': hit.damage ? 'partial' : hit.blockAfter ? 'full' : 'spent',
+          'data-verdict': hit.damage || hit.reduced ? 'partial' : hit.blockAfter ? 'full' : 'spent',
         })
         label(pos, String(hit.blocked), '#84BFFF', age, 10, true, true, { ...tags, 'data-effect': 'blocked' })
       }
@@ -924,7 +1056,7 @@ export function painter(stage: HTMLElement) {
         label(
           loss,
           `−${hit.damage}`,
-          hit.cause === 'burn' ? '#69E798' : '#FF8582',
+          hit.cause === 'burn' || hit.cause === 'poison' ? '#69E798' : '#FF8582',
           age - (hit.blocked ? 26 : 0),
           0,
           false,
@@ -1249,17 +1381,35 @@ export function painter(stage: HTMLElement) {
       }
     }
   }
-  function festival(
-    kind: keyof typeof visual.fxDurationMs,
-    screen: DOMPoint,
-    elapsed: number,
-    reduced: boolean,
-  ) {
-    const duration = visual.fxDurationMs[kind]
+  function rings(screen: DOMPoint, p: number, reverse: boolean) {
+    if (p < 0 || p > 1) return
+    const { x, y } = point(screen)
+    const r = reverse ? 1 - p : p
+    for (let i = 0; i < 2; i++)
+      shape('circle', {
+        cx: x,
+        cy: y,
+        r: (12 + (98 - i * 18) * r) * scale,
+        stroke: i ? '#FFE8A3' : '#62CCAC',
+        'data-resonance': reverse ? 'in' : 'out',
+        'stroke-width': 4 * scale,
+        fill: 'none',
+        opacity: 1 - r,
+      })
+  }
+  function festival(kind: Stroke, screen: DOMPoint, elapsed: number, reduced: boolean) {
+    const duration = durations[kind]
     if (elapsed < 0 || elapsed >= duration) return
     const { x, y } = point(screen)
     const p = elapsed / duration
-    const size = (kind === 'mark06' ? 72 : kind === 'echo06' ? 146 : 120) * scale
+    const size =
+      (kind === 'mark06'
+        ? 72
+        : kind === 'echo06' || kind === 'resonance07'
+          ? 146
+          : kind === 'poison07'
+            ? 88
+            : 120) * scale
     const press = kind === 'seal06' && !reduced ? Math.sin(Math.PI * p) * 0.21 : 0
     const width = size * (1 + press * 0.5),
       height = size * (1 - press)
@@ -1281,6 +1431,7 @@ export function painter(stage: HTMLElement) {
   }
   return {
     start,
+    rings,
     festival,
     finish,
     exit,

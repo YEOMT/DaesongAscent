@@ -10,7 +10,7 @@ export function Classroom({ state, run }: { state?: CombatState; run?: RunState 
     state && isCourseRuleset(state.ruleset) && state.config.encounter === 'EXAM' && state.student.hp > 0
       ? state.enemies[0]
       : undefined
-  const warning = zone !== 3 && !!exam?.hp && (state?.turn === 6 || state?.turn === 9)
+  const warning = zone < 3 && !!exam?.hp && (state?.turn === 6 || state?.turn === 9)
   const landing =
     exam?.id === 'pe' && exam.hp > 0 && (exam.intent === 'spike' || exam.intent === 'land')
       ? (exam.landing ?? 18)

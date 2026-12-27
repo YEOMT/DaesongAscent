@@ -58,13 +58,21 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   const pending = s.festival?.pending
   if (pending) {
     if (Object.keys(c).length !== 3) return 'CHOICE'
+    if (pending.kind === 'HO19' || pending.kind === 'HO20')
+      return c.kind === 'DISCARD' &&
+        Array.isArray(c.uids) &&
+        c.uids.length <= pending.max! &&
+        new Set(c.uids).size === c.uids.length &&
+        Array.from(c.uids).every((uid) => pending.candidates.includes(uid) && s.hand.includes(uid))
+        ? undefined
+        : 'CHOICE'
     if (pending.kind === 'AR07')
       return c.kind === 'PAINT' && ['ATTACK', 'BLOCK', 'SKILL'].includes(c.color) ? undefined : 'CHOICE'
     return c.kind === 'CHOOSE' && pending.candidates.includes(c.uid) && s.hand.includes(c.uid)
       ? undefined
       : 'TARGET'
   }
-  if (c.kind === 'PAINT' || c.kind === 'CHOOSE') return 'PHASE'
+  if (c.kind === 'DISCARD' || c.kind === 'PAINT' || c.kind === 'CHOOSE') return 'PHASE'
   if (s.festival?.exchange && c.kind === 'EXCHANGE') {
     if (!('uid' in c)) return Object.keys(c).length === 2 ? undefined : 'CHOICE'
     return c.uid && Object.keys(c).length === 3 && exchangeOptions06(s).includes(c.uid) ? undefined : 'TARGET'
@@ -87,6 +95,12 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   )
     return 'CHOICE'
   const { id } = s.cards[c.uid]
+  if (s.dawn) {
+    if (id === 'HI05' && c.target && !s.enemies.some((e) => e.hp && e.instanceId === c.target && e.poison))
+      return 'TARGET'
+    if (['HO06', 'SO07', 'SO08'].includes(id) && s.festival!.ids!.includes(id)) return 'CONDITION'
+    if (['HO06', 'SO07'].includes(id) && s.hand.length < 2) return 'CONDITION'
+  }
   if (id === 'KO17' && !s.advanced?.manuscript) return 'CONDITION'
   if (id === 'EN_PE') {
     if (c.mode !== 'attack' && c.mode !== 'evade') return 'CHOICE'

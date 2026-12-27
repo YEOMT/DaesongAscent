@@ -1,3 +1,9 @@
+import storyRelics from '../../data071/relics071.json'
+import dawnCards from '../../data07/cards07.json'
+import dawnPairs from '../../data07/pairs07.json'
+import dawnRelics from '../../data07/relics07.json'
+import visual from '../../data07/visual07.json'
+import { faces07 } from './faces07'
 import cards from '../../data05/cards05.json'
 import relics from '../../data05/relics05.json'
 import pairs from '../../data05/pairs05.json'
@@ -8,6 +14,7 @@ import festivalRelics from '../../data06/relics06.json'
 
 // {base/upgrade} variants are display copy only. Combat never parses these lines.
 const faces: Record<string, [string, string, string?]> = {
+  ...faces07,
   MA01: ['결산 · 7 피해', '수열 1칸당 +{4/5} · 3칸부터 방어 4'],
   MA02: ['방어 {10/13}', '직전 비용 2면 6 피해'],
   MA03: ['{3/6} 피해', '다음 비용 2를 1 할인 · 턴당 1회'],
@@ -121,16 +128,18 @@ const faces: Record<string, [string, string, string?]> = {
 }
 function ink(text: string) {
   return text.replace(
-    /(\d+(?:×\d+)? 피해|방어 \d+|\d+장 뽑기|빈틈 1|정신력 \+1|첫 타 회피)/g,
+    /(\d+(?:×\d+)? 피해|방어 \d+|\d+장 뽑기|독 \d+|화상 \d+|빈틈 1|정신력 \+\d+|첫 타 회피)/g,
     (t) =>
       '[' +
       (t.includes('피해')
         ? 'hit'
         : t.includes('방어') || t.includes('회피')
           ? 'guard'
-          : t.includes('빈틈')
-            ? 'debuff'
-            : 'flow') +
+          : t.startsWith('독 ') || t.startsWith('화상 ')
+            ? 'dot'
+            : t.includes('빈틈')
+              ? 'debuff'
+              : 'flow') +
       '|' +
       t +
       ']',
@@ -141,19 +150,21 @@ const korean =
 const music =
   '직접 낸 카드 세 장마다 셋째 박자다. 턴이 끝나면 처음으로 돌아간다. 다른 과목은 음악 이외의 수강 과목 카드만 센다.'
 export const newCards = Object.fromEntries(
-  [...cards, ...pairs, ...mathArt, ...festivalPairs].map((row) => {
+  [...cards, ...pairs, ...mathArt, ...festivalPairs, ...dawnCards, ...dawnPairs].map((row) => {
     const { id, displayName, cost } = row
     const pair = 'subjects' in row
     const role = 'role' in row ? row.role : ['KO_TE', 'EN_MU'].includes(id) ? '방어' : '공격'
     const subject = pair
       ? row.subjects.replace('·', ' × ')
-      : id.startsWith('MA')
-        ? '수학'
-        : id.startsWith('AR')
-          ? '미술'
-          : id.startsWith('KO')
-            ? '국어'
-            : '음악'
+      : faces07[id]
+        ? visual.subjects[id.slice(0, 2) as keyof typeof visual.subjects].name
+        : id.startsWith('MA')
+          ? '수학'
+          : id.startsWith('AR')
+            ? '미술'
+            : id.startsWith('KO')
+              ? '국어'
+              : '음악'
     const [a, b, note] = faces[id]
     const lines = (up: boolean) =>
       [a, b].map((x) =>
@@ -196,11 +207,13 @@ export const newCards = Object.fromEntries(
         plusHand: plusFace,
         detail: pair
           ? ink(row.rule)
-          : 'art' in row
-            ? subject === '수학'
-              ? '비용은 할인 전 숫자다. 1씩 오르면 수열이 이어진다. 결산하면 수열을 비운다. 절약과 할인은 이번 턴에만 적용된다.'
-              : '공격은 빨강, 방어는 파랑, 유틸은 노랑을 남긴다. 이전 밑색을 먼저 확인한다.'
-            : [note, subject === '국어' ? korean : music].filter(Boolean).join(' '),
+          : 'build' in row && faces07[id]
+            ? ink(row.baseRule + ' · 강화 시 ' + row.upgradeChange)
+            : 'art' in row
+              ? subject === '수학'
+                ? '비용은 할인 전 숫자다. 1씩 오르면 수열이 이어진다. 결산하면 수열을 비운다. 절약과 할인은 이번 턴에만 적용된다.'
+                : '공격은 빨강, 방어는 파랑, 유틸은 노랑을 남긴다. 이전 밑색을 먼저 확인한다.'
+              : [note, subject === '국어' ? korean : music].filter(Boolean).join(' '),
         lore: '',
         art: 'cards/' + id + '.svg',
       },
@@ -216,14 +229,19 @@ const notes = [
   '뒤집었더니 작년 우리 반 목소리가 났다.',
 ]
 export const newRelics = Object.fromEntries(
-  [...relics, ...festivalRelics].map(({ id, displayName, subject, unlockPoints, rule, perBattle }, i) => [
+  [
+    ...relics,
+    ...festivalRelics,
+    ...dawnRelics,
+    ...storyRelics.map((row) => ({ ...row, subject: '사건', unlockPoints: 0 })),
+  ].map(({ id, displayName, subject, unlockPoints, rule, perBattle }, i) => [
     id,
     {
       id,
       displayName,
       legacyName: displayName,
       subject,
-      unlockPoints,
+      unlockPoints: unlockPoints ?? 0,
       effectText: ink(rule),
       usesPerBattle: perBattle,
       lore: notes[i] ?? '',

@@ -5,14 +5,17 @@ import type { CombatState, Mode } from './types'
 import {
   attackBonus,
   unspent,
-  pairs06,
+  pairs07,
   specialCards,
   relics,
   advancedLabel,
   standBonus,
 } from '../content/advanced'
 import { plain, subjectCatalog } from '../content/subjects'
-import { relics06, cards06, fusion06 } from '../content/catalog06'
+import { relics07, specialRelics07, cards07, fusion07 } from '../content/catalog07'
+import { eventRelics071 } from '../content/catalog071'
+import { runRuleset07 } from '../content/course'
+import { cards06, fusion06 } from '../content/catalog06'
 import { face06 } from './face06'
 import { cards05, fusion05 } from '../content/catalog05'
 import { runRuleset04, runRuleset05, runRuleset06, isAscentRuleset, isBuildRuleset } from '../content/course'
@@ -120,7 +123,7 @@ export function choiceInfo(
     damage = face.hits[0] ?? face.all[0] ?? 0
     block = face.block
   }
-  if (card.ops[0][0] === 'festival') {
+  if (card.ops[0][0] === 'festival' || card.ops[0][0] === 'dawn') {
     const face = face06(s, uid, target)
     damage = face.hits[0] ?? face.all[0] ?? 0
     block = face.block
@@ -185,7 +188,7 @@ export function advancedStatus(s: CombatState) {
     lines.push((e.application ? '응용 · ' : '다음 주기 응용 · ') + goal)
   }
   if (a.link)
-    lines.push(advancedLabel(a.link) + ' ' + (a.linkUsed ? '0/1' : '1/1') + ' · ' + pairs06[a.link].link)
+    lines.push(advancedLabel(a.link) + ' ' + (a.linkUsed ? '0/1' : '1/1') + ' · ' + pairs07[a.link].link)
   if (a.nextGuard) lines.push('다음 턴 방어 +' + a.nextGuard)
   if (a.machine)
     lines.push(
@@ -208,9 +211,12 @@ export function advancedStatus(s: CombatState) {
   if (a.schoolDodge) lines.push('체육복 대여 · 다음 한 타 회피')
   if (s.turn === 1 && s.runConfig?.effects?.energy2)
     lines.push('2턴 정신력 −' + Math.abs(s.runConfig.effects.energy2))
-  for (const id of s.runConfig?.relics ?? []) {
+  for (const id of [
+    ...(s.runConfig?.relics ?? []),
+    ...(s.runConfig?.majorRelic ? [s.runConfig.majorRelic] : []),
+  ]) {
     if (isBuildRuleset(s.ruleset)) {
-      const row = relics06[id]
+      const row = specialRelics07[id] ?? relics07[id] ?? eventRelics071[id]
       lines.push(row.name + ' ' + (a.usedRelics.includes(id) ? '0/1' : '1/1') + ' · ' + plain(row.text))
       continue
     }
@@ -233,18 +239,21 @@ export function advancedStatus(s: CombatState) {
 export function offerSummary(
   id: string,
   upgrade: 0 | 1 = 0,
-  ruleset: string = cards06[id]?.ops[0][0] === 'festival' || fusion06[id]
-    ? runRuleset06
-    : cards05[id]?.ops[0][0] === 'ascent' || fusion05[id]
-      ? runRuleset05
-      : subjectCatalog[id]?.legacy === false
-        ? runRuleset04
-        : runRulesetC,
+  ruleset: string = cards07[id]?.ops[0][0] === 'dawn' || fusion07[id]
+    ? runRuleset07
+    : cards06[id]?.ops[0][0] === 'festival' || fusion06[id]
+      ? runRuleset06
+      : cards05[id]?.ops[0][0] === 'ascent' || fusion05[id]
+        ? runRuleset05
+        : subjectCatalog[id]?.legacy === false
+          ? runRuleset04
+          : runRulesetC,
 ) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
   if (
     card.ops[0][0] === 'ascent' ||
     card.ops[0][0] === 'festival' ||
+    card.ops[0][0] === 'dawn' ||
     specialCards[id] ||
     subjectCatalog[id]?.legacy === false
   )

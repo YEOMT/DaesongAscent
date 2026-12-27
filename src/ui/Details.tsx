@@ -175,6 +175,8 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'PREPARED':
       return cardName(e.cardId, state.ruleset) + ' 준비 · ' + e.amount
     case 'TRIGGERED':
+      if (e.cause === 'poison') return <Effect kind="dot">독</Effect>
+      if (e.cause === 'resonance') return '마지막 종 · 공명'
       return e.cause === 'return'
         ? e.cycle + '주기 · 기록 반환'
         : e.cause === 'counter'
@@ -185,12 +187,16 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'DAMAGE':
       return (
         <span>
+          {e.cause === 'poison' && <Effect kind="dot">독 </Effect>}
+          {e.cause === 'resonance' && '공명 · '}
           {e.cause === 'burn' && <Effect kind="dot">화상 </Effect>}
           {e.cause === 'scrap' && '직접 버리기 · '}
           {e.relicId && relicName(e.relicId, state.ruleset) + ' · '}
           {e.cause === 'machine' && cardName('TE12', state.ruleset) + ' · '}
           {name(e.target)} {e.hit}타 ·{' '}
-          <Effect kind={e.cause === 'burn' ? 'dot' : e.raw ? 'hit' : 'quiet'}>원피해 {e.raw}</Effect>
+          <Effect kind={e.cause === 'burn' || e.cause === 'poison' ? 'dot' : e.raw ? 'hit' : 'quiet'}>
+            원피해 {e.raw}
+          </Effect>
           {e.bonus !== 0 && (
             <>
               {' '}

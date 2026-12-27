@@ -5,6 +5,62 @@ export const subjects05 = ['EN', 'SC', 'TE', 'PE', 'KO', 'MU'] as const
 export type Subject = (typeof subjects05)[number]
 export const subjects06 = ['KO', 'MA', 'EN', 'SC', 'TE', 'AR', 'MU', 'PE'] as const
 export type Subject06 = (typeof subjects06)[number]
+export const subjects07 = [...subjects06, 'HI', 'HO', 'ET', 'SO'] as const
+export type Subject07 = (typeof subjects07)[number]
+export type DawnEncounter =
+  | 'DAWN_PAPER'
+  | 'DAWN_PHOTO'
+  | 'DAWN_HALL'
+  | `DAWN_${1 | 2 | 3 | 4 | 5 | 6}`
+  | 'HEAD_98'
+  | 'ADMIN_99'
+  | 'BELL_100'
+export interface DawnState {
+  lunch: number
+  trust: number
+  trade: number
+  failures: number
+  slots: number
+  loss: number
+  promise?: { id: string; index: number; bonus: number; broken?: boolean; kept?: boolean }
+  lastSubject?: Subject07
+  lastRole?: CardRole
+  priorSubject?: Subject07
+  question?: Subject07
+  practice: Subject07[]
+  charged?: boolean
+  cancel?: boolean
+  order?: boolean
+  radio?: boolean
+  flashBroken?: boolean
+  open?: boolean
+  soloSince?: number
+  stock?: number
+  transfer: number
+  changed?: boolean
+  issued?: boolean
+  store?: boolean
+  refund?: boolean
+  filled: string[]
+  discards: number
+  market?: number
+  sales: number
+  paidHealth?: number
+  device?: string
+  reductions: Record<string, number>
+  counters: Record<string, { uid: string; amount: number }>
+  fullCounter?: string
+  delayed?: { id: string; amount: number }
+  nextLunch?: number
+  nextTrade?: number
+  nextDiscount?: number
+  math?: boolean
+  music?: boolean
+  color?: boolean
+  flags: string[]
+  poisoned: string[]
+}
+
 export type FestivalEncounter =
   | 'FEST_INTRO'
   | 'FEST_ECHO'
@@ -12,8 +68,8 @@ export type FestivalEncounter =
   | `FEST_${1 | 2 | 3 | 4 | 5 | 6 | 7}`
 export interface Exam06 {
   phase: 'first' | 'second' | 'joint' | 'solo' | 'grade' | 'done'
-  order: Subject06[]
-  crossed: Subject06[]
+  order: Subject07[]
+  crossed: Subject07[]
   solved?: boolean
 }
 export interface FestivalState {
@@ -29,16 +85,24 @@ export interface FestivalState {
   tickets: string[]
   exchange?: boolean
   pending?: {
-    kind: 'MA09' | 'MA16' | 'AR07'
+    kind: 'MA09' | 'MA16' | 'AR07' | 'HO03' | 'HO06' | 'HO11' | 'HO19' | 'HO20' | 'SO07' | 'SO08'
+    max?: number
+    extra?: number
+    multiplier?: number
+    contacts?: string[]
     uid: string
     candidates: string[]
     base: number
     paid: number
     bookmark?: boolean
   }
-  teachers: Subject06[]
+  teachers: Subject07[]
   exam?: Exam06
-  practice: Subject06[]
+  practice: Subject07[]
+  ids?: string[]
+  blocks?: number[]
+  damages?: number[]
+  remaining?: number
   roles: CardRole[]
   gained: number
   contacts: number
@@ -61,7 +125,14 @@ export interface Rest05 {
   draw?: number
   dodge?: boolean
 }
+export interface RelicState071 {
+  last: number
+  plays: number
+  used: string[]
+}
 export type EncounterId =
+  | 'MILK071'
+  | DawnEncounter
   | FestivalEncounter
   | VisitorEncounter
   | RegularEncounter
@@ -71,6 +142,18 @@ export type EncounterId =
   | 'BROADCAST'
 export type LabId = 'WALL' | 'THRESHOLD' | 'PARTS'
 export type EnemyId =
+  | 'milk071'
+  | 'history'
+  | 'homeEc'
+  | 'ethics'
+  | 'social'
+  | 'lateSheets'
+  | 'gradCamera'
+  | 'gradBanner'
+  | 'gradeHead'
+  | 'vice'
+  | 'principal'
+  | 'lastBell'
   | RegularId
   | VisitorId
   | 'textbook'
@@ -86,6 +169,9 @@ export type EnemyId =
   | 'music'
   | 'stand'
 export type Move =
+  | 'milkStraw'
+  | 'milkFold'
+  | 'milkKick'
   | RegularMove
   | VisitorMove
   | 'read'
@@ -118,6 +204,7 @@ export type Move =
   | 'intro'
   | 'lead'
   | 'ensemble'
+  | 'dawn'
   | 'festival'
   | 'question'
   | 'joint'
@@ -147,13 +234,15 @@ export type Cause =
   | 'burn'
   | 'scrap'
   | 'machine'
+  | 'poison'
+  | 'resonance'
   | 'relic'
 export interface RunCard {
   uid: string
   id: string
   upgrade: 0 | 1
   source?: number | string
-  subject?: Subject06
+  subject?: Subject07
   type?: 'basic' | 'subject' | 'fusion' | 'pollution'
   copiedFrom?: string
   groupId?: string
@@ -170,8 +259,14 @@ export interface RunBattleConfig {
   ruleset?: string
   period?: number
   reservedUids?: string[]
-  subject?: Subject06
-  enrolled?: Subject06[]
+  subject?: Subject07
+  enrolled?: Subject07[]
+  visitId?: string
+  sourceEvent?: 'E83'
+  rewardIds?: string[]
+  major?: Subject07
+  majorRelic?: string
+  bellSubjects?: Subject07[]
   link?: string | false
   relics?: string[]
   effects?: {
@@ -179,6 +274,7 @@ export interface RunBattleConfig {
     dodge?: boolean
     energy?: number
     energy2?: number
+    hand?: number
     enemyBlock?: number
     exchange?: boolean
   }
@@ -203,6 +299,7 @@ export type PlayCommand = {
   waive?: boolean
 }
 export type Command =
+  | { kind: 'DISCARD'; rev: number; uids: string[] }
   | PlayCommand
   | { kind: 'CHOOSE'; rev: number; uid: string }
   | { kind: 'PAINT'; rev: number; color: CardRole }
@@ -245,7 +342,9 @@ export interface Student {
 }
 export type Resource = Exclude<keyof Student, 'counter' | 'reserve' | Device>
 export interface Enemy {
-  subject?: Subject06
+  subject?: Subject07
+  poison?: number
+  timeline?: [number, number]
   sheets?: number
   echo?: boolean
   stunned?: boolean
@@ -333,7 +432,7 @@ export interface CombatState {
   schemaVersion: 1
   config:
     | BattleConfig
-    | { deck: Subject06; encounter: 'EXAM' | EncounterId; seed: number; lab?: never; hp?: never }
+    | { deck: Subject07; encounter: 'EXAM' | EncounterId; seed: number; lab?: never; hp?: never }
   runConfig?: RunBattleConfig
   rngState: number
   calls: number
@@ -352,6 +451,8 @@ export interface CombatState {
   confiscated?: string[]
   review?: boolean
   advanced?: AdvancedState
+  relics071?: RelicState071
+  dawn?: DawnState
   festival?: FestivalState
 }
 export interface Strike {
@@ -373,6 +474,7 @@ export interface Strike {
   opening?: number
   processed?: number
   raw: number
+  reduced?: number
   disrupted: number
   dodged: boolean
   blocked: number

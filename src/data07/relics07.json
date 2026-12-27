@@ -1,0 +1,218 @@
+[
+  {
+    "id": "R37",
+    "displayName": "청동 화살촉",
+    "subject": "역사",
+    "unlockPoints": 0,
+    "rule": "적에게 처음 독을 걸면 그 적에게 독 1 추가.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "R38",
+    "displayName": "죽간",
+    "subject": "역사",
+    "unlockPoints": 4,
+    "rule": "한 적의 연표 두 칸에 모두 피해가 기록되면 다음 턴 방어 6.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "R39",
+    "displayName": "박물관에서 온 먹물",
+    "subject": "역사",
+    "unlockPoints": 14,
+    "rule": "독 3 이상을 한 번에 당겨 쓰면 2장 뽑기.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "R40",
+    "displayName": "김발",
+    "subject": "가정",
+    "unlockPoints": 0,
+    "rule": "도시락을 처음 채우면 방어 5. 턴 끝에 담아도 발동.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "R41",
+    "displayName": "반찬 집게",
+    "subject": "가정",
+    "unlockPoints": 4,
+    "rule": "도시락에서 정신력을 돌려받으면 1장 뽑기.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "R42",
+    "displayName": "급식실 마지막 국자",
+    "subject": "가정",
+    "unlockPoints": 14,
+    "rule": "도시락 두 칸을 한 번에 쓰면 모든 적에게 7 피해.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "R43",
+    "displayName": "매듭 팔찌",
+    "subject": "도덕",
+    "unlockPoints": 0,
+    "rule": "약속을 처음 지키면 이번 적 턴에 방어 5.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "R44",
+    "displayName": "목탁",
+    "subject": "도덕",
+    "unlockPoints": 4,
+    "rule": "약속을 처음 깨면 방어 4.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "R45",
+    "displayName": "짝이 맞는 거울",
+    "subject": "도덕",
+    "unlockPoints": 14,
+    "rule": "신뢰 2 이상을 한 번에 쓰면 신뢰 1을 돌려받는다.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "R46",
+    "displayName": "옛날 동전",
+    "subject": "사회",
+    "unlockPoints": 0,
+    "rule": "교역권을 처음 얻으면 방어 4.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "R47",
+    "displayName": "여권",
+    "subject": "사회",
+    "unlockPoints": 4,
+    "rule": "교역권을 쓰면 다음 턴 2장 더 뽑기.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "R48",
+    "displayName": "거꾸로 도는 지구본",
+    "subject": "사회",
+    "unlockPoints": 14,
+    "rule": "한 턴에 서로 다른 두 과목을 번갈아 세 장 내면 정신력 1 회복. 기본기와 융합은 건너뛴다.",
+    "perBattle": 1,
+    "special": false
+  },
+  {
+    "id": "SP_KO",
+    "displayName": "교정지",
+    "subject": "국어",
+    "unlockPoints": null,
+    "rule": "지워 쓴 원고를 같은 종류로 절반만 남긴다. 소수점은 버리고 새로 쓴 원고가 우선.",
+    "perBattle": 1,
+    "special": true
+  },
+  {
+    "id": "SP_MA",
+    "displayName": "모눈종이",
+    "subject": "수학",
+    "unlockPoints": null,
+    "rule": "수열 3칸 이상을 결산하면 이번 턴 다음 카드 비용 −2. 최소 0.",
+    "perBattle": 1,
+    "special": true
+  },
+  {
+    "id": "SP_EN",
+    "displayName": "덮어 둔 정답지",
+    "subject": "영어",
+    "unlockPoints": null,
+    "rule": "방어 8 이상을 공격으로 바꾸면 다음 턴 방어 최대 8. 다른 환급과 합쳐 쓴 양이 한도.",
+    "perBattle": 1,
+    "special": true
+  },
+  {
+    "id": "SP_SC",
+    "displayName": "비상 샤워기",
+    "subject": "과학",
+    "unlockPoints": null,
+    "rule": "열 3을 한 번에 쓰면 이번 전투에서 카드로 지불한 체력을 최대 5 회복.",
+    "perBattle": 1,
+    "special": true
+  },
+  {
+    "id": "SP_TE",
+    "displayName": "예비 배터리",
+    "subject": "기술",
+    "unlockPoints": null,
+    "rule": "처음 설치한 장치가 정상적으로 끝날 때 한 턴 더 작동한다.",
+    "perBattle": 1,
+    "special": true
+  },
+  {
+    "id": "SP_AR",
+    "displayName": "양면 색종이",
+    "subject": "미술",
+    "unlockPoints": null,
+    "rule": "공격과 방어를 연이어 쓰면 다음 한 장은 빨강과 파랑 중 맞는 밑색 하나를 쓴다.",
+    "perBattle": 1,
+    "special": true
+  },
+  {
+    "id": "SP_MU",
+    "displayName": "한쪽 이어폰",
+    "subject": "음악",
+    "unlockPoints": null,
+    "rule": "카드 두 장으로 턴을 끝내면 다음 턴 첫 카드는 셋째 박자로 시작.",
+    "perBattle": 1,
+    "special": true
+  },
+  {
+    "id": "SP_PE",
+    "displayName": "체육관 열쇠",
+    "subject": "체육",
+    "unlockPoints": null,
+    "rule": "기세 3을 한 번에 쓰면 다음 턴 정신력 +1, 1장 더 뽑기.",
+    "perBattle": 1,
+    "special": true
+  },
+  {
+    "id": "SP_HI",
+    "displayName": "접힌 연표",
+    "subject": "역사",
+    "unlockPoints": null,
+    "rule": "당겨 쓴 독의 절반을 그 적에게 다시 남긴다. 소수점은 버리고 최대 4.",
+    "perBattle": 1,
+    "special": true
+  },
+  {
+    "id": "SP_HO",
+    "displayName": "보온 도시락",
+    "subject": "가정",
+    "unlockPoints": null,
+    "rule": "도시락을 비우면 다음 턴 한 칸을 다시 채운다.",
+    "perBattle": 1,
+    "special": true
+  },
+  {
+    "id": "SP_ET",
+    "displayName": "손글씨 서약서",
+    "subject": "도덕",
+    "unlockPoints": null,
+    "rule": "약속을 처음 지키면 신뢰 1 추가. 다음 턴 1장 더 뽑기.",
+    "perBattle": 1,
+    "special": true
+  },
+  {
+    "id": "SP_SO",
+    "displayName": "환승 카드",
+    "subject": "사회",
+    "unlockPoints": null,
+    "rule": "교역권 두 장을 한 번에 쓰면 다음 턴에 한 장을 돌려받는다.",
+    "perBattle": 1,
+    "special": true
+  }
+]

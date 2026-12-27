@@ -1,0 +1,12 @@
+{
+  "version": "0.7.1",
+  "tiers": ["일반", "고급", "희귀", "전설"],
+  "weights": {
+    "normal": [55, 32, 11, 2],
+    "elite": [20, 40, 33, 7],
+    "shop": [35, 40, 20, 5]
+  },
+  "legendary": { "firstMissCount": 4, "stepPercentPoints": 1, "capPercentPoints": 5, "maxCount": 8 },
+  "rare": { "maxCount": 3 },
+  "fallback": [[0, 1, 2], [1, 0, 2], [2, 1, 0], [3, 2, 1, 0]]
+}

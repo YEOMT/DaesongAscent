@@ -13,10 +13,10 @@ export const roomName: Record<string, MapKind> = {
   X: 'exam',
 }
 export function makePage(seed: number, stage: number): Node05[][] {
-  if (!Number.isSafeInteger(seed) || !Number.isInteger(stage) || stage < 1 || stage > 4)
+  if (!Number.isSafeInteger(seed) || !Number.isInteger(stage) || stage < 1 || stage > 5)
     throw new RangeError('seed or stage')
   let state = 0x811c9dc5
-  for (const c of (stage === 4 ? 'page06/' : 'page05/') + seed + '/' + stage)
+  for (const c of (stage === 5 ? 'page07/' : stage === 4 ? 'page06/' : 'page05/') + seed + '/' + stage)
     state = Math.imul(state ^ c.charCodeAt(0), 16777619)
   function roll(max: number) {
     state = (state + 0x9e3779b9) >>> 0
@@ -27,37 +27,78 @@ export function makePage(seed: number, stage: number): Node05[][] {
   function band(a: string, b: string) {
     return roll(2) ? [a, b] : [b, a]
   }
-  const codes = [
-    'I',
-    'BQH',
-    'SH',
-    'B',
-    'LQ',
-    ...band('BE', 'BH'),
-    'MQ',
-    'B',
-    'SQ',
-    'BH',
-    'LQ',
-    ...band('BE', 'QS'),
-    'BQ',
-    'MH',
-    'B',
-    'LS',
-    'D',
-    'X',
-  ]
+  const codes =
+    stage === 5
+      ? [
+          'I',
+          'BQH',
+          'SL',
+          'B',
+          'HQ',
+          'BE',
+          'MS',
+          'BQ',
+          'BH',
+          'LS',
+          'HQ',
+          'B',
+          'BE',
+          'MH',
+          'BQ',
+          'LS',
+          'D',
+          'X',
+          'X',
+          'X',
+        ]
+      : [
+          'I',
+          'BQH',
+          'SH',
+          'B',
+          'LQ',
+          ...band('BE', 'BH'),
+          'MQ',
+          'B',
+          'SQ',
+          'BH',
+          'LQ',
+          ...band('BE', 'QS'),
+          'BQ',
+          'MH',
+          'B',
+          'LS',
+          'D',
+          'X',
+        ]
   // Row widths allow every predecessor of an elite to reach a normal room.
-  const widths = [1, 3, 4, 4, 2, 3, 4, 3, 3, 2, 3, 2, 3, 4, 3, 2, 2, 3, 1, 1]
+  const widths =
+    stage === 5
+      ? [1, 3, 2, 2, 3, 4, 3, 2, 3, 4, 3, 3, 4, 3, 2, 3, 1, 1, 1, 1]
+      : [1, 3, 4, 4, 2, 3, 4, 3, 3, 2, 3, 2, 3, 4, 3, 2, 2, 3, 1, 1]
   // Insert a different split/merge at one or both of the two elite bands.
   // The elite row must expand by one, never converge onto a forced elite.
-  for (const j of [5, 12]) {
-    if (codes[j] === 'BE' && roll(2) === 1) {
-      widths[j - 1] = 3
-      widths[j] = 4
-      widths[j + 1] = 3
+  if (stage === 5) {
+    if (roll(2)) {
+      widths[2] = 3
+      widths[3] = 3
     }
-  }
+    if (roll(2)) widths[6] = 4
+    if (roll(2)) {
+      widths[9] = 4
+      widths[10] = 2
+      widths[11] = 2
+      widths[12] = 3
+    }
+    if (roll(2)) widths[13] = 4
+  } else
+    for (const j of [5, 12]) {
+      if (codes[j] === 'BE' && roll(2) === 1) {
+        widths[j - 1] = 3
+        widths[j] = 4
+        widths[j + 1] = 3
+      }
+    }
   const turn = 1 + roll(2)
   const graph: Node05[][] = codes.map((row, i) => {
     const n = widths[i],
@@ -186,7 +227,10 @@ export function reachable05(s: PageRun, kind: MapKind) {
 }
 export function guaranteedBattle(s: PageRun) {
   let avoid = [s.currentNode]
-  for (const row of s.graph.slice(s.local - 1, 19)) {
+  // E36 promises an ordinary or elite opening. The three final exams do
+  // not satisfy that promise, even though two are before the last row.
+  for (const row of s.graph.slice(s.local - 1)) {
+    if (row.some((n) => n.kind === 'exam')) break
     avoid = row.filter((n) => avoid.includes(n.id) && !combat(n.kind)).flatMap((n) => n.next)
     if (!avoid.length) return true
   }

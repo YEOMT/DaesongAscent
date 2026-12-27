@@ -2,6 +2,10 @@ import source from '../../docs/brief/v0.3/data/content.json'
 import fusions from '../data05/pairs05.json'
 import { pairSubjects05 } from './catalog05'
 import { isAscentRuleset, runRuleset06 } from './course'
+import graduation from '../data07/pairs07.json'
+import { pairSubjects07, relics07, specialRelics07 } from './catalog07'
+import { isDawnRuleset } from './course'
+import { eventRelics071 } from './catalog071'
 import additions from '../data06/pairs06.json'
 import { pairSubjects06, relics06 } from './catalog06'
 import { courseSubject, relics04 } from './subjects'
@@ -27,6 +31,19 @@ for (const p of additions)
   pairs06[p.id] = {
     id: p.id,
     subjects: pairSubjects06[p.id],
+    name: p.displayName,
+    cost: p.cost,
+    effect: p.rule,
+    rule: p.rule,
+    example: '',
+    link: p.link,
+    linkLimit: 1,
+  }
+export const pairs07: typeof pairs06 = { ...pairs06 }
+for (const p of graduation)
+  pairs07[p.id] = {
+    id: p.id,
+    subjects: pairSubjects07[p.id],
     name: p.displayName,
     cost: p.cost,
     effect: p.rule,
@@ -114,6 +131,10 @@ const subjects: Record<string, string> = {
   MU: '음악',
   MA: '수학',
   AR: '미술',
+  HI: '역사',
+  HO: '가정',
+  ET: '도덕',
+  SO: '사회',
 }
 const labels: Record<string, string> = {
   UPGRADE: '임시 강화',
@@ -133,6 +154,13 @@ const labels: Record<string, string> = {
   ECHO: '소리 선',
   SHEETS: '종이',
   WRITE: '원고 기록',
+  SLOT: '눈금',
+  ORDER: '방송 지시',
+  POISON: '독',
+  TRADE: '교역권',
+  TRUST: '신뢰',
+  PROMISE: '약속',
+  LUNCH: '도시락',
   ERASE: '원고 지우기',
   STORE: '원고 보관',
   BEAT: '박자',
@@ -142,8 +170,16 @@ const labels: Record<string, string> = {
   FIRST_HIT: '다음 공격의 첫 타',
 }
 export function advancedLabel(effect: string) {
-  if (pairs06[effect]) return pairs06[effect].subjects.map((id) => subjects[id]).join(' × ') + ' 연계'
-  return relics04[effect]?.name ?? relics06[effect]?.name ?? labels[effect] ?? effect
+  if (pairs07[effect]) return pairs07[effect].subjects.map((id) => subjects[id]).join(' × ') + ' 연계'
+  return (
+    relics04[effect]?.name ??
+    relics06[effect]?.name ??
+    relics07[effect]?.name ??
+    eventRelics071[effect]?.name ??
+    specialRelics07[effect]?.name ??
+    labels[effect] ??
+    effect
+  )
 }
 export function specialCard(id: string, mode?: Mode): Card {
   const card = specialCards[id]
@@ -156,7 +192,11 @@ export function specialCard(id: string, mode?: Mode): Card {
 export function activeLink(config: RunBattleConfig) {
   const current = isAscentRuleset(config.ruleset)
   const found = (
-    current ? Object.values(config.ruleset === runRuleset06 ? pairs06 : pairs05) : source.pairs
+    current
+      ? Object.values(
+          isDawnRuleset(config.ruleset) ? pairs07 : config.ruleset === runRuleset06 ? pairs06 : pairs05,
+        )
+      : source.pairs
   ).find(
     (p) =>
       (!current || p.id === config.link) &&

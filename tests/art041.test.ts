@@ -67,9 +67,9 @@ it('유물 24종의 원화는 발동 뒤에도 같고 다섯 외곽은 별도 �
   )
 })
 
-it('아틀라스 11장과 인물 28명의 87개 자세 좌표는 원화 범위를 벗어나지 않는다', () => {
-  expect(Object.keys(actors)).toHaveLength(28)
-  expect(new Set(Object.values(actors).map((a) => mintURL(a.sheet))).size).toBe(11)
+it('아틀라스 17장과 인물 42명의 129개 자세 좌표는 원화 범위를 벗어나지 않는다', () => {
+  expect(Object.keys(actors)).toHaveLength(42)
+  expect(new Set(Object.values(actors).map((a) => mintURL(a.sheet))).size).toBe(17)
   let poses = 0
   for (const actor of Object.values(actors)) {
     for (const { src, dst } of Object.values(actor.frames)) {
@@ -82,13 +82,15 @@ it('아틀라스 11장과 인물 28명의 87개 자세 좌표는 원화 범위�
       poses++
     }
   }
-  expect(poses).toBe(87)
+  expect(poses).toBe(129)
 })
 it('글리프와 기본 아이콘은 접근성 이름과 현재색 경로를 보존한다', () => {
-  expect(Object.keys(paths)).toHaveLength(223)
+  expect(Object.keys(paths)).toHaveLength(245)
   const additions = (Object.keys(paths) as (keyof typeof paths)[]).filter((key) => key.endsWith('06'))
   expect(additions).toHaveLength(12)
-  for (const name of additions) {
+  const dawn = (Object.keys(paths) as (keyof typeof paths)[]).filter((key) => key.endsWith('07'))
+  expect(dawn).toHaveLength(22)
+  for (const name of [...additions, ...dawn]) {
     const svg = renderToStaticMarkup(createElement(MintIcon, { name }))
     expect(svg).toContain('d="' + paths[name] + '"')
     expect(svg).toContain('stroke="currentColor"')

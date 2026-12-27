@@ -1,8 +1,12 @@
+import { milk071 } from './catalog071'
+export { eventRelics071 } from './catalog071'
 import { visitors, visitorSlots, type VisitorEncounter } from './visitors'
 import { regularEnemies, regularSlots, type RegularEncounter } from './regular'
 import source from '../../docs/brief/fixtures/combat.json'
 import { specialCards, specialCard } from './advanced'
 import { cards05, upgrades05, fusion05 } from './catalog05'
+import { cards07, upgrades07, fusion07 } from './catalog07'
+export { cards07, upgrades07, relics07, specialRelics07 } from './catalog07'
 import { cards06, upgrades06, fusion06 } from './catalog06'
 export { cards06, upgrades06, relics06 } from './catalog06'
 export { cards05, upgrades05, relics05 } from './catalog05'
@@ -12,7 +16,8 @@ import {
   isCourseRuleset,
   runRulesetC,
   runRuleset04,
-  runRuleset06,
+  isDawnRuleset,
+  isFestivalRuleset,
   isAscentRuleset,
   isAdvancedRuleset,
   reactionC,
@@ -29,6 +34,10 @@ export {
   runRuleset04,
   runRuleset05,
   runRuleset06,
+  runRuleset07,
+  runRuleset071,
+  isDawnRuleset,
+  isFestivalRuleset,
   isAscentRuleset,
   isBuildRuleset,
   isAdvancedRuleset,
@@ -109,6 +118,7 @@ export type Op = [
     | 'pollution'
     | 'ascent'
     | 'festival'
+    | 'dawn'
   ),
   ...number[],
 ]
@@ -286,6 +296,7 @@ export const encounters: Record<string, readonly EnemyId[]> = {
 }
 export const enemies: Record<EnemyId, EnemyData> = {
   ...lab.enemies,
+  milk071,
   ...visitors,
   ...regularEnemies,
   teacher: {
@@ -330,6 +341,17 @@ export const enemies: Record<EnemyId, EnemyData> = {
     loop: ['intro', 'lead', 'ensemble'],
     moves: { intro: [7], lead: [4, 4], ensemble: [4, 4, 4] },
   },
+  history: { id: 'history', name: '역사 선생님', hp: 116, loop: ['prepare', 'measure', 'submit'], moves: {} },
+  homeEc: { id: 'homeEc', name: '가정 선생님', hp: 116, loop: ['prepare', 'measure', 'submit'], moves: {} },
+  ethics: { id: 'ethics', name: '도덕 선생님', hp: 116, loop: ['prepare', 'measure', 'submit'], moves: {} },
+  social: { id: 'social', name: '사회 선생님', hp: 116, loop: ['prepare', 'measure', 'submit'], moves: {} },
+  lateSheets: { id: 'lateSheets', name: '아직 안 걷은 시험지', hp: 72, loop: ['dawn'], moves: {} },
+  gradCamera: { id: 'gradCamera', name: '삼각대 사진기', hp: 74, loop: ['dawn'], moves: {} },
+  gradBanner: { id: 'gradBanner', name: '현수막', hp: 58, loop: ['dawn'], moves: {} },
+  gradeHead: { id: 'gradeHead', name: '학년부장', hp: 155, loop: ['dawn'], moves: {} },
+  vice: { id: 'vice', name: '교감', hp: 100, loop: ['dawn'], moves: {} },
+  principal: { id: 'principal', name: '교장', hp: 125, loop: ['dawn'], moves: {} },
+  lastBell: { id: 'lastBell', name: '마지막 종', hp: 280, loop: ['dawn'], moves: {} },
   math: { id: 'math', name: '수학 선생님', hp: 116, loop: ['prepare', 'measure', 'submit'], moves: {} },
   art: { id: 'art', name: '미술 선생님', hp: 116, loop: ['prepare', 'measure', 'submit'], moves: {} },
   stand: { id: 'stand', name: '지지대', hp: 11, loop: [], moves: {} },
@@ -367,7 +389,8 @@ function withText(def: Omit<Card, 'text'>): Card {
 }
 
 export const cards: Record<string, Card> = {
-  ...cards06,
+  ...cards07,
+  ...fusion07,
   ...fusion05,
   ...fusion06,
   ...specialCards,
@@ -445,9 +468,17 @@ export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode, rules
       throw new RangeError('특수 카드의 규칙판·강화 오류')
     return specialCard(id, mode)
   }
+  if (Object.hasOwn(fusion07, id) || cards07[id]?.ops?.[0][0] === 'dawn') {
+    if (ruleset && !isDawnRuleset(ruleset)) throw new RangeError('현재 판본에 없는 카드 ' + id)
+    if (Object.hasOwn(fusion07, id)) {
+      if (upgrade) throw new RangeError('융합 강화 불가')
+      return fusion07[id]
+    }
+    return (upgrade ? upgrades07 : cards07)[id]
+  }
   const festival = Object.hasOwn(fusion06, id) || cards06[id]?.ops?.[0][0] === 'festival'
   if (festival) {
-    if (ruleset && ruleset !== runRuleset06) throw new RangeError('현재 판본에 없는 카드 ' + id)
+    if (ruleset && !isFestivalRuleset(ruleset)) throw new RangeError('현재 판본에 없는 카드 ' + id)
     if (Object.hasOwn(fusion06, id)) {
       if (upgrade) throw new RangeError('융합 강화 불가')
       return fusion06[id]

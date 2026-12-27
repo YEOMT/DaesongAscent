@@ -4,7 +4,13 @@ import type { MotionOptions } from './scene'
 export type RelicCue = { at: number; id: string; icon: boolean; target?: string }
 const actor = (id: string) => '[data-actor="' + id + '"]'
 const student = actor('student')
-const opening: Record<string, string> = { R10: 'heat', R13: 'parts', R16: 'momentum', R19: 'block' }
+const opening: Record<string, string> = {
+  R10: 'heat',
+  R13: 'parts',
+  R16: 'momentum',
+  R19: 'block',
+  R49: 'block',
+}
 const animationId = 'relic-activation'
 const ns = 'http://www.w3.org/2000/svg'
 
@@ -13,6 +19,9 @@ const ns = 'http://www.w3.org/2000/svg'
 function targetOf(page: Element, { id, target }: RelicCue) {
   const resource = id === 'R04' ? 'parts' : opening[id]
   const find = (q: string) => page.querySelector(q)
+  if (id === 'R54') return find(student)
+  if (id === 'R51' || id === 'R53') return find('.energy') ?? find(student)
+  if (id === 'R52') return find('.hand') ?? find(student)
   if (target && target !== 'student') return find(actor(target))
   const anchor =
     resource && resource !== 'block'

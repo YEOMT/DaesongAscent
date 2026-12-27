@@ -227,7 +227,7 @@ export function Battle(props: Props) {
       g.rev = step.after.rev
       const running = animateBattle(stage.current!, s, step.after, step.events, prefs, display)
       playback.current = running
-      const deadline = window.setTimeout(running.skip, 4000)
+      const deadline = window.setTimeout(running.skip, s.dawn ? 8000 : 4000)
       try {
         await running.done
       } finally {
@@ -295,7 +295,9 @@ export function Battle(props: Props) {
             ? '음악실'
             : place.zone === 3
               ? '축제 전야'
-              : '교실'
+              : place.zone === 4
+                ? '졸업일 새벽'
+                : '교실'
   const firstGuard = useRef<number | null>(null)
   const tutorial =
     practice && b && !lesson && s.rev === 0
@@ -326,6 +328,7 @@ export function Battle(props: Props) {
       data-mint-hero={hero}
       data-ascent={current || undefined}
       data-festival={!!s.festival || undefined}
+      data-dawn={!!s.dawn || undefined}
       data-v041={isBuildRuleset(s.ruleset) || undefined}
       style={colors041}
       data-busy={busy}
@@ -638,7 +641,7 @@ export function Battle(props: Props) {
               <Beats s={s} />
             </CourseStrip>
             <Hand s={s} c={controls} busy={busy} practice={lesson} />
-            {!busy && pending && <AfterDraw s={s} submit={submit} />}
+            {!busy && pending && <AfterDraw s={s} submit={submit} discard={controls.discard} />}
             {!busy && controls.swap && (
               <div className="chips exchange" role="group" aria-label="손패 교환">
                 <span>교환할 카드 한 장</span>

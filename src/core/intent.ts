@@ -1,3 +1,5 @@
+import { milkLabels071, eventRelics071 } from '../content/catalog071'
+import { intent07 } from './exam07'
 import { actorOrder06, attack06, scripted06 } from './exam06'
 import { isVisitorMove, moveNames, shell, visitorRules } from '../content/visitors'
 import { regularMoves } from '../content/regular'
@@ -14,6 +16,7 @@ export function loopOf(s: CombatState, e: Enemy) {
 
 export const labels: Record<Move, string> = {
   ...moveNames,
+  ...milkLabels071,
   ...regularMoves,
   prepare: '준비',
   measure: '기록',
@@ -22,6 +25,7 @@ export const labels: Record<Move, string> = {
   solo: '단독 출제',
   joint: '공동 채점',
   festival: '축제',
+  dawn: '졸업',
   read: '강제 독해',
   close: '표지 덮기',
   flip: '페이지 넘기기',
@@ -63,7 +67,9 @@ const weak = (e: Enemy) => !!e.weak || (e.chargeLoss ?? 0) >= (e.threshold ?? In
 // During resolution the corresponding damage has already been applied.
 function cancelledBeforeAction(s: CombatState, e: Enemy) {
   if (s.phase === 'ENEMY' || !e.hp || e.id === 'stand') return
-  const health = e.block + e.hp,
+  const poison = e.poison ?? 0
+  if (poison >= e.hp) return 'poison' as const
+  const health = e.block + e.hp - poison,
     machine = s.advanced?.machine?.amount ?? 0
   if (machine >= health) return 'machine' as const
   if (machine + (e.burn?.amount ?? 0) >= health) return 'burn' as const
@@ -99,7 +105,27 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
   if (s.festival) base = attack06(s, e, move, turn) ?? base
   let block = visitor?.block ?? (value && typeof value === 'object' && 'block' in value ? value.block : 0)
   let reason: 'defeated' | 'stopped' | 'landed' | 'fallen' | 'burn' | 'machine' | 'edited' | undefined
-  if (e.stunned && turn === s.turn)
+  if (s.dawn && e.hp && move) {
+    const dawn = intent07(s, e, move, turn)
+    if (dawn) {
+      base = dawn.hits
+      block = dawn.block
+    }
+  }
+  const d = s.dawn
+  const rebound =
+    e.id === 'lastBell' &&
+    turn % 3 === 0 &&
+    d &&
+    (d.cancel ||
+      (!d.charged &&
+        d.slots === 2 &&
+        s.phase !== 'ENEMY' &&
+        d.loss +
+          (e.poison ?? 0) +
+          Math.max(0, (s.advanced?.machine?.amount ?? 0) + (e.burn?.amount ?? 0) - e.block) >=
+          35))
+  if ((e.stunned || rebound) && turn === s.turn)
     return { base: [], hits: [], block: 0, cancelled: true, reason: 'stopped' as const, next: 0 }
   if (visitor?.cancelled) reason = 'fallen'
   if (move === 'edit') {
@@ -129,13 +155,18 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
     else if (rush.fallen) reason = 'stopped'
     base = [rush ? copy(s, rushPower(s, rush)) : 0]
   }
-  if (b && s.config.encounter === 'EXAM' && base.length) {
+  if (b && (s.config.encounter === 'EXAM' || s.config.encounter === 'MILK071') && base.length) {
     const first = base.findIndex((n) => n > 0)
     if (first >= 0) base = base.with(first, pressured(base[first], turn))
   }
   const killed = turn === s.turn ? cancelledBeforeAction(s, e) : undefined
   if (killed) return { base: [], hits: [], block: 0, cancelled: true, reason: killed, next: 0 }
   const hits = reason ? [] : base.map((n, i) => Math.max(0, n - (i === 0 && e.disrupted ? disruption : 0)))
+  const reduction = s.dawn?.reductions[e.instanceId]
+  if (reduction && turn === s.turn) {
+    const i = hits.findIndex((x) => x > 0)
+    if (i !== -1) hits[i] = Math.max(0, hits[i] - reduction)
+  }
   return { base, hits, block, cancelled: !!reason, reason, next: visitor?.next ?? 0 }
 }
 
@@ -282,7 +313,7 @@ export function plan(s: CombatState, e: Enemy, counts?: IntentCounts) {
     linked: move === 'echo' ? (e.linked ?? linkedRush(s, e)?.instanceId) : undefined,
     get candidates() {
       if (s.festival) return []
-      if (action.reason === 'burn' || action.reason === 'machine') return []
+      if (action.reason === 'poison' || action.reason === 'burn' || action.reason === 'machine') return []
       return candidates(s, e)
     },
   }
@@ -297,7 +328,11 @@ export function currentIntent(s: CombatState, e: Enemy) {
   let shield = s.student.block + (s.student.chair?.amount ?? 0),
     dodge = s.student.dodge + (s.played.length === 2 && s.advanced?.rest?.dodge ? 1 : 0)
   let hp = s.student.hp,
-    reduction = s.advanced?.reduce ?? 0
+    reduction = s.advanced?.reduce ?? 0,
+    watch =
+      s.relics071 && s.runConfig?.relics?.includes('R54') && !s.relics071.used.includes('R54')
+        ? eventRelics071.R54.value
+        : 0
   let lethal = false
   for (const actor of actorOrder06(s)) {
     if (!actor.hp || !actor.intent) continue
@@ -312,7 +347,9 @@ export function currentIntent(s: CombatState, e: Enemy) {
       reduction = 0
       const blocked = Math.min(n, shield)
       shield -= blocked
-      hp -= n - blocked
+      const loss = n - blocked
+      hp -= Math.max(0, loss - watch)
+      if (loss > 0) watch = 0
     }
     if (actor === e) {
       lethal = before > 0 && hp <= 0

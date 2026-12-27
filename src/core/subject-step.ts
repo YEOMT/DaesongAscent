@@ -1,14 +1,11 @@
+import { thirdBeat } from './ascent05'
 import type { Op } from '../content'
 import type { CombatState, Enemy } from './types'
 import { comeback } from './power'
 
 export function firstHit(s: CombatState) {
   const unused = (id: string) => s.runConfig?.relics?.includes(id) && !s.advanced?.usedRelics.includes(id)
-  return (
-    (unused('R22') ? 4 : 0) +
-    (s.advanced?.firstHitBonus ?? 0) +
-    (s.played.length % 3 === 2 && unused('R28') ? 4 : 0)
-  )
+  return (unused('R22') ? 4 : 0) + (s.advanced?.firstHitBonus ?? 0) + (thirdBeat(s) && unused('R28') ? 4 : 0)
 }
 export function firstTarget(s: CombatState, target: Enemy | undefined, area: boolean) {
   return !area || s.enemies.find((e) => e.hp) === target ? firstHit(s) : 0

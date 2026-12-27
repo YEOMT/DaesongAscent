@@ -7,10 +7,10 @@ import { recoil, sheet, type ActorID, type Pose } from '../src/ui/mintCassette/i
 import actors from '../src/ui/mintCassette/mint/actors.json'
 import fx from '../src/ui/mintCassette/integration/effects.json'
 
-it('민트 카세트 · 모든 자세는 원본 범위 안이고 7가지 퇴장이 같은 시각에 끝난다', () => {
+it('민트 카세트 · 모든 자세는 원본 범위 안이고 8가지 퇴장의 기본 프레임을 그린다', () => {
   const ids = Object.keys(actors) as ActorID[]
-  expect(ids).toHaveLength(28)
-  expect(new Set(ids.map((id) => actors[id].exit)).size).toBe(7)
+  expect(ids).toHaveLength(42)
+  expect(new Set(ids.map((id) => actors[id].exit)).size).toBe(8)
   let frames = 0
   for (const id of ids) {
     for (const pose of Object.keys(actors[id].frames) as Pose[]) {
@@ -30,7 +30,7 @@ it('민트 카세트 · 모든 자세는 원본 범위 안이고 7가지 퇴장�
       expect(recoil(id, 45 + EXIT, true, reduced, EXIT).opacity).toBe(0)
     }
   }
-  expect(frames).toBe(87)
+  expect(frames).toBe(129)
 })
 
 it('민트 카세트 · 32개 프리셋의 도형은 모든 시점에서 유한하며 재질별로 구별된다', () => {

@@ -1,0 +1,314 @@
+[data-course='HI'] {
+  --course: var(--mint-hi, #e9c197);
+}
+[data-course='HO'] {
+  --course: var(--mint-ho, #ffc0c8);
+}
+[data-course='ET'] {
+  --course: var(--mint-et, #ccdfab);
+}
+[data-course='SO'] {
+  --course: var(--mint-so, #a6dce3);
+}
+.ascent05[data-stage='5'] {
+  background: #edad99;
+}
+.ascent05[data-stage='5'] .book05 > header {
+  background: #ffd8b6;
+}
+.ascent05[data-stage='5'] .scroll05 {
+  background:
+    radial-gradient(#e6d4bb 1px, transparent 1px) 0 0/14px 14px,
+    linear-gradient(#ffeedc, #f6f7ed);
+  scrollbar-color: #d99778 transparent;
+}
+.ascent05[data-stage='5'] .paper05 > svg {
+  stroke: #ac9287;
+}
+.ascent05[data-stage='5'] .pin05[data-state='past'] {
+  background: #ffdcc5;
+}
+.courses05[data-dawn='true'] {
+  width: min(100%, 780px);
+  gap: 12px;
+}
+.courses05[data-dawn='true'] button {
+  width: calc(25% - 10px);
+}
+.courses05[data-dawn='true'] button > svg {
+  height: clamp(78px, 16dvh, 138px);
+  width: auto;
+}
+.courses05[data-dawn='true'] button span {
+  font-size: 17px;
+  padding: 5px;
+}
+.courses05.dual-teachers[data-dawn='true'] {
+  max-width: 600px;
+}
+.courses05.dual-teachers[data-dawn='true'] button {
+  width: calc(33.333% - 10px);
+}
+.major07 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 638px);
+  gap: 28px;
+}
+.major07 section {
+  display: grid;
+  gap: 12px;
+}
+.major07 section button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 54px;
+  padding: 12px 16px;
+  border: 1.5px solid #212e48;
+  background: #fffdf3;
+  text-align: left;
+  box-shadow: 0 3px #212e48;
+}
+.major07 button[data-course] {
+  background: linear-gradient(90deg, #212e4830 12px, transparent 12px), var(--course, #e8efdf);
+  padding-left: 26px;
+}
+.major07 button small {
+  display: block;
+  margin-left: auto;
+  font-weight: 550;
+}
+.major07 section button b {
+  font-size: 18px;
+}
+.major07 button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #fffdf3,
+    0 0 0 5px #397479;
+}
+.major07 button:disabled {
+  opacity: 0.62;
+}
+.major07 + .row button,
+.diploma07 button {
+  min-height: 44px;
+}
+.sp07 {
+  border: 2px solid #397479;
+  border-radius: 16px;
+  background: #e0f1e5;
+  padding: 8px;
+  text-align: center;
+}
+.dawn07 {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  align-items: safe center;
+  isolation: isolate;
+  background: #faeacc;
+  color: #212e48;
+}
+.dawn07[data-fade='true'] {
+  animation: sunrise07 0.6s ease-out both;
+}
+@keyframes sunrise07 {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.window07 {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% center;
+  z-index: -1;
+}
+.diploma07 {
+  width: min(42%, 480px);
+  margin: 40px 5%;
+  padding: clamp(20px, 3vw, 44px);
+  box-sizing: border-box;
+  text-align: center;
+  border: 2px solid;
+  outline: 1px solid #587d78;
+  outline-offset: -10px;
+  border-radius: 10px;
+  box-shadow:
+    0 5px #212e48,
+    0 15px 48px #27314533;
+  background: #fff7e4f5;
+  word-break: keep-all;
+}
+.diploma07 header,
+.diploma07 nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.diploma07 header {
+  letter-spacing: 0.25em;
+  font-weight: 700;
+}
+.diploma07 h1 {
+  font-size: clamp(32px, 5vw, 56px);
+  letter-spacing: 0.22em;
+  margin: 16px 0 20px;
+  padding-left: 0.22em;
+}
+.diploma07 > b {
+  display: block;
+  padding: 13px 0;
+  border-block: 1px solid #a7bcac;
+  background: #dcf0da;
+}
+.seal07 {
+  width: fit-content;
+  margin: 24px auto 18px;
+  padding: 6px 14px;
+  transform: rotate(-5deg);
+  color: #b13b31;
+  border: 4px double;
+  border-radius: 7px;
+  font-size: 21px;
+  font-weight: 900;
+}
+.diploma07 nav {
+  margin-top: 16px;
+}
+.diploma07 nav button {
+  padding: 7px 12px;
+  font-size: 15px;
+}
+.skip07 {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+}
+@media (max-width: 820px) and (orientation: portrait) {
+  .dawn07 {
+    display: block;
+  }
+  .window07 {
+    position: static;
+    width: 100%;
+    height: auto;
+  }
+  .diploma07 {
+    position: relative;
+    margin: -28px auto 24px;
+    width: min(94%, 530px);
+    padding: 24px 16px;
+  }
+  .diploma07 p {
+    margin: 12px 0;
+    font-size: 15px;
+  }
+  .diploma07 nav {
+    gap: 6px;
+  }
+}
+@media (max-width: 630px) {
+  .courses05[data-dawn='true'] {
+    gap: 8px;
+  }
+  .courses05[data-dawn='true'] button {
+    width: calc(33.333% - 6px);
+  }
+  .courses05[data-dawn='true'] button > svg {
+    height: auto;
+    width: 100%;
+    max-height: 12dvh;
+    aspect-ratio: 1;
+  }
+  .courses05[data-dawn='true'] button span {
+    font-size: 15px;
+    gap: 4px;
+    padding: 3px 0;
+  }
+  .courses05[data-dawn='true'] button span svg {
+    width: 19px;
+  }
+  .major07 {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .major07 section {
+    gap: 9px;
+  }
+  .major07 section button {
+    min-height: 44px;
+    padding-block: 6px;
+  }
+  .major07 section button b {
+    font-size: 16px;
+  }
+  .major07 button small {
+    font-size: 13px;
+  }
+  .ascent05[data-phase='MAJOR'] .content05 > div {
+    padding: 18px 14px;
+    gap: 18px;
+  }
+}
+@media (max-width: 820px) and (orientation: landscape) {
+  .diploma07 {
+    width: 50%;
+    padding: 18px;
+    margin: 16px;
+  }
+}
+
+.major07 [data-course='EN'] {
+  --course: #bde2f7;
+}
+.major07 [data-course='TE'] {
+  --course: #f7d99b;
+}
+.major07 [data-course='PE'] {
+  --course: #ffb6a5;
+}
+.major07 [data-course='SC'] {
+  --course: #a6e1c7;
+}
+.mint-game .major07 section button[aria-pressed='true'] {
+  color: #212e48;
+}
+.mint-game .major07 section button[aria-pressed='true']:not([data-course]) {
+  background: #b2e8cf;
+}
+.ascent05 .book05 > header :is(button, span) {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ascent05 .book05 > header b {
+  word-break: keep-all;
+  text-wrap: balance;
+}
+@media (max-width: 420px) {
+  .ascent05 .book05 > header b {
+    font-size: 13px;
+  }
+  .ascent05 .book05 > header button[data-testid='run-deck'] {
+    flex-direction: column;
+    gap: 0;
+    line-height: 1;
+  }
+  .ascent05 .book05 > header button[data-testid='run-deck'] svg {
+    width: 18px;
+    height: 18px;
+  }
+  .ascent05 .book05 > header span {
+    font-size: 11px;
+  }
+}

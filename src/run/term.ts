@@ -1,7 +1,7 @@
 import { courseSubject, effectiveCard, type RunCard } from '../core'
 import { firstOffers, offer } from './offers'
-import type { Run03, PageRun, Subject06, Subject } from './types'
-import { rules03, rules04, rules05, rules06, isProfileRun, is04 } from './types'
+import type { Run03, PageRun, Subject07, Subject } from './types'
+import { rules03, rules04, rules05, rules06, rules07, rules071, isProfileRun, is04 } from './types'
 import { normalDeck05 } from './capabilities05'
 import { normalDeck04, offer04, triggerReady04 } from './pool04'
 
@@ -51,12 +51,13 @@ export function addCard(
 }
 export const normal = (c: RunCard) => !c.temporary && (c.type === 'basic' || c.type === 'subject')
 const original = (c: RunCard) => c.type === 'subject' && !c.copiedFrom && !c.temporary
-export function qualified(deck: readonly RunCard[], subject: Subject06) {
+export function qualified(deck: readonly RunCard[], subject: Subject07) {
   return new Set(deck.filter((c) => original(c) && c.subject === subject).map((c) => c.baseId ?? c.id)).size
 }
 export function validDeck(deck: readonly RunCard[], ruleset: string = rules03) {
   const cards = deck.filter(normal)
-  if (ruleset === rules05 || ruleset === rules06) return normalDeck05(deck)
+  if (ruleset === rules05 || ruleset === rules06 || ruleset === rules07 || ruleset === rules071)
+    return normalDeck05(deck)
   if (ruleset === rules04) return normalDeck04(cards)
   if (cards.length < 5) return false
   return cards.some((c) => {

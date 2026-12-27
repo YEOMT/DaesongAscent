@@ -46,7 +46,7 @@ export function branchChoices(s: CombatState, a: Aim) {
 }
 export function candidates(s: CombatState, uid: string, mode?: Mode) {
   if (!uid) return []
-  if (s.cards[uid].id === 'EN_PE')
+  if (s.cards[uid].id === 'EN_PE' || s.cards[uid].id === 'HI05')
     return playOptions(s, uid)
       .filter((c) => (!mode || c.mode === mode) && !validate(s, c))
       .map((c) => c.target ?? 'student')

@@ -1,0 +1,113 @@
+import { createRoot } from 'react-dom/client'
+import { useState, useLayoutEffect, useRef } from 'react'
+import '../src/ui/base.css'
+import '../src/ui/battle.css'
+import { Battle } from '../src/ui/Battle'
+import { HeroProvider } from '../src/ui/mintCassette/Hero'
+import '../src/ui/mintCassette/theme'
+import {
+  createRunBattle,
+  runRuleset071,
+  runRuleset07,
+  type DawnEncounter,
+  type Subject07,
+  type RunCard,
+} from '../src/core'
+import { createRecord } from '../src/persistence'
+import { usePrefs } from '../src/app/preferences'
+import { useSound } from '../src/audio/sound'
+
+import { Actor } from '../src/presentation'
+import { rig } from '../src/presentation/rig'
+import visual from '../src/data07/visual07.json'
+import encounters from '../src/data07/encounters07.json'
+type Cast = keyof typeof visual.motions
+function Sheet() {
+  const wrap = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const actors = Array.from(wrap.current!.querySelectorAll<SVGSVGElement>('svg[data-actor]')).map((el) => {
+      const clock = rig(el)
+      const id = clock.id as Cast
+      const { contactMs, recoverMs } = visual.motions[id]
+      if (el.dataset.actor === 'attack') clock.attack(contactMs, contactMs, recoverMs, 45, false, 'dawn')
+      if (el.dataset.actor === 'hurt') clock.hit(45, false, false, 45)
+      return clock
+    })
+    return () => actors.forEach((clock) => clock.dispose())
+  }, [])
+  return (
+    <div ref={wrap} style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', background: '#fff9eb' }}>
+      {(Object.keys(visual.motions) as Cast[]).map((id) =>
+        ['idle', 'attack', 'hurt'].map((pose) => <Actor key={id + pose} id={pose} kind={id} />),
+      )}
+    </div>
+  )
+}
+// Test-only checkpoints: play and all follow-up inputs still pass through
+// the production command, event, targeting and playback APIs.
+function prepare() {
+  const params = new URLSearchParams(location.search)
+  const key = params.get('fight') ?? 'DAWN_PAPER'
+  const info = [encounters.intro, ...encounters.elites, ...encounters.final].find((e) => e.id === key)
+  const milk = key === 'MILK071'
+  const solo = !info && !milk
+  const encounter = milk ? 'MILK071' : info ? (info.id as DawnEncounter) : 'EXAM'
+  const subject = solo ? (key as Subject07) : 'AR'
+  const swapping = params.has('discard')
+  const classes = params.has('cases')
+  const ids = swapping
+    ? ['HO19', 'HO20', 'BA02', 'SO01', 'BA01', 'HI02', 'HO11']
+    : classes
+      ? ['HI01', 'HO02', 'ET01', 'SO01', 'BA02']
+      : ['BA01', 'BA02', 'MA01', 'AR03', 'AR01']
+  const deck: RunCard[] = ids.map((id, i) => ({ id, uid: 'u' + i, upgrade: 0 }))
+  const state = createRunBattle({
+    ruleset: milk ? runRuleset071 : runRuleset07,
+    deck,
+    seed: 11,
+    encounter,
+    hp: 80,
+    period: milk ? 88 : (info?.floor ?? 60),
+    subject,
+    link: false,
+    enrolled: solo
+      ? ['KO', 'EN', subject]
+      : classes || swapping
+        ? ['HI', 'HO', 'ET', 'SO', 'AR']
+        : ['MA', 'HI', 'HO', 'ET', 'AR'],
+    ...(!solo
+      ? {
+          major: 'AR',
+          majorRelic: 'SP_AR',
+          bellSubjects: [classes || swapping ? 'HI' : 'MA', 'AR'],
+          relics: milk ? ['R54'] : ['R37', 'R40', 'R42', 'R44'],
+        }
+      : {}),
+    ...(swapping ? { reservedUids: ['u0', 'u1'] } : {}),
+  })
+  if (params.has('recoil')) {
+    const loss = Number(params.get('recoil'))
+    state.turn = 3
+    state.dawn!.slots = 2
+    state.dawn!.loss = loss
+    delete state.dawn!.question
+    state.enemies[0].hp = 230 - loss
+  }
+  if (params.has('broadcast')) {
+    const loss = Number(params.get('broadcast'))
+    state.dawn!.loss = loss
+    state.enemies[1].hp -= loss
+  }
+  return { ...createRecord({ deck: 'EN', encounter: 'BOOK', seed: 11 }), state, ruleset: state.ruleset }
+}
+function Harness() {
+  const [record, save] = useState(prepare)
+  const options = usePrefs()
+  useSound('NORMAL_1', options.prefs)
+  return (
+    <HeroProvider {...options}>
+      <Battle {...options} gear={null} record={record} save={save} home={() => {}} retry={() => {}} />
+    </HeroProvider>
+  )
+}
+createRoot(document.querySelector('#root')!).render(location.search === '?sheet' ? <Sheet /> : <Harness />)

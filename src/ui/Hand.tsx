@@ -142,7 +142,8 @@ export function Hand({
                 data-lit={instance.id === practice}
                 data-poor={!actionable && !!view.reason}
                 aria-label={[i + 1 + '번 ' + view.label, cue].filter(Boolean).join(', ')}
-                aria-pressed={selected}
+                aria-pressed={selected || c.discard.includes(uid)}
+                data-discard07={c.discard.includes(uid) || undefined}
                 disabled={busy}
               >
                 <Card041 id={instance.id} size="hand" live={view} />

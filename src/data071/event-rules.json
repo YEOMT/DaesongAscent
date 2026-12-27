@@ -1,0 +1,371 @@
+{
+  "unknown": {
+    "event": 55,
+    "battle": 25,
+    "help": 15,
+    "shop": 5
+  },
+  "hiddenChance": 15,
+  "startChance": 35,
+  "stories": {
+    "E61": {
+      "stages": [
+        1,
+        2,
+        3
+      ],
+      "kind": "single",
+      "fx": "pop071"
+    },
+    "E62": {
+      "stages": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "paper071"
+    },
+    "E63": {
+      "stages": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "kind": "single",
+      "fx": "puff071"
+    },
+    "E64": {
+      "stages": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "paper071"
+    },
+    "E65": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "pop071"
+    },
+    "E66": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "ring071"
+    },
+    "E67": {
+      "stages": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "kind": "single",
+      "fx": "pop071"
+    },
+    "E68": {
+      "stages": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "kind": "single",
+      "fx": "puff071"
+    },
+    "E69": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "paper071"
+    },
+    "E70": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "puff071"
+    },
+    "E71": {
+      "stages": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "ring071"
+    },
+    "E72": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "zap071"
+    },
+    "E73": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "kick071"
+    },
+    "E74": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "ring071"
+    },
+    "E75": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "ring071"
+    },
+    "E76": {
+      "stages": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "paper071"
+    },
+    "E77": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "pop071"
+    },
+    "E78": {
+      "stages": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "paper071"
+    },
+    "E79": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "ring071"
+    },
+    "E80": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "single",
+      "fx": "zap071"
+    },
+    "E81": {
+      "stages": [
+        1
+      ],
+      "kind": "start",
+      "fx": "pop071",
+      "chain": "milk"
+    },
+    "E82": {
+      "stages": [
+        3,
+        4
+      ],
+      "kind": "follow",
+      "fx": "puff071",
+      "chain": "milk"
+    },
+    "E83": {
+      "stages": [
+        5
+      ],
+      "kind": "follow",
+      "fx": "kick071",
+      "chain": "milk"
+    },
+    "E84": {
+      "stages": [
+        1,
+        2
+      ],
+      "kind": "start",
+      "fx": "paper071",
+      "chain": "shirt"
+    },
+    "E85": {
+      "stages": [
+        2,
+        3
+      ],
+      "kind": "follow",
+      "fx": "puff071",
+      "chain": "shirt"
+    },
+    "E86": {
+      "stages": [
+        4,
+        5
+      ],
+      "kind": "follow",
+      "fx": "pop071",
+      "chain": "shirt"
+    },
+    "E87": {
+      "stages": [
+        1,
+        2
+      ],
+      "kind": "start",
+      "fx": "pop071",
+      "chain": "bean"
+    },
+    "E88": {
+      "stages": [
+        3,
+        4
+      ],
+      "kind": "follow",
+      "fx": "kick071",
+      "chain": "bean"
+    },
+    "E89": {
+      "stages": [
+        5
+      ],
+      "kind": "follow",
+      "fx": "puff071",
+      "chain": "bean"
+    },
+    "E90": {
+      "stages": [
+        1,
+        2
+      ],
+      "kind": "start",
+      "fx": "paper071",
+      "chain": "note"
+    },
+    "E91": {
+      "stages": [
+        2,
+        3
+      ],
+      "kind": "follow",
+      "fx": "paper071",
+      "chain": "note"
+    },
+    "E92": {
+      "stages": [
+        4,
+        5
+      ],
+      "kind": "follow",
+      "fx": "pop071",
+      "chain": "note"
+    },
+    "E93": {
+      "stages": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "hidden",
+      "fx": "zap071",
+      "gate": "broke"
+    },
+    "E94": {
+      "stages": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "hidden",
+      "fx": "ring071",
+      "gate": "tape"
+    },
+    "E95": {
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "kind": "hidden",
+      "fx": "pop071",
+      "gate": "hungry"
+    },
+    "E96": {
+      "stages": [
+        3,
+        4,
+        5
+      ],
+      "kind": "hidden",
+      "fx": "zap071",
+      "gate": "late"
+    }
+  }
+}

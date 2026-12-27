@@ -1,4 +1,5 @@
 import { cards, type RunCard } from '../core'
+import rules071 from '../data071/event-rules.json'
 import { addCard, validDeck } from './term'
 import { itemPrice, type SchoolAction } from './school'
 import { canCopy, canReserve } from './economy'
@@ -7,7 +8,9 @@ import { pool05, availableCards05 } from './pool05'
 import { mayRemove, mayUpgrade } from './project'
 import { expose } from './profile'
 import { choose05, settleEvent, candidates05 } from './events05'
-import type { PageRun, Room05, UnknownKind } from './types'
+import { is071, type PageRun, type Room05, type UnknownKind } from './types'
+import { arrive071, isStory071, prospective071, storyStep071 } from './events071'
+import { shop071 } from './loot071'
 export { publicEvent05 } from './events05'
 
 function replacements(s: PageRun, c: RunCard) {
@@ -33,14 +36,26 @@ function services(s: PageRun) {
   return possible.filter((action) => !s.usedServices.includes(action))
 }
 
+const questionBattle = (s: PageRun) =>
+  s.lastUnknown !== 'battle' && allowQuestionFight(s.graph, s.currentNode, s.resolvedPath, s.questionFight)
 export function unknownWeights05(s: PageRun) {
-  const weights: Partial<Record<UnknownKind, number>> = { event: 55, battle: 25, help: 15, shop: 5 }
+  const weights: Partial<Record<UnknownKind, number>> = is071(s)
+    ? { ...rules071.unknown }
+    : { event: 55, battle: 25, help: 15, shop: 5 }
   if (s.lastUnknown && s.lastUnknown !== 'event') delete weights[s.lastUnknown]
-  if (!allowQuestionFight(s.graph, s.currentNode, s.resolvedPath, s.questionFight)) delete weights.battle
-  if (!candidates05(s).length) delete weights.event
+  if (!questionBattle(s)) delete weights.battle
+  if (
+    is071(s)
+      ? s.floor >= 97 || !prospective071(s, !!weights.battle, candidates05(s))
+      : !candidates05(s).length
+  )
+    delete weights.event
   if (!services(s).length) delete weights.help
   if (s.won < 700 && (s.won < 600 || s.hp === 80)) delete weights.shop
-  if (!Object.keys(weights).length) weights.empty = 1
+  if (!Object.keys(weights).length) {
+    if (s.stage === 5 && !is071(s)) weights.help = 1
+    else weights.empty = 1
+  }
   return weights
 }
 export function resolveUnknown05(s: PageRun): UnknownKind {
@@ -72,8 +87,15 @@ export function openSchool05(s: PageRun, kind: Room05['kind']) {
   }
   switch (kind) {
     case 'event': {
-      const id = sample05(s, 'scene', candidates05(s), 1)[0]
+      const canFight = is071(s) && questionBattle(s)
+      const id = is071(s)
+        ? prospective071(s, canFight, candidates05(s))
+        : sample05(s, 'scene', candidates05(s), 1)[0]
       if (!id) throw Error('유효한 사건이 없습니다.')
+      if (is071(s) && isStory071(id)) {
+        arrive071(s, r, id, canFight)
+        break
+      }
       r.eventId = id
       s.seenEvents.push(id)
       break
@@ -87,9 +109,14 @@ export function openSchool05(s: PageRun, kind: Room05['kind']) {
         }
       break
     case 'shop': {
+      if (is071(s)) {
+        shop071(s, r)
+        break
+      }
       const pool = availableCards05(s)
       const fresh = s.remainingPriority.find((id) => pool.includes(id))
-      const first = fresh ?? sample05(s, 'shop', pool05(s, s.currentTeacher!), 1)[0]
+      const first =
+        fresh ?? sample05(s, 'shop', pool05(s, s.stage === 5 ? s.major! : s.currentTeacher!), 1)[0]
       const second = sample05(
         s,
         'shop+',
@@ -113,9 +140,11 @@ export function openSchool05(s: PageRun, kind: Room05['kind']) {
   }
   return r
 }
-export function schoolStep05(s: PageRun, a: SchoolAction): 'done' | 'stay' | false {
+export function schoolStep05(s: PageRun, a: SchoolAction): 'done' | 'stay' | 'fight' | false {
   const r = s.room
   if (!r || s.phase !== 'SCHOOL' || r.visitId !== a.visitId || s.visitId !== a.visitId) return false
+  if (is071(s) && r.kind === 'event' && r.eventId && isStory071(r.eventId))
+    return storyStep071(s, r, r.eventId, a)
   const only = (...args: string[]) =>
     Object.keys(a).every((k) => ['action', 'kind', 'phase', 'runId', 'rev', 'visitId', ...args].includes(k))
   const card = s.deck.find((c) => c.uid === a.uid)

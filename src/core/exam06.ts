@@ -1,8 +1,9 @@
 import config from '../data06/encounters06.json'
-import { pairId06 } from '../content/catalog06'
+import { pairId07 } from '../content/catalog07'
+import { scripted07 } from './exam07'
 import {
-  subjects06,
-  type Subject06,
+  subjects07,
+  type Subject07,
   type CombatState,
   type Enemy,
   type Exam06,
@@ -11,19 +12,24 @@ import {
   type CombatEvent,
 } from './types'
 
-export function startExam06(teachers: Subject06[], seed: number): Exam06 {
-  const key = pairId06(teachers[0], teachers[1])
+export function startExam06(teachers: Subject07[], seed: number): Exam06 {
+  const key = pairId07(teachers[0], teachers[1])
   let hash = 2166136261
   for (const c of 'exam06/' + seed + '/' + key) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619)
-  const order = key.split('_') as Subject06[]
+  const order = key.split('_') as Subject07[]
   if ((hash >>> 16) & 1) order.reverse()
   return { phase: 'first', order, crossed: [] }
 }
 export function initFestival06(s: CombatState) {
   const { period, enrolled, seed, effects } = s.runConfig!
-  const teachers = enrolled!
-    .slice((period ?? 0) > 60 ? -2 : -1)
-    .sort((a, b) => subjects06.indexOf(a) - subjects06.indexOf(b))
+  // Graduation prompts belong only to DawnState. The two festival
+  // teachers leave after floor 80, even if their subjects remain enrolled.
+  const teachers =
+    (period ?? 0) > 80
+      ? []
+      : enrolled!
+          .slice((period ?? 0) > 60 ? -2 : -1)
+          .sort((a, b) => subjects07.indexOf(a) - subjects07.indexOf(b))
   s.festival = {
     teachers,
     length: 0,
@@ -45,15 +51,24 @@ export function question06(exam: Exam06) {
   if (exam.phase === 'first' || exam.phase === 'solo') return exam.order[0]
   if (exam.phase === 'second') return exam.order[1]
 }
-export function teacherMove06(exam: Exam06, teacher: Subject06): Move | null {
+export function teacherMove06(exam: Exam06, teacher: Subject07): Move | null {
   if (exam.phase === 'joint' || exam.phase === 'grade') return exam.phase
   if (question06(exam) === teacher) return exam.phase === 'solo' ? 'solo' : 'question'
   return null
 }
 // Compact ordered evidence: afterGuard flips on a direct contact only when a
 // real gain has already occurred. Roles never count a hit or automatic effect.
-export function solve06(id: Subject06, f: FestivalState, energy: number, incoming: boolean[]) {
+export function solve06(id: Subject07, f: FestivalState, energy: number, incoming: boolean[]) {
+  energy = f.remaining ?? energy
   switch (id) {
+    case 'HI':
+      return f.roles.length >= 2 && f.roles[0] === f.roles.at(-1)
+    case 'HO':
+      return energy >= 1 && new Set(f.ids).size >= 2
+    case 'ET':
+      return f.roles.length === 1 || f.roles.length === 2
+    case 'SO':
+      return !!f.blocks?.some((x) => f.damages?.some((y) => x !== y))
     case 'MA':
       return f.paid === 4
     case 'AR':
@@ -72,7 +87,7 @@ export function solve06(id: Subject06, f: FestivalState, energy: number, incomin
       return f.lost >= 15 || (incoming.length > 0 && incoming.every(Boolean))
   }
 }
-export function advanceExam06(exam: Exam06, solved: boolean, alive: Subject06[]): Exam06 {
+export function advanceExam06(exam: Exam06, solved: boolean, alive: Subject07[]): Exam06 {
   if (!alive.length) return { phase: 'done', crossed: [], order: [] }
   if (alive.length === 1)
     return exam.phase === 'solo'
@@ -90,7 +105,9 @@ export function actorOrder06(s: CombatState) {
 }
 export function scripted06(s: CombatState) {
   const id = s.config.encounter
-  return !!s.festival?.exam || id === 'FEST_INTRO' || id === 'FEST_ECHO' || id === 'FEST_SWEEP'
+  return (
+    scripted07(s) || !!s.festival?.exam || id === 'FEST_INTRO' || id === 'FEST_ECHO' || id === 'FEST_SWEEP'
+  )
 }
 
 export function attack06(s: CombatState, e: Enemy, move: Move | null, turn: number): number[] | undefined {
@@ -140,7 +157,11 @@ export function crossPractice06(
   const f = s.festival!
   for (const id of f.teachers) {
     const other = f.teachers.find((t) => t !== id)!
-    if (f.practice.includes(other) || (!end && (id === 'MA' || (id === 'MU' && f.roles.length < 3)))) continue
+    if (
+      f.practice.includes(other) ||
+      (!end && (['HO', 'HI', 'ET'].includes(id) || id === 'MA' || (id === 'MU' && f.roles.length < 3)))
+    )
+      continue
     if (!solve06(id, f, s.student.energy, incoming)) continue
     f.practice.push(other)
     events.push({
@@ -148,7 +169,7 @@ export function crossPractice06(
       effect: 'CROSS',
       source: 'student',
       target: 'student',
-      amount: subjects06.indexOf(other),
+      amount: subjects07.indexOf(other),
     })
   }
 }
@@ -158,7 +179,7 @@ export function finishExam06(s: CombatState, events: CombatEvent[]) {
   const from = question ? s.enemies.find((e) => e.subject === question)?.instanceId : s.enemies[0].instanceId
   const incoming = events.flatMap((e) =>
     e.type === 'DAMAGE' && e.source === from && e.target === 'student' && e.raw > e.disrupted
-      ? [e.damage === 0]
+      ? [e.damage === 0 && !e.reduced]
       : [],
   )
   crossPractice06(s, events, incoming, true)
@@ -177,7 +198,7 @@ export function finishExam06(s: CombatState, events: CombatEvent[]) {
           effect: 'CROSS',
           source: from!,
           target: target.instanceId,
-          amount: subjects06.indexOf(teacher),
+          amount: subjects07.indexOf(teacher),
         })
       }
     if (next.phase === 'joint' && next.crossed.length === 2)
@@ -185,6 +206,8 @@ export function finishExam06(s: CombatState, events: CombatEvent[]) {
     f.exam = next
   } else if (s.config.encounter === 'EXAM') {
     const e = s.enemies[0]
+    if (e.intent === 'measure' && s.dawn && e.subject === 'HO')
+      s.dawn.stock = 2 - Number((f.remaining ?? s.student.energy) >= 1) - Number(new Set(f.ids).size >= 2)
     if (e.intent === 'measure') f.answered = solve06(e.subject!, f, s.student.energy, [])
     if (e.intent === 'submit') delete f.answered
   }
@@ -201,5 +224,11 @@ export function resetFestival06(f: FestivalState) {
   f.length = f.saved = f.paid = f.preserve = f.gained = f.contacts = f.lost = 0
   f.tickets = []
   f.discounts = []
+  if (f.ids) {
+    f.ids = []
+    f.blocks = []
+    f.damages = []
+    delete f.remaining
+  }
   f.roles = []
 }

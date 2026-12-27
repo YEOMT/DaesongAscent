@@ -1,3 +1,4 @@
+import { verifyPoses07 } from './motion07-render'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -62,13 +63,13 @@ function packagedImages(htmlFile: string) {
     vfx: [128, 128],
   }
   const inventory: Record<string, number> = {
-    cards: 197,
-    relics: 36,
+    cards: 315,
+    relics: 66,
     frames: 5,
     spots: 21,
-    actors: 11,
-    vfx: 6,
-    rooms: 16,
+    actors: 17,
+    vfx: 24,
+    rooms: 17,
   }
   return Object.entries(inventory).flatMap(([dir, count]) => {
     const files = readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }).filter((f) =>
@@ -82,6 +83,8 @@ function packagedImages(htmlFile: string) {
       const path = web.get(key),
         index = embedded.get(key)
       if (!path || index === undefined) throw Error('출력 파일에서 원화 누락 ' + name)
+      if (f === 'visitors071.png')
+        expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1254, 1254])
       if (f === 'teachers06.png')
         expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1536, 1024])
       const size = dimensions[dir] ?? [bytes.readUInt32BE(16), bytes.readUInt32BE(20)]
@@ -123,6 +126,7 @@ async function decodeAll(page: Page, offline: boolean, registry: ReturnType<type
     { offline, registry },
   )
   expect(bad).toEqual([])
+  await verifyPoses07(page, offline, registry)
 }
 
 // Exercise the live React elements too. An emergency fallback cannot match
@@ -153,7 +157,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('0.6.0 · 웹·오프라인 원화 292개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
+test('0.7.1 · 웹·오프라인 원화 465개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
@@ -174,7 +178,7 @@ test('0.6.0 · 웹·오프라인 원화 292개', { tag: '@smoke' }, async ({ pag
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
   const registry = packagedImages(join(isolated, file))
-  expect(registry).toHaveLength(292)
+  expect(registry).toHaveLength(465)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {
