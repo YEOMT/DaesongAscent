@@ -79,6 +79,8 @@ test('국어 첫 전투 · 원고와 방어, 저장된 보상, 세로 지도와 
   await help.press('Enter')
   await expect(page.getByRole('heading', { name: '상담' })).toBeVisible()
   await click('leave')
+  // The map appears after the asynchronous save commits. Reload only then.
+  await expect(route.locator('[aria-current=step]')).toHaveAccessibleName('2층, 상담')
   await page.reload()
   await click('resume-run')
   await expect(route.locator('[aria-current=step]')).toHaveAccessibleName('2층, 상담')
