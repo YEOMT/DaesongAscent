@@ -45,7 +45,8 @@ export function schoolName(r: SchoolRoom) {
 // names at the start of an outcome, without guessing from the present deck.
 function receipt(s: Run03) {
   const room = s.room!
-  if (!is04(s) || !room.result) return room.result
+  if (!room.result) return room.result
+  if (!is04(s)) return room.result.replaceAll(cards.BA01.name, cardName('BA01', s.ruleset))
   if (room.relic && room.result === relics04[room.relic].name + ' 획득')
     return relicName(room.relic, s.ruleset) + ' 획득'
   return room.result
@@ -88,14 +89,14 @@ function StockCard({ id, plus, ruleset }: { ruleset: string; id: string; plus: b
   return (
     <span className="shop-card">
       <span>
-        <CardArt id={id} upgrade={plus ? 1 : 0} />
+        <CardArt ruleset={ruleset} id={id} upgrade={plus ? 1 : 0} />
       </span>
       <span>
         <small>
           {subjects[id.slice(0, 2)]} · 정신력 {effectiveCard(id, plus ? 1 : 0, undefined, ruleset).cost}
         </small>
         <b>
-          {cards[id].name}
+          {cardName(id, ruleset)}
           {plus ? ' +' : ''}
         </b>
         <CardCopy id={id} ruleset={ruleset} upgrade={plus ? 1 : 0} />
@@ -144,6 +145,7 @@ export function School({ s, send }: TermProps) {
   const act = (input: Intent) => send({ kind: 'SCHOOL', visitId: s.visitId, ...input })
   const leave = (
     <button
+      data-mint-button={r.step === 'receipt' ? 'primary' : 'secondary'}
       data-testid="school-leave"
       className={r.step === 'receipt' ? 'primary' : ''}
       onClick={() => act({ action: 'LEAVE' })}
@@ -215,6 +217,7 @@ export function School({ s, send }: TermProps) {
             {event.choices.map((opt, i) => (
               <button
                 key={opt.id}
+                data-mint-button="secondary"
                 data-testid={'event-' + opt.id}
                 onClick={() => action(i ? 'B' : 'A', opt.name)}
               >
@@ -259,6 +262,8 @@ export function School({ s, send }: TermProps) {
                 <button
                   key={id}
                   data-testid={'buy-' + id}
+                  data-stock={sold ? 'sold' : blocked ? 'blocked' : s.won < price ? 'short' : 'ready'}
+                  data-mint-button="secondary"
                   disabled={sold || !!blocked || s.won < price}
                   onClick={() => {
                     const buy: Intent = { action: 'BUY', id }
@@ -286,7 +291,9 @@ export function School({ s, send }: TermProps) {
                   <strong>
                     {sold
                       ? '판매 완료'
-                      : (blocked ?? price.toLocaleString('ko-KR') + '원' + (s.won < price ? ' · 부족' : ''))}
+                      : price.toLocaleString('ko-KR') +
+                        '원' +
+                        (blocked ? ' · ' + blocked : s.won < price ? ' · 부족' : '')}
                   </strong>
                 </button>
               )
@@ -401,9 +408,9 @@ export function School({ s, send }: TermProps) {
       </>
     )
   }
-  const art = r.eventId ?? (r.kind === 'empty' ? 'intro' : r.kind)
+  const art = r.eventId ?? r.kind
   return (
-    <div className="school-panel">
+    <div className="school-panel" data-kind={r.kind}>
       <div className="school-scene">
         <RoomArt id={art} />
         {event ? (
@@ -422,7 +429,7 @@ export function School({ s, send }: TermProps) {
           </b>
         )}
       </div>
-      {panel()}
+      <div className="school-menu">{panel()}</div>
       {request && (
         <TargetPick
           s={s}

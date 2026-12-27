@@ -9,6 +9,19 @@ import { createRecord } from '../persistence'
 import { Battle } from './Battle'
 import { CardArt } from './CardArt'
 
+// Classroom previews have no combat state. Show the physical card's
+// printed cost for this ruleset, never a spent or discounted battle cost.
+export function PrintedCard({ card, ruleset }: { card: RunCard; ruleset: string }) {
+  const subject = cardUI[card.id]?.subject ?? '오염'
+  const c = effectiveCard(card.id, card.upgrade, undefined, ruleset)
+  return (
+    <span className="printed-card">
+      {subject} · {card.upgrade ? '강화 · ' : ''}
+      {card.type === 'pollution' && ['CRAMP', 'BLANK'].includes(card.id) ? '사용 불가' : '정신력 ' + c.cost}
+    </span>
+  )
+}
+
 // Miniature portraits are decorative. Read the same information in the row.
 export function CardMeta({ card }: { card: RunCard }) {
   const info = cardUI[card.id]
@@ -78,19 +91,25 @@ export function Pair({ run, start }: { run: RunState; start: (a: string, b?: str
                     <CardMeta card={item} />
                   </span>
                 ) : (
-                  <CardArt id={item.id} upgrade={item.upgrade} />
+                  <CardArt ruleset={run.ruleset} id={item.id} upgrade={item.upgrade} />
                 )
               ) : (
                 <b>?</b>
               )}
               {select(i === 1)}
-              {item && <CardCopy id={item.id} upgrade={item.upgrade} ruleset={run.ruleset} />}
+              {item && (
+                <div>
+                  <PrintedCard card={item} ruleset={run.ruleset} />
+                  <CardCopy id={item.id} upgrade={item.upgrade} ruleset={run.ruleset} />
+                </div>
+              )}
             </div>
           )
         })}
       </div>
       <p>체력 80으로 교과서와 두 턴만 연습해요. 등반 기록과 예약은 그대로예요.</p>
       <button
+        data-mint-button="primary"
         data-testid="start-review"
         className="primary"
         onClick={() => start(first, second || undefined)}
@@ -137,6 +156,7 @@ export function Review({
   const [attempt, restart] = useState(0)
   return (
     <Battle
+      origin={run}
       key={attempt}
       {...preferences}
       record={record}

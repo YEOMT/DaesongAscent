@@ -21,17 +21,19 @@ it('새 수업 그림은 각자 전용 윤곽이 있고 유물 발동과 카드 
   for (const { id } of cards.filter((c) => !c.legacy)) {
     const base = renderToStaticMarkup(createElement(CardArt, { id }))
     const plus = renderToStaticMarkup(createElement(CardArt, { id, upgrade: 1 }))
-    expect(base).toContain('data-object="' + id + '"')
-    expect(plus).toContain('data-glint="' + id + '"')
+    expect(base).toContain('data-card-art="' + id + '"')
+    expect(plus).toContain('data-level="1"')
+    expect(plus).not.toContain('data-glint')
+    expect(plus.replace('data-level="1"', 'data-level="0"')).toEqual(base)
     expect(base).not.toMatch(/<text|NaN|undefined/)
-    drawings.add(base.replace(id, ''))
+    drawings.add(base.match(/src="([^"]+)"/)![1])
   }
   expect(drawings.size).toBe(48)
   for (const { id } of relics.slice(6)) {
     const base = renderToStaticMarkup(createElement(RelicArt, { id }))
-    expect(base).toContain('data-art-relic="' + id + '"')
-    expect(renderToStaticMarkup(createElement(RelicArt, { id, used: true }))).not.toBe(base)
-    drawings.add(base.replace(id, ''))
+    expect(base).toContain('data-relic-art="' + id + '"')
+    expect(renderToStaticMarkup(createElement(RelicArt, { id, used: true }))).toContain('data-used="true"')
+    drawings.add(base.match(/src="([^"]+)"/)![1])
   }
   expect(drawings.size).toBe(66)
   for (const icon of ['attack', 'block', 'skill', 'choice', 'burn', 'heat', 'machine']) {

@@ -4,6 +4,17 @@ import names from './v041/data/cards.ui.json'
 import relics from './v041/data/relics.ui.json'
 import builds from './v041/data/builds.ui.json'
 import tokens from './v041/data/tokens.json'
+import { skinName, type Hero } from './mintCassette/integration/mint'
+
+// This setting is purely visual. It never enters the run snapshot, IDs or RNG.
+let displayHero: Hero = 'boy'
+export function setDisplayHero(hero: Hero) {
+  displayHero = hero
+}
+export function getDisplayHero() {
+  return displayHero
+}
+export const penAliases = ['펜 찌르기', '연필 내려긋기'] as const
 
 // Display metadata is deliberately independent of offer pools, replay IDs and unlock thresholds.
 export const cardUI: Record<string, (typeof names)[keyof typeof names]> = names
@@ -30,12 +41,9 @@ export function upgradeName(id: string, upgrade = 0, temporaryUpgrade = false) {
   return temporaryUpgrade ? '임시' : upgrade ? '강화' : ''
 }
 export function cardName(id: string, ruleset?: string, up: number | boolean = 0) {
-  if (ruleset === runRuleset04 && cardUI[id])
-    return (
-      cardUI[id].displayName +
-      (upgradeName(id, Number(up)) && !cardUI[id].displayName.endsWith('+') ? '+' : '')
-    )
-  return (cards[id]?.name ?? id) + (up ? ' +' : '')
+  const current = ruleset === runRuleset04 && cardUI[id]
+  const name = skinName(id, displayHero, current ? current.displayName : (cards[id]?.name ?? id))
+  return name + (upgradeName(id, Number(up)) && !name.endsWith('+') ? '+' : '')
 }
 export function relicName(id: string, ruleset?: string) {
   return ruleset === runRuleset04 && relicUI[id] ? relicUI[id].displayName : advancedLabel(id)
@@ -48,5 +56,7 @@ const aliases = [...Object.values(cardUI), ...Object.values(relicUI)]
 export const displayCopy = (copy: string) =>
   aliases.reduce(
     (text, item) => text.replaceAll(item.legacyName, item.displayName),
-    copy.replaceAll('보조 카드', '유틸 카드'),
+    copy
+      .replaceAll('보조 카드', '유틸 카드')
+      .replaceAll(penAliases[0], displayHero === 'girl' ? penAliases[1] : penAliases[0]),
   )

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
 import { copyFile, mkdir, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -37,15 +38,101 @@ async function restore(page: Page, checkpoint: Snapshot) {
   await page.getByTestId('run-deck').click()
 }
 
-// Require the supplied artwork to decode. The old SVG fallback cannot satisfy
-// the PNG check, and a raw custom property cannot stand in for a drawn frame.
-async function png(img: Locator, offline: boolean) {
-  await expect(img).toBeVisible()
-  const info = await img.evaluate(async (node: HTMLImageElement) => {
-    await node.decode()
-    return [new URL(node.currentSrc).protocol, node.naturalWidth, node.naturalHeight]
+// Compare the actual packaged bytes with the source set before asking the
+// browser to decode the shipped URLs. The catalogue itself remains lazy.
+function packagedImages(htmlFile: string) {
+  const root = 'src/ui/mintCassette/mint'
+  const web = new Map<string, string>()
+  for (const name of readdirSync('dist/assets').filter((f) => /\.(png|svg)$/.test(f))) {
+    web.set(readFileSync(join('dist/assets', name), 'base64'), 'assets/' + name)
+  }
+  const html = readFileSync(htmlFile, 'utf8')
+  const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1] ?? ''
+  const embedded = new Map<string, number>()
+  for (const [i, m] of Array.from(
+    script.matchAll(/data:image\/(?:png|svg\+xml);base64,([A-Za-z0-9+/=]+)/g),
+  ).entries()) {
+    embedded.set(m[1], i)
+  }
+  const dimensions: Record<string, number[]> = {
+    cards: [150, 100],
+    relics: [100, 100],
+    spots: [240, 140],
+    frames: [200, 280],
+  }
+  const inventory: Record<string, number> = {
+    cards: 95,
+    relics: 24,
+    frames: 5,
+    spots: 21,
+    actors: 9,
+    rooms: 16,
+  }
+  return Object.entries(inventory).flatMap(([dir, count]) => {
+    const files = readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }).filter((f) =>
+      /\.(png|svg)$/.test(f),
+    )
+    expect(files, dir).toHaveLength(count)
+    return files.map((f) => {
+      const name = join(dir, f)
+      const bytes = readFileSync(join(root, name))
+      const key = bytes.toString('base64')
+      const path = web.get(key),
+        index = embedded.get(key)
+      if (!path || index === undefined) throw Error('출력 파일에서 원화 누락 ' + name)
+      const size = dimensions[dir] ?? [bytes.readUInt32BE(16), bytes.readUInt32BE(20)]
+      return { name, path, index, size }
+    })
   })
-  expect(info).toEqual([offline ? 'data:' : 'http:', 320, 320])
+}
+async function decodeAll(page: Page, offline: boolean, registry: ReturnType<typeof packagedImages>) {
+  const bad = await page.evaluate(
+    async ({ offline, registry }) => {
+      const source = offline ? (document.querySelector('script[type=module]')?.textContent ?? '') : ''
+      const inline = source.match(/data:image\/(?:png|svg\+xml);base64,[A-Za-z0-9+/=]+/g) ?? []
+      const failed: string[] = []
+      const canvas = document.createElement('canvas')
+      canvas.width = 64
+      canvas.height = 64
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+      for (let i = 0; i < registry.length; i += 6) {
+        await Promise.all(
+          registry.slice(i, i + 6).map(async ({ name, path, index, size }) => {
+            const img = new Image()
+            img.src = offline ? inline[index] : path
+            try {
+              await img.decode()
+              if (img.naturalWidth !== size[0] || img.naturalHeight !== size[1]) throw Error('크기 오류')
+              if (new URL(img.currentSrc).protocol !== (offline ? 'data:' : 'http:')) throw Error('경로 오류')
+              ctx.clearRect(0, 0, 64, 64)
+              ctx.drawImage(img, 0, 0, 64, 64)
+              const rgba = ctx.getImageData(0, 0, 64, 64).data
+              if (!rgba.some((v, j) => j % 4 === 3 && v > 96)) throw Error('빈 그림')
+            } catch (err) {
+              failed.push(name + ' ' + String(err))
+            }
+          }),
+        )
+      }
+      return failed
+    },
+    { offline, registry },
+  )
+  expect(bad).toEqual([])
+}
+
+// Exercise the live React elements too. An emergency fallback cannot match
+// the asset selectors, and the frame must actually paint via its pseudo-element.
+async function picture(img: Locator, offline: boolean, width: number, height: number) {
+  await expect(img).toBeVisible()
+  await img.scrollIntoViewIfNeeded()
+  const info = await img.evaluate(async (node: HTMLImageElement | SVGImageElement) => {
+    const image = node instanceof HTMLImageElement ? node : new Image()
+    if (node instanceof SVGImageElement) image.src = node.href.baseVal
+    await image.decode()
+    return [new URL(image.currentSrc).protocol, image.naturalWidth, image.naturalHeight]
+  })
+  expect(info).toEqual([offline ? 'data:' : 'http:', width, height])
 }
 async function frame(surface: Locator, offline: boolean) {
   const layer = surface.locator('.frame').first()
@@ -59,13 +146,14 @@ async function frame(surface: Locator, offline: boolean) {
     await image.decode()
     return [new URL(image.src).protocol, image.naturalWidth, image.naturalHeight]
   })
-  expect(info).toEqual([offline ? 'data:' : 'http:', 300, 420])
+  expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('0.4.1 · 웹과 빈 폴더의 오프라인 HTML에서 같은 덱의 과목·융합·유물·외곽 그림을 읽는다', async ({
+test('0.4.2 · 웹과 빈 폴더의 오프라인 HTML에서 같은 덱의 과목·융합·유물·외곽 그림을 읽는다', async ({
   page,
   context,
 }, testInfo) => {
+  test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
       process.execPath,
@@ -84,6 +172,7 @@ test('0.4.1 · 웹과 빈 폴더의 오프라인 HTML에서 같은 덱의 과목
   await mkdir(isolated, { recursive: true })
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
+  const registry = packagedImages(join(isolated, file))
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {
@@ -96,17 +185,34 @@ test('0.4.1 · 웹과 빈 폴더의 오프라인 HTML에서 같은 덱의 과목
     await page.goto(
       offline ? pathToFileURL(join(isolated, file)).href : 'http://127.0.0.1:12574/DaesongAscent/',
     )
+    await picture(page.locator('img.mint-title-art'), offline, 1672, 941)
+    await decodeAll(page, offline, registry)
+    await page.getByTestId('start').click()
+    await picture(page.locator('.room image.mint-plate').first(), offline, 2001, 786)
+    await picture(
+      page.locator('svg[data-actor="student"] [data-sprite="boy"] image').first(),
+      offline,
+      1536,
+      1024,
+    )
+    await page.getByTestId('home').click()
     await restore(page, checkpoint)
     const card = page
       .locator('.bookshelf-list summary .card041')
       .filter({ has: page.locator('img[data-card-art="TE14"]') })
     const fusion = page.locator('[data-fusion-preview="TE_EN"] .card041[data-grade="융합"]')
-    await png(card.locator('img'), offline)
-    await png(fusion.locator('img[data-card-art="TE_EN"]'), offline)
-    await png(page.locator('.relic-bag img[data-relic-art="' + checkpoint.relic + '"]'), offline)
+    await picture(card.locator('img'), offline, 150, 100)
+    await picture(fusion.locator('img[data-card-art="TE_EN"]'), offline, 150, 100)
+    await picture(
+      page.locator('.relic-bag img[data-relic-art="' + checkpoint.relic + '"]'),
+      offline,
+      100,
+      100,
+    )
     await frame(card, offline)
     await frame(fusion, offline)
     await expect(page.locator('.bookshelf-list summary [data-glint]')).toHaveCount(0)
+    await expect(page.locator('[data-art-error]')).toHaveCount(0)
     expect(errors).toEqual([])
   }
 })

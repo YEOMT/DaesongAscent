@@ -1,0 +1,343 @@
+/* Import after card041.css. Card041 owns text, icons, state and --frameArt.
+   Preserve 5:7, square miniatures and the original short landscape hand. */
+.mint-game .card041 {
+  --mint-ink: #212e48;
+  --mint-face: #fffef9;
+  --mint-ba: #dfe9ec;
+  --mint-en: #bde2f7;
+  --mint-sc: #a6e1c7;
+  --mint-te: #f7d99b;
+  --mint-pe: #ffb6a5;
+  --subject-art: var(--mint-ba);
+  --band: #a7b6c5;
+  --dark: var(--mint-ink);
+  color: var(--mint-ink);
+  font-family: var(--mint-font, 'Noto Sans KR Variable', 'Malgun Gothic', sans-serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+.mint-game .card041[data-subject='EN'] {
+  --subject-art: var(--mint-en);
+}
+.mint-game .card041[data-subject='SC'] {
+  --subject-art: var(--mint-sc);
+}
+.mint-game .card041[data-subject='TE'] {
+  --subject-art: var(--mint-te);
+}
+.mint-game .card041[data-subject='PE'] {
+  --subject-art: var(--mint-pe);
+}
+.mint-game .card041[data-partner='EN'] {
+  --partner-art: var(--mint-en);
+}
+.mint-game .card041[data-partner='SC'] {
+  --partner-art: var(--mint-sc);
+}
+.mint-game .card041[data-partner='TE'] {
+  --partner-art: var(--mint-te);
+}
+.mint-game .card041[data-partner='PE'] {
+  --partner-art: var(--mint-pe);
+}
+.mint-game .card041[data-grade='고급'] {
+  --band: #639fe6;
+}
+.mint-game .card041[data-grade='희귀'] {
+  --band: #da85b3;
+}
+.mint-game .card041[data-grade='전설'] {
+  --band: #edb941;
+}
+.mint-game .card041[data-grade='융합'] {
+  --band: #497b80;
+}
+.mint-game .card041 .frame {
+  padding: 0;
+  border-radius: 6cqw;
+  background: var(--mint-face);
+  box-shadow:
+    0 1.6cqw 0 var(--mint-ink),
+    0 2.5cqw 4cqw #212e4814;
+}
+.mint-game .card041 .frame::after {
+  background: var(--frameArt) center / 100% 100% no-repeat;
+}
+.mint-game .card041 .sheet041 {
+  display: grid;
+  grid-template-columns: 1fr auto auto 1fr;
+  grid-template-rows: 59cqw 18cqw auto minmax(0, 1fr);
+  place-items: center;
+  inset: 2.4cqw;
+  border: 0;
+  border-radius: 3.6cqw;
+  background: var(--mint-face);
+}
+.mint-game .card041 .sheet041 .ill {
+  grid-area: 1 / 1 / 2 / -1;
+  height: 100%;
+  border: 0;
+  border-bottom: 0.65cqw solid #212e4840;
+  background: var(--subject-art);
+}
+.mint-game .card041[data-grade='융합'] .sheet041 .ill {
+  background: linear-gradient(90deg, var(--subject-art) 50%, var(--partner-art, var(--mint-ba)) 50%);
+}
+.mint-game .card041[data-size] .sheet041 .ill > :is(img, svg) {
+  height: 46cqw;
+  max-height: 46cqw;
+  margin: 11cqw 0 0;
+  width: 82%;
+  object-fit: contain;
+  filter: none;
+}
+.mint-game .card041[data-size] .frame .grade {
+  top: 0;
+  height: 13.5cqw;
+  width: 36cqw;
+  gap: 1.6cqw;
+  background: var(--mint-face);
+  background: color-mix(in srgb, var(--band) 51%, var(--mint-face));
+  font-size: 7.1cqw;
+  font-weight: 730;
+  letter-spacing: -0.22cqw;
+  color: var(--mint-ink);
+  border: max(1px, 0.75cqw) solid var(--mint-ink);
+  border-radius: 0 0 2.8cqw 2.8cqw;
+  box-shadow: none;
+}
+.mint-game .card041[data-grade='일반'] .frame .grade {
+  background: var(--mint-face);
+}
+.mint-game .card041[data-grade='전설'] .frame .grade {
+  background: #ffda7e;
+}
+.mint-game .card041 .frame .grade svg {
+  width: 11cqw;
+  height: 11cqw;
+  fill: none;
+  stroke: currentColor;
+}
+.mint-game .card041 .price041 {
+  background: var(--mint-ink);
+  color: #fffef9;
+  left: 0;
+  top: 0;
+  width: 20cqw;
+  height: 19cqw;
+  font-size: 12.5cqw;
+  font-weight: 720;
+  border-radius: 5.6cqw 0 3cqw 0;
+  text-shadow: none;
+  border: 0;
+  box-shadow: none;
+}
+.mint-game .card041 .sheet041 .cname {
+  grid-area: 2 / 1 / 3 / -1;
+  margin: 1.6cqw 0 0;
+  color: var(--mint-ink);
+  font-weight: 760;
+  font-size: 10.5cqw;
+  letter-spacing: -0.4cqw;
+}
+.mint-game .card041 .sheet041 .cname.small {
+  font-size: 9.4cqw;
+}
+.mint-game .card041 .cname i {
+  color: inherit;
+  font-weight: 850;
+  font-size: 1.08em;
+}
+.mint-game .card041[data-size] .sheet041 .sub041 {
+  grid-area: 3 / 2;
+  font-size: 6.4cqw;
+  letter-spacing: -0.22cqw;
+  font-weight: 560;
+  color: #374961;
+  padding: 0 2cqw 0 0;
+}
+.mint-game .card041[data-partner] .sheet041 .sub041 > span {
+  padding: 0;
+  background: none;
+  color: var(--mint-ink);
+  font-weight: 650;
+  box-shadow: none;
+}
+.mint-game .card041[data-size] .sheet041 .role[data-role] {
+  grid-area: 3 / 3;
+  background: none;
+  font-weight: 650;
+  letter-spacing: -0.22cqw;
+  font-size: 6.6cqw;
+  margin: 0;
+  padding: 0;
+  height: auto;
+  color: var(--mint-ink);
+  box-shadow: none;
+  border: none;
+  gap: 0.8cqw;
+  white-space: nowrap;
+}
+.mint-game .card041 .sheet041 .role svg {
+  width: 6.4cqw;
+  height: 6.4cqw;
+}
+:root:not([data-no-effect-colors]) .mint-game .card041 .sheet041 .role[data-role='공격'] {
+  color: var(--fx-hit, #b62032);
+}
+:root:not([data-no-effect-colors]) .mint-game .card041 .sheet041 .role[data-role='방어'] {
+  color: var(--fx-guard, #1259b0);
+}
+:root:not([data-no-effect-colors]) .mint-game .card041 .sheet041 .role[data-role='유틸'] {
+  color: var(--fx-flow, #006b82);
+}
+.mint-game .card041[data-grade='융합'] .sheet041 :is(.sub041, .role[data-role]),
+.mint-game .card041[data-size] .sheet041:has(.role[data-role*='·']) :is(.sub041, .role[data-role]) {
+  font-size: 5.55cqw;
+}
+.mint-game .card041 .sheet041 .result041 {
+  grid-area: 4 / 1 / 5 / -1;
+  width: 94%;
+  height: auto;
+  align-self: stretch;
+  padding: 1.2cqw 0 1.5cqw;
+  border-top: max(1px, 0.5cqw) solid #212e4829;
+  margin: 3cqw 0 0;
+  color: var(--mint-ink);
+  font-weight: 720;
+  line-height: 1.22;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.mint-game .card041 .result041 .mainline {
+  font-size: 9.6cqw;
+}
+.mint-game .card041 .result041 .mainline.med {
+  font-size: 7.6cqw;
+}
+.mint-game .card041 .result041 .mainline.lng {
+  font-size: 6.6cqw;
+}
+.mint-game .card041 .result041 .minor {
+  font-weight: 580;
+  font-size: 6.7cqw;
+}
+.mint-game .card041 .result041 .minor.lng {
+  font-size: 6cqw;
+}
+.mint-game .card041 .result041 [data-current] {
+  background: #e2f2ed;
+  box-shadow: 0 0 0 0.5cqw #397479;
+}
+.mint-game .card041 .flags041 {
+  top: 3.2cqw;
+  right: 3.2cqw;
+  gap: 0.55cqw;
+}
+.mint-game .card041 .flags041 .glyph {
+  background: var(--mint-ink);
+  color: #fffef9;
+  border-radius: 2.7cqw;
+  width: 12cqw;
+  height: 12cqw;
+}
+.mint-game .card041 .mod {
+  background: #fffef9;
+  border: 0.75cqw solid var(--mint-ink);
+  color: var(--mint-ink);
+  font-weight: 650;
+  font-size: 6.5cqw;
+  padding: 1cqw;
+  border-radius: 2cqw;
+  z-index: 1;
+}
+.mint-game .card041[data-size='mini'] .sheet041 {
+  display: block;
+}
+.mint-game .card041[data-size='mini'] .sheet041 .ill {
+  display: grid;
+  border: none;
+}
+.mint-game .card041[data-size='mini'] .sheet041 .ill > :is(img, svg) {
+  width: 99%;
+  height: 71cqw;
+  max-height: 71cqw;
+  margin-top: 15cqw;
+}
+.mint-game .card041[data-size='mini'] .frame .grade {
+  width: 65cqw;
+  height: 21cqw;
+  font-size: 12cqw;
+}
+.mint-game .card041[data-size='mini'] .frame .grade svg {
+  width: 18cqw;
+  height: 10cqw;
+}
+.mint-game .battle[data-v041] .hand .card:has(.card041) {
+  border-radius: 6% / 4.3%;
+}
+.mint-game .battle[data-v041] .hand .card[data-poor='true'] .price041 {
+  background: #704052;
+}
+.mint-game .battle[data-v041] .hand .card[aria-pressed='true']:has(.card041) {
+  outline: 3px solid #397479;
+}
+.mint-game .battle[data-v041] .hand .card[data-actionable='true']:has(.card041) {
+  outline: 2px dashed #82510b;
+}
+.mint-game .battle[data-v041] .hand .card:focus-visible:has(.card041) {
+  outline: 3px solid #1259b0;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mint-game .battle[data-v041] .hand .card041 .sheet041 {
+    grid-template-rows: 21cqw 15cqw auto minmax(0, 1fr);
+  }
+  .mint-game .battle[data-v041] .hand .card041 .sheet041 .ill > :is(img, svg) {
+    width: 32cqw;
+    height: 20cqw;
+    margin: 0 0 0 55cqw;
+  }
+  .mint-game .battle[data-v041] .hand .card041 .sheet041 .result041 {
+    margin: 1.6cqw 0 0;
+    padding: 0;
+  }
+  .mint-game .battle[data-v041] .hand .card041 .sheet041 .cname {
+    margin: 0;
+  }
+  .mint-game .battle[data-v041] .hand .card041 .flags041 {
+    left: 23cqw;
+    right: auto;
+    top: 13.6cqw;
+    flex-direction: row;
+  }
+  .mint-game .battle[data-v041] .hand .card041 .flags041 .glyph {
+    width: 9.2cqw;
+    height: 9.2cqw;
+  }
+  .mint-game .battle[data-v041] .hand .card041 .mod {
+    right: auto;
+    left: 1cqw;
+    font-size: 6cqw;
+  }
+}
+@media (forced-colors: active) {
+  .mint-game .card041 .frame {
+    outline: 1px solid CanvasText;
+  }
+  .mint-game .card041 .frame::after {
+    background: none;
+  }
+  .mint-game .card041 .price041 {
+    outline: 1px solid CanvasText;
+  }
+  .mint-game .battle[data-v041] .hand .card:focus-visible:has(.card041) {
+    outline-color: Highlight;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mint-game .battle[data-v041] .hand .card:has(.card041) {
+    transition: none;
+  }
+}

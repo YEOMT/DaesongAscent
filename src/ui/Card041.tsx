@@ -3,25 +3,25 @@ import { effectiveCard, runRuleset04, type CombatState } from '../core'
 import { pairs } from '../content/advanced'
 import { CardPicture, frameUrl } from './Art041'
 import { authored, EffectText, speech, type Line } from './Effects'
-import { Glyph } from './Glyph'
+import { Glyph, glyphPath } from './Glyph'
 import { cardUI, cardName, upgradeName, targetName, colors041 } from './catalog041'
 import { live041 } from './live041'
 import type { Aim } from './gesture'
-import rarity from './v041/data/rarity.json'
 import './card041.css'
 
-const gradePath: Record<string, string> = {
-  일반: 'M13 10 20 3 27 10 20 17Z',
-  고급: 'M4 10 11 3 18 10 11 17ZM22 10 29 3 36 10 29 17Z',
-  희귀: 'M0 10 6 4 12 10 6 16ZM12 10 20 0 28 10 20 20ZM28 10 34 4 40 10 34 16Z',
-  전설: 'M3 3 13 9 20 0 27 9 37 3 33 16H7ZM7 18H33V20H7Z',
-  융합: 'M0 10 10 0 20 10 10 20ZM20 10 30 0 40 10 30 20Z',
-}
-const rolePath: Record<string, string> = {
-  공격: 'M3 17 7 21M6 14 10 18M5 20 9 16M8 13 18 3 22 2 21 7 11 16Z',
-  방어: 'M12 2 21 5V11Q21 18 12 22Q3 18 3 11V5ZM12 7V17M7 12H17',
-  유틸: 'M14 4Q9 6 11 12L3 19 6 22 14 14Q20 15 22 9L17 10 14 7Z',
-  '공격·방어': 'M3 4 12 2 21 4 20 14 12 22 4 14ZM7 16 17 6M13 6H17V10',
+export function Badge({ name }: { name: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={glyphPath(name)} />
+    </svg>
+  )
 }
 
 export function handView(s: CombatState, uid: string, aim: Aim) {
@@ -120,7 +120,7 @@ export function Card041({
   const style = {
     ...colors041,
     '--frameArt': 'url("' + frameUrl(grade) + '")',
-    '--gradeTone': rarity[grade as keyof typeof rarity].tone,
+    '--gradeTone': 'var(--band)',
   } as CSSProperties
   return (
     <span
@@ -137,15 +137,13 @@ export function Card041({
     >
       <span className="frame" aria-hidden="true">
         <span className="grade">
-          <svg viewBox="0 0 40 20">
-            <path d={gradePath[grade]} />
-          </svg>
+          <Badge name={'Grade.' + grade} />
           {grade}
         </span>
         {!mini && <span className="price041">{cost}</span>}
         <span className="sheet041">
           <span className="ill">
-            <CardPicture id={id} />
+            <CardPicture id={id} upgrade={up ? 1 : 0} lazy={mini} />
             {live?.mark && (
               <span className={live.mark === 'redLine' ? 'red-mark' : 'lost-page'}>
                 <Glyph icon={live.mark} />
@@ -161,16 +159,14 @@ export function Card041({
           {!mini && (
             <>
               <span className="role" data-role={role} data-kind={live?.kind}>
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d={rolePath[role] ?? rolePath['유틸']} />
-                </svg>
+                {role === '공격·유틸' ? (
+                  <>
+                    <Badge name="Role.공격" />
+                    <Badge name="Role.유틸" />
+                  </>
+                ) : (
+                  <Badge name={'Role.' + role} />
+                )}
                 {role}
               </span>
               <span className={'cname' + (name.length >= 9 ? ' small' : '')}>

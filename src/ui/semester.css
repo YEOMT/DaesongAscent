@@ -153,7 +153,7 @@
   background: #197063;
   color: white;
   padding: 2px 6px;
-  font: 900 12px/1.35 'Noto Sans KR Variable';
+  font: 900 12px/1.35 var(--mint-font, sans-serif);
   border-radius: 7px;
   transform: rotate(8deg);
 }

@@ -1,0 +1,463 @@
+/* One page shell, including native dialogs promoted to the top layer. */
+body.mint-game {
+  --ink: var(--mi-ink);
+  --navy: var(--mi-deep);
+  --gold: var(--mi-cta);
+  --title: var(--mint-font);
+  --paper: var(--mi-window);
+  color: var(--mi-ink);
+  background: var(--mi-window);
+  font-weight: 510;
+  letter-spacing: -0.02em;
+  line-height: 1.44;
+  margin: 0;
+}
+.mint-game :is(h1, h2, h3) {
+  font-family: var(--mint-font);
+  font-weight: 740;
+  letter-spacing: -0.04em;
+  color: inherit;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.mint-game :where(b, strong) {
+  font-weight: 730;
+}
+.mint-game :where(input, select, button) {
+  font-family: inherit;
+}
+.mint-game :where(input, select) {
+  border-radius: 7px;
+  background: var(--mi-sheet);
+  border: 1.5px solid var(--ink);
+}
+.mint-game :where(input) {
+  accent-color: var(--mi-deep);
+}
+.mint-game button {
+  font-weight: 670;
+}
+.mint-game :is(.primary, .primary:hover:not(:disabled)) {
+  background: var(--mi-cta);
+  color: var(--ink);
+  box-shadow: 2px 3px var(--ink);
+  border: var(--mi-border);
+  border-radius: 8px;
+}
+.mint-game :is(.primary, .sheet button):disabled {
+  background: #e1e8e7;
+  box-shadow: none;
+  color: #4e6070;
+}
+.mint-game
+  :where(dialog, .mint-lab)
+  button:not(.card, .primary, [data-mint-button], [data-locked], .sample-art) {
+  border-radius: 7px;
+  border-width: 1.5px;
+  box-shadow: 0 2px var(--ink);
+  color: var(--ink);
+  background: var(--mi-sheet);
+}
+.mint-game :is(dialog, .mint-lab) button[aria-pressed='true']:not([data-locked], .card) {
+  background: var(--mi-tape);
+  color: var(--ink);
+}
+.mint-game dialog,
+.mint-game .paper {
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--mi-window);
+  box-shadow: 3px 4px var(--ink);
+}
+.mint-game dialog {
+  padding: 0;
+  scrollbar-color: #79afa2 transparent;
+  max-width: min(94vw, 100% - 18px);
+  overscroll-behavior: contain;
+  font-size: max(15px, 1rem);
+}
+.mint-game dialog::backdrop {
+  background: #1c344969;
+  backdrop-filter: blur(4px);
+}
+.mint-game dialog header {
+  background: var(--mi-window);
+  border-bottom: 1px solid var(--mi-line);
+  padding-block: 10px;
+  z-index: 7;
+}
+.mint-game dialog h2 {
+  font-weight: 750;
+  font-size: clamp(20px, 2.4vw, 26px);
+}
+.mint-game dialog h3 {
+  margin-block: 1.1em 0.48em;
+}
+.mint-game dialog :is(.study-tip, .formula, .alert, .note) {
+  background: #dcf3e8;
+  color: var(--ink);
+  border-color: var(--mi-deep);
+  border-radius: 5px;
+}
+.mint-game dialog .toggle {
+  border-color: var(--mi-line);
+  font-weight: 610;
+}
+.mint-game .toggle input[type='range'] {
+  max-width: 37vw;
+}
+.mint-game .hero-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mint-game .hero-choice button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 13px 2px 3px;
+  border-radius: 8px;
+  border: var(--mi-border);
+  background: var(--mi-sheet);
+  font-size: 15px;
+  color: var(--ink);
+  box-shadow: 0 2px var(--ink);
+}
+.mint-game .hero-choice button[aria-pressed='true'] {
+  background: var(--mi-tape);
+}
+.mint-game .hero-choice button svg {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+}
+.mint-game .top {
+  color: var(--ink);
+  background: var(--mi-window);
+  border-bottom: var(--mi-border);
+  box-shadow: none;
+}
+.mint-game .top button {
+  color: var(--ink);
+  background: var(--mi-sheet);
+  border: var(--mi-border);
+  box-shadow: 0 2px var(--ink);
+  border-radius: 7px;
+}
+.mint-game .mint-entry {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100dvh;
+  isolation: isolate;
+  position: relative;
+  padding: 76px 0 8vh 8.35%;
+  background: #94dfbc;
+}
+.mint-title-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  object-fit: cover;
+  object-position: 50% 50%;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.lobby-tools {
+  position: absolute;
+  top: max(17px, env(safe-area-inset-top));
+  right: max(3vw, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.lobby-tools > span {
+  color: var(--ink);
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--mi-window) 65%, transparent);
+}
+.mint-game .mint-entry .entry-copy {
+  width: 39vw;
+  max-width: 860px;
+}
+.signature {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  font-weight: 710;
+  letter-spacing: 0.15em;
+  font-size: clamp(12px, 1vw, 21px);
+}
+.mint-game .entry-copy h1 {
+  font-size: clamp(70px, 8.38vw, 170px);
+  line-height: 1.1;
+  letter-spacing: -0.085em;
+  margin: 0.18em 0 0.22em -0.015em;
+  font-weight: 900;
+  text-shadow:
+    0.024em 0.03em var(--mi-window),
+    0.05em 0.06em var(--ink);
+}
+.entry-copy > p {
+  letter-spacing: 0.18em;
+  font-weight: 640;
+  font-size: clamp(17px, 1.49vw, 27px);
+  margin: 1.6em 0 3.6em;
+}
+.mint-game .entry-copy .start-run {
+  display: flex;
+  align-items: center;
+  gap: 13px 18px;
+  margin: 0 0 16px;
+}
+.mint-game .entry-copy .start-run button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  font-size: clamp(16px, 1.28vw, 24px);
+  padding: 0.68em 0.96em;
+}
+.mint-game .entry-copy .start-run .primary {
+  background: var(--mi-cta);
+  box-shadow: 3px 3px var(--ink);
+  gap: 1em;
+  min-width: 9.7em;
+  min-height: 52px;
+  font-weight: 740;
+}
+.mint-game .entry-copy .start-run .primary svg:first-of-type {
+  display: none;
+}
+.mint-game .entry-copy .start-run .primary[data-testid='resume-run'] svg {
+  display: block;
+}
+.mint-game .entry-copy :is(.lab-open, button[data-testid='gallery']) {
+  color: var(--ink);
+  box-shadow: none;
+  background: none;
+  border: none;
+  padding: 5px;
+  font-weight: 610;
+}
+.mint-game .entry-copy .lab-open {
+  font-size: 16px;
+  gap: 8px;
+}
+.mint-game .entry-copy .lab-open span {
+  margin-left: 5px;
+}
+.mint-game .entry-copy :is(.lab-open, button[data-testid='gallery']):hover {
+  background: #fff9;
+}
+.mint-game .mint-lab {
+  min-height: 100dvh;
+  display: grid;
+  align-items: center;
+  justify-content: center;
+  grid-template-columns: minmax(0, 580px) minmax(0, 464px);
+  gap: clamp(16px, 6vw, 132px);
+  background: var(--mi-window);
+  border-top: var(--mi-border);
+  position: relative;
+  padding: 44px max(4vw, 16px);
+  outline: none;
+}
+.mint-game .bench-side {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+}
+.mint-game .mint-lab h2 {
+  font-size: clamp(30px, 4.2vw, 58px);
+  margin-bottom: 32px;
+}
+.mint-game .mint-lab .lab-close {
+  align-self: flex-start;
+  margin-bottom: clamp(22px, 8vh, 88px);
+}
+.mint-game .mint-lab .cast {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: var(--mi-border);
+  border-radius: 9px;
+  background: var(--mi-tape);
+  margin: 0;
+  box-shadow: 3px 3px var(--ink);
+}
+.mint-game .mint-lab .duel {
+  font: 740 clamp(16px, 2vw, 24px) var(--mint-font);
+  color: var(--ink);
+  transform: none;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+
+.mint-game .mint-lab .book {
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.mint-game .mint-lab .tabs {
+  gap: 0;
+  border-bottom: 1.5px solid var(--ink);
+}
+.mint-game .mint-lab .tabs button {
+  box-shadow: none;
+  border-radius: 0;
+  height: 54px;
+  font-size: clamp(15px, 1.45vw, 18px);
+  padding-inline: 6px;
+}
+.mint-game .mint-lab .sheet {
+  background: var(--mi-sheet);
+  border-radius: 0;
+  padding: 18px;
+}
+.mint-game .mint-lab .formlabel button {
+  box-shadow: none;
+  color: var(--mi-deep);
+}
+.mint-game .mint-lab .lab > button b {
+  background: var(--mi-tape);
+  color: var(--ink);
+}
+.mint-game .mint-lab .sheet .resume {
+  background: #d6f2e7;
+}
+.mint-game .mint-lab .sheet small {
+  color: var(--mi-muted);
+}
+.mint-game .result {
+  background: #e7f6ee88;
+  backdrop-filter: blur(3px);
+}
+.mint-game .result > .paper {
+  position: relative;
+  z-index: 1;
+}
+.mint-game .result h1 {
+  color: var(--ink);
+  font-weight: 780;
+  text-shadow: none;
+}
+.mint-game .result .row button {
+  border-radius: 7px;
+}
+@media (max-aspect-ratio: 6/5) {
+  .mint-game .mint-entry {
+    justify-content: flex-start;
+    padding: clamp(88px, 16vh, 184px) 7vw 38vh;
+  }
+  .mint-title-art {
+    object-position: 72% 100%;
+    height: auto;
+    top: auto;
+    min-height: 50%;
+    max-height: 74%;
+    mask-image: linear-gradient(transparent, #000 21%);
+  }
+  .mint-game .mint-entry .entry-copy {
+    width: 100%;
+    max-width: 605px;
+  }
+  .mint-game .entry-copy h1 {
+    font-size: clamp(61px, 16.3vw, 132px);
+  }
+  .entry-copy > p {
+    margin: 1.1em 0 2em;
+  }
+  .mint-game .entry-copy .start-run {
+    margin-bottom: 7px;
+    gap: 12px;
+  }
+  .mint-game .entry-copy .start-run button {
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 720px) {
+  .mint-game .mint-lab {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 18px;
+    align-content: start;
+  }
+  .mint-game .bench-side {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 14px;
+  }
+  .mint-game .bench-side h2 {
+    margin: 0;
+    font-size: 28px;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .mint-game .mint-lab .lab-close {
+    margin: 0;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .mint-game .mint-lab .cast {
+    grid-column: 1/-1;
+    max-height: 21vh;
+    justify-content: space-evenly;
+  }
+  .mint-game .mint-lab .cast > div {
+    width: min(40%, 20vh);
+    margin: 0;
+  }
+  .mint-game .mint-lab .sheet {
+    padding: 12px;
+  }
+  .mint-game .mint-lab .bookshelf {
+    justify-self: stretch;
+    width: 100%;
+  }
+  .mint-game .lobby-tools {
+    top: 12px;
+    right: 14px;
+    gap: 9px;
+  }
+  .mint-game .lobby-tools > span {
+    font-size: 12px;
+  }
+}
+@media (max-height: 535px) and (orientation: landscape) {
+  .mint-game .mint-entry {
+    padding: 42px 0 14px 6vw;
+  }
+  .mint-game .mint-entry .entry-copy {
+    width: 54vw;
+  }
+  .entry-copy > p {
+    margin: 0.9em 0 1.25em;
+    font-size: 15px;
+  }
+  .mint-game .entry-copy h1 {
+    font-size: clamp(47px, 8.4vw, 81px);
+  }
+  .mint-game .entry-copy .start-run .primary {
+    min-height: 44px;
+  }
+  .mint-game .entry-copy .start-run {
+    margin-bottom: 6px;
+  }
+  .mint-game .entry-copy .lab-open {
+    padding: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mint-game * {
+    scroll-behavior: auto;
+  }
+}

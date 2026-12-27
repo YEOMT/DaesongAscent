@@ -1,0 +1,242 @@
+/* Images also appear outside full card frames, in the piles and legacy previews. */
+:where(.mint-game) :where(img.card-picture, img.relic-picture) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.mint-game .current-effects [data-relics] img {
+  width: 1.35em;
+  height: 1.35em;
+}
+.mint-game .current-effects [data-relics] img + img {
+  margin-left: -0.26em;
+}
+.mint-game .battle .field .current-effects button[data-relic][data-relic-state='unmet'] > span {
+  border-style: dashed;
+  border-width: 2px;
+  box-shadow: none;
+  padding: 0;
+}
+.mint-game .glyph [data-empty='true'] {
+  stroke-dasharray: 3.8 1.5;
+}
+.mint-game .hand .card .card041 .result041 {
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+
+/* Legacy rules still use the original live effect renderer. Only the surface
+   changes here. The learner's choices and lab selectors stay on the button. */
+.mint-game .card .face {
+  --stock: #fffef9;
+  --rim-ink: #212e48;
+  --paper: #dfe9ec;
+  --badge: var(--stock);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 16% 12% max(25px, 24%);
+  padding: 2.4cqw;
+  background: var(--stock);
+  color: var(--rim-ink);
+  border: 0;
+  border-radius: 6cqw;
+  box-shadow:
+    0 1.6cqw 0 var(--rim-ink),
+    0 2.5cqw 4cqw #212e4814;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+.mint-game :is(.card[data-subject='EN'] .face, .illustration[data-subject='EN']) {
+  --paper: #bde2f7;
+}
+.mint-game :is(.card[data-subject='SC'] .face, .illustration[data-subject='SC']) {
+  --paper: #a6e1c7;
+}
+.mint-game :is(.card[data-subject='TE'] .face, .illustration[data-subject='TE']) {
+  --paper: #f7d99b;
+}
+.mint-game :is(.card[data-subject='PE'] .face, .illustration[data-subject='PE']) {
+  --paper: #ffb6a5;
+}
+.mint-game :is(.card[data-partner='EN'] .face, .illustration[data-partner='EN']) {
+  --partner: #bde2f7;
+}
+.mint-game :is(.card[data-partner='SC'] .face, .illustration[data-partner='SC']) {
+  --partner: #a6e1c7;
+}
+.mint-game :is(.card[data-partner='TE'] .face, .illustration[data-partner='TE']) {
+  --partner: #f7d99b;
+}
+.mint-game :is(.card[data-partner='PE'] .face, .illustration[data-partner='PE']) {
+  --partner: #ffb6a5;
+}
+.mint-game .illustration,
+.mint-game .ghost:has(> .card-picture) {
+  --paper: #dfe9ec;
+  border: var(--mi-border);
+  background: linear-gradient(90deg, var(--paper) 50%, var(--partner, var(--paper)) 50%);
+}
+.mint-game .card[data-grade='고급'] .face {
+  --badge: #afd0f5;
+}
+.mint-game .card[data-grade='희귀'] .face {
+  --badge: #ecc0d6;
+}
+.mint-game .card[data-grade='전설'] .face {
+  --badge: #ffda7e;
+}
+.mint-game .card[data-grade='융합'] .face {
+  --badge: #a6c1bf;
+}
+.mint-game .card .face::after {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  background: var(--mint-frame) center / 100% 100% no-repeat;
+  clip-path: none;
+  z-index: 2;
+}
+.mint-game .card .face .mint-grade {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: 36cqw;
+  height: 13.5cqw;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.6cqw;
+  background: var(--badge);
+  font-size: 7.1cqw;
+  font-weight: 730;
+  letter-spacing: -0.22cqw;
+  border: max(1px, 0.75cqw) solid var(--rim-ink);
+  border-radius: 0 0 2.8cqw 2.8cqw;
+}
+.mint-game .face .mint-grade svg {
+  width: 11cqw;
+  height: 11cqw;
+}
+.mint-game .card .face .cost {
+  inset: 0 auto auto 0;
+  z-index: 3;
+  width: 20cqw;
+  height: 19cqw;
+  background: var(--rim-ink);
+  color: var(--stock);
+  font-size: 12.5cqw;
+  font-weight: 720;
+  border: 0;
+  border-radius: 5.6cqw 0 3cqw;
+  box-shadow: none;
+}
+.mint-game .card .face .art {
+  grid-row: 1;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: end center;
+  border-radius: 3.6cqw 3.6cqw 0 0;
+  background: linear-gradient(90deg, var(--paper) 50%, var(--partner, var(--paper)) 50%);
+  border: 0;
+  border-bottom: 0.65cqw solid #212e4840;
+  outline: none;
+}
+.mint-game .card .face .art .card-picture {
+  width: 88%;
+  min-height: 0;
+  height: calc(100% - 11cqw);
+  object-fit: contain;
+}
+.mint-game .card .face strong {
+  grid-row: 2;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  font-size: min(18px, 10.5cqw);
+}
+.mint-game .card .face .school-kind {
+  grid-row: 3;
+  position: static;
+  transform: none;
+  justify-self: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: min(14px, 7.8cqw);
+  font-weight: 650;
+}
+.mint-game .card .face .school-kind > span {
+  display: inline;
+}
+.mint-game .card .face .marks {
+  right: 3.5cqw;
+  top: 3.5cqw;
+  align-items: end;
+  z-index: 3;
+}
+.mint-game .card .face .marks > * {
+  background: var(--rim-ink);
+  color: var(--stock);
+  font-size: min(16px, 9cqw);
+  box-shadow: none;
+  border-radius: 2.7cqw;
+}
+.mint-game .card .face .effects {
+  grid-row: 4;
+  gap: 2cqw;
+  margin: 0 2cqw;
+  padding: 0;
+  border-top: 1px solid #212e4829;
+  font-weight: 730;
+  font-size: min(21px, 12cqw);
+}
+.mint-game .card .face .effects[data-long='true'] {
+  font-size: min(17px, 9cqw);
+}
+.mint-game .card .face .effects [data-effect] {
+  gap: 0.8cqw;
+}
+.mint-game .card[data-triggered] .face .effects {
+  background: #e2f2ed;
+}
+.mint-game .card[data-poor='true'] .face {
+  filter: none;
+}
+.mint-game .card[data-poor='true'] .face .art {
+  filter: saturate(0.38);
+}
+.mint-game .card[data-poor='true'] .face .cost {
+  background: #704052;
+}
+.mint-game .hand .card[data-actionable='true'] .face {
+  outline: 2px dashed #82510b;
+}
+.mint-game .hand .card[aria-pressed='true'] .face {
+  outline: 3px solid #397479;
+}
+.mint-game .hand .card:focus-visible .face {
+  outline: 3px solid #1259b0;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mint-game .card .face .art .card-picture {
+    width: 42%;
+    height: 95%;
+    margin-left: 45%;
+  }
+  .mint-game .card .face .marks {
+    top: 15cqw;
+    right: auto;
+    left: 23cqw;
+    flex-direction: row;
+  }
+}
+@media (forced-colors: active) {
+  .mint-game .card .face {
+    outline: 1px solid CanvasText;
+  }
+  .mint-game .card .face::after {
+    background: none;
+  }
+}

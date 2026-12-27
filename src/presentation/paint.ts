@@ -1,8 +1,11 @@
 import type { Strike } from '../core'
 import { clamp } from './rig'
+import { drawPreset, type Preset } from './effects'
+import { sheet } from '../ui/mintCassette/integration/mint'
+import { mintURL } from '../ui/mintCassette/integration/assets'
 
-const ink = '#182441',
-  paper = '#fff6d4'
+const ink = '#212e48',
+  paper = '#fffef9'
 const palette: Record<string, string> = {
   candy: '#ff608f',
   piece: '#ffb738',
@@ -10,10 +13,10 @@ const palette: Record<string, string> = {
   paper: '#e93743',
   BA: ink,
   BA03: '#ff6740',
-  EN: '#58C7FF',
-  TE: '#FFB340',
-  SC: '#ff832b',
-  PE: '#FF674D',
+  EN: '#BDE2F7',
+  TE: '#F7D99B',
+  SC: '#A6E1C7',
+  PE: '#FFB6A5',
   speaker: '#74f9dc',
   scooter: '#ff9746',
   textbook: paper,
@@ -174,7 +177,6 @@ export function painter(stage: HTMLElement) {
     material: string,
     elapsed: number,
     impactTime: number,
-    spend = 0,
     id = '',
     second = false,
   ) {
@@ -199,76 +201,6 @@ export function painter(stage: HTMLElement) {
     const q = scale * 14
     const stroke = (d: string, shade: string, width: number) =>
       shape('path', { ...base, d, stroke: shade, 'stroke-width': width, fill: 'none' })
-    if (id === 'TE02') {
-      const height = (dx < 0 ? -1 : 1) * q * (3 + spend)
-      const y = -height * 4 * progress * (1 - progress)
-      const d = `M0 0 Q${end / 2} ${-2 * height * progress} ${end} ${y}`
-      shape('path', { ...base, d, fill: 'none', stroke: ink, 'stroke-width': 4, 'stroke-dasharray': '6 8' })
-      shape('path', {
-        ...base,
-        d: 'M-10 -14H7L16-2 8 13H-9L-17 0Z',
-        fill: '#ffc033',
-        transform:
-          base.transform +
-          ` translate(${end} ${y}) rotate(${progress * 180}) scale(${scale * (1 + 0.25 * spend)})`,
-      })
-      shape('circle', { ...base, cx: end, cy: y, r: q * 0.55, fill: paper })
-      return
-    }
-    if (id === 'SC02') {
-      const h = (1 - progress) * 4 * q
-      const flame = {
-        ...base,
-        transform: `translate(${to.x} ${to.y + h}) scale(${scale} ${scale * (0.2 + progress)})`,
-      }
-      shape('path', {
-        ...flame,
-        d: 'M-48 79Q-26 45-39-7L-19 18-6-34 14 5 38-19Q20 32 56 79Z',
-        fill: '#f44329',
-      })
-      shape('path', {
-        ...flame,
-        d: 'M-24 75Q-18 49-24 28L-8 41 0-4 14 42 23 16 29 75Z',
-        fill: '#ffdd59',
-        stroke: 'none',
-      })
-      return
-    }
-    if (id === 'PE04') {
-      const y = second ? 5 : -5
-      const mat = {
-        ...base,
-        transform: `translate(${to.x} ${to.y + 22 * scale + y}) scale(${scale} ${scale * (1 - (second ? 0.38 : 0.65) * progress)})`,
-      }
-      shape('path', { ...mat, d: 'M-53 8 56 11 52 35-53 33Z', fill: '#1f8bd4' })
-      shape('path', {
-        ...mat,
-        d: second ? 'M-52-5Q0-53 56-7V11Q0-34-53 8Z' : 'M-53-26Q0 17 56-21V11Q0 38-53 8Z',
-        fill: '#ff6a53',
-      })
-      stroke(`M0 0Q${end / 2} ${second ? 50 : -50} ${end} 0`, paper, 5)
-      return
-    }
-    if (id === 'PE01' || id === 'PE05') {
-      stroke(`M0 0L${end} 0 L${end * 0.28} ${q}`, paper, 5)
-      for (let i = 1; i <= 3 * progress; i++)
-        shape('path', {
-          ...base,
-          d: 'M-6-9H5V4H-6ZM-5 8H5V14H-5Z',
-          transform:
-            base.transform + ` translate(${(length * i) / 3} ${i % 2 ? q : -q}) rotate(75) scale(${scale})`,
-          fill: color,
-        })
-      return
-    }
-    if (id === 'SC05') {
-      stroke(`M0 0Q${end / 2} ${-4 * q} ${end} 0`, paper, 5)
-      shape('circle', { ...base, cx: end, cy: 0, r: q * 1.2, fill: '#52dfa5' })
-      for (const x of [-1, 1])
-        for (const y of [-1, 1])
-          shape('circle', { ...base, cx: end + x * q * 0.31, cy: y * q * 0.31, r: q * 0.12, fill: ink })
-      return
-    }
     switch (material) {
       case 'candy':
       case 'paper': {
@@ -352,95 +284,35 @@ export function painter(stage: HTMLElement) {
         }
         break
       }
-      case 'EN':
       case 'teacher': {
-        const tint = material === 'EN' ? '#1b76db' : '#db3131'
-        const line = `M0 0 Q${end * 0.37} ${q} ${end} 0`
-        stroke(line, ink, q * 0.88)
-        stroke(line, tint, q * 0.56)
-        stroke(`M${q} ${q * 0.75} Q${end * 0.7} ${q * 1.35} ${end * 0.89} ${q * 0.56}`, color, 3)
-        for (let x = q; x < end - q; x += q * 2.7) {
-          stroke(`M${x} ${-q * 0.5}l${q * 1.8} ${-q * 0.2}`, tint, 3)
-        }
-        shape('circle', { ...base, cx: end, cy: 0, r: q * 0.76, fill: color })
+        const x = end - q * 2
+        stroke(`M${x} 0h${q * 2}m${-q * 1.8} ${q * 0.5}h${q * 1.4}`, color, 4)
+        shape('circle', { ...base, cx: end, cy: 0, r: q * 0.5, fill: color })
         break
       }
-      case 'technology':
-      case 'TE': {
-        const n = spend + 2
-        let d = 'M0 0'
-        for (let i = 1; i <= n; i++) {
-          const x = (end * i) / n
-          const y = i === n ? 0 : (i % 2 ? 1 : -1) * (q + spend * q * 0.5)
-          d += ` H${x} V${y}`
-        }
-        stroke(d, ink, q)
-        stroke(d, color, q * 0.66)
-        for (let i = 1; i <= n; i++) {
-          shape('circle', {
-            ...base,
-            cx: (end * i) / n,
-            cy: i === n ? 0 : (i % 2 ? 1 : -1) * (q + spend * q * 0.5),
-            r: q * 0.63,
-            fill: color,
-          })
-        }
-        break
-      }
-      case 'science':
-      case 'SC': {
-        if (id === 'SC01') {
-          for (const sign of [-1, 1]) {
-            const y = q * 2 * sign * Math.sin(Math.PI * progress)
-            stroke(`M0 0Q${end / 2} ${y * 1.6} ${end} ${y}`, sign === 1 ? '#ff6622' : '#ffdb41', q * 0.64)
-            shape('circle', {
-              ...base,
-              cx: end,
-              cy: y,
-              r: q * 0.92,
-              fill: sign === 1 ? '#ff8a21' : '#ffed7c',
-            })
-          }
-          return
-        }
-        if (id === 'SC04') {
-          for (const sign of [-1, 1])
-            for (const k of [0, 0.25]) {
-              const x = Math.max(0, end - length * k) * (sign === 1 ? 1 : -0.28)
-              stroke(`M${x} ${-2 * q}q${sign * q * 2} ${2 * q} 0 ${4 * q}`, color, q * 0.62)
-            }
-          return
-        }
-        const glass = {
+      case 'technology': {
+        const cog = {
           ...base,
-          transform: `${base.transform} translate(${end} 0) scale(${scale}) rotate(55)`,
+          transform: base.transform + ` translate(${end} 0) scale(${scale}) rotate(${progress * 120})`,
         }
-        shape('path', {
-          ...glass,
-          d: 'M-7 -27h14v14l14 23q3 8-6 8h-30q-9 0-6-8l14-23Z',
-          fill: '#d1ffff',
-          'fill-opacity': 0.7,
-        })
-        for (let i = 7; i >= 0; i--) {
-          const t = progress * (1 - i * 0.125)
-          shape('circle', {
-            ...base,
-            cx: length * t,
-            cy: q * 1.4 * Math.sin(t * Math.PI * 4),
-            r: q * (i ? 0.25 + (i % 3) * 0.25 : 1.3),
-            fill: i % 2 ? '#ffcc41' : color,
-            'fill-opacity': 0.84,
-            stroke: i ? '#974323' : ink,
-            'stroke-width': 2,
-          })
-        }
-        shape('path', { ...base, d: `M${end - 6} -6 l6 -3`, stroke: 'white', fill: 'none' })
+        shape('path', { ...cog, d: 'M-10-14H8L17 0 8 14H-10L-18 0Z', fill: color })
+        shape('circle', { ...cog, r: 6, fill: paper })
         break
       }
-      case 'pe':
-      case 'PE': {
+      case 'science': {
+        for (let i = 0; i < (cheap ? 2 : 4); i++)
+          shape('circle', {
+            ...base,
+            cx: end - i * q,
+            cy: Math.sin(i * 3.7) * q,
+            r: q * (1 - i * 0.2),
+            fill: i % 2 ? paper : '#a6e1c7',
+          })
+        break
+      }
+      case 'pe': {
         const arc = (dx < 0 ? -1 : 1) * q * (id === 'landWeak' ? 1.1 : 3) * Math.sin(progress * Math.PI)
-        stroke(`M0 0 Q${end / 2} ${-arc * 2} ${end} ${-arc}`, paper, q * 0.8)
+        if (progress < 0.01) return
         for (let i = 0; i < 3; i++)
           stroke(`M${end - q * (3 + i)} ${-arc - q * (i + 1)} L${end} ${-arc}`, color, 3)
         const squash = age > 0 ? clamp(1 - age / 72) : 0
@@ -464,7 +336,7 @@ export function painter(stage: HTMLElement) {
       case 'cleat': {
         // Wet studs throw an arc of spray. Sauce falls in heavy, slow beads.
         const wet = material === 'cleat'
-        for (let i = 5; i >= 0; i--) {
+        for (let i = wet ? 2 : 4; i >= 0; i--) {
           const t = progress * (1 - i * 0.14)
           const x = length * t,
             y = q * (wet ? 4 : 2) * Math.sin(t * Math.PI) + (i % 2 ? q * 0.55 : 0)
@@ -488,7 +360,7 @@ export function painter(stage: HTMLElement) {
       }
       case 'tornBook': {
         const z = end - q * 3
-        stroke(`M0 0 L${z * 0.6} ${q} ${z} 0`, paper, 5)
+        stroke(`M${z - q} ${q} L${z} 0`, paper, 3)
         shape('path', {
           ...base,
           d: `M${z} 0l${-q} ${q} ${2 * q} ${-0.4 * q} 0 ${q * 0.65} L${end} 0l${-3 * q} ${-q} ${q * 0.5} ${0.7 * q}Z`,
@@ -551,7 +423,7 @@ export function painter(stage: HTMLElement) {
         }
         break
       case 'hornet':
-        stroke(`M0 0 L${end * 0.3} ${-q} ${end * 0.54} ${q} ${end} 0`, color, 3)
+        stroke(`M${end - q * 3} ${-q} L${end - q * 2} ${q} ${end} 0`, color, 3)
         shape('path', {
           ...base,
           d: `M${end} 0l${-q * 3} ${-q} ${q * 0.67} ${q} ${-q * 0.67} ${q}Z`,
@@ -582,7 +454,7 @@ export function painter(stage: HTMLElement) {
         break
       case 'hustler': {
         const r = q * 1.1
-        stroke(`M0 0 H${end}`, paper, q * 0.37)
+        stroke(`M${end - q * 4} ${-q * 2}L${end - q * 2} ${q * 2} ${end} 0`, paper, q * 0.37)
         shape('circle', { ...base, cx: end, cy: 0, r, fill: ink })
         shape('circle', { ...base, cx: end, cy: 0, r: r * 0.64, stroke: 'none', fill: paper })
         for (const dy of [-0.2, 0.2])
@@ -598,7 +470,7 @@ export function painter(stage: HTMLElement) {
         break
       }
       case 'speaker':
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 2; i++) {
           shape('ellipse', {
             ...base,
             cx: end - i * q * 2.5,
@@ -623,13 +495,6 @@ export function painter(stage: HTMLElement) {
         })
         break
       }
-      case 'BA03':
-        stroke(`M0 0 Q${end * 0.57} ${-q * 9 * progress} ${end} 0`, ink, 7)
-        shape('rect', { ...base, x: end - q, y: -q / 2, width: q * 2, height: q, rx: 4, fill: '#fc623b' })
-        break
-      default:
-        shape('path', { ...base, d: `M0 ${-q * 0.45} L${end} 0 0 ${q * 0.45}Z`, fill: ink })
-        stroke(`M0 -2 H${end * 0.8}`, paper, 2)
     }
   }
   function splash(
@@ -654,34 +519,23 @@ export function painter(stage: HTMLElement) {
       'stroke-width': 2.5,
       fill: color,
     }
-    if (material === 'SC' && !reduced) {
-      shape('path', {
-        ...base,
-        fill: '#f75723',
-        stroke: '#822623',
-        d: 'M-12 18Q-42 3 -51 -37L-17 -21 -4 -70 14 -22 52 -45Q39 -9 18 17Z',
-      })
-      shape('path', {
-        ...base,
-        fill: '#ffdf48',
-        stroke: 'none',
-        d: 'M-8 8 -30 -23 -9 -10 -2 -44 7 -12 25 -25 8 10Z',
-      })
-    }
     shape('path', {
       ...base,
       d: 'M0 -35 8 -9 31 -23 14 0 39 10 7 9 2 37 -7 11 -30 20 -14 0 -35 -14 -9 -8Z',
       fill: color === ink ? paper : color,
     })
     if (reduced) return
-    const count = cheap ? 3 : heavy ? 12 : 6
+    const count = cheap ? 3 : heavy ? 5 : 4
     for (let j = 0; j < count; j++) {
       const r = 25 + ((j % 3) + 3) * 13 * k
       const angle = (j * 360) / count + 27
       if (angle > 230 && angle < 312) continue
       const part = {
-        ...base,
-        transform: `${base.transform} rotate(${angle}) translate(${r} 0)`,
+        transform: `${base.transform} rotate(${angle}) translate(${r} 0) scale(.7)`,
+        opacity: base.opacity,
+        fill: base.fill,
+        stroke: ink,
+        'stroke-width': 2.5,
       }
       if (material === 'cleat' || material === 'pollock')
         shape('path', { ...part, d: 'M-9 0 Q8 -11 8 0 Q8 11 -9 0Z', fill: j % 2 ? paper : color })
@@ -752,6 +606,14 @@ export function painter(stage: HTMLElement) {
         }
         break
       case 'dodge':
+        if (!reduced)
+          shape('path', {
+            ...base,
+            d: 'M-41 15Q-6 32 43 13M-26 21Q-2 35 24 24',
+            stroke: '#bde2f7',
+            fill: 'none',
+            'stroke-width': 4,
+          })
         shape('path', {
           ...base,
           d: 'M-15 16Q-22-3-1-13L-5-6Q5-19 23-23Q28-7 17 5L6 7 13 10Q3 20-15 16Z',
@@ -1002,6 +864,19 @@ export function painter(stage: HTMLElement) {
       shape('circle', { ...base, cx, cy, r, fill })
     }
     switch (id) {
+      case 'volleyball':
+        dot(0, 0, 18, paper)
+        line('M-18-3Q-5 4 3 1Q10-3 15-10M2 1Q-2-13 11-16M3 1Q12 6 10 15', 'none', '', '#397575', 4)
+        break
+      case 'notebook':
+        line('M-21-19L-3-22L4-19 21-22V19L3 22-4 19-21 22Z', paper)
+        line('M-1-19V18M-15-7H-6M-15 2H-6M5-8H15M5 1H15', 'none', '', '#1259b0', 2)
+        break
+      case 'beaker':
+        line('M-10-19H10V-7L20 14Q20 20 15 20H-15Q-20 20-20 14L-10-7Z', paper)
+        line('M-12 5Q-5 1 3 5L11 3 16 16H-16Z', '#a6e1c7', '', 'none')
+        dot(3, 1 - n * 12, 3, '#a6e1c7')
+        break
       case 'EN01':
         line('M-32 0Q0-34 32 0Q0 34-32 0Z', paper)
         dot(n * 9, 0, 12, '#62dbff')
@@ -1177,6 +1052,43 @@ export function painter(stage: HTMLElement) {
       shape('path', { ...base, d: 'M-16 16 16-16', fill: 'none', stroke: '#ea3441', 'stroke-width': 6 })
   }
 
+  function preset(name: Preset, from: DOMPoint, to: DOMPoint, t: number, material: string, girl = false) {
+    drawPreset(shape, name, point(from), point(to), t, scale, material, cheap, girl)
+  }
+  function exit(screen: DOMPoint, kind: string, mode: string, age: number, unit: number) {
+    if (age < 45 || age > 430 || cheap) return
+    const t = clamp((age - 45) / 385)
+    const { x, y } = point(screen)
+    const attrs = {
+      transform: `translate(${x} ${y}) scale(${unit})`,
+      opacity: clamp(2 - 2 * t),
+      'data-exit': mode,
+      stroke: ink,
+      'stroke-width': 2,
+    }
+    if (mode === 'dust' || mode === 'twist' || kind === 'tornBook') {
+      for (let j = 0; j < 5; j++) {
+        const a = j * 1.257 + t * 1.7
+        shape('path', {
+          ...attrs,
+          d: kind === 'tornBook' ? 'M-11-14H9L11 14H-11Z' : 'M-6-5H6V5H-6Z',
+          fill: kind === 'chalk' ? '#a6e1c7' : j % 2 ? paper : palette[kind],
+          transform:
+            attrs.transform +
+            ` translate(${(15 + 67 * t) * Math.cos(a)} ${(18 + 42 * t) * Math.sin(a) - 20 * t}) rotate(${a * 57})`,
+        })
+      }
+    } else if (kind === 'textbook') {
+      shape('path', {
+        ...attrs,
+        d: 'M-9-15H9V17L1 10-9 17Z',
+        fill: '#f98c70',
+        transform: attrs.transform + ` translate(-24 ${15 + 67 * t}) rotate(${t * 35})`,
+      })
+    } else if (mode === 'slide') {
+      shape('path', { ...attrs, d: 'M-98 45H-26M-63 52H-17', fill: 'none', 'stroke-width': 5 })
+    }
+  }
   function split(
     screen: DOMPoint,
     unit: number,
@@ -1201,21 +1113,26 @@ export function painter(stage: HTMLElement) {
         stroke: ink,
         'stroke-width': 6,
       }
-      shape('path', { ...attrs, d: 'M-15-35-33-68-8-64 1-86 17-42Z', fill: '#ffc431' })
-      shape('path', {
+      // The split is part of the original KO, before React installs e2/e3.
+      const { src, dst, size, path } = sheet('piece', piece.hp ? 'idle' : 'hurt')
+      const crop = shape('svg', {
         ...attrs,
-        d: 'M-54-20Q-55-41-27-45L-11-53 31-43 51-25 57 21Q56 49 30 52L-27 55Q-52 52-55 32Z',
-        fill: i ? '#34e8be' : '#ff5479',
+        x: -dst[2] / 2,
+        y: -dst[3] / 2,
+        width: dst[2],
+        height: dst[3],
+        overflow: 'hidden',
+        viewBox: src.join(' '),
+        preserveAspectRatio: 'none',
       })
-      shape('path', { ...attrs, d: 'M-40-27-23-38M-26-37-18-40', stroke: 'white', fill: 'none' })
-      shape('path', {
-        ...attrs,
-        d: piece.hp
-          ? 'M-32-14-22-7-32 0M18-14 8-7 18 0M-14 15Q-6 24 3 15'
-          : 'M-36-13-21 1M-21-13-36 1M7-13 22 1M22-13 7 1M-14 18Q-6 9 3 18',
-        fill: 'none',
-      })
-      if (!piece.hp) shape('path', { ...attrs, d: 'M-8-47-19-23-4-11-6 3 16 11 9 49', fill: 'none' })
+      if (!crop.firstChild) {
+        const image = document.createElementNS(ns, 'image')
+        image.setAttribute('href', mintURL(path))
+        image.setAttribute('width', String(size[0]))
+        image.setAttribute('height', String(size[1]))
+        crop.append(image)
+      }
+      if (reduced || cheap) continue
       for (let j = 0; j < 4; j++) {
         const a = (j * 1.57 + 0.2) * sign,
           r = 65 + (j % 2 ? 49 : 21) * n
@@ -1234,6 +1151,8 @@ export function painter(stage: HTMLElement) {
   return {
     start,
     finish,
+    exit,
+    preset,
     fusion,
     automatic,
     scorch,

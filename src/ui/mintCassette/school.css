@@ -1,0 +1,1169 @@
+/* Mint Cassette · outside of combat. Keep old route layouts for short,
+   landscape lessons, but give every ruleset the same type and materials. */
+.mint-game .ascent {
+  --ink: var(--mi-ink);
+  --title: var(--mint-font);
+  background: var(--mi-tape);
+  color: var(--mi-ink);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.mint-game .ascent > .room.mint-room {
+  position: fixed;
+}
+.mint-game .ascent .top {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 12px clamp(8px, 2.5vw, 40px);
+  min-height: 68px;
+  height: auto;
+}
+.mint-game .ascent .top > div {
+  background: var(--mi-window);
+  border: var(--mi-border);
+  border-radius: 8px;
+  box-shadow: var(--mi-lift);
+  padding-inline: 4px;
+  gap: 8px;
+  color: var(--mi-ink);
+  font-weight: 670;
+}
+.mint-game .ascent .top > div > span {
+  color: var(--mi-ink);
+  padding-right: 8px;
+}
+.mint-game .ascent .top > div > button {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--mi-ink);
+  box-shadow: none;
+  min-height: 44px;
+}
+.mint-game .ascent .top > div > button:hover {
+  background: #dceee5;
+}
+.mint-game .ascent .top .wallet i {
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  border-color: currentColor;
+}
+.mint-game .ascent .route[data-mint-panel] {
+  margin: clamp(10px, 3vh, 35px) auto 18px;
+  padding: clamp(15px, 2vw, 28px);
+  width: min(980px, 95%);
+}
+.mint-game .ascent .route > small {
+  color: var(--mi-deep);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.mint-game .ascent .route h1 {
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  margin: 5px auto 16px;
+}
+.mint-game .ascent .route h3,
+.mint-game .gallery b {
+  font-weight: 700;
+}
+.mint-game .ascent :is(.term-note, .upcoming, .school-receipt) {
+  color: var(--mi-ink);
+  background: color-mix(in srgb, var(--mi-tape) 34%, var(--mi-sheet));
+  border: 1px solid var(--mi-line);
+  font-weight: 600;
+  border-radius: 8px;
+}
+.mint-game .ascent .term-note {
+  margin: 2px auto 9px;
+}
+.mint-game :is(.ascent, .gallery) :is([data-course='EN']) {
+  --wash: #bde2f7;
+  --edge: #155986;
+}
+.mint-game :is(.ascent, .gallery) :is([data-course='TE']) {
+  --wash: #f7d99b;
+  --edge: #835008;
+}
+.mint-game :is(.ascent, .gallery) :is([data-course='SC']) {
+  --wash: #a6e1c7;
+  --edge: #135b49;
+}
+.mint-game :is(.ascent, .gallery) :is([data-course='PE']) {
+  --wash: #ffb6a5;
+  --edge: #8e3322;
+}
+.mint-game :is(.gallery nav, .courses) button[data-course][aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--mi-ink);
+  border-color: var(--mi-ink);
+  box-shadow: var(--mi-lift);
+}
+.mint-game :is(.gallery nav, .courses) button[aria-pressed='false'] {
+  border-color: var(--mi-line);
+  box-shadow: none;
+}
+.mint-game .ascent .enrollment {
+  max-width: 730px;
+  margin: auto;
+}
+.mint-game .enrollment .courses button {
+  min-height: 61px;
+  gap: 8px;
+  border-radius: 8px;
+}
+.mint-game .courses button > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.mint-game .enrollment .advisor {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  max-width: 660px;
+  margin: 16px auto;
+  align-items: center;
+  color: var(--mi-deep);
+}
+.mint-game .advisor:has(.hero-choice) {
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+.mint-game .advisor .hero-choice {
+  padding-right: 18px;
+  border-right: 1px solid var(--mi-line);
+}
+.mint-game .advisor h2 {
+  font-size: clamp(17px, 1.75vw, 24px);
+  line-height: 1.32;
+  text-wrap: balance;
+}
+.mint-game .advisor .faculty {
+  width: clamp(75px, 10vw, 113px);
+  aspect-ratio: 1;
+}
+.mint-game .enrollment .registration-label {
+  color: var(--mi-ink);
+  font-size: 16px;
+}
+.mint-game .enrollment .research {
+  max-width: none;
+  margin-top: 13px;
+}
+.mint-game .research {
+  border: 1px solid var(--mi-line);
+  border-radius: 8px;
+  background: var(--mi-sheet);
+  color: var(--mi-ink);
+}
+.mint-game .research progress {
+  appearance: none;
+  background: #e5eae7;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.mint-game .research progress::-webkit-progress-bar {
+  background: transparent;
+}
+.mint-game .research progress::-webkit-progress-value {
+  background: var(--edge);
+}
+.mint-game .research progress::-moz-progress-bar {
+  background: var(--edge);
+}
+.mint-game .ascent .stops li:not(:last-child)::before {
+  height: 1.5px;
+}
+.mint-game .ascent .stops [aria-current] b {
+  background: var(--mi-tape);
+  box-shadow: 0 2px var(--mi-ink);
+}
+.mint-game .ascent .stops [data-past='true'] b {
+  background: var(--mi-deep);
+}
+.mint-game .ascent .route:has(.teacher-offer) {
+  margin: 8px auto;
+  padding-block: 10px;
+}
+.mint-game .ascent .route:has(.teacher-offer) h1 {
+  margin: 2px auto 6px;
+}
+.mint-game .ascent[data-current='true'] .route:has(.teacher-offer) {
+  background: color-mix(in srgb, var(--mi-window) 89%, transparent);
+  backdrop-filter: blur(6px);
+}
+.mint-game .ascent .draft-title {
+  font-size: clamp(22px, 2.45vw, 31px);
+  font-weight: 740;
+}
+.mint-game .draft-title .faculty {
+  width: clamp(48px, 9vh, 80px);
+  aspect-ratio: 1;
+}
+.mint-game .draft-title small {
+  font-size: 14px;
+  color: var(--mi-deep);
+  font-weight: 700;
+}
+.mint-game .teacher-offer:not([data-draft041]) .draft-pick,
+.mint-game .teacher-offer[data-draft041='row'] .draft-pick {
+  background: var(--mi-sheet);
+  border: var(--mi-border);
+  border-radius: 9px;
+  box-shadow: var(--mi-lift);
+}
+.mint-game .teacher-offer:not([data-draft041]) .first-draft .sample-art {
+  background: var(--wash);
+  border: 1px solid var(--mi-line);
+  overflow: hidden;
+}
+.mint-game .teacher-offer:not([data-draft041]) .sample-art .card-picture {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+}
+.mint-game .teacher-offer:not([data-draft041]) .sample-art .cost {
+  background: var(--mi-ink);
+  color: white;
+  box-shadow: none;
+}
+.mint-game .teacher-offer .draft-description .entry,
+.mint-game .teacher-offer .draft-description .partner {
+  background: var(--wash);
+  color: var(--mi-ink);
+  border: 0;
+  font-weight: 650;
+}
+.mint-game .teacher-offer .draft-description .partner {
+  background: #f7d99b;
+}
+.mint-game .teacher-offer .draft-description b {
+  font-weight: 730;
+}
+.mint-game .teacher-offer .inspect-starter {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  min-height: 44px;
+  color: var(--mi-deep);
+  font-size: 14px;
+  font-weight: 640;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mint-game .teacher-offer[data-draft041='sheet'] .first-draft .sample-art {
+  width: min(100%, clamp(165px, 29vh, 240px));
+}
+.mint-game .teacher-offer .accept-draft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 680;
+  background: var(--mi-sheet);
+  border: 1.5px solid var(--mi-ink);
+  border-radius: 7px;
+  padding: 4px 10px;
+  margin-top: auto;
+  min-height: 31px;
+}
+.mint-game .teacher-offer .accept-draft svg {
+  margin-left: 5px;
+}
+.mint-game .teacher-offer .accept-draft small {
+  font-size: 13px;
+}
+.mint-game .teacher-offer .draft-pick:is(:focus-visible, :hover) .accept-draft {
+  background: var(--mi-cta);
+}
+.mint-game .teacher-offer[data-draft041='row'] .accept-draft {
+  position: absolute;
+  bottom: 7px;
+  left: 8px;
+}
+.mint-game .teacher-offer[data-draft041='row'] .draft-pick {
+  position: relative;
+  padding: 8px 8px 38px;
+}
+.mint-game .teacher-offer[data-draft041='row'] .draft-description {
+  padding: 0;
+}
+.mint-game .teacher-offer[data-draft041='row'] .inspect-starter {
+  bottom: 0;
+  padding: 6px 5px;
+}
+.mint-game .teacher-offer .pass-card {
+  margin-top: 3px;
+}
+.mint-game .ascent .course-commit select {
+  background: var(--mi-sheet);
+  border: 1px solid var(--mi-line);
+}
+.mint-game .ascent .term-final {
+  font-size: clamp(16px, 1.5vw, 19px);
+  font-weight: 660;
+}
+.mint-game .ascent[data-phase='RESULT'] .route {
+  max-width: 760px;
+}
+.mint-game .ascent[data-phase='RESULT'] .route > details {
+  padding-block: 10px;
+  text-align: left;
+  border-top: 1px solid var(--mi-line);
+}
+.mint-game .ascent[data-phase='RESULT'] .route > details > summary {
+  cursor: pointer;
+  font-weight: 680;
+}
+/* The room graph is laid out from the bottom up, with one column per branch.
+   Only the inspection side contains a room illustration or an entrance. */
+.mint-game .campus-backdrop {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 48%;
+  pointer-events: none;
+}
+.mint-game .ascent[data-phase='MAP'] .route {
+  width: min(1160px, 94%);
+  margin: clamp(6px, 1.4vh, 22px) auto 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.mint-game .ascent .journey {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(330px, 41%) minmax(0, 1fr);
+  gap: clamp(24px, 6vw, 100px);
+}
+.mint-game .timetable-board {
+  border: 1px solid #ffffff70;
+  background: color-mix(in srgb, var(--mi-tape) 79%, transparent);
+  border-radius: 14px;
+  padding: 12px 20px;
+  backdrop-filter: blur(4px);
+}
+.mint-game .timetable-board .term-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  margin: 0 0 4px;
+  gap: 5px 12px;
+}
+.mint-game .route .term-head h1 {
+  margin: 0;
+  font-size: 29px;
+}
+.mint-game .timetable-board .term-head strong {
+  font: 620 16px/1.4 var(--mint-font);
+}
+.mint-game .journey .rail-scroll {
+  overflow: visible;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+.mint-game .journey .rail {
+  min-width: 0;
+  height: clamp(476px, 71dvh, 670px);
+  display: block;
+}
+.mint-game .journey .rail > svg path {
+  stroke: #4b6478;
+  stroke-dasharray: 4 5;
+  stroke-width: 1.15;
+}
+.mint-game .journey .rail > svg :is(.past, .here, .trace) {
+  stroke: var(--mi-ink);
+  stroke-dasharray: none;
+  stroke-width: 1.75;
+}
+.mint-game .journey .rail > svg .past {
+  stroke: var(--mi-deep);
+}
+.mint-game .journey .rail > svg .trace {
+  stroke: #92452f;
+}
+.mint-game .journey .rail-hour {
+  position: absolute;
+  left: 0;
+  translate: 0 -50%;
+  display: block;
+  width: auto;
+  height: auto;
+  font-size: 14px;
+  font-weight: 630;
+  color: var(--mi-ink);
+  border: 0;
+  background: none;
+}
+.mint-game .journey button.rail-stop {
+  min-height: 44px;
+  min-width: 44px;
+  width: 46px;
+  height: 46px;
+  background: var(--mi-sheet);
+  border: 1.75px solid var(--mi-ink);
+  border-radius: 100%;
+  box-shadow: 1px 2px 0 var(--mi-ink);
+  outline: none;
+  color: var(--mi-ink);
+  line-height: 1.1;
+  padding: 0;
+  translate: none;
+  transform: translate(-50%, -50%);
+}
+.mint-game .journey button.rail-stop > svg {
+  width: 24px;
+  height: 24px;
+}
+.mint-game .journey button.rail-stop > span {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 3px);
+  translate: -50%;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--mi-ink);
+  font-weight: 710;
+  padding: 1px 4px;
+  background: var(--mi-tape);
+  border-radius: 3px;
+}
+.mint-game .journey button.rail-stop[data-access='current'] {
+  background: #b23f29;
+  color: white;
+}
+.mint-game .journey button.rail-stop[data-access='past'] {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--mi-tape) 70%, var(--mi-sheet));
+  border: 1px solid var(--mi-deep);
+  color: var(--mi-deep);
+}
+.mint-game .journey button.rail-stop[data-access='past'] svg {
+  width: 17px;
+  height: 17px;
+}
+.mint-game .journey button.rail-stop[data-access='later'] {
+  border-color: #5a7080;
+  background: color-mix(in srgb, var(--mi-tape) 54%, var(--mi-sheet));
+  color: #455a6c;
+  border-width: 1.25px;
+  box-shadow: none;
+}
+.mint-game .journey button.rail-stop:is(:hover, [aria-pressed='true']) {
+  background: #ffefd8;
+  color: var(--mi-ink);
+  box-shadow: 0 0 0 3px var(--mi-cta);
+}
+.mint-game .journey button.rail-stop:focus-visible {
+  outline: 3px solid #185db5;
+  outline-offset: 3px;
+}
+.mint-game .map-inspection {
+  margin: 42px 0 0;
+  padding: 14px;
+  background: color-mix(in srgb, var(--mi-window) 92%, transparent);
+  border: var(--mi-border);
+  border-radius: 11px;
+  box-shadow: var(--mi-lift);
+  backdrop-filter: blur(5px);
+  min-width: 0;
+}
+.mint-game .map-inspection > header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 0 0 9px;
+  font-weight: 580;
+}
+.mint-game .map-inspection > header h2 {
+  background: var(--mi-tape);
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 16px;
+  margin: 0;
+}
+.mint-game .map-inspection .map-tip,
+.mint-game .map-inspection .destinations article {
+  display: grid;
+  grid-template-columns: minmax(95px, 26%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  box-shadow: none;
+  border: 1px solid var(--mi-line);
+  border-radius: 8px;
+  background: var(--mi-sheet);
+  color: var(--mi-ink);
+  padding: 11px;
+}
+.mint-game .map-inspection .map-tip {
+  position: relative;
+  padding-right: 44px;
+  grid-template-columns: 100px minmax(0, 1fr);
+}
+.mint-game .map-inspection .map-tip .square {
+  position: absolute;
+  right: 5px;
+  top: 4px;
+}
+.mint-game .map-inspection .map-tip > :nth-child(3) {
+  grid-column: 1/-1;
+}
+.mint-game .map-inspection .destinations {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 4px 0 0;
+}
+.mint-game .map-inspection .destinations article[data-highlight='true'] {
+  outline: 2px solid var(--mi-ink);
+}
+.mint-game .map-inspection .destinations article h3 {
+  font-size: 17px;
+  margin: 0 0 4px;
+}
+.mint-game .map-inspection .destinations article button {
+  padding: 6px 10px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.mint-game .map-inspection .destinations :is(p, small) {
+  color: var(--mi-muted);
+  margin: 3px 0;
+  text-wrap: pretty;
+}
+.mint-game .map-inspection .destinations .chances span {
+  background: #e4f5ee;
+  border-color: var(--mi-line);
+  color: var(--mi-ink);
+}
+.mint-game img.mint-spot {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  aspect-ratio: 12 / 7;
+}
+.mint-game .map-inspection .term-teacher {
+  flex-direction: column;
+}
+.mint-game .map-inspection .term-teacher .portrait {
+  width: 72px;
+}
+/* School counter and services */
+.mint-game .ascent .school-panel {
+  display: grid;
+  grid-template-columns: minmax(185px, 29%) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 2.5vw, 34px);
+  max-width: none;
+  margin: 12px auto;
+}
+.mint-game .school-scene {
+  flex-direction: column;
+  margin: 0;
+  gap: 13px;
+  text-align: center;
+}
+.mint-game .school-scene > .mint-spot {
+  width: min(320px, 100%);
+}
+.mint-game .school-scene :is(b, p) {
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 620;
+  line-height: 1.46;
+  text-wrap: balance;
+}
+.mint-game .school-menu {
+  min-width: 0;
+  border-left: 1px solid var(--mi-line);
+  padding-left: clamp(12px, 2.5vw, 32px);
+}
+.mint-game .school-menu .event-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.mint-game .school-menu .event-grid button {
+  display: flex;
+  justify-content: start;
+  align-items: baseline;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  line-height: 1.4;
+}
+.mint-game .school-menu .event-grid button strong {
+  width: 100%;
+  border-bottom: 1px solid var(--mi-line);
+  font-size: 18px;
+}
+.mint-game .school-menu .event-grid button > span {
+  font-weight: 540;
+}
+.mint-game .school-menu .event-grid small {
+  font-size: 14px;
+  color: var(--mi-muted);
+  font-weight: 580;
+}
+.mint-game .school-menu .shop-grid {
+  gap: 12px;
+  margin: 0 auto 17px;
+}
+.mint-game .school-menu .shop-grid button {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px;
+  font-weight: 510;
+  line-height: 1.4;
+  min-width: 0;
+}
+.mint-game .shop-grid button .mini041 {
+  width: clamp(70px, 6.5vw, 88px);
+}
+.mint-game .shop-grid .stock041 {
+  gap: 8px;
+}
+.mint-game .school-menu .shop-grid button > strong {
+  width: 100%;
+  max-width: none;
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--mi-tape);
+}
+.mint-game .shop-grid .shop-service .mint-spot {
+  width: 33%;
+  flex-shrink: 0;
+}
+.mint-game .shop-grid [data-stock]:disabled {
+  background: #f4f5f3;
+  border: 1.5px solid var(--mi-line);
+  color: var(--mi-muted);
+  opacity: 1;
+}
+.mint-game .school-menu .shop-grid button[data-stock='sold'] > strong {
+  background: #dce0e1;
+  color: #4a5265;
+}
+.mint-game .shop-grid button[data-stock='sold'] > span {
+  filter: saturate(0.1);
+}
+.mint-game .school-menu .shop-grid button[data-stock='short'] > strong {
+  background: #ffe1d5;
+  color: #932d1b;
+}
+.mint-game .school-menu .shop-grid button[data-stock='blocked'] > strong {
+  background: #f1e8d5;
+  color: #60503a;
+}
+.mint-game .school-menu .term-actions {
+  justify-content: center;
+}
+.mint-game .school-menu .term-options {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.mint-game .school-menu [role='status'] {
+  font-weight: 680;
+  color: var(--mi-deep);
+}
+.mint-game .school-menu > .relic {
+  max-width: 400px;
+  margin: auto;
+}
+.mint-game .ascent .relic[data-inactive='true'] .legend041 {
+  border: 2px dotted var(--mi-muted);
+  border-radius: 10px;
+}
+.mint-game .ascent .relic > .relic-picture {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+}
+.mint-game .pair-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.mint-game .pair-progress > span[data-course] {
+  background: var(--wash);
+  color: var(--mi-ink);
+  border: 1px dashed var(--mi-ink);
+  border-radius: 6px;
+  font-size: 14px;
+  padding: 4px 7px;
+}
+.mint-game .pair-progress > span[data-ready='true'] {
+  border-style: solid;
+  font-weight: 720;
+}
+.mint-game .ascent :is(.fusion-ticket, .pair-book, .relic-bag, .relic, .review041 > div) {
+  background: var(--mi-sheet);
+  border-color: var(--mi-line);
+  border-radius: 10px;
+}
+.mint-game .ascent .fusion-ticket {
+  border: var(--mi-border);
+}
+.mint-game .term-edit-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mint-game .review-picker :is(.review-pair, .review041) .card-picture,
+.mint-game .shop-card .card-picture,
+.mint-game .bookshelf-list .book-icon .card-picture,
+.mint-game .pick-grid .card-picture,
+.mint-game .fusion-art .card-picture {
+  width: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  max-height: 110px;
+}
+/* Research and search */
+.mint-game .gallery .lookup041 {
+  position: relative;
+}
+.mint-game .gallery .lookup041 > svg {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+}
+.mint-game .gallery .lookup041 input {
+  background: var(--mi-sheet);
+  padding-left: 42px;
+  border: 1px solid #7f9098;
+  border-radius: 8px;
+  font: 510 16px/1.3 var(--mint-font);
+}
+.mint-game .gallery nav button {
+  font-weight: 660;
+}
+.mint-game .gallery .gallery-study {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+  background: color-mix(in srgb, var(--mi-tape) 20%, var(--mi-window));
+  border-radius: 10px;
+  padding: 10px;
+}
+.mint-game .gallery .gallery-study .research {
+  border: 0;
+  background: transparent;
+  padding: 0 0 4px;
+}
+.mint-game .gallery-study .partners {
+  font-size: 14px;
+}
+.mint-game .gallery-study .partners summary {
+  cursor: pointer;
+  color: var(--mi-deep);
+  font-weight: 680;
+  padding: 5px 0;
+}
+.mint-game .gallery-study .partners div {
+  margin-bottom: 6px;
+}
+.mint-game .gallery .shelf button {
+  background: var(--mi-sheet);
+  border: 1px solid #93a0a5;
+  border-radius: 9px;
+  box-shadow: 0 2px 0 var(--mi-line);
+  font-weight: 510;
+  color: var(--mi-ink);
+  transition: background 0.12s;
+}
+.mint-game .gallery .shelf button[data-locked='true'] {
+  background: #f0f2f1;
+  border-style: dashed;
+}
+.mint-game .gallery .shelf button:is(:hover, :focus-visible) {
+  background: #f1fff8;
+  border-color: var(--mi-ink);
+}
+.mint-game .gallery .shelf button .legend041 {
+  width: 86px;
+}
+.mint-game .gallery .shelf small {
+  font-weight: 550;
+}
+.mint-game .gallery .shelf .mini041 {
+  aspect-ratio: 1;
+  width: clamp(70px, 7vw, 87px);
+}
+.mint-game .gallery .shelf button b {
+  font-weight: 720;
+}
+.mint-game .legend blockquote {
+  background: #e9f6ef;
+  border-color: var(--mi-deep);
+}
+.mint-game .locked-note {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-weight: 680;
+}
+@media (max-width: 1010px) {
+  .mint-game .ascent .journey {
+    grid-template-columns: minmax(310px, 43%) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .mint-game .map-inspection .destinations article {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+  .mint-game .map-inspection .destinations article > button {
+    grid-column: 1/-1;
+    justify-self: end;
+  }
+  .mint-game .school-panel[data-kind='shop'] .shop-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mint-game .school-panel[data-kind='shop'] .shop-grid button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .mint-game .school-panel[data-kind='shop'] .shop-grid button > strong {
+    max-width: 100px;
+  }
+  .mint-game .shop-grid .shop-service .mint-spot {
+    width: 74px;
+  }
+}
+@media (max-width: 720px) {
+  .mint-game .ascent .top {
+    padding: 6px 5px;
+    min-height: 56px;
+  }
+  .mint-game .ascent .top > div {
+    padding-inline: 1px;
+    gap: 3px;
+    font-size: 14px;
+  }
+  .mint-game .ascent .top > div > span {
+    padding-right: 3px;
+    gap: 2px;
+  }
+  .mint-game .ascent .route[data-mint-panel] {
+    margin-top: 6px;
+    padding: 12px;
+  }
+  .mint-game .ascent .route[data-mint-panel]:has(.teacher-offer) {
+    padding: 8px;
+  }
+  .mint-game .ascent .route h1 {
+    margin: 3px auto 11px;
+  }
+  .mint-game .ascent .enrollment .courses button {
+    gap: 1px;
+  }
+  .mint-game .enrollment .advisor:has(.hero-choice) {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 9px 14px;
+    margin: 12px 0;
+  }
+  .mint-game .advisor .hero-choice {
+    grid-column: 1/-1;
+    padding: 0;
+    border: 0;
+    justify-content: center;
+  }
+  .mint-game .enrollment .advisor .faculty {
+    width: 70px;
+  }
+  .mint-game .advisor h2 {
+    margin: 3px auto;
+    line-height: 1.25;
+  }
+  .mint-game .teacher-offer .draft-description b {
+    font-size: 16px;
+  }
+  .mint-game .ascent .journey {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mint-game .ascent .timetable-board {
+    width: 100%;
+    padding: 8px 11px 16px;
+  }
+  .mint-game .ascent .term-head h1 {
+    font-size: 24px;
+  }
+  .mint-game .journey .rail {
+    height: 450px;
+  }
+  .mint-game .journey button.rail-stop {
+    width: 44px;
+    height: 44px;
+  }
+  .mint-game .journey .rail-hour {
+    font-size: 12px;
+  }
+  .mint-game .journey .map-inspection {
+    margin: 0;
+    width: 100%;
+    padding: 10px;
+  }
+  .mint-game .journey .destinations article {
+    grid-template-columns: 75px minmax(0, 1fr);
+  }
+  .mint-game .journey .map-inspection .destinations article button {
+    grid-column: 1/-1;
+    justify-self: stretch;
+  }
+  .mint-game .journey .map-inspection .destinations article h3 {
+    font-size: 16px;
+  }
+  .mint-game .ascent .school-panel {
+    display: block;
+    margin: 8px 0 2px;
+  }
+  .mint-game .school-scene {
+    gap: 7px;
+  }
+  .mint-game .school-scene > .mint-spot {
+    width: min(100%, 210px);
+  }
+  .mint-game .school-scene :is(b, p) {
+    font-size: 15px;
+  }
+  .mint-game .school-menu {
+    margin-top: 14px;
+    border-left: 0;
+    padding: 0;
+  }
+  .mint-game .school-menu .shop-grid button {
+    padding: 9px;
+    gap: 6px;
+  }
+  .mint-game .school-menu .shop-grid button > strong {
+    font-size: 14px;
+  }
+  .mint-game .school-menu .shop-grid .stock041 {
+    font-size: 14px;
+  }
+  .mint-game .school-panel[data-kind='shop'] .shop-grid button:has(.stock041) {
+    display: flex;
+    align-items: stretch;
+  }
+  .mint-game .school-panel[data-kind='shop'] .shop-grid button:has(.stock041) > strong {
+    max-width: none;
+  }
+  .mint-game .school-menu .event-grid button {
+    gap: 3px 7px;
+  }
+  .mint-game .school-menu .event-grid strong {
+    font-size: 16px;
+  }
+  .mint-game .school-menu .shop-grid .shop-service {
+    gap: 6px;
+  }
+  .mint-game .school-menu .shop-grid .shop-service .mint-spot {
+    width: 60px;
+  }
+  .mint-game .school-menu .shop-grid .shop-service b {
+    font-size: 15px;
+  }
+  .mint-game .gallery .gallery-study {
+    display: block;
+  }
+  .mint-game .gallery .gallery-study .mint-spot {
+    display: none;
+  }
+  .mint-game .gallery .gallery-study .research {
+    padding: 0 0 4px;
+  }
+  .mint-game .gallery .shelf button:has(.legend041) {
+    grid-template-columns: auto minmax(0, 1fr);
+    text-align: left;
+  }
+  .mint-game .gallery .shelf button:has(.legend041) small {
+    justify-content: start;
+  }
+  .mint-game .gallery .shelf button .legend041 {
+    width: 75px;
+  }
+  .mint-game .gallery .lookup041 input {
+    padding-left: 35px;
+    font-size: 15px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mint-game .ascent .route[data-mint-panel] {
+    padding: 6px 10px;
+    margin: 4px auto;
+    width: 98%;
+  }
+  .mint-game .ascent:has(.teacher-offer) .top {
+    height: 50px;
+    min-height: 50px;
+    padding-block: 2px;
+  }
+  .mint-game .ascent .route:has(.teacher-offer) h1 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .mint-game .ascent .route:has(.teacher-offer) .draft-title {
+    font-size: 18px;
+  }
+  .mint-game .ascent .route:has(.teacher-offer) .draft-title .faculty {
+    width: 34px;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='sheet'] .first-draft .sample-art {
+    width: min(100%, 151px);
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='sheet'] .draft-description .entry {
+    font-size: 13px;
+  }
+}
+@media (forced-colors: active) {
+  .mint-game .journey .rail > svg path {
+    stroke: CanvasText;
+  }
+  .mint-game .journey button.rail-stop[data-access='current'] {
+    outline: 3px solid Highlight;
+  }
+}
+.mint-game .ascent .printed-card {
+  display: block;
+  font-size: 13px;
+  font-weight: 570;
+  color: var(--mi-muted);
+  margin-top: 3px;
+}
+.mint-game .ascent :is(.term-options, .term-actions, .school-menu) button:not([data-mint-button], .primary) {
+  background: var(--mi-sheet);
+  border: var(--mi-border);
+  border-radius: 8px;
+  box-shadow: 0 2px var(--mi-ink);
+}
+.mint-game .ascent .term-options button > .relic {
+  background: none;
+}
+.mint-game .ascent .term-actions button:disabled {
+  box-shadow: none;
+  background: #e9edef;
+  color: var(--mi-muted);
+}
+.mint-game .ascent .teacher-offer .draft-description {
+  background: none;
+}
+.mint-game .ascent .teacher-offer .pass-card {
+  margin-top: 9px;
+}
+@media (min-width: 721px) and (max-height: 780px) {
+  .mint-game .ascent[data-phase='ENROLL'] .route {
+    margin-top: 8px;
+    padding-block: 16px;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='sheet'] .first-draft .sample-art {
+    width: min(100%, clamp(165px, 27vh, 221px));
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mint-game .ascent[data-phase='REWARD'] .route:has(.upcoming) h1 {
+    font-size: 17px;
+    margin: 0;
+    height: 50px;
+  }
+  .mint-game .ascent[data-phase='REWARD'] .route:has(.upcoming) .draft-title {
+    font-size: 16px;
+  }
+  .mint-game .ascent[data-phase='REWARD'] .route:has(.upcoming) .draft-title small {
+    display: block;
+    font-size: 13px;
+  }
+  .mint-game .ascent[data-phase='REWARD'] .route:has(.upcoming) .upcoming {
+    left: 30%;
+    right: 22%;
+  }
+  .mint-game .ascent[data-phase='REWARD'] .route .pass-card {
+    position: absolute;
+    right: 8px;
+    top: 4px;
+    font-size: 13px;
+    padding: 4px 6px;
+    margin-top: 0;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) and (orientation: landscape) {
+  .mint-game .ascent .teacher-offer[data-draft041='row'] .first-draft {
+    gap: 9px;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='row'] .draft-pick {
+    flex-direction: column;
+    justify-content: start;
+    padding: 6px 4px 43px;
+    gap: 5px;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='row'] .first-draft .sample-art {
+    width: 70px;
+    flex: none;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='row'] .draft-description {
+    font-size: 13px;
+    place-items: center;
+    text-align: center;
+    line-height: 1.21;
+    width: 100%;
+    gap: 2px;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='row'] .draft-description :is(.entry, .partner) {
+    align-self: center;
+    font-size: 12px;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='row'] .draft-description small {
+    font-size: 12px;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='row'] .accept-draft {
+    flex-wrap: wrap;
+    font-size: 13px;
+    left: 4px;
+    bottom: 6px;
+    padding: 4px 6px;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='row'] .accept-draft small {
+    font-size: 12px;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='row'] .accept-draft svg {
+    display: none;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='row'] .inspect-starter {
+    font-size: 12px;
+    right: 2px;
+    padding: 0;
+    gap: 0;
+  }
+  .mint-game .ascent .teacher-offer[data-draft041='row'] .inspect-starter svg {
+    display: none;
+  }
+  .mint-game .ascent .route:has(.teacher-offer) .term-note {
+    font-size: 12px;
+    margin: 0 0 6px;
+    padding: 3px 8px;
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "daesong-ascent",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "type": "module",
   "packageManager": "npm@11.9.0",
@@ -28,8 +28,6 @@
     "check:audio": "tsx scripts/check-audio.ts"
   },
   "dependencies": {
-    "@fontsource-variable/noto-sans-kr": "5.2.5",
-    "@fontsource/black-han-sans": "5.2.5",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

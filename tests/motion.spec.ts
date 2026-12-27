@@ -1,6 +1,8 @@
 import { visitors as visitorCatalog } from '../src/content/visitors'
 import type { BattleRecord } from '../src/persistence'
-import { test, expect, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import type { ActorID, Pose } from '../src/ui/mintCassette/integration/mint'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 const out = 'docs/verification/v0.2-b/motion'
 const record = process.env.MOTION_EVIDENCE === '1'
@@ -32,6 +34,50 @@ test('B06 · 체력의 경계에서 핵분열로 오른쪽 적을 공격한다',
   await expect(page.getByTestId('e1')).toBeVisible()
 })
 
+const sprites = JSON.parse(readFileSync('src/ui/mintCassette/mint/actors.json', 'utf8'))
+async function expectFrame(svg: Locator, id: ActorID, pose: Pose) {
+  const sprite = svg.locator('[data-body] > [data-sprite]')
+  const { src, dst } = sprites[id].frames[pose],
+    size = sprites[id].size
+  await expect(sprite).toHaveAttribute('data-sprite', id)
+  await expect(sprite).toHaveAttribute('data-frame', pose)
+  const crop = sprite.locator('[data-crop]')
+  await expect(crop).toHaveAttribute('viewBox', src.join(' '))
+  expect(
+    await crop.evaluate((node) =>
+      ['x', 'y', 'width', 'height'].map((attr) => Number(node.getAttribute(attr))),
+    ),
+  ).toEqual(dst)
+  const image = crop.locator('image')
+  await expect(image).toBeVisible()
+  expect(
+    await image.evaluate(async (node) => {
+      const img = new Image()
+      img.src = node.getAttribute('href')!
+      await img.decode()
+      return [img.naturalWidth, img.naturalHeight]
+    }),
+  ).toEqual(size)
+  await expect(svg.locator('[data-sprite][transform], [data-shadow][transform]')).toHaveCount(2)
+}
+
+test('민트 카세트 · 여학생의 여섯 자세와 도구 및 명중', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.goto('/tests/motion.html?sheet=pencil&hero=girl')
+  await expect(page.locator('main[data-ready]')).toBeVisible()
+  const panel = (i: number) => page.locator('section').nth(i)
+  const hero = (i: number) => panel(i).locator('[data-actor=student]')
+  for (const [i, pose] of (['windup', 'attack', 'follow', 'guard', 'idle'] as const).entries())
+    await expectFrame(hero(i + 1), 'girl', pose)
+  await expect(panel(2).locator('[data-contact=e1]')).toHaveCount(1)
+  await expect(panel(2).locator('[data-preset=ink]').first()).toBeVisible()
+  await expect(hero(6).locator('[data-prop=case]')).toBeVisible()
+  for (const i of [7, 8]) await expect(hero(i).locator('[data-prop=book]')).toBeVisible()
+  await expectFrame(hero(9), 'girl', 'hurt')
+  await expect(hero(10)).toHaveAttribute('data-pose', 'death')
+  await page.locator('main').screenshot({ path: info.outputPath('pencil.png') })
+})
+
 const visitors = Object.keys(visitorCatalog)
 for (const actor of [
   'student',
@@ -59,7 +105,11 @@ for (const actor of [
     ] as const) {
       const current = stages.nth(index).locator(`svg[data-actor="${node}"]`)
       await expect(current).toHaveAttribute('data-pose', pose)
-      expect(await current.locator('[data-part][transform]').count()).toBeGreaterThanOrEqual(2)
+      await expectFrame(
+        current,
+        actor === 'student' ? 'boy' : (actor as ActorID),
+        pose === 'attack' ? 'attack' : 'hurt',
+      )
     }
     const target = node === 'student' ? 'e1' : 'student'
     await expect(stages.nth(2).locator(`[data-contact="${target}"]`).first()).toBeVisible()
@@ -86,7 +136,7 @@ for (const actor of [
     const parts = (index: number) =>
       stages
         .nth(index)
-        .locator(`svg[data-actor="${node}"] [data-part]`)
+        .locator(`svg[data-actor="${node}"] :is([data-sprite],[data-shadow])`)
         .evaluateAll((els) => els.map((el) => el.getAttribute('transform')))
     expect(await parts(1)).not.toEqual(await parts(2))
     expect(await parts(2)).not.toEqual(await parts(3))
@@ -201,7 +251,13 @@ test('M01 · 반격과 예약은 방패, 기록 반환은 교사의 노트에서
     .locator('main')
     .screenshot({ path: record ? out + '/reactions.png' : info.outputPath('reactions.png') })
   await page.goto('/tests/motion.html?sheet=english')
-  await expect(page.locator('.artwork svg')).toHaveCount(4)
+  await expect(page.locator('.artwork img[data-card-art]')).toHaveCount(4)
+  expect(
+    await page.locator('.artwork img').evaluateAll(async (els: HTMLImageElement[]) => {
+      await Promise.all(els.map((node) => node.decode()))
+      return els.map((node) => node.naturalWidth)
+    }),
+  ).toEqual([150, 150, 150, 150])
   await page
     .locator('main')
     .screenshot({ path: record ? out + '/english.png' : info.outputPath('english.png') })
@@ -253,7 +309,11 @@ test('M01 · 여덟 캐릭터 동작 1× 실시간 재생', async ({ browser, ba
   expect(await page.locator('main').evaluate((m) => m.scrollHeight)).toBeLessThanOrEqual(viewport.height)
   await page.evaluate(() => (window as unknown as { roll(): Promise<void> }).roll())
   await expect(page.locator('svg[data-effects]')).toHaveCount(0)
-  await expect(page.locator('[data-part][transform]')).toHaveCount(0)
+  await expect(
+    page.locator(
+      '[data-sprite][transform], [data-shadow][transform], [data-playing], [data-sprite]:not([data-frame=idle])',
+    ),
+  ).toHaveCount(0)
   await context.close()
   if (record) await page.video()!.saveAs(out + '/motion.webm')
   expect(errors).toEqual([])
@@ -275,20 +335,41 @@ for (const sheet of ['basics', 'vitals', 'links', 'exams', 'answers', 'stand', '
         .locator('main')
         .screenshot({ path: record ? out + '/' + name + '.png' : info.outputPath(name + '.png') })
     if (sheet === 'cards' || sheet === 'glints') {
-      await expect(page.locator('.artwork svg')).toHaveCount(39)
-      const unique = await page
-        .locator('.artwork svg')
-        .evaluateAll((els) => new Set(els.map((el) => el.innerHTML)).size)
-      expect(unique).toBe(39)
-      await expect(page.locator('[data-glint]')).toHaveCount(sheet === 'glints' ? 35 : 0)
+      const cards = page.locator('.artwork img[data-card-art]')
+      const subjects = page.locator('.artwork svg[data-subject-art]')
+      await expect(cards).toHaveCount(35)
+      await expect(subjects).toHaveCount(4)
+      const unique = await cards.evaluateAll(async (els: HTMLImageElement[]) => {
+        await Promise.all(els.map((node) => node.decode()))
+        return new Set(
+          els
+            .filter((node) => node.naturalWidth === 150 && node.naturalHeight === 100 && node.clientWidth)
+            .map((node) => node.currentSrc),
+        ).size
+      })
+      expect(unique).toBe(35)
+      expect(await subjects.evaluateAll((els) => new Set(els.map((el) => el.innerHTML)).size)).toBe(4)
+      await expect(page.locator('.artwork img[data-card-art="SC08"]')).toHaveAttribute(
+        'data-mint-art',
+        'legacy-SC08',
+      )
+      await expect(page.locator('.artwork img[data-level="1"]')).toHaveCount(sheet === 'glints' ? 35 : 0)
+      await expect(page.locator('[data-glint]')).toHaveCount(0)
     }
     if (sheet === 'basics') {
       const stages = page.locator('section')
       for (const [index, tool] of ['case', 'pen', 'book', 'book'].entries()) {
         const student = stages.nth(index * 4 + 1).locator('[data-actor=student]')
         await expect(student).toHaveAttribute('data-tool', tool)
-        await expect(student.locator('[data-part="' + tool + '"]')).toHaveCSS('opacity', '1')
-        if (tool !== 'pen') await expect(student.locator('[data-part=pen]')).toHaveCSS('opacity', '0')
+        if (tool === 'pen') {
+          await expectFrame(student, 'boy', 'attack')
+          await expect(student.locator('[data-prop]:not([display=none])')).toHaveCount(0)
+          await expect(student.locator('[data-art][clip-path]')).toHaveCount(0)
+        } else {
+          await expect(student.locator('[data-prop="' + tool + '"]')).toBeVisible()
+          await expect(student.locator('[data-prop]:not([display=none])')).toHaveCount(1)
+          await expect(student.locator('[data-art][clip-path]')).toHaveCount(1)
+        }
       }
       await save('basics')
       await page.setViewportSize({ width: 390, height: 844 })
@@ -311,6 +392,12 @@ for (const sheet of ['basics', 'vitals', 'links', 'exams', 'answers', 'stand', '
           expect.stringContaining('/  ' + n + '  ·  3턴'),
         ),
       )
+    if (sheet === 'stand') {
+      const stand = (index: number) => page.locator('section').nth(index).locator('[data-kind=stand]')
+      await expectFrame(stand(0), 'stand', 'attack')
+      await expect(stand(1).locator('[data-sprite]')).toHaveAttribute('data-frame', 'idle')
+      await expectFrame(stand(3), 'stand', 'hurt')
+    }
     if (sheet === 'links') {
       await expect(page.locator('section').nth(1)).toHaveAttribute('data-hp', '80')
       await expect(page.locator('section').nth(3)).toHaveAttribute('data-hp', '69')
@@ -460,8 +547,7 @@ for (const actor of ['candy', 'piece', 'chalk', 'paper']) {
     await expect(sprite(2)).toHaveAttribute('data-pose', 'attack')
     await expect(sprite(6)).toHaveAttribute('data-pose', 'hit')
     await expect(sprite(10)).toHaveAttribute('data-pose', 'death')
-    for (const i of [2, 6, 10])
-      expect(await sprite(i).locator('[data-part][transform]').count()).toBeGreaterThanOrEqual(2)
+    for (const i of [2, 6, 10]) await expectFrame(sprite(i), actor as ActorID, i === 2 ? 'attack' : 'hurt')
     await expect(
       panels.nth(2).locator(`[data-material="${actor}"][data-contact="student"]`).first(),
     ).toBeVisible()
@@ -482,7 +568,7 @@ for (const actor of ['candy', 'piece', 'chalk', 'paper']) {
     if (actor === 'candy')
       for (const part of ['e2', 'e3'])
         await expect(panels.nth(10).locator(`[data-split="${part}"]`).first()).toBeVisible()
-    if (actor === 'chalk') await expect(sprite(10).locator('[data-part=eraser]')).toBeVisible()
+    if (actor === 'chalk') await expect(panels.nth(10).locator('[data-exit=dust]').first()).toBeVisible()
     if (record) {
       await mkdir(outC, { recursive: true })
       await page.screenshot({ path: outC + '/' + actor + '.png' })
@@ -650,7 +736,15 @@ for (const prefs of [
       if (prefs.speed) {
         await wait(64)
         await expect(page.locator('[data-dust=cancel]').first()).toBeVisible()
-        if (prefs.reduced) expect(await page.locator('[data-part=core][transform]').count()).toBe(0)
+        if (prefs.reduced)
+          expect(
+            await page.locator('[data-sprite]').evaluateAll((nodes) =>
+              nodes.every((node) => {
+                const matrix = (node as SVGGraphicsElement).transform.baseVal.consolidate()?.matrix
+                return !matrix || matrix.isIdentity
+              }),
+            ),
+          ).toBe(true)
       }
       await wait()
       await expect(page.locator('.powder-meter')).toHaveAttribute('data-dust', 'cancelled')

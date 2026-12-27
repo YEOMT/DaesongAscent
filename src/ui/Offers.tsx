@@ -1,11 +1,12 @@
 import { useState, useSyncExternalStore } from 'react'
-import { Actor } from '../presentation'
+import { Portrait } from '../presentation/Actor'
 import { cards, enemies, effectiveCard, type CombatState } from '../core'
 import { afterSchool } from '../run/afterSchool'
 import { Card041 } from './Card041'
 import { cardUI, cardName, targetName } from './catalog041'
 import {
   is04,
+  isTermRun,
   partner04,
   validDeck,
   isC,
@@ -31,7 +32,7 @@ export function Opponents({ battle }: { battle: CombatState }) {
           return (
             <span className="scout" key={e.instanceId}>
               <span className="opponent">
-                <Actor id={'scout-' + e.id} kind={e.id} />
+                <Portrait actor={e.id} />
               </span>
               <span>
                 <strong>
@@ -81,7 +82,7 @@ const entry: Record<string, string> = {
   SC05: '열을 바로 써서 방어',
   SC11: '불붙이고 다른 적 노리기',
   TE02: '부품으로 공격과 설치',
-  TE05: '펜과 교과서를 가공',
+  TE05: '기본기를 가공해 강화',
   TE11: '캔은 버려도 공격',
   PE05: '기세를 모아 마무리',
   PE06: '위험할 때 역전',
@@ -90,7 +91,9 @@ const entry: Record<string, string> = {
 // One interactive card per choice, even when rotating a tablet. Compact
 // layouts move the summary beside the illustration instead of shrinking it.
 const narrowDraft = () =>
-  window.matchMedia('(max-width: 720px) and (orientation: portrait), (max-width: 559px)')
+  window.matchMedia(
+    '(max-width: 720px) and (orientation: portrait), (max-width: 559px), (max-height: 500px) and (orientation: landscape)',
+  )
 function watchWidth(changed: () => void) {
   const query = narrowDraft()
   query.addEventListener('change', changed)
@@ -112,6 +115,7 @@ export function Offers({
   const first = s.phase === 'STARTER'
   const [inspect, show] = useState<string>()
   const preview = isC(s) && s.phase === 'REWARD' && s.period === 1 ? previewLesson(s, 4) : null
+  const reserved = !first && isTermRun(s) && (s.period === 1 || s.period === 21)
   const choices = first ? s.starterChoices! : s.offer!.cards
   return (
     <div
@@ -169,7 +173,7 @@ export function Offers({
                   </span>
                 ) : (
                   <span className="sample-art">
-                    <CardArt id={id} />
+                    <CardArt id={id} ruleset={s.ruleset} />
                     <span className="cost" aria-label={'정신력 ' + card.cost}>
                       {card.cost}
                     </span>
@@ -200,6 +204,13 @@ export function Offers({
                     )}
                   </span>
                 )}
+                {current && (
+                  <span className="accept-draft">
+                    {first ? '선택' : '받기'}
+                    {reserved && <small> · 다음 첫 손</small>}
+                    <Icon name="next" size={16} />
+                  </span>
+                )}
               </button>
               <button
                 className="inspect-starter"
@@ -213,7 +224,12 @@ export function Offers({
         })}
       </div>
       {!first && (
-        <button className="pass-card" data-testid="decline" onClick={() => select(null)}>
+        <button
+          data-mint-button="secondary"
+          className="pass-card"
+          data-testid="decline"
+          onClick={() => select(null)}
+        >
           이번엔 넘기기 <Icon name="next" size={17} />
         </button>
       )}

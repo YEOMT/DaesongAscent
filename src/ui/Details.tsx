@@ -11,8 +11,9 @@ import { Effect, EffectText, resolved, strike, tone } from './Effects'
 import { intentCopy, following } from './IntentCopy'
 import { useState } from 'react'
 import { Card041 } from './Card041'
+import { CardArt } from './CardArt'
 import { cardUI, cardName, relicName, displayCopy } from './catalog041'
-import { enemies, type CombatEvent, type CombatState } from '../core'
+import { battleCard, enemies, type CombatEvent, type CombatState } from '../core'
 import { exportJSON, type BattleRecord } from '../persistence'
 import { ChallengeLink } from './ChallengeLink'
 import { exportRun, type RunState } from '../run'
@@ -274,10 +275,10 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     }
   }
 }
-function Piles({ s }: { s: CombatState }) {
+function Piles({ s, initial }: { s: CombatState; initial: 'draw' | 'discard' }) {
   const names = { draw: '뽑기', discard: '버림', exhaust: '소멸', hand: '손패', deck: '덱 원형' }
   type Name = keyof typeof names
-  const [current, set] = useState<Name>('draw')
+  const [current, set] = useState<Name>(initial)
   return (
     <>
       <div className="row wrap">
@@ -311,14 +312,15 @@ function Piles({ s }: { s: CombatState }) {
             <li key={uid}>
               <details>
                 <summary>
-                  {s.ruleset === runRuleset04 && cardUI[id] && (
-                    <span className="pile041">
+                  <span className="pile041">
+                    {s.ruleset === runRuleset04 && cardUI[id] ? (
                       <Card041 id={id} upgrade={upgrade} size="mini" />
-                    </span>
-                  )}
-                  {s.ruleset === runRuleset04
-                    ? cardName(id, s.ruleset, upgrade)
-                    : cardName(id, s.ruleset) + (upgrade ? '+' : '')}{' '}
+                    ) : (
+                      <CardArt id={id} upgrade={upgrade} ruleset={s.ruleset} />
+                    )}
+                  </span>
+                  {cardName(id, s.ruleset, upgrade)} · {cardUI[id]?.subject ?? '오염'} · 정신력{' '}
+                  {battleCard(s, uid).cost}
                   {s.cards[uid].processed
                     ? ' · 가공' + (s.ruleset === runRuleset04 ? ' +' + s.cards[uid].processed : '')
                     : ''}
@@ -334,7 +336,7 @@ function Piles({ s }: { s: CombatState }) {
     </>
   )
 }
-export type Detail = 'piles' | 'log' | 'enemy' | { uid: string }
+export type Detail = 'piles' | 'discard' | 'log' | 'enemy' | { uid: string }
 export function Details({
   kind,
   review,
@@ -358,7 +360,7 @@ export function Details({
       </Modal>
     )
   }
-  const titles = { piles: '카드 더미', log: '전투 기록', enemy: '적의 행동 순서' }
+  const titles = { piles: '카드 더미', discard: '카드 더미', log: '전투 기록', enemy: '적의 행동 순서' }
   return (
     <Modal title={titles[kind]} close={close}>
       {kind === 'enemy' ? (
@@ -425,8 +427,8 @@ export function Details({
             </p>
           )}
         </>
-      ) : kind === 'piles' ? (
-        <Piles s={s} />
+      ) : kind === 'piles' || kind === 'discard' ? (
+        <Piles key={kind} s={s} initial={kind === 'discard' ? 'discard' : 'draw'} />
       ) : (
         <>
           <p>

@@ -21,6 +21,7 @@ import { cardUI, cardName, relicName, relicUI } from './catalog041'
 import { CardCopy } from './CardCopy'
 import { Rich, Effect } from './Effects'
 import { RelicArt } from './SchoolArt'
+import { MintIcon } from './mintCassette/MintIcon'
 import { Modal, subjects, Icon } from './common'
 import { copyLabel, CardMeta } from './Review'
 import { Faculty, type TermProps } from './Timetable'
@@ -55,7 +56,11 @@ export function Relic({ id, s }: { id: string; s: Run03 }) {
   if (!relic) throw new Error('유물 정보 누락 ' + id)
   const inactive = current && s.relics.includes(id) && !relicReady(s, id)
   return (
-    <span className="relic" data-owned-relic={current && s.relics.includes(id) ? id : undefined}>
+    <span
+      className="relic"
+      data-inactive={inactive}
+      data-owned-relic={current && s.relics.includes(id) ? id : undefined}
+    >
       {current ? (
         <span className="legend041">
           <RelicPicture id={id} />
@@ -99,7 +104,11 @@ export function RelicOffer({ s, send }: TermProps) {
           </button>
         ))}
       </div>
-      <button data-testid="relic-skip" onClick={() => send({ kind: 'RELIC', visitId: s.visitId, id: null })}>
+      <button
+        data-mint-button="secondary"
+        data-testid="relic-skip"
+        onClick={() => send({ kind: 'RELIC', visitId: s.visitId, id: null })}
+      >
         이번엔 넘기기
       </button>
     </>
@@ -108,8 +117,9 @@ export function RelicOffer({ s, send }: TermProps) {
 export function Progress({ s }: { s: Run03 }) {
   return (
     <span className="pair-progress">
+      <MintIcon name="Grade.융합" size={23} />
       {s.enrolled.map((k) => (
-        <span key={k} data-ready={qualified(s.deck, k) >= 2}>
+        <span key={k} data-course={k} data-ready={qualified(s.deck, k) >= 2}>
           {subjects[k]} {qualified(s.deck, k)}/2
         </span>
       ))}
@@ -167,7 +177,12 @@ export function Synergy({ s, send }: TermProps) {
             )
           )}
           {available && ['MAP', 'PROJECT', 'MAINTENANCE'].includes(s.phase) && (
-            <button data-testid="toggle-link" onClick={() => send({ kind: 'LINK', enabled: !s.activeLink })}>
+            <button
+              data-mint-button="secondary"
+              aria-pressed={!!s.activeLink}
+              data-testid="toggle-link"
+              onClick={() => send({ kind: 'LINK', enabled: !s.activeLink })}
+            >
               {s.activeLink ? '연계 끄기' : '연계 켜기'}
             </button>
           )}
@@ -215,7 +230,15 @@ export function TargetPick({
     <Modal title={label} close={cancel}>
       {inspect ? (
         <>
-          <h3>{copyLabel(s.deck, inspect, s.ruleset)}</h3>
+          <h3 className="term-edit-title">
+            {copyLabel(s.deck, inspect, s.ruleset)}
+            {upgrade && (
+              <>
+                {' '}
+                <Icon name="next" /> {cardName(inspect.id, s.ruleset, 1)}
+              </>
+            )}
+          </h3>
           <CardInfo ruleset={s.ruleset} id={inspect.id} upgrade={upgrade && !is04(s) ? 1 : inspect.upgrade} />
           {(inspect.uid === s.reservedUid || (is04(s) && inspect.uid === s.companionUid)) && (
             <p>첫 손에 예약된 카드예요.</p>
@@ -223,7 +246,12 @@ export function TargetPick({
           {note && <p>{note(inspect)}</p>}
           <div className="row wrap">
             <button onClick={() => pick(undefined)}>다시 고르기</button>
-            <button data-testid="term-confirm" className="primary" onClick={() => accept(inspect)}>
+            <button
+              data-mint-button="primary"
+              data-testid="term-confirm"
+              className="primary"
+              onClick={() => accept(inspect)}
+            >
               {label} 확정
             </button>
           </div>
@@ -236,7 +264,7 @@ export function TargetPick({
                 {is04(s) && cardUI[c.id] ? (
                   <Card041 id={c.id} size="mini" upgrade={c.upgrade} />
                 ) : (
-                  <CardArt id={c.id} upgrade={c.upgrade} />
+                  <CardArt ruleset={s.ruleset} id={c.id} upgrade={c.upgrade} />
                 )}
               </span>
               <span>
@@ -315,7 +343,7 @@ export function Workshop({ s, send }: TermProps) {
             </span>
           ) : (
             <span className="fusion-art">
-              <CardArt id={pair} />
+              <CardArt ruleset={s.ruleset} id={pair} />
             </span>
           )}
           <div>
@@ -338,6 +366,7 @@ export function Workshop({ s, send }: TermProps) {
           </div>
           <button
             className="primary"
+            data-mint-button="primary"
             data-testid="craft"
             disabled={!canCraft(s)}
             onClick={() => send({ kind: 'CRAFT', visitId })}

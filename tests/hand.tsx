@@ -1,13 +1,12 @@
 import { defaultAudio } from '../src/audio/sound'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/noto-sans-kr'
-import '@fontsource/black-han-sans/korean.css'
-import '@fontsource/black-han-sans/latin.css'
 import '../src/ui/base.css'
 import '../src/ui/battle.css'
 import { Battle } from '../src/ui/Battle'
 import { createRecord } from '../src/persistence'
 import { applyCommand, createRunBattle, decks } from '../src/core'
+
+import '../src/ui/mintCassette/theme'
 
 // Stress the real component with a legal pile partition that isn't a starting hand.
 const record = createRecord({ deck: 'TE', encounter: 'BROADCAST', seed: 0 })
