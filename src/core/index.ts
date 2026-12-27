@@ -1,4 +1,5 @@
 export * from './types'
+export { emptyRelics071, relicStep071 } from './relics071'
 export { advancedLabel } from '../content/advanced'
 export {
   cards,
@@ -17,6 +18,9 @@ export {
   runRuleset05,
   runRuleset06,
   runRuleset07,
+  runRuleset071,
+  isDawnRuleset,
+  eventRelics071,
   isFestivalRuleset,
   cards07,
   upgrades07,

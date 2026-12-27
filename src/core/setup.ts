@@ -1,6 +1,7 @@
 import { isVisitorId, visitors, shell, visitorGroups } from '../content/visitors'
 import { prepareVisitors } from './visitors'
 import { preparePaper } from './regular'
+import { emptyRelics071, relicStep071 } from './relics071'
 import { initDawn07 } from './exam07'
 import {
   roster07,
@@ -37,7 +38,9 @@ import {
   runRuleset04,
   runRuleset05,
   runRuleset06,
-  runRuleset07,
+  runRuleset071,
+  isDawnRuleset,
+  eventRelics071,
   isFestivalRuleset,
   isAscentRuleset,
   isBuildRuleset,
@@ -137,7 +140,7 @@ export function draw(s: CombatState, events: CombatEvent[], amount: number) {
       s.advanced?.upgradeDraw &&
       !card.upgrade &&
       Object.hasOwn(
-        s.ruleset === runRuleset07
+        isDawnRuleset(s.ruleset)
           ? upgrades07
           : s.ruleset === runRuleset06
             ? upgrades06
@@ -162,11 +165,13 @@ function blank(config: CombatState['config'], entryHp: number): CombatState {
   const roster =
     encounter === 'EXAM'
       ? ['teacher' as const]
-      : dawnEncounter(encounter)
-        ? roster07[encounter].actors
-        : festivalEncounter(encounter)
-          ? slots06[encounter]
-          : encounters[encounter]
+      : encounter === 'MILK071'
+        ? ['milk071' as const]
+        : dawnEncounter(encounter)
+          ? roster07[encounter].actors
+          : festivalEncounter(encounter)
+            ? slots06[encounter]
+            : encounters[encounter]
   const slots = roster.map((id, i): Enemy => {
     const { hp } = enemies[id]
     return {
@@ -281,7 +286,7 @@ function validateCourse(input: RunBattleConfig, subject: Subject07) {
   const enrolled = input.enrolled ?? [subject]
   const modern = isAscentRuleset(input.ruleset)
   const festival = isFestivalRuleset(input.ruleset),
-    dawn = input.ruleset === runRuleset07
+    dawn = isDawnRuleset(input.ruleset)
   if (
     enrolled.length < 1 ||
     enrolled.length > (festival ? 5 : modern ? 3 : 2) ||
@@ -298,7 +303,10 @@ function validateCourse(input: RunBattleConfig, subject: Subject07) {
     throw new RangeError('수강 이력과 담당 교사가 일치하지 않습니다.')
   if (modern) {
     const floor = input.period
-    if (dawnEncounter(input.encounter) || (floor ?? 0) > 80) {
+    if (input.encounter === 'MILK071') {
+      if (input.ruleset !== runRuleset071 || !floor || floor < 81 || floor >= 97)
+        throw new RangeError('김우유 편성 오류')
+    } else if (dawnEncounter(input.encounter) || (floor ?? 0) > 80) {
       if (!dawn || !dawnEncounter(input.encounter) || !floor) throw new RangeError('졸업 편성 오류')
       const entry = roster07[input.encounter]
       if (
@@ -371,7 +379,7 @@ export function newEnemy(s: CombatState, id: EnemyId, instanceId: string): Enemy
     instanceId,
     hp,
     maxHp: hp,
-    ...(s.ruleset === runRuleset07 ? { poison: 0, timeline: [0, 0] as [number, number] } : {}),
+    ...(isDawnRuleset(s.ruleset) ? { poison: 0, timeline: [0, 0] as [number, number] } : {}),
     block: id === 'pollock' ? shell : 0,
     index: 0,
     intent: first === 'listen' ? 'noise' : (first ?? null),
@@ -400,6 +408,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   if (
     typeof encounter !== 'string' ||
     (encounter !== 'EXAM' &&
+      encounter !== 'MILK071' &&
       !festivalEncounter(encounter) &&
       !dawnEncounter(encounter) &&
       !Object.hasOwn(encounters, encounter))
@@ -412,12 +421,19 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   const builds = isBuildRuleset(input.ruleset)
   const modern = isAscentRuleset(input.ruleset)
   const festival = isFestivalRuleset(input.ruleset),
-    dawn = input.ruleset === runRuleset07
+    dawn = isDawnRuleset(input.ruleset)
   if (
     !dawn &&
     (dawnEncounter(encounter) || input.major || input.majorRelic || input.bellSubjects || input.effects?.hand)
   )
     throw new RangeError('졸업 전용 편성')
+  const stories = input.ruleset === runRuleset071
+  if (encounter === 'MILK071' && !stories) throw new RangeError('사건 전용 편성 오류')
+  if ((input.sourceEvent !== undefined || input.rewardIds !== undefined) && encounter !== 'MILK071')
+    throw new RangeError('사건 전투 출처 오류')
+  const opening = base.draw + (input.effects?.hand ?? 0)
+  if (stories && (!Number.isSafeInteger(opening) || opening < 1 || opening > base.handLimit))
+    throw new RangeError('첫 손 예약 수 오류')
   if (!festival && festivalEncounter(encounter)) throw new RangeError('축제 전용 편성')
   if (!modern && input.reservedUids !== undefined) throw new RangeError('추가 예약 오류')
   if (!builds && input.companionUid !== undefined)
@@ -445,6 +461,28 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     Object.assign(s.runConfig, { ruleset: s.ruleset, period: input.period, subject })
     if (latest) {
       s.runConfig.enrolled = validateCourse(input, subject)
+      if (stories) {
+        if (input.visitId !== undefined) {
+          if (typeof input.visitId !== 'string' || !input.visitId) throw new RangeError('전투 방문 ID 오류')
+          s.runConfig.visitId = input.visitId
+        }
+        if (encounter === 'MILK071') {
+          if (input.sourceEvent !== undefined && input.sourceEvent !== 'E83')
+            throw new RangeError('사건 출처 오류')
+          s.runConfig.sourceEvent = 'E83'
+          if (input.rewardIds !== undefined) {
+            if (
+              !Array.isArray(input.rewardIds) ||
+              !input.rewardIds.length ||
+              input.rewardIds.length > 2 ||
+              new Set(input.rewardIds).size !== input.rewardIds.length ||
+              input.rewardIds.some((id) => typeof id !== 'string' || !Object.hasOwn(cards07, id))
+            )
+              throw new RangeError('사건 보상 오류')
+            s.runConfig.rewardIds = input.rewardIds.slice()
+          }
+        }
+      }
       if (dawn) {
         if (input.major) {
           if (!s.runConfig.enrolled.includes(input.major)) throw new RangeError('주력 과목 오류')
@@ -477,6 +515,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
           new Set(input.relics).size !== input.relics.length ||
           input.relics.some(
             (id) =>
+              !(stories && Object.hasOwn(eventRelics071, id)) &&
               !Object.hasOwn(
                 dawn ? relics07 : festival ? relics06 : modern ? relics05 : builds ? relics04 : relics,
                 id,
@@ -490,7 +529,10 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       s.advanced = { ...(link ? { link } : {}), payments: [], counters: [], usedRelics: [] }
       const effects = input.effects
       if (effects) {
-        s.student.energy = Math.max(0, Math.min(festival ? 7 : 6, base.energy + (effects.energy ?? 0)))
+        s.student.energy = Math.max(
+          0,
+          Math.min(stories ? 8 : festival ? 7 : 6, base.energy + (effects.energy ?? 0)),
+        )
         s.student.block = effects.block ?? 0
         if (effects.dodge) {
           s.advanced.schoolDodge = true
@@ -503,11 +545,13 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     const roster =
       encounter === 'EXAM'
         ? (s.festival?.teachers ?? [subject]).map((id) => teachers[id])
-        : dawnEncounter(encounter)
-          ? roster07[encounter].actors
-          : festivalEncounter(encounter)
-            ? slots06[encounter]
-            : encounters[encounter]
+        : encounter === 'MILK071'
+          ? ['milk071' as const]
+          : dawnEncounter(encounter)
+            ? roster07[encounter].actors
+            : festivalEncounter(encounter)
+              ? slots06[encounter]
+              : encounters[encounter]
     s.enemies = roster.map((id, i) => {
       const e = newEnemy(s, id, 'e' + (i + 1))
       if (festival) {
@@ -628,12 +672,13 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   }
   if (latest && !reviewHand) {
     const index = s.draw.findIndex((uid) => ['MED', 'CRAMP'].includes(s.cards[uid].id))
-    if (index >= 0 && s.hand.length >= base.draw) throw new RangeError('시작 손패 예약 초과')
+    if (index >= 0 && s.hand.length >= (stories ? opening : base.draw))
+      throw new RangeError('시작 손패 예약 초과')
     if (index >= 0) move(s, [], 'draw', 'hand', index)
     if (
       builds &&
       input.companionUid &&
-      s.hand.length < base.draw &&
+      s.hand.length < (stories ? opening : base.draw) &&
       ['TE05', 'TE10'].every((id) => s.hand.some((uid) => s.cards[uid].id === id))
     ) {
       const target = s.draw.findIndex((uid) => s.cards[uid].id.startsWith('BA'))
@@ -653,8 +698,22 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       s.advanced!.usedRelics.push(id)
     }
   }
+  if (stories) {
+    if (s.hand.length > opening) throw new RangeError('예약 실물보다 작은 첫 손')
+    const refresh = relicStep071(emptyRelics071(), s.runConfig.relics ?? [], {
+      kind: 'turn',
+      seq: 1,
+      turn: 1,
+    })
+    s.relics071 = refresh.state
+    for (const { id, op, value } of refresh.effects) {
+      if (op !== 'block') throw new RangeError('첫 턴 전용 유물 오류')
+      s.student.block += value
+      s.advanced!.usedRelics.push(id)
+    }
+  }
   shuffle(s, s.draw)
-  draw(s, [], base.draw + (input.effects?.hand ?? 0) - s.hand.length)
+  draw(s, [], opening - s.hand.length)
   if (s.festival) {
     s.festival.gained = s.student.block
   }

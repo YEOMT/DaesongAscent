@@ -4,7 +4,7 @@ import { presets } from './effects'
 import { playSfx, stopSfx } from '../audio/sound'
 import { painter } from './paint'
 import { clamp, rig, type Rig } from './rig'
-import { storyboard, gap, type Cue, type Cut } from './timeline'
+import { storyboard, type Cue, type Cut } from './timeline'
 
 export interface MotionOptions {
   speed: 0 | 1 | 2
@@ -141,7 +141,7 @@ export function scene(
       return
     }
     for (const actor of defeated) if (ms >= actor.end) actors[actor.id].retire()
-    const { action, id, hits, heavy, impact, block, cost, heat, note, opening, beaker } = cut
+    const { action, id, hits, heavy, impact, block, cost, heat, note, opening, beaker, spacing: gap } = cut
     const source = actors[action.source],
       t = ms - cut.start,
       age = t - impact,
@@ -187,7 +187,12 @@ export function scene(
       // Hold a single advancing pose through a burst, and restart recovery
       // only after the final contact in the current (possibly interrupted) cut.
       const burst = (hits.length ? hits.at(-1)!.hit - cut.firstHit : 0) * gap
-      const poseTime = t - Math.min(burst, Math.max(0, age))
+      // Both kicks fit the same 410 ms move. Release the foot only after
+      // the second impact at 340 ms, then recover over the last 70 ms.
+      const poseTime =
+        id === 'milkKick' && burst && age > burst
+          ? impact + ((age - burst) * (cut.end - cut.start - impact)) / (cut.end - cut.start - impact - burst)
+          : t - Math.min(burst, Math.max(0, age))
       const pulse =
         age > 0 && age < burst
           ? Math.sin(Math.PI * clamp(((age % gap) - cut.pause) / (gap - cut.pause))) ** 2
@@ -442,7 +447,8 @@ export function scene(
         } else paint.trail(launch, dest, material, elapsed + impact, impact, move, hit.hit === 2, hit.hit)
       }
       if (elapsed < 0) continue
-      if (before.festival && hit.blocked && !hit.damage && !hit.dodged)
+      if (hit.reduced) paint.festival('ring071', actor.guard(), elapsed, reduced)
+      if (before.festival && hit.blocked && !hit.damage && !hit.dodged && !hit.reduced)
         paint.festival('seal06', actor.guard(), elapsed, reduced)
       if (!hit.hpAfter && !reduced) paint.exit(actor.hurt(), actor.kind, actor.exit, elapsed, actor.unit())
       if (hit.damage && hit.cause !== 'burn') {

@@ -226,6 +226,24 @@ export function painter(stage: HTMLElement) {
     const stroke = (d: string, shade: string, width: number) =>
       shape('path', { ...base, d, stroke: shade, 'stroke-width': width, fill: 'none' })
     switch (material) {
+      case 'milk071': {
+        const tip = Math.max(0, end - q * 2.8)
+        if (id === 'milkStraw') {
+          const d = 'M0 0 L' + tip + ' 0 L' + end + ' ' + -q * 0.65
+          stroke(d, ink, 9 * scale)
+          stroke(d, '#fff7e6', 5 * scale)
+          for (let i = 1; i < 6; i++) {
+            const x = (tip * i) / 6
+            stroke('M' + x + ' -2 l3 4', '#e36149', 3 * scale)
+          }
+        } else {
+          const lift = (second ? -1 : 1) * q * 2.7
+          const arc = 'M0 0 Q' + end * 0.46 + ' ' + lift + ' ' + end + ' 0'
+          stroke(arc, ink, 8 * scale)
+          stroke(arc, '#91e1d1', 4 * scale)
+        }
+        break
+      }
       case 'ethics':
       case 'gradBanner': {
         const ribbon = material === 'ethics'
@@ -1019,12 +1037,18 @@ export function painter(stage: HTMLElement) {
     }
     if (hit.dodged) mark(pos, 'dodge', age, reduced, { ...tags, 'data-effect': 'dodge' })
     else {
+      if (hit.reduced)
+        label(pos, '−' + hit.reduced, '#FFDA7A', age, -26, true, reduced, {
+          ...tags,
+          'data-effect': 'reduction',
+          'data-relic-id': 'R54',
+        })
       if (hit.blocked > 0) {
         mark(pos, 'shield', age, reduced, {
           ...tags,
           'data-effect': 'block',
           'data-contact': hit.target,
-          'data-verdict': hit.damage ? 'partial' : hit.blockAfter ? 'full' : 'spent',
+          'data-verdict': hit.damage || hit.reduced ? 'partial' : hit.blockAfter ? 'full' : 'spent',
         })
         label(pos, String(hit.blocked), '#84BFFF', age, 10, true, true, { ...tags, 'data-effect': 'blocked' })
       }

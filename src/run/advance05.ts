@@ -1,4 +1,6 @@
 import { prepareMajor, acceptPrize } from './major07'
+import { expire071, isStory071, milkVictory071 } from './events071'
+import { elite071, reward071 } from './loot071'
 import { formation07, offerFifth, opening07 } from './dawn07'
 import { createRunBattle, type EncounterId } from '../core'
 import { accept61, beginDual, dualStep, formation06, offer61, replaceable06 } from './festival'
@@ -38,7 +40,10 @@ import {
   rules06,
   is07,
   rules07,
-  type Run07,
+  rules071,
+  is071,
+  type Run070,
+  type Run071,
   subjects07,
   type Subject07,
   isFestivalRun,
@@ -133,7 +138,7 @@ export function initial06(base: RunState, p: Profile, mode: RunMode): Run06 {
     rareDrought: 0,
   }
 }
-export function initial07(base: RunState, p: Profile, mode: RunMode): Run07 {
+export function initial07(base: RunState, p: Profile, mode: RunMode): Run070 {
   const s = initial06(base, p, mode)
   const catalog = snapshot07(p.xp)
   const priority = p.newlyAvailable.filter((id) => catalog.cards.includes(id) || catalog.relics.includes(id))
@@ -148,6 +153,19 @@ export function initial07(base: RunState, p: Profile, mode: RunMode): Run07 {
     priorityIds: [...priority],
     remainingPriority: [...priority],
     primaryCursor: 0,
+  }
+}
+export function initial071(base: RunState, p: Profile, mode: RunMode): Run071 {
+  return {
+    ...initial07(base, p, mode),
+    ruleset: rules071,
+    catalogVersion: '07.2',
+    legendaryMiss: 0,
+    previousElite: [],
+    lastWinTurn: 0,
+    started: false,
+    hidden: false,
+    thread: null,
   }
 }
 function starterIds(s: PageRun, k: Subject07) {
@@ -192,71 +210,77 @@ function enter(s: PageRun, n: Node05) {
   if (s.pendingEffects.lunch && n.kind !== 'lunch' && !reachable05(s, 'lunch')) delete s.pendingEffects.lunch
   const kind = n.kind === 'unknown' ? (s.resolvedUnknown = resolveUnknown05(s)) : n.kind
   if (s.resolvedUnknown) {
-    s.lastUnknown = s.resolvedUnknown
+    if (!is071(s)) s.lastUnknown = s.resolvedUnknown
     if (kind === 'battle') s.questionFight = true
     if (kind === 'empty') s.emptyRooms++
   }
   if (kind === 'intro' || kind === 'battle' || kind === 'elite' || kind === 'exam') {
-    refreshLink05(s)
-    s.encounter = encounter(s, kind)
-    const boss = kind === 'exam'
-    const reservedUid = boss ? s.bossUid : (s.reservedUid ?? s.companionUid)
-    const companionUid = !boss && s.reservedUid ? s.companionUid : undefined
-    const effects = { ...s.pendingEffects }
-    delete effects.lunch
-    const additional = boss
-      ? []
-      : [...(isFestivalRun(s) ? s.reservedUids : []), ...(s.eventUid ? [s.eventUid] : [])]
-    const battleConfig = {
-      deck: s.deck,
-      hp: s.hp,
-      seed: roll05(s, 'combat', 0, 2 ** 32),
-      period: s.floor,
-      ruleset: s.ruleset,
-      encounter: s.encounter,
-      subject: s.currentTeacher,
-      enrolled: [...s.enrolled],
-      link: s.activeLink,
-      relics: [...s.relics],
-      effects,
-      ...(is07(s) && s.major
-        ? {
-            major: s.major,
-            ...(s.majorRelic ? { majorRelic: s.majorRelic } : {}),
-            bellSubjects: [...s.bellSubjects!],
-          }
-        : {}),
-      ...(reservedUid ? { reservedUid } : {}),
-      ...(companionUid ? { companionUid } : {}),
-      ...(additional.length ? { reservedUids: additional } : {}),
-    }
-    s.battle = createRunBattle(battleConfig)
-    if (s.stage === 5 && kind === 'battle')
-      s.battle = opening07(s, s.battle, (id) => createRunBattle({ ...battleConfig, encounter: id }))
-    // A playable bookmark would raise this opening to 23. Prefer a legal
-    // alternative first. Combat itself handles the no-alternative fallback.
-    if (isFestivalRun(s) && s.encounter === 'FEST_7' && s.battle.enemies.some((e) => e.marked)) {
-      s.encounter = formation06(s, 'battle', true)
-      s.battle = createRunBattle({ ...battleConfig, encounter: s.encounter })
-    }
-    if (s.encounter !== 'EXAM') s.seenEncounters.push(s.encounter)
-    s.pendingEffects = s.pendingEffects.lunch ? { lunch: true } : {}
-    if (boss) delete s.bossUid
-    else {
-      s.reservedUid = null
-      delete s.companionUid
-      delete s.eventUid
-      if (isFestivalRun(s)) s.reservedUids = []
-    }
-    s.stats.turns++
-    s.stats.battles++
-    s.phase = 'BATTLE'
+    startRoomBattle(s, kind)
   } else if (kind === 'study') {
     s.phase = s.projectUsed ? 'MAINTENANCE' : 'PROJECT'
   } else {
     s.phase = 'SCHOOL'
     s.room = openSchool05(s, kind)
   }
+  // Keep the previous question-room kind until the prospective event has been selected.
+  if (s.resolvedUnknown && is071(s)) s.lastUnknown = s.resolvedUnknown
+}
+function startRoomBattle(s: PageRun, kind: 'intro' | 'battle' | 'elite' | 'exam', milk = false) {
+  refreshLink05(s)
+  s.encounter = milk ? 'MILK071' : encounter(s, kind)
+  const boss = kind === 'exam'
+  const reservedUid = boss ? s.bossUid : (s.reservedUid ?? s.companionUid)
+  const companionUid = !boss && s.reservedUid ? s.companionUid : undefined
+  const effects = { ...s.pendingEffects }
+  delete effects.lunch
+  const additional = boss
+    ? []
+    : [...(isFestivalRun(s) ? s.reservedUids : []), ...(s.eventUid ? [s.eventUid] : [])]
+  const battleConfig = {
+    deck: s.deck,
+    hp: s.hp,
+    seed: roll05(s, 'combat', 0, 2 ** 32),
+    period: s.floor,
+    ruleset: s.ruleset,
+    encounter: s.encounter,
+    subject: s.currentTeacher,
+    enrolled: [...s.enrolled],
+    link: s.activeLink,
+    relics: [...s.relics],
+    effects,
+    ...(milk ? { visitId: s.visitId, sourceEvent: 'E83' as const, rewardIds: [...s.room!.stock] } : {}),
+    ...(is07(s) && s.major
+      ? {
+          major: s.major,
+          ...(s.majorRelic ? { majorRelic: s.majorRelic } : {}),
+          bellSubjects: [...s.bellSubjects!],
+        }
+      : {}),
+    ...(reservedUid ? { reservedUid } : {}),
+    ...(companionUid ? { companionUid } : {}),
+    ...(additional.length ? { reservedUids: additional } : {}),
+  }
+  s.battle = createRunBattle(battleConfig)
+  if (!milk && s.stage === 5 && kind === 'battle')
+    s.battle = opening07(s, s.battle, (id) => createRunBattle({ ...battleConfig, encounter: id }))
+  // A playable bookmark would raise this opening to 23. Prefer a legal
+  // alternative first. Combat itself handles the no-alternative fallback.
+  if (isFestivalRun(s) && s.encounter === 'FEST_7' && s.battle.enemies.some((e) => e.marked)) {
+    s.encounter = formation06(s, 'battle', true)
+    s.battle = createRunBattle({ ...battleConfig, encounter: s.encounter })
+  }
+  if (s.encounter !== 'EXAM') s.seenEncounters.push(s.encounter)
+  s.pendingEffects = s.pendingEffects.lunch ? { lunch: true } : {}
+  if (boss) delete s.bossUid
+  else {
+    s.reservedUid = null
+    delete s.companionUid
+    delete s.eventUid
+    if (isFestivalRun(s)) s.reservedUids = []
+  }
+  s.stats.turns++
+  s.stats.battles++
+  s.phase = 'BATTLE'
 }
 
 function kindHere(s: PageRun) {
@@ -296,11 +320,13 @@ function nextStage(s: PageRun) {
   delete s.bossUid
   delete s.resolvedUnknown
   delete s.lastUnknown
+  if (is071(s)) expire071(s)
   if (is07(s) && s.stage === 5) {
     s.visitId = s.runId + '-major'
     s.phase = 'MAJOR'
     s.reservedUids = []
-    s.primaryCursor = s.rareDrought = 0
+    s.primaryCursor = 0
+    if (!is071(s)) s.rareDrought = 0
     delete s.normalOffer
     delete s.reroll
     delete s.canRefresh
@@ -314,7 +340,7 @@ function afterRelic(s: PageRun) {
   else s.phase = 'PROJECT'
 }
 function relic(s: PageRun) {
-  s.relicOffer = drawRelics05(s)
+  s.relicOffer = is071(s) && s.local !== 20 ? elite071(s) : drawRelics05(s)
   if (s.relicOffer.length) {
     expose(s, s.relicOffer)
     s.phase = s.local === 20 ? 'EXAM_GIFT' : 'RELIC'
@@ -330,6 +356,10 @@ function afterReward(s: PageRun) {
 }
 export function victory05(s: PageRun) {
   s.deck = s.deck.filter((c) => !c.temporary)
+  if (is071(s)) {
+    s.lastWinTurn = s.battle?.turn ?? 0
+    if (s.encounter === 'MILK071') return milkVictory071(s)
+  }
   if (is07(s) && s.floor >= 98) {
     if (s.floor === 100) {
       complete(s)
@@ -377,24 +407,54 @@ export function victory05(s: PageRun) {
   }
   s.olderOffers = s.olderOffers.slice()
   s.prioritized = s.prioritized.slice()
-  s.offer = {
-    id: s.visitId + '-reward',
-    period: s.floor,
-    cards:
-      is07(s) && s.stage === 5
-        ? offerFifth(s)
-        : isFestivalRun(s) && s.stage === 4
-          ? offerFourth(s)
-          : offer05(s),
-  }
+  s.offer = is071(s)
+    ? reward071(s, kindHere(s) === 'elite')
+    : {
+        id: s.visitId + '-reward',
+        period: s.floor,
+        cards:
+          is07(s) && s.stage === 5
+            ? offerFifth(s)
+            : isFestivalRun(s) && s.stage === 4
+              ? offerFourth(s)
+              : offer05(s),
+      }
   expose(s, s.offer.cards)
   s.phase = 'REWARD'
 }
 
-// Only the physical reservation whose card disappeared is released. A paid
-// selection returns to the interrupted step after replacement or a pass.
+export function canReselect071(s: Run071, uid: string) {
+  if (!canReserve(s, uid)) return false
+  return (
+    s.reselectFrom === 'lunch' ||
+    ![s.reservedUid, s.companionUid, s.eventUid, ...s.reservedUids].includes(uid)
+  )
+}
+// Only the physical reservation whose card disappeared is released. In a
+// new story, preserve the exact opening position even for an automatic pick.
 function checkReservations(s: PageRun) {
   const missing = (uid?: string | null) => uid && !canReserve(s, uid)
+  if (is071(s) && s.room?.step === 'receipt' && s.room.eventId && isStory071(s.room.eventId)) {
+    if (missing(s.reservedUid)) {
+      s.released071 = 'reservedUid'
+      s.reservedUid = null
+    } else if (missing(s.companionUid)) {
+      s.released071 = 'companionUid'
+      delete s.companionUid
+    } else {
+      const i = s.reservedUids.findIndex((uid) => missing(uid))
+      if (i >= 0) {
+        s.released071 = i
+        s.reservedUids.splice(i, 1)
+      }
+    }
+    if (s.released071 !== undefined) {
+      s.reselectFrom = 'event'
+      s.reselectTo = 'SCHOOL'
+      s.phase = 'RESELECT'
+      return
+    }
+  }
   if (isFestivalRun(s)) s.reservedUids = s.reservedUids.filter((uid) => !missing(uid))
   if (missing(s.reservedUid)) s.reservedUid = null
   if (missing(s.companionUid)) delete s.companionUid
@@ -410,10 +470,14 @@ function checkReservations(s: PageRun) {
 function service(s: PageRun, c: RunCommand) {
   if (s.phase === 'RESELECT') {
     if (c.kind === 'RESERVE') {
-      if (!canReserve(s, c.uid)) return false
-      if (s.reselectFrom === 'lunch') s.bossUid = c.uid
+      if (is071(s) ? !canReselect071(s, c.uid) : !canReserve(s, c.uid)) return false
+      if (is071(s) && s.released071 !== undefined) {
+        if (typeof s.released071 === 'number') s.reservedUids.splice(s.released071, 0, c.uid)
+        else s[s.released071] = c.uid
+      } else if (s.reselectFrom === 'lunch') s.bossUid = c.uid
       else s.eventUid = c.uid
     } else if (c.kind !== 'PASS') return false
+    if (is071(s)) delete s.released071
     s.phase = s.reselectTo!
     delete s.reselectTo
     delete s.reselectFrom
@@ -609,6 +673,13 @@ export function transition05(s: PageRun, c: RunCommand): boolean {
         return false
       const result = schoolStep05(s, c)
       if (!result || !validDeck(s.deck, s.ruleset) || s.hp < 1 || s.hp > 80 || s.won < 0) return false
+      if (result === 'fight') {
+        if (!is071(s) || !s.room.canFight || s.room.eventId !== 'E83') return false
+        s.resolvedUnknown = s.lastUnknown = 'battle'
+        s.questionFight = true
+        startRoomBattle(s, 'battle', true)
+        return true
+      }
       if (result === 'done') complete(s)
       checkReservations(s)
       return true

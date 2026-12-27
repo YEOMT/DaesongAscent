@@ -10,7 +10,7 @@ import {
 } from '../core'
 import { regularEncounters, routeChoices, lesson } from './encounters'
 import { appendDecision } from '../curriculum'
-import { initial07, initial06, initial05, transition05, victory05 } from './advance05'
+import { initial071, initial07, initial06, initial05, transition05, victory05 } from './advance05'
 import { refreshLink05 } from './pool05'
 import { initial03, transition03, victory03 } from './advance03'
 import { blankProfile, initial04 } from './profile'
@@ -26,6 +26,10 @@ import {
   rules06,
   isClassicSubject,
   rules07,
+  rules071,
+  is071,
+  type Run071,
+  type Run070,
   is07,
   isFestivalRun,
   type Run07,
@@ -52,7 +56,8 @@ import {
 
 const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
 
-export function createRun(seed: number, runId: string, ruleset: typeof rules07): Run07
+export function createRun(seed: number, runId: string, ruleset: typeof rules071): Run071
+export function createRun(seed: number, runId: string, ruleset: typeof rules07): Run070
 export function createRun(seed: number, runId: string, ruleset: typeof rules06): Run06
 export function createRun(seed: number, runId: string, ruleset: typeof rules05): Run05
 export function createRun(seed: number, runId: string, ruleset: typeof rules03): Run03
@@ -67,7 +72,8 @@ export function createRun(seed: number, runId: string, ruleset: RunRuleset = rul
     ruleset !== rules04 &&
     ruleset !== rules05 &&
     ruleset !== rules06 &&
-    ruleset !== rules07
+    ruleset !== rules07 &&
+    ruleset !== rules071
   )
     throw new Error('지원하지 않는 등반 규칙판입니다.')
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('등반 시드가 잘못됐습니다.')
@@ -98,6 +104,7 @@ export function createRun(seed: number, runId: string, ruleset: RunRuleset = rul
     result: null,
     stats: { battles: 0, turns: 0, damageTaken: 0, cardsPlayed: 0, maxHit: 0 },
   }
+  if (ruleset === rules071) return initial071(base, blankProfile('guest'), 'guest')
   if (ruleset === rules07) return initial07(base, blankProfile('guest'), 'guest')
   if (ruleset === rules06) return initial06(base, blankProfile('guest'), 'guest')
   if (ruleset === rules05) return initial05(base, blankProfile('guest'), 'guest')
@@ -117,13 +124,17 @@ export function start06(seed: number, runId: string, p: Profile, mode: RunMode =
 export function start07(seed: number, runId: string, p: Profile, mode: RunMode = 'regular') {
   return initial07(createRun(seed, runId), p, mode)
 }
+export function start071(seed: number, runId: string, p: Profile, mode: RunMode = 'regular') {
+  return initial071(createRun(seed, runId), p, mode)
+}
+export function samePractice(s: Run071, runId: string): Run071
 export function samePractice(s: Run07, runId: string): Run07
 export function samePractice(s: Run06, runId: string): Run06
 export function samePractice(s: Run04, runId: string): Run04
 export function samePractice(s: Run05, runId: string): Run05
 export function samePractice(s: Run04 | PageRun, runId: string): Run04 | PageRun
 export function samePractice(s: Run04 | PageRun, runId: string) {
-  return (is07(s) ? start07 : is06(s) ? start06 : is05(s) ? start05 : start04)(
+  return (is071(s) ? start071 : is07(s) ? start07 : is06(s) ? start06 : is05(s) ? start05 : start04)(
     s.seed,
     runId,
     { ...blankProfile(s.profileId), xp: s.previousXp, newlyAvailable: s.priorityIds },

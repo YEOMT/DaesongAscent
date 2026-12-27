@@ -1,4 +1,5 @@
 import scenes07 from '../data07/event-scenes.json'
+import { isStory071, publicScene071 } from './events071'
 import { graduationEvent, choose07, settle07, eligible07 } from './events07'
 import scenes06 from '../data06/event-scenes.json'
 import { choose06, settle06, festivalEvent, eligible06 } from './events06'
@@ -15,6 +16,7 @@ import { addCard } from './term'
 import {
   isFestivalRun,
   is07,
+  is071,
   type EventId07,
   type PageRun,
   type Room05,
@@ -25,6 +27,7 @@ import {
 export function publicEvent05(s: PageRun) {
   const room = s.room
   if (s.phase !== 'SCHOOL' || room?.kind !== 'event' || room.step !== 'choose' || !room.eventId) return null
+  if (isStory071(room.eventId)) return is071(s) ? publicScene071(s) : null
   return structuredClone(
     graduationEvent(room.eventId)
       ? scenes07[room.eventId]
@@ -107,10 +110,10 @@ export function candidates05(s: PageRun) {
     const extra = (Object.keys(scenes06) as EventId06[]).filter(
       (id) => !s.seenEvents.includes(id) && eligible06(s, id, spending),
     )
-    if (extra.length && !s.seenEvents.some(festivalEvent)) return extra
+    if (!is071(s) && extra.length && !s.seenEvents.some(festivalEvent)) return extra
     return [...valid, ...extra, ...additional]
   }
-  if (s.stage === 3 && !s.seenEvents.some((k) => thirdEvents.has(k))) {
+  if (!is071(s) && s.stage === 3 && !s.seenEvents.some((k) => thirdEvents.has(k))) {
     const fresh = valid.filter((id) => thirdEvents.has(id))
     if (fresh.length) return fresh
   }
@@ -141,6 +144,7 @@ function legalTargets(s: PageRun, room: Room05) {
 }
 export function choose05(s: PageRun, room: Room05, choice: 'A' | 'B') {
   const id = room.eventId
+  if (id && isStory071(id)) return false
   if (id && graduationEvent(id)) return is07(s) && choose07(s, room, id, choice)
   if (id && festivalEvent(id)) return isFestivalRun(s) && choose06(s, room, id, choice)
   if (!id || room.step !== 'choose' || room.choice || !eligible(s, id, reachable05(s, 'shop'))) return false
@@ -171,6 +175,7 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
   const id = r.eventId,
     choice = r.choice,
     branch = r.outcomeId
+  if (id && isStory071(id)) return false
   if (id && graduationEvent(id)) return is07(s) && !award && settle07(s, r, id, targetUid)
   if (id && festivalEvent(id)) return isFestivalRun(s) && settle06(s, r, id, targetUid, award)
   if (!id || r.paid !== false || branch === undefined || (choice !== 'A' && choice !== 'B')) return false

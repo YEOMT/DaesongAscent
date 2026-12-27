@@ -1,0 +1,62 @@
+[
+  {
+    "id": "R49",
+    "displayName": "스스로 움직이는 우유",
+    "source": "E83",
+    "trigger": "start",
+    "effect": "block:8",
+    "rule": "첫 턴에 방어 8.",
+    "perBattle": 1,
+    "eventOnly": true
+  },
+  {
+    "id": "R50",
+    "displayName": "전설의 반티",
+    "source": "E86",
+    "trigger": "thirdPlay",
+    "effect": "shield:9",
+    "rule": "전투 중 세 번째 카드를 내면 방어 9.",
+    "perBattle": 1,
+    "eventOnly": true
+  },
+  {
+    "id": "R51",
+    "displayName": "구름 위의 콩",
+    "source": "E89",
+    "trigger": "turn2",
+    "effect": "focus:1",
+    "rule": "두 번째 턴에 정신력 1 추가.",
+    "perBattle": 1,
+    "eventOnly": true
+  },
+  {
+    "id": "R52",
+    "displayName": "고양이 결재 도장",
+    "source": "E92",
+    "trigger": "firstBlock",
+    "effect": "draw:1",
+    "rule": "첫 방어 카드를 내면 1장 뽑기.",
+    "perBattle": 1,
+    "eventOnly": true
+  },
+  {
+    "id": "R53",
+    "displayName": "지워지지 않는 B면",
+    "source": "E94",
+    "trigger": "firstSkill",
+    "effect": "refund:1",
+    "rule": "처음 비용을 낸 기술 카드로 정신력 1 회복.",
+    "perBattle": 1,
+    "eventOnly": true
+  },
+  {
+    "id": "R54",
+    "displayName": "멈춘 초침",
+    "source": "E96",
+    "trigger": "firstHpHit",
+    "effect": "reduce:7",
+    "rule": "처음 체력을 잃는 공격 피해 7 감소.",
+    "perBattle": 1,
+    "eventOnly": true
+  }
+]

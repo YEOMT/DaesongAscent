@@ -6,6 +6,7 @@ import {
   cards05,
   cards07,
   relics07,
+  eventRelics071,
   specialRelics07,
   runRuleset07,
   cards06,
@@ -79,9 +80,9 @@ test('표시 표와 실제 등록부의 카드 89장·유물 24종, 비용과 �
   expect(Object.keys(relics06)).toHaveLength(36)
   expect(Object.keys(relics07)).toHaveLength(48)
   expect(Object.keys(specialRelics07)).toHaveLength(12)
-  expect(Object.keys(relicUI)).toHaveLength(60)
+  expect(Object.keys(relicUI)).toHaveLength(66)
   expect(Object.keys(relicUI).sort()).toEqual(
-    [...Object.keys(relics07), ...Object.keys(specialRelics07)].sort(),
+    [...Object.keys(relics07), ...Object.keys(specialRelics07), ...Object.keys(eventRelics071)].sort(),
   )
   const kinds = { ATTACK: '공격', BLOCK: '방어', SKILL: '보조', BY_MODE: '선택' }
   for (const id of ids) {

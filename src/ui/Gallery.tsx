@@ -45,6 +45,7 @@ const cardsData = Object.values(cardUI)
   .filter((c) => c.unlockPoints !== null && !c.id.startsWith('BA'))
   .map((c) => ({ ...c, level: c.unlockPoints ?? 0 }))
 const relics = Object.values(relicUI).map((c) => ({ ...c, level: c.unlockPoints }))
+const souvenir = (id: string) => relicUI[id]?.subject === '사건'
 const special = (id: string) => id.startsWith('SP_')
 const fusions = Object.values(cardUI)
   .filter((c) => c.rarity === '융합')
@@ -194,22 +195,25 @@ export function Gallery({
   close: () => void
 }) {
   const [subject, select] = useState<Subject>('EN')
-  const [tab, setTab] = useState<'regular' | 'fusion' | 'relic' | 'intern'>('regular')
+  const [tab, setTab] = useState<'regular' | 'fusion' | 'relic' | 'intern' | 'story'>('regular')
   const legends = tab === 'relic'
   const trophies = profile.graduated ?? []
   const [inspect, pick] = useState('')
   const [unread, onlyNew] = useState(false)
   const [query, search] = useState('')
   const term = searchKey(query)
+  const unseen = (id: string) => souvenir(id) && !profile.gallerySeen.includes(id)
   const entries = term
-    ? catalog.filter((c) => searchIndex.get(c.id)!.some((name) => name.includes(term)))
+    ? catalog.filter((c) => !unseen(c.id) && searchIndex.get(c.id)!.some((name) => name.includes(term)))
     : tab === 'fusion'
       ? fusions
       : tab === 'intern'
         ? relics.filter((r) => special(r.id))
-        : legends
-          ? relics.filter((r) => !special(r.id))
-          : cardsData.filter((c) => c.id.startsWith(subject))
+        : tab === 'story'
+          ? relics.filter((r) => souvenir(r.id))
+          : legends
+            ? relics.filter((r) => !special(r.id) && !souvenir(r.id))
+            : cardsData.filter((c) => c.id.startsWith(subject))
   const points = (title: string) => profile.xp[courses.find((s) => subjects[s] === title) ?? subject] ?? 0
   const newItem = ({ level, id, subject }: { level: number; id: string; subject: string }) =>
     level > 0 && points(subject) >= level && !profile.gallerySeen.includes(id)
@@ -220,7 +224,7 @@ export function Gallery({
   const listed = catalog.find(({ id }) => id === inspect)
   const extra = listed ? listed.level - points(listed.subject) : 0
   const alias = (relicUI[inspect] ?? cardUI[inspect])?.legacyName
-  const count = entries.filter((row) => points(row.subject) >= row.level).length
+  const count = entries.filter((row) => !unseen(row.id) && points(row.subject) >= row.level).length
   return (
     <Modal title="카드 · 유물 도감" close={close}>
       <section className="gallery" data-testid="collection" style={colors041}>
@@ -287,6 +291,18 @@ export function Gallery({
           >
             심화 유물
           </button>
+          <button
+            data-testid="story-gallery"
+            data-mint-button="secondary"
+            aria-pressed={tab === 'story' && !term}
+            onClick={() => {
+              search('')
+              setTab('story')
+              onlyNew(false)
+            }}
+          >
+            사건 유물
+          </button>
         </nav>
         {tab === 'intern' && !term && (
           <p>
@@ -342,6 +358,15 @@ export function Gallery({
             <p>{unread ? '읽지 않은 항목이 없어요.' : '이름과 일치하는 카드나 유물이 없어요.'}</p>
           )}
           {visible.map((row) => {
+            if (unseen(row.id))
+              return (
+                <button key={row.id} disabled data-locked="true" aria-label="미발견 유물">
+                  <span className="legend041">
+                    <Glyph icon="lock" />
+                  </span>
+                  <span>미발견</span>
+                </button>
+              )
             const left = row.level - points(row.subject)
             const fresh = newItem(row)
             const artifact = relicUI[row.id]
@@ -415,15 +440,19 @@ export function Gallery({
                 <p>
                   <Rich text={relicUI[inspect].effectText} />
                 </p>
-                <blockquote>{relicUI[inspect].lore}</blockquote>
-                <small>
-                  {relic.subject} ·{' '}
-                  {special(relic.id)
-                    ? '연구실 인턴 전용'
-                    : relic.level
-                      ? relic.level + '점에 해금'
-                      : '기본 개방'}
-                </small>
+                {!souvenir(inspect) && (
+                  <>
+                    <blockquote>{relicUI[inspect].lore}</blockquote>
+                    <small>
+                      {relic.subject} ·{' '}
+                      {special(relic.id)
+                        ? '연구실 인턴 전용'
+                        : relic.level
+                          ? relic.level + '점에 해금'
+                          : '기본 개방'}
+                    </small>
+                  </>
+                )}
               </div>
             ) : (
               <CardInfo id={inspect} ruleset={runRuleset07} />

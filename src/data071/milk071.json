@@ -1,0 +1,12 @@
+{
+  "id":"MILK071", "actor":"milk071", "source":"E83", "label":"김우유",
+  "hp":86, "guard":0, "repeatFrom":0, "pressure":"ordinary",
+  "turns":[
+    {"name":"빨대 찍기","hits":[11]},
+    {"name":"팩 접기","guard":12,"hits":[]},
+    {"name":"이단 옆차기","hits":[9,9]}
+  ],
+  "onWin":[["relic","R49"],["card","희귀"]],
+  "onLoss":"defeat", "baseReward":false, "usesQuestionFight":true,
+  "poseMs":{"windup":110,"kick":195,"recover":410,"secondKick":145,"hurt":140,"exit":370}
+}

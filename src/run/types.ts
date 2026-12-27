@@ -19,7 +19,9 @@ export const is06 = (s: RunState): s is Run06 => s.ruleset === rules06
 export const subjects07 = [...subjects06, 'HI', 'HO', 'ET', 'SO'] as const
 export type Subject07 = (typeof subjects07)[number]
 export const rules07 = 'run-0.7.0'
-export const is07 = (s: RunState): s is Run07 => s.ruleset === rules07
+export const rules071 = 'run-0.7.1'
+export const is071 = (s: RunState): s is Run071 => s.ruleset === rules071
+export const is07 = (s: RunState): s is Run07 => s.ruleset === rules07 || is071(s)
 export type FestivalRun = Run06 | Run07
 export const isFestivalRun = (s: RunState): s is FestivalRun => is06(s) || is07(s)
 export type PageRun = Run05 | FestivalRun
@@ -42,7 +44,8 @@ export const isCourseRun = (state: { ruleset: string }) =>
   state.ruleset === rules04 ||
   state.ruleset === rules05 ||
   state.ruleset === rules06 ||
-  state.ruleset === rules07
+  state.ruleset === rules07 ||
+  state.ruleset === rules071
 export type RunRuleset =
   | typeof rulesA
   | typeof rulesB
@@ -52,6 +55,7 @@ export type RunRuleset =
   | typeof rules05
   | typeof rules06
   | typeof rules07
+  | typeof rules071
 export type Period = (typeof periods)[number] | 21 | 24 | 27 | 30 | 33 | 37 | 40
 export type Route = 'NOISE' | 'BROADCAST' | 'GRADING' | 'CAMPUS' | 'STREET'
 export type RegularEncounters = { four: 'RUSH' | 'M02' | 'M05' | 'M07'; elite: 'BROADCAST' | 'GRADING' }
@@ -127,7 +131,7 @@ export type RunAction =
   | { kind: 'READY' | 'DEFER' | 'LEAVE' | 'HEAL' | 'EXAM' | 'FALLBACK' | 'SKIP_BONUS'; visitId?: string }
 
 export type RunCommand = RunAction & { runId: string; rev: number; phase: RunPhase }
-export type Offer = { id: string; period: number; cards: string[] }
+export type Offer = { id: string; period: number; cards: string[]; key?: string; tiers?: (string | null)[] }
 export type RunState = {
   schemaVersion: 1
   course?: 'afterSchool'
@@ -256,9 +260,26 @@ export type Node05 = { id: string; floor: number; x: number; kind: MapKind; next
 export type EventId05 = keyof typeof import('../data05/event-scenes.json')
 export type EventId06 = keyof typeof import('../data06/event-scenes.json')
 export type EventId07 = keyof typeof import('../data07/event-scenes.json')
+export type EventId071 = keyof typeof import('../data071/event-scenes.json')
+export type SceneId = EventId05 | EventId06 | EventId07 | EventId071
 export type Room05 = Omit<SchoolRoom, 'step' | 'eventId'> & {
   step: SchoolRoom['step'] | 'target'
-  eventId?: EventId05 | EventId06 | EventId07
+  eventId?: SceneId
+  key?: string
+  offerId?: string
+  tiers?: (string | null)[]
+  canFight?: boolean
+  flags?: string[]
+  gain?: {
+    hp?: number
+    won?: number
+    focus?: number
+    hand?: number
+    block?: number
+    relic?: string
+    card?: string
+    item?: string
+  }
   selected?: string[]
   drawSeed?: number
   line?: string
@@ -323,7 +344,7 @@ type PageBase<K extends Subject07, Stage extends number> = RunState &
     olderOffers: K[]
     prioritized: K[]
     eventHistory: {
-      id: EventId05 | EventId06 | EventId07
+      id: SceneId
       choice: string
       outcomeId: number
       line: string
@@ -357,9 +378,7 @@ export type Run06 = FestivalBase<Subject06, Stage05 | 4> & {
   previousXp: XP06
   graphVersion: 3
 }
-export type Run07 = FestivalBase<Subject07, Stage05 | 4 | 5> & {
-  ruleset: typeof rules07
-  catalogVersion: '07.1'
+type DawnBase = FestivalBase<Subject07, Stage05 | 4 | 5> & {
   previousXp: XP07
   graphVersion: 4
   major?: Subject07
@@ -373,3 +392,19 @@ export type Run07 = FestivalBase<Subject07, Stage05 | 4 | 5> & {
   graduated?: true
   pendingEffects: { hand?: number }
 }
+export type Run070 = DawnBase & {
+  ruleset: typeof rules07
+  catalogVersion: '07.1'
+}
+export type Run071 = DawnBase & {
+  ruleset: typeof rules071
+  catalogVersion: '07.2'
+  legendaryMiss: number
+  previousElite: string[]
+  released071?: 'reservedUid' | 'companionUid' | number
+  started: boolean
+  hidden: boolean
+  thread: { chain: string; stage: number; next: EventId071; flags: string[] } | null
+  lastWinTurn: number
+}
+export type Run07 = Run070 | Run071

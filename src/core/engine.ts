@@ -1,3 +1,4 @@
+import { relicStep071, type StorySignal071 } from './relics071'
 import { action07, type Action07, history } from './dawn07'
 import { scripted07, beginDawn07 } from './exam07'
 import { solve06 } from './exam06'
@@ -122,6 +123,41 @@ class Resolution {
       effect,
       ...(amount === undefined ? {} : { amount }),
     })
+  }
+
+  // A committed command resolves before presentation. All hits, including
+  // the second kick, share that transaction. Rendering cannot resubmit one.
+  private storyRelics(signal: StorySignal071) {
+    const { s, events } = this,
+      prior = s.relics071!
+    const step = relicStep071(prior, s.runConfig!.relics ?? [], { ...signal, seq: prior.last + 1 })
+    s.relics071 = step.state
+    for (const { id, op, value } of step.effects) {
+      s.advanced!.usedRelics.push(id)
+      events.push({
+        type: 'ADVANCED',
+        effect: id,
+        relicId: id,
+        source: 'student',
+        target: 'student',
+        amount: value,
+      })
+      switch (op) {
+        case 'focus':
+        case 'refund':
+          this.change('energy', s.student.energy + value)
+          break
+        case 'block':
+          this.block(value, false)
+          break
+        case 'draw':
+          draw(s, events, value)
+          break
+        case 'reduce':
+          break // The returned packet is already reduced.
+      }
+    }
+    return step.hpDamage
   }
 
   private link(id: string) {
@@ -1339,7 +1375,12 @@ class Resolution {
         : Math.min(incoming, blockBefore)
     actor.block -= blocked
     if (move && blocked) this.change('amplifiable', Math.max(0, s.student.amplifiable - blocked))
-    const loss = dodged ? 0 : incoming - blocked
+    const through = dodged ? 0 : incoming - blocked
+    const loss =
+      move && s.relics071
+        ? this.storyRelics({ kind: 'hit', hpDamage: through, source: 'enemyAttack' })!
+        : through
+    const reduced = through - loss
     const damage = Math.min(hpBefore, loss)
     actor.hp -= damage
     if (direct && raw > 0) countContact(enemy, damage)
@@ -1368,6 +1409,7 @@ class Resolution {
       blocked,
       dodged,
       damage,
+      ...(reduced ? { reduced } : {}),
       overkill: loss - damage,
       hpBefore,
       hpAfter: actor.hp,
@@ -1449,7 +1491,7 @@ class Resolution {
         } else if (d.radio) d.loss += damage
       }
     }
-    return { damage, blocked, dodged }
+    return { damage, blocked, dodged, reduced }
   }
 
   private split(candy: Enemy, overkill: number) {
@@ -2153,6 +2195,18 @@ class Resolution {
       if (this.modern) this.diaryCards()
       if (!s.hand.length) delete adv.exchange
     }
+    if (s.relics071 && s.phase === 'RESOLVING') {
+      const role = s.festival!.roles.at(-1)!
+      this.storyRelics({
+        kind: 'card',
+        approved: true,
+        direct: true,
+        source: 'player',
+        paid: this.payment06!.paid,
+        cardKind: role,
+        blockCard: role === 'BLOCK',
+      })
+    }
     if (s.festival && s.phase === 'RESOLVING') crossPractice06(s, events)
     if (this.course && s.phase === 'RESOLVING' && s.config.encounter === 'EXAM' && !s.festival?.exam)
       this.gradeCard(card)
@@ -2311,7 +2365,7 @@ class Resolution {
       e.source === s.enemies[0].instanceId &&
       e.target === 'student' &&
       e.raw > e.disrupted
-        ? [e.damage === 0]
+        ? [e.damage === 0 && !e.reduced]
         : [],
     )
     const solved = solve06(question, s.festival!, s.student.energy, hits)
@@ -2533,7 +2587,7 @@ class Resolution {
           shield = false
         }
         const intent = e.intent
-        const { damage, blocked, dodged } = this.strike(e, i + 1, power, {
+        const { damage, blocked, dodged, reduced } = this.strike(e, i + 1, power, {
           disrupted: power - action.hits[i],
           move: e.intent,
         })
@@ -2549,7 +2603,7 @@ class Resolution {
         }
         if (s.dawn && action.hits[i] > 0) {
           const d = s.dawn,
-            full = blocked > 0 && !damage && !dodged
+            full = blocked > 0 && !damage && !dodged && !reduced
           const counter = d.counters[e.instanceId]
           if (counter) delete d.counters[e.instanceId]
           if (full) {
@@ -2564,7 +2618,7 @@ class Resolution {
           if (s.phase !== 'ENEMY') return
         }
         if (adv && action.hits[i] > 0) {
-          const full = blocked > 0 && !damage && !dodged
+          const full = blocked > 0 && !damage && !dodged && !reduced
           positives++
           if (full) fullyBlocked++
           this.respond(e, blocked, full, dodged)
@@ -2726,6 +2780,7 @@ class Resolution {
       before: s.turn - 1,
       after: s.turn,
     })
+    if (s.relics071) this.storyRelics({ kind: 'turn', turn: s.turn, source: 'engine' })
     if (s.student.nextBlock) {
       this.block(s.student.nextBlock, false)
       this.change('nextBlock', 0)
@@ -2848,6 +2903,7 @@ function strikes(events: readonly CombatEvent[], outgoing: boolean): Strike[] {
       bonus: e.bonus,
       condition: e.condition,
       multiplier: e.multiplier,
+      ...(e.reduced ? { reduced: e.reduced } : {}),
       raw: e.raw,
       disrupted: e.disrupted,
       dodged: e.dodged,

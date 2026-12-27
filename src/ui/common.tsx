@@ -34,6 +34,7 @@ export const encounterNames = {
   BROADCAST: '방송 사고 · 2인전',
   ...regularNames,
   ...visitorNames,
+  MILK071: '김우유',
   DAWN_PAPER: '아직 안 걷은 시험지',
   DAWN_1: '만화책과 시험지',
   DAWN_2: '택시',

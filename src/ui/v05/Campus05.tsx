@@ -2,6 +2,8 @@ import { useState } from 'react'
 import {
   isFestivalRun,
   is07,
+  is071,
+  canReselect071,
   canCopy,
   canRemove,
   canUpgrade,
@@ -15,6 +17,8 @@ import { itemPrice } from '../../run/school'
 import type { RunCard } from '../../core'
 import { RoomArt } from '../SchoolArt'
 import { Event05 } from './Event05'
+import { useStoryArrival071 } from '../v071/Story071'
+import { Receipt071, hasProp, Changes071 } from '../v071/Note071'
 import { Action05, Choice05, PairCount, Pick05, type Actions05 } from './Choices'
 import { MintIcon } from '../mintCassette/MintIcon'
 import { cardUI, displayCopy } from '../catalog041'
@@ -40,7 +44,9 @@ export function Workshop05({ s, send }: Actions05) {
   const visitId = s.visitId
   const upgrades = s.deck.filter((c) => canUpgrade(s, c.uid))
   const removal = s.deck.filter((c) => canRemove(s, c.uid))
-  const reserveList = s.deck.filter((c) => canReserve(s, c.uid))
+  const reserveList = s.deck.filter((c) =>
+    reserve && is071(s) ? canReselect071(s, c.uid) : canReserve(s, c.uid),
+  )
   const options = project ? fusionOptions05(s).filter((id) => !isFestivalRun(s) || canCraft05(s, id)) : []
   const title = reserve
     ? s.reselectFrom === 'event'
@@ -131,6 +137,7 @@ export function Workshop05({ s, send }: Actions05) {
 }
 
 export function Campus05({ s, send }: Actions05) {
+  useStoryArrival071(s)
   const [request, pick] = useState<Request>()
   const [convert, exchange] = useState<RunCard>()
   const r = s.room!
@@ -141,6 +148,7 @@ export function Campus05({ s, send }: Actions05) {
       나가기 <MintIcon name="Icon.right" />
     </button>
   )
+  if (r.step === 'receipt' && r.kind === 'event') return <Receipt071 room={r} close={() => act('LEAVE')} />
   if (r.step === 'receipt')
     return (
       <div className="receipt05" role="status">
@@ -154,17 +162,23 @@ export function Campus05({ s, send }: Actions05) {
     return (
       <>
         <h2>{r.line}</h2>
+        {r.gain && <Changes071 gain={r.gain} />}
         <div className="picks05">
           {r.stock.map((id) => (
             <Choice05
               id={id}
-              plus={r.eventId !== 'E29'}
+              plus={!hasProp(r.eventId) && r.eventId !== 'E29'}
               label="받기"
               key={id}
               select={() => act('AWARD', undefined, id)}
             />
           ))}
         </div>
+        {hasProp(r.eventId) && (
+          <button type="button" onClick={() => act('LEAVE')}>
+            거절
+          </button>
+        )}
       </>
     )
   if (r.step === 'extra' || r.step === 'target') {
@@ -193,7 +207,8 @@ export function Campus05({ s, send }: Actions05) {
       </>
     )
   }
-  if (r.kind === 'event') return <Event05 scene={publicEvent05(s)!} choose={(option) => act(option)} />
+  if (r.kind === 'event')
+    return <Event05 scene={publicEvent05(s)!} flags={r.flags} choose={(option) => act(option)} />
   const remove = s.deck.filter((c) => canRemove(s, c.uid))
   const status = s.deck.filter((c) => c.type === 'pollution')
   const lunch = r.kind === 'lunch',
@@ -207,6 +222,12 @@ export function Campus05({ s, send }: Actions05) {
       {shop ? (
         <div className="shop05">
           {r.stock.map((id, i) => {
+            if (id.startsWith('VOUCHER-'))
+              return (
+                <button type="button" key={id} disabled>
+                  품절
+                </button>
+              )
             const cost = itemPrice(s, r, id)
             const sold = r.sold.includes(id)
             const label = sold ? '판매 완료' : cost.toLocaleString('ko-KR') + '원'

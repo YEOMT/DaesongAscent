@@ -1,3 +1,4 @@
+import storyRelics from '../../data071/relics071.json'
 import dawnCards from '../../data07/cards07.json'
 import dawnPairs from '../../data07/pairs07.json'
 import dawnRelics from '../../data07/relics07.json'
@@ -228,20 +229,23 @@ const notes = [
   '뒤집었더니 작년 우리 반 목소리가 났다.',
 ]
 export const newRelics = Object.fromEntries(
-  [...relics, ...festivalRelics, ...dawnRelics].map(
-    ({ id, displayName, subject, unlockPoints, rule, perBattle }, i) => [
+  [
+    ...relics,
+    ...festivalRelics,
+    ...dawnRelics,
+    ...storyRelics.map((row) => ({ ...row, subject: '사건', unlockPoints: 0 })),
+  ].map(({ id, displayName, subject, unlockPoints, rule, perBattle }, i) => [
+    id,
+    {
       id,
-      {
-        id,
-        displayName,
-        legacyName: displayName,
-        subject,
-        unlockPoints: unlockPoints ?? 0,
-        effectText: ink(rule),
-        usesPerBattle: perBattle,
-        lore: notes[i] ?? '',
-        art: 'relics/' + id + '.svg',
-      },
-    ],
-  ),
+      displayName,
+      legacyName: displayName,
+      subject,
+      unlockPoints: unlockPoints ?? 0,
+      effectText: ink(rule),
+      usesPerBattle: perBattle,
+      lore: notes[i] ?? '',
+      art: 'relics/' + id + '.svg',
+    },
+  ]),
 )

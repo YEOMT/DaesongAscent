@@ -179,14 +179,14 @@ export function drawRelics05(s: PageRun, count = 2) {
       ]
     : sample05(s, 'relic', pool, count)
 }
-const style = (id: string) =>
+export const build05 = (id: string) =>
   cardTable[id]?.build ??
   dawn.find((c) => c.id === id)?.build ??
   additions.find((c) => c.id === id)?.build ??
   course.find((c) => c.id === id)?.role
 
 // The alternating slot advances on proposal, including declined rewards.
-function older(s: PageRun) {
+export function older05(s: PageRun) {
   const available = s.enrolled.slice(0, -1).filter((k) => pool05(s, k).length)
   const alternate = available.find((k) => k !== s.olderOffers.at(-1)) ?? available[0]
   if (available.length === 2 && s.olderOffers.length >= 2 && s.olderOffers.at(-1) === s.olderOffers.at(-2))
@@ -205,7 +205,7 @@ function older(s: PageRun) {
 }
 export function offer05(s: PageRun) {
   const ordinal = s.rewards.filter((r) => r.period > (s.stage - 1) * 20).length + 1
-  const prior = s.stage === 1 ? s.currentTeacher : older(s)
+  const prior = s.stage === 1 ? s.currentTeacher : older05(s)
   if (s.stage !== 1 && prior) (s.olderOffers as Subject07[]).push(prior)
   const stream = { ...s, currentNode: 'reward/' + ordinal }
   const choices: string[] = []
@@ -222,7 +222,7 @@ export function offer05(s: PageRun) {
       if (selected.length) pool = selected
     }
     if (ordinal === 1 && i === 0) prefer((id) => id === partner05(s))
-    if (i === 1) prefer((id) => style(id) !== style(choices[0]))
+    if (i === 1) prefer((id) => build05(id) !== build05(choices[0]))
     if (i === 2 && k !== s.currentTeacher) prefer((id) => !held.has(id))
     const fresh = s.remainingPriority.find((id) => pool.includes(id))
     if (fresh && !choices.some((id) => s.remainingPriority.includes(id))) pool = [fresh]

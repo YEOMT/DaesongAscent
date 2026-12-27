@@ -1,4 +1,4 @@
-import { motion07, attack07, hit07 } from './dawn'
+import { motion07, attack07, hit07, milkMs } from './dawn'
 import { subjects as teacher06 } from '../data06/visual06.json'
 import type { ActorKind } from './Actor'
 import {
@@ -39,6 +39,7 @@ export function rig(svg: SVGSVGElement) {
   const motion = motion07(id),
     pivot = motion?.anchorY ?? 227
   const shadow = svg.querySelector<SVGGElement>('[data-shadow]')!
+  const drawer = svg.querySelector<SVGGElement>('[data-retire-drawer]')
   const viewport = host.querySelector<SVGSVGElement>('[data-crop]')!
   const art = host.querySelector<SVGGElement>('[data-art]')!
   const anchors: Record<string, SVGCircleElement> = {}
@@ -131,6 +132,7 @@ export function rig(svg: SVGSVGElement) {
     shadow.style.opacity = String(teacher && pose === 'death' ? f.opacity * f.opacity : f.opacity)
   }
   function reset() {
+    if (drawer) drawer.style.opacity = '0'
     if (id === 'lastBell') delete svg.dataset.resonating
     if (svg.dataset.pose) {
       frame('idle')
@@ -187,7 +189,28 @@ export function rig(svg: SVGSVGElement) {
     pulse = 0,
   ) {
     if (motion) {
-      sample(attack07(id, motion, ms, impact, pulse, reduced), 'attack', 'focus')
+      const f = attack07(id, motion, ms, impact, pulse, reduced)
+      const milk = id === 'milk071'
+      const fold = milk && move === 'milkFold'
+      if (fold) {
+        f.pose = 'idle'
+        if (!reduced) {
+          const t = ease(ms / impact) * (1 - ease((ms - impact - 38) / (motion.recoverMs - impact - 38)))
+          f.sy = 1 - 0.32 * t
+          f.sx = 1 + 0.16 * t
+        }
+      }
+      sample(f, fold ? 'brace' : 'attack', fold ? 'brace' : 'focus')
+      if (milk && move === 'milkKick' && reach && !reduced && f.pose === 'attack') {
+        const inverse = svg.getScreenCTM()!.inverse()
+        const toe = at('emit').matrixTransform(inverse)
+        const dest = reach.matrixTransform(inverse)
+        const lunge =
+          ease((ms - impact + 85) / 85) * (1 - ease((ms - impact - 10) / 136)) * (1 - pulse * 0.48)
+        f.x += (dest.x - toe.x) * lunge
+        f.y += (dest.y - toe.y) * lunge
+        sample(f, 'attack', 'focus')
+      }
       return
     }
     const guard = move === 'BA02'
@@ -298,8 +321,13 @@ export function rig(svg: SVGSVGElement) {
     sample(f, 'deploy', 'focus')
   }
   function hit(age: number, fatal: boolean, reduced: boolean, pause: number) {
-    // Respect the existing impact hold. Fatal exits always begin at +45 ms.
+    // The milk carton lands on both feet before the drawer closes.
     if (motion) {
+      if (id === 'milk071' && !fatal && age >= milkMs.hurt) return
+      if (drawer && fatal && !reduced) {
+        const t = clamp((age - milkMs.hurt) / milkMs.exit)
+        drawer.style.opacity = String(ease(t / 0.25) * (1 - ease((t - 0.85) / 0.15)))
+      }
       if (id === 'lastBell' && fatal) svg.dataset.resonating = ''
       sample(hit07(id, motion, age, fatal, reduced), fatal ? 'death' : 'hit', fatal ? 'defeat' : 'hurtFace')
       return

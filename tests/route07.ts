@@ -2,6 +2,7 @@ import { search } from '../scripts/ascent/decide'
 import {
   advanceRun,
   start07,
+  start071,
   blankProfile,
   is07,
   nextNodes05,
@@ -36,7 +37,7 @@ const prefs = [
   'EN11',
 ]
 
-function preferred(s: Run07) {
+function preferred(s: Run07, score?: (s: Run07, n: Node05) => number) {
   const scores: Record<string, number> = {
     elite: s.stage === 4 ? 100 : -20,
     unknown: 3,
@@ -50,7 +51,7 @@ function preferred(s: Run07) {
     const seen = cache.get(n.id)
     if (seen !== undefined) return seen
     const future = s.graph[n.floor % 20]?.filter((x) => n.next.includes(x.id)).map(value) ?? []
-    const points = (scores[n.kind] ?? 0) + Math.max(0, ...future)
+    const points = (score?.(s, n) ?? 0) + (scores[n.kind] ?? 0) + Math.max(0, ...future)
     cache.set(n.id, points)
     return points
   }
@@ -66,9 +67,20 @@ export function profile07() {
 
 // No stage jumps or forced draws. The same accepted commands can be replayed
 // from a freshly created run in the browser or in the persistence tests.
-export function route07(seed: number, visit: (s: Run07) => void = () => {}, method: MajorMethod = 'intern') {
+export function route07(
+  seed: number,
+  visit: (s: Run07) => void = () => {},
+  method: MajorMethod = 'intern',
+  stories?: {
+    runId: string
+    action?: (s: Run07) => RunAction | undefined
+    score?: (s: Run07, n: Node05) => number
+  },
+) {
   const plan: Subject07[] = ['MU', 'EN', 'PE']
-  let s = start07(seed, 'graduation-test', profile07())
+  let s: Run07 = stories
+    ? start071(seed, stories.runId, profile07())
+    : start07(seed, 'graduation-test', profile07())
   let queue: Command[] = []
   while (s.rev < 1100) {
     visit(s)
@@ -122,7 +134,7 @@ export function route07(seed: number, visit: (s: Run07) => void = () => {}, meth
         action = { kind: 'RESERVE', visitId, uid: s.deck.find((c) => c.id === 'MA_AR')!.uid }
         break
       case 'MAP':
-        action = { kind: 'ENTER', nodeId: preferred(s).id }
+        action = { kind: 'ENTER', nodeId: preferred(s, stories?.score).id }
         break
       case 'BATTLE': {
         const battle = s.battle!,
@@ -193,7 +205,7 @@ export function route07(seed: number, visit: (s: Run07) => void = () => {}, meth
       default:
         throw Error(phase)
     }
-    const step = advanceRun(s, action)
+    const step = advanceRun(s, stories?.action?.(s) ?? action)
     if (!step.ok || !is07(step.state))
       throw Error([phase, s.floor, JSON.stringify(action), step.ok ? 'ruleset' : step.error].join(' '))
     s = step.state

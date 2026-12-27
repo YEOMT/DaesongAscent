@@ -4,7 +4,8 @@ import { pairSubjects05 } from './catalog05'
 import { isAscentRuleset, runRuleset06 } from './course'
 import graduation from '../data07/pairs07.json'
 import { pairSubjects07, relics07, specialRelics07 } from './catalog07'
-import { runRuleset07 } from './course'
+import { isDawnRuleset } from './course'
+import { eventRelics071 } from './catalog071'
 import additions from '../data06/pairs06.json'
 import { pairSubjects06, relics06 } from './catalog06'
 import { courseSubject, relics04 } from './subjects'
@@ -174,6 +175,7 @@ export function advancedLabel(effect: string) {
     relics04[effect]?.name ??
     relics06[effect]?.name ??
     relics07[effect]?.name ??
+    eventRelics071[effect]?.name ??
     specialRelics07[effect]?.name ??
     labels[effect] ??
     effect
@@ -192,7 +194,7 @@ export function activeLink(config: RunBattleConfig) {
   const found = (
     current
       ? Object.values(
-          config.ruleset === runRuleset07 ? pairs07 : config.ruleset === runRuleset06 ? pairs06 : pairs05,
+          isDawnRuleset(config.ruleset) ? pairs07 : config.ruleset === runRuleset06 ? pairs06 : pairs05,
         )
       : source.pairs
   ).find(

@@ -179,7 +179,7 @@ export function finishExam06(s: CombatState, events: CombatEvent[]) {
   const from = question ? s.enemies.find((e) => e.subject === question)?.instanceId : s.enemies[0].instanceId
   const incoming = events.flatMap((e) =>
     e.type === 'DAMAGE' && e.source === from && e.target === 'student' && e.raw > e.disrupted
-      ? [e.damage === 0]
+      ? [e.damage === 0 && !e.reduced]
       : [],
   )
   crossPractice06(s, events, incoming, true)

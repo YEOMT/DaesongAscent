@@ -1,3 +1,4 @@
+import { milkLabels071, eventRelics071 } from '../content/catalog071'
 import { intent07 } from './exam07'
 import { actorOrder06, attack06, scripted06 } from './exam06'
 import { isVisitorMove, moveNames, shell, visitorRules } from '../content/visitors'
@@ -15,6 +16,7 @@ export function loopOf(s: CombatState, e: Enemy) {
 
 export const labels: Record<Move, string> = {
   ...moveNames,
+  ...milkLabels071,
   ...regularMoves,
   prepare: '준비',
   measure: '기록',
@@ -153,7 +155,7 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
     else if (rush.fallen) reason = 'stopped'
     base = [rush ? copy(s, rushPower(s, rush)) : 0]
   }
-  if (b && s.config.encounter === 'EXAM' && base.length) {
+  if (b && (s.config.encounter === 'EXAM' || s.config.encounter === 'MILK071') && base.length) {
     const first = base.findIndex((n) => n > 0)
     if (first >= 0) base = base.with(first, pressured(base[first], turn))
   }
@@ -326,7 +328,11 @@ export function currentIntent(s: CombatState, e: Enemy) {
   let shield = s.student.block + (s.student.chair?.amount ?? 0),
     dodge = s.student.dodge + (s.played.length === 2 && s.advanced?.rest?.dodge ? 1 : 0)
   let hp = s.student.hp,
-    reduction = s.advanced?.reduce ?? 0
+    reduction = s.advanced?.reduce ?? 0,
+    watch =
+      s.relics071 && s.runConfig?.relics?.includes('R54') && !s.relics071.used.includes('R54')
+        ? eventRelics071.R54.value
+        : 0
   let lethal = false
   for (const actor of actorOrder06(s)) {
     if (!actor.hp || !actor.intent) continue
@@ -341,7 +347,9 @@ export function currentIntent(s: CombatState, e: Enemy) {
       reduction = 0
       const blocked = Math.min(n, shield)
       shield -= blocked
-      hp -= n - blocked
+      const loss = n - blocked
+      hp -= Math.max(0, loss - watch)
+      if (loss > 0) watch = 0
     }
     if (actor === e) {
       lethal = before > 0 && hp <= 0

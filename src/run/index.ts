@@ -1,7 +1,9 @@
 export * from './types'
 export { loadDevice, commitDevice, observeDevice, markSeen, type Device } from './device'
 export { majorOptions, bellPair } from './major07'
-export { start07, start06, start05, start04, samePractice } from './engine'
+export { start071, start07, start06, start05, start04, samePractice } from './engine'
+export { isStory071 } from './events071'
+export { canReselect071 } from './advance05'
 export {
   cardTable,
   builds04,

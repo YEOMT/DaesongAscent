@@ -1,11 +1,28 @@
+import milk from '../data071/milk071.json'
 import visual from '../data07/visual07.json'
 import festival from '../data06/visual06.json'
 import { atRest, type FrameState } from '../ui/mintCassette/integration/mint'
 
-export const durations = { ...festival.fxDurationMs, ...visual.fxDurationMs }
+export const durations = {
+  ...festival.fxDurationMs,
+  ...visual.fxDurationMs,
+  kick071: 70,
+  ring071: 148,
+  pop071: 125,
+}
+export const milkMs = milk.poseMs
+const milkMotion = {
+  fx: 'kick071',
+  anchorY: 226,
+  contactMs: milkMs.kick,
+  windupEndMs: milkMs.windup,
+  recoverMs: milkMs.recover,
+  exitMs: milkMs.exit,
+}
 export type Stroke = keyof typeof durations
 type Motion = (typeof visual.motions)[keyof typeof visual.motions]
 export function motion07(id: string): Motion | undefined {
+  if (id === milk.actor) return milkMotion
   return Object.hasOwn(visual.motions, id) ? visual.motions[id as keyof typeof visual.motions] : undefined
 }
 export function subjectStroke(id: string) {
@@ -49,6 +66,18 @@ export function attack07(
 }
 export function hit07(id: string, timing: Motion, ms: number, fatal: boolean, reduced: boolean): FrameState {
   const f = atRest()
+  if (id === milk.actor) {
+    f.pose = ms < milkMs.hurt ? 'hurt' : 'idle'
+    const t = fatal ? eased((ms - milkMs.hurt) / milkMs.exit) : 0
+    f.opacity = 1 - eased((t - 0.7) / 0.3)
+    if (reduced) return f
+    const hop = Math.sin(Math.PI * Math.min(1, ms / milkMs.hurt))
+    f.x = 6 * hop + 53 * t
+    f.y = -11 * hop - 47 * Math.sin(Math.PI * t) + 6 * t
+    f.rotate = 9 * hop + 16 * t
+    f.sx = f.sy = 1 - 0.86 * t
+    return f
+  }
   const t = eased((ms - 45) / timing.exitMs)
   const retreat = fatal && ms >= 90
   const object = id === 'gradCamera' || id === 'gradBanner' || id === 'lateSheets'

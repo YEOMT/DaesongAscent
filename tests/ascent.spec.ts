@@ -227,7 +227,7 @@ test('R05 패인과 결과 복구, 같은 시드·새 등반 ID로 재도전', a
   await expect(button(page, 'end')).toBeVisible()
   const fresh = await regular(page)
   expect(fresh.seed).toBe(initial.seed)
-  expect(fresh.ruleset).toBe('run-0.7.0')
+  expect(fresh.ruleset).toBe('run-0.7.1')
   expect(initial.ruleset).toBe('run-0.2-a.1')
   expect(fresh.battle?.student.hp).toBe(80)
   expect(fresh.stats).toEqual(initial.stats)

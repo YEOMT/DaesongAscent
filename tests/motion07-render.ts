@@ -4,7 +4,9 @@ import type visualType from '../src/data07/visual07.json'
 import type actorsType from '../src/ui/mintCassette/mint/actors.json'
 const visual: typeof visualType = JSON.parse(readFileSync('src/data07/visual07.json', 'utf-8'))
 const actors: typeof actorsType = JSON.parse(readFileSync('src/ui/mintCassette/mint/actors.json', 'utf-8'))
-export function entry07(id: keyof typeof visual.motions, pose: 'idle' | 'attack' | 'hurt' = 'idle') {
+const visitors = ['milk071', 'cat071', 'clock071'] as const
+type Actor = keyof typeof visual.motions | (typeof visitors)[number]
+export function entry07(id: Actor, pose: 'idle' | 'attack' | 'hurt' = 'idle') {
   return { ...actors[id].frames[pose], path: actors[id].sheet }
 }
 
@@ -15,7 +17,7 @@ const poses = ['idle', 'attack', 'hurt'] as const
 /** Sample the actual decoded pixels in each build, with the same uneven
  * crops/offsets as Actor. Never inject assets or flags into the running game. */
 export async function verifyPoses07(page: Page, offline: boolean, registry: readonly Asset[]) {
-  const frames = cast07.flatMap((id) =>
+  const frames = [...cast07, ...visitors].flatMap((id) =>
     poses.map((pose) => {
       const { src, dst, path } = entry07(id, pose)
       const file = registry.find((f) => f.name.replaceAll('\\', '/') === path)
@@ -68,12 +70,16 @@ export async function verifyPoses07(page: Page, offline: boolean, registry: read
     },
     { frames, offline },
   )
-  expect(samples).toHaveLength(33)
+  expect(samples).toHaveLength(42)
   for (const sample of samples) {
     const key = sample.id + '/' + sample.pose
     expect(sample.edge, key).toBe(false)
     expect(sample.count, key).toBeGreaterThan(1800)
-    expect(Math.abs(sample.low - visual.motions[sample.id].anchorY), key).toBeLessThan(5)
+    if (sample.id in visual.motions)
+      expect(
+        Math.abs(sample.low - visual.motions[sample.id as keyof typeof visual.motions].anchorY),
+        key,
+      ).toBeLessThan(5)
   }
-  expect(new Set(samples.map((f) => f.checksum)).size).toBe(33)
+  expect(new Set(samples.map((f) => f.checksum)).size).toBe(42)
 }

@@ -116,6 +116,14 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
         <ellipse cx="128" cy="227" rx={radius} ry="9" opacity=".17" />
         <ellipse cx="128" cy="227" rx={radius * 0.7} ry="5" opacity=".21" />
       </g>
+      {kind === 'milk071' && (
+        <g data-retire-drawer="" opacity="0" stroke="#212e48" strokeWidth="3" strokeLinejoin="round">
+          <path fill="#bc7857" d="M139 194h84v34h-84z" />
+          <path fill="#ecbd89" d="M136 190h90v11h-90zM144 229l-12-14h98l-11 14z" />
+          <rect x="132" y="213" width="98" height="22" rx="4" fill="#efc399" />
+          <path d="M173 222h16" strokeLinecap="round" />
+        </g>
+      )}
       <g data-body="">
         <g
           key={actor}

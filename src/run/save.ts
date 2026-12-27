@@ -6,11 +6,12 @@ import {
   rules04,
   rules05,
   rules06,
+  rules071,
   rules07,
   isProfileRun,
   type Run04,
 } from './types'
-import { applyRun, createRun, start04, start05, start06, start07 } from './engine'
+import { applyRun, createRun, start04, start05, start06, start07, start071 } from './engine'
 import { blankProfile } from './profile'
 import type { RunState } from './types'
 
@@ -68,7 +69,8 @@ export function replayRun(raw: string): RunState {
       data.ruleset !== rules04 &&
       data.ruleset !== rules05 &&
       data.ruleset !== rules06 &&
-      data.ruleset !== rules07)
+      data.ruleset !== rules07 &&
+      data.ruleset !== rules071)
   )
     throw new Error('지원하지 않는 등반 저장 버전 또는 규칙판입니다.')
   if (
@@ -83,14 +85,17 @@ export function replayRun(raw: string): RunState {
     data.ruleset === rules04 ||
     data.ruleset === rules05 ||
     data.ruleset === rules06 ||
-    data.ruleset === rules07
-      ? (data.ruleset === rules07
-          ? start07
-          : data.ruleset === rules06
-            ? start06
-            : data.ruleset === rules05
-              ? start05
-              : start04)(
+    data.ruleset === rules07 ||
+    data.ruleset === rules071
+      ? (data.ruleset === rules071
+          ? start071
+          : data.ruleset === rules07
+            ? start07
+            : data.ruleset === rules06
+              ? start06
+              : data.ruleset === rules05
+                ? start05
+                : start04)(
           data.seed,
           data.runId,
           { ...blankProfile(source.profileId), xp: source.previousXp, newlyAvailable: source.priorityIds },

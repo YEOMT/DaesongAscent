@@ -5,7 +5,14 @@ import '../src/ui/battle.css'
 import { Battle } from '../src/ui/Battle'
 import { HeroProvider } from '../src/ui/mintCassette/Hero'
 import '../src/ui/mintCassette/theme'
-import { createRunBattle, runRuleset07, type DawnEncounter, type Subject07, type RunCard } from '../src/core'
+import {
+  createRunBattle,
+  runRuleset071,
+  runRuleset07,
+  type DawnEncounter,
+  type Subject07,
+  type RunCard,
+} from '../src/core'
 import { createRecord } from '../src/persistence'
 import { usePrefs } from '../src/app/preferences'
 import { useSound } from '../src/audio/sound'
@@ -42,8 +49,9 @@ function prepare() {
   const params = new URLSearchParams(location.search)
   const key = params.get('fight') ?? 'DAWN_PAPER'
   const info = [encounters.intro, ...encounters.elites, ...encounters.final].find((e) => e.id === key)
-  const solo = !info
-  const encounter = info ? (info.id as DawnEncounter) : 'EXAM'
+  const milk = key === 'MILK071'
+  const solo = !info && !milk
+  const encounter = milk ? 'MILK071' : info ? (info.id as DawnEncounter) : 'EXAM'
   const subject = solo ? (key as Subject07) : 'AR'
   const swapping = params.has('discard')
   const classes = params.has('cases')
@@ -54,12 +62,12 @@ function prepare() {
       : ['BA01', 'BA02', 'MA01', 'AR03', 'AR01']
   const deck: RunCard[] = ids.map((id, i) => ({ id, uid: 'u' + i, upgrade: 0 }))
   const state = createRunBattle({
-    ruleset: runRuleset07,
+    ruleset: milk ? runRuleset071 : runRuleset07,
     deck,
     seed: 11,
     encounter,
     hp: 80,
-    period: info?.floor ?? 60,
+    period: milk ? 88 : (info?.floor ?? 60),
     subject,
     link: false,
     enrolled: solo
@@ -72,7 +80,7 @@ function prepare() {
           major: 'AR',
           majorRelic: 'SP_AR',
           bellSubjects: [classes || swapping ? 'HI' : 'MA', 'AR'],
-          relics: ['R37', 'R40', 'R42', 'R44'],
+          relics: milk ? ['R54'] : ['R37', 'R40', 'R42', 'R44'],
         }
       : {}),
     ...(swapping ? { reservedUids: ['u0', 'u1'] } : {}),

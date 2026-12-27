@@ -1,9 +1,10 @@
-import { applyRun, start04, start05, start06, start07 } from './engine'
+import { applyRun, start04, start05, start06, start07, start071 } from './engine'
 import { blankProfile, fullXp07, openedAt, settlement, validateProfile } from './profile'
 import { RUN_KEY, commitRun, exportRun, loadRun, newRunId, replayRun, type RunSlot } from './save'
 import {
   isProfileRun,
   is06,
+  is071,
   is07,
   subjects07,
   subjects06,
@@ -236,11 +237,15 @@ export async function commitDevice(
     if (
       next.runId === previous?.runId ||
       exportRun(
-        (is07(next) ? start07 : is06(next) ? start06 : is05(next) ? start05 : start04)(
-          next.seed,
-          next.runId,
-          d.profile,
-        ),
+        (is071(next)
+          ? start071
+          : is07(next)
+            ? start07
+            : is06(next)
+              ? start06
+              : is05(next)
+                ? start05
+                : start04)(next.seed, next.runId, d.profile),
       ) !== raw
     )
       return null

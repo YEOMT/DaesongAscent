@@ -1,3 +1,5 @@
+import { milk071 } from './catalog071'
+export { eventRelics071 } from './catalog071'
 import { visitors, visitorSlots, type VisitorEncounter } from './visitors'
 import { regularEnemies, regularSlots, type RegularEncounter } from './regular'
 import source from '../../docs/brief/fixtures/combat.json'
@@ -14,7 +16,7 @@ import {
   isCourseRuleset,
   runRulesetC,
   runRuleset04,
-  runRuleset07,
+  isDawnRuleset,
   isFestivalRuleset,
   isAscentRuleset,
   isAdvancedRuleset,
@@ -33,6 +35,8 @@ export {
   runRuleset05,
   runRuleset06,
   runRuleset07,
+  runRuleset071,
+  isDawnRuleset,
   isFestivalRuleset,
   isAscentRuleset,
   isBuildRuleset,
@@ -292,6 +296,7 @@ export const encounters: Record<string, readonly EnemyId[]> = {
 }
 export const enemies: Record<EnemyId, EnemyData> = {
   ...lab.enemies,
+  milk071,
   ...visitors,
   ...regularEnemies,
   teacher: {
@@ -464,7 +469,7 @@ export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode, rules
     return specialCard(id, mode)
   }
   if (Object.hasOwn(fusion07, id) || cards07[id]?.ops?.[0][0] === 'dawn') {
-    if (ruleset && ruleset !== runRuleset07) throw new RangeError('현재 판본에 없는 카드 ' + id)
+    if (ruleset && !isDawnRuleset(ruleset)) throw new RangeError('현재 판본에 없는 카드 ' + id)
     if (Object.hasOwn(fusion07, id)) {
       if (upgrade) throw new RangeError('융합 강화 불가')
       return fusion07[id]

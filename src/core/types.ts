@@ -125,7 +125,13 @@ export interface Rest05 {
   draw?: number
   dodge?: boolean
 }
+export interface RelicState071 {
+  last: number
+  plays: number
+  used: string[]
+}
 export type EncounterId =
+  | 'MILK071'
   | DawnEncounter
   | FestivalEncounter
   | VisitorEncounter
@@ -136,6 +142,7 @@ export type EncounterId =
   | 'BROADCAST'
 export type LabId = 'WALL' | 'THRESHOLD' | 'PARTS'
 export type EnemyId =
+  | 'milk071'
   | 'history'
   | 'homeEc'
   | 'ethics'
@@ -162,6 +169,9 @@ export type EnemyId =
   | 'music'
   | 'stand'
 export type Move =
+  | 'milkStraw'
+  | 'milkFold'
+  | 'milkKick'
   | RegularMove
   | VisitorMove
   | 'read'
@@ -251,6 +261,9 @@ export interface RunBattleConfig {
   reservedUids?: string[]
   subject?: Subject07
   enrolled?: Subject07[]
+  visitId?: string
+  sourceEvent?: 'E83'
+  rewardIds?: string[]
   major?: Subject07
   majorRelic?: string
   bellSubjects?: Subject07[]
@@ -438,6 +451,7 @@ export interface CombatState {
   confiscated?: string[]
   review?: boolean
   advanced?: AdvancedState
+  relics071?: RelicState071
   dawn?: DawnState
   festival?: FestivalState
 }
@@ -460,6 +474,7 @@ export interface Strike {
   opening?: number
   processed?: number
   raw: number
+  reduced?: number
   disrupted: number
   dodged: boolean
   blocked: number

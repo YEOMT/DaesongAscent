@@ -1,3 +1,4 @@
+import { playStory071 } from '../ui/v071/Story071'
 import { watchHelpPointer } from '../ui/Help'
 import { openingRelics } from '../presentation/relics'
 import { createPracticeB, createPracticeC, runRuleset04 } from '../core'
@@ -11,7 +12,7 @@ import {
   runOpened,
   unlocks07,
   blankProfile,
-  start07,
+  start071,
   samePractice,
   applyRun,
   type Device,
@@ -289,7 +290,7 @@ export function App() {
   async function start(n: number, guest = false) {
     if (!profile) return
     const done = await persist(
-      start07(n, newRunId(), guest ? blankProfile(newRunId()) : profile, guest ? 'guest' : 'regular'),
+      start071(n, newRunId(), guest ? blankProfile(newRunId()) : profile, guest ? 'guest' : 'regular'),
     )
     if (done) enterRun(done)
   }
@@ -351,6 +352,7 @@ export function App() {
     const destination = document.querySelector<HTMLElement>('[data-testid=run-deck]')
     const finish = await persist(result.state)
     if (!finish) return
+    playStory071(run, result.state, action, prefs.prefs)
     warn('')
     if (
       source &&

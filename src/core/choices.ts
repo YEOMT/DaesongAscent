@@ -13,6 +13,7 @@ import {
 } from '../content/advanced'
 import { plain, subjectCatalog } from '../content/subjects'
 import { relics07, specialRelics07, cards07, fusion07 } from '../content/catalog07'
+import { eventRelics071 } from '../content/catalog071'
 import { runRuleset07 } from '../content/course'
 import { cards06, fusion06 } from '../content/catalog06'
 import { face06 } from './face06'
@@ -215,7 +216,7 @@ export function advancedStatus(s: CombatState) {
     ...(s.runConfig?.majorRelic ? [s.runConfig.majorRelic] : []),
   ]) {
     if (isBuildRuleset(s.ruleset)) {
-      const row = specialRelics07[id] ?? relics07[id]
+      const row = specialRelics07[id] ?? relics07[id] ?? eventRelics071[id]
       lines.push(row.name + ' ' + (a.usedRelics.includes(id) ? '0/1' : '1/1') + ' · ' + plain(row.text))
       continue
     }

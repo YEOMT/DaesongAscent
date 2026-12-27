@@ -23,7 +23,7 @@ import { isVisitorId } from '../src/content/visitors'
 import { scene } from '../src/presentation/scene'
 
 // Dawn encounters have their own clock/fixture in motion07.
-type ActorKind = Exclude<CurrentActor, keyof typeof dawnVisual.motions>
+type ActorKind = Exclude<CurrentActor, keyof typeof dawnVisual.motions | 'milk071'>
 const actors: ActorKind[] = [
   'student',
   'textbook',

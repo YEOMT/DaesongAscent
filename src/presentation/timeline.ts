@@ -1,4 +1,4 @@
-import { durations, motion07, subjectStroke, type Stroke } from './dawn'
+import { durations, milkMs, motion07, subjectStroke, type Stroke } from './dawn'
 import visual from '../data06/visual06.json'
 import type { RelicCue } from './relics'
 import {
@@ -25,6 +25,7 @@ export const gap = 90
 export function verdict(hit: Strike): SoundKey | undefined {
   if (hit.dodged) return 'evade'
   if (hit.blocked) return hit.damage ? 'guard.partial' : 'guard.full'
+  if (hit.reduced && !hit.damage) return 'clip.close'
   if (hit.damage) return hit.cause === 'burn' || hit.cause === 'poison' ? 'status.burn' : 'hit.hp'
 }
 
@@ -45,6 +46,7 @@ function launch(action: Action, before: CombatState): SoundKey | undefined {
     if (!enemy) return
     return (
       {
+        milk071: action.move === 'milkKick' ? 'launch.PE' : 'launch.pen',
         history: 'launch.paper',
         homeEc: 'launch.case',
         ethics: 'launch.counter',
@@ -215,22 +217,27 @@ function cutOf(
   const first = firstHit === 1 ? motion : undefined
   const impact = first?.contactMs ?? timing?.contactMs ?? (heavy ? 190 : 105)
   const anticipation = first?.windupEndMs ?? timing?.anticipationMs ?? (heavy ? 90 : 55)
-  const stroke: Stroke | undefined = motion
-    ? (motion.fx as Stroke)
-    : id === 'poison'
-      ? 'poison07'
-      : id === 'resonance'
-        ? 'resonance07'
-        : (action.type === 'CARD_PLAYED' && subjectStroke(id)) ||
-          (timing?.fx === 'chalk06' || timing?.fx === 'paint06'
-            ? timing.fx
-            : action.type === 'CARD_PLAYED'
-              ? id.includes('AR')
-                ? 'paint06'
-                : id.includes('MA')
-                  ? 'chalk06'
-                  : undefined
-              : undefined)
+  const stroke: Stroke | undefined =
+    id === 'milkFold'
+      ? 'ring071'
+      : id === 'milkStraw'
+        ? 'pop071'
+        : motion
+          ? (motion.fx as Stroke)
+          : id === 'poison'
+            ? 'poison07'
+            : id === 'resonance'
+              ? 'resonance07'
+              : (action.type === 'CARD_PLAYED' && subjectStroke(id)) ||
+                (timing?.fx === 'chalk06' || timing?.fx === 'paint06'
+                  ? timing.fx
+                  : action.type === 'CARD_PLAYED'
+                    ? id.includes('AR')
+                      ? 'paint06'
+                      : id.includes('MA')
+                        ? 'chalk06'
+                        : undefined
+                    : undefined)
   const hold = before.festival
     ? Math.max(
         stroke ? durations[stroke] : 0,
@@ -238,22 +245,23 @@ function cutOf(
       )
     : 0
   const pause = motion || stroke?.endsWith('07') ? 45 : heavy ? 65 : id === 'BA03' ? 28 : 20
-  const delay = gap * Math.max(0, ...hits.map((h) => h.hit - firstHit))
+  const spacing = id === 'milkKick' ? milkMs.secondKick : gap
+  const delay = spacing * Math.max(0, ...hits.map((h) => h.hit - firstHit))
   const duration =
     action.type === 'ENEMY_ACTED' && action.cancelled
       ? actor && actor.id === 'lastBell'
         ? durations.cancel07
         : 180
       : Math.max(
-          (first?.recoverMs ?? timing?.returnMs ?? (heavy ? 520 : 240)) + delay,
+          (first?.recoverMs ?? timing?.returnMs ?? (heavy ? 520 : 240)) + (id === 'milkKick' ? 0 : delay),
           impact + delay + hold,
           ...hits
             .filter((h) => h.hpAfter === 0)
             .map(
               (h) =>
                 impact +
-                (h.hit - firstHit) * gap +
-                45 +
+                (h.hit - firstHit) * spacing +
+                (before.enemies.find((e) => e.instanceId === h.target)?.id === 'milk071' ? milkMs.hurt : 45) +
                 (motion07(before.enemies.find((e) => e.instanceId === h.target)?.id ?? '')?.exitMs ?? EXIT),
             ),
         )
@@ -268,7 +276,7 @@ function cutOf(
     id !== 'burn' &&
     !later &&
     hits.some((h) => h.damage >= 15) &&
-    hits.some((h) => h.damage > 0 && (h.hit - firstHit) * gap === delay)
+    hits.some((h) => h.damage > 0 && (h.hit - firstHit) * spacing === delay)
   return {
     action,
     scrap,
@@ -284,6 +292,7 @@ function cutOf(
     end: start + duration,
     impact,
     anticipation,
+    spacing,
     stroke,
     pause,
     heavy,
@@ -386,7 +395,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
         for (const hit of cut.hits)
           if (!repeats.has(hit.hit)) {
             repeats.add(hit.hit)
-            cue(hit, key, at + cut.impact + (hit.hit - cut.firstHit) * gap - 36)
+            cue(hit, key, at + cut.impact + (hit.hit - cut.firstHit) * cut.spacing - 36)
           }
       }
       if (event.type === 'CARD_PLAYED' && event !== resume) {
@@ -479,6 +488,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
             !display.advanced.usedRelics.includes(event.effect)
           ) {
             const id = event.effect
+            if (id === 'R54' && cut) at = impact + (nextHit - cut.firstHit) * cut.spacing
             display.advanced.usedRelics.push(id)
             if (id === 'R09' || id === 'R11' || id === 'R22') sparks.add(id)
             activations.push({ id, at, icon: true, target: sparks.has(id) ? undefined : 'student' })
@@ -586,7 +596,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
         break
       case 'RESOURCE_CHANGED':
         if (cut && event.source !== 'student' && event.target === 'student')
-          at = impact + (nextHit - cut.firstHit) * gap
+          at = impact + (nextHit - cut.firstHit) * cut.spacing
         if (cut?.action.type === 'CARD_PLAYED') {
           if (cut.action.mode === 'convert' && event.resource === 'block') at = cut.start + 55
           if (
@@ -604,7 +614,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
         if (actor) actor.block = event.after
         break
       case 'DAMAGE': {
-        if (cut) at = impact + (event.hit - cut.firstHit) * gap
+        if (cut) at = impact + (event.hit - cut.firstHit) * cut.spacing
         nextHit = event.hit + 1
         if (actor) {
           actor.hp = event.hpAfter

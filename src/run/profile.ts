@@ -1,3 +1,4 @@
+import stories from '../data071/relics071.json'
 import cardsData04 from '../../docs/brief/v0.4/data/cards.json'
 import builds04 from '../../docs/brief/v0.4/data/builds.json'
 import relics04 from '../../docs/brief/v0.4/data/relics.json'
@@ -5,6 +6,7 @@ import unlocks04 from '../../docs/brief/v0.4/data/unlocks.json'
 import {
   isFestivalRun,
   is07,
+  is071,
   subjects07,
   type Run07,
   type Subject07,
@@ -133,9 +135,10 @@ export const knownId = (id: string) =>
   Object.hasOwn(cardTable, id) ||
   relics04.some((r) => r.id === id)
 const validId = (id: unknown) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id)
-const unique = (ids: string[]) =>
+const storyRelic = (id: string) => stories.some((r) => r.id === id)
+const unique = (ids: string[], discoveries = false) =>
   Array.isArray(ids) &&
-  ids.every((id) => typeof id === 'string' && knownId(id)) &&
+  ids.every((id) => typeof id === 'string' && (knownId(id) || (discoveries && storyRelic(id)))) &&
   ids.length === new Set(ids).size
 export function validateProfile(p: Profile) {
   const count = Object.keys(p?.xp ?? {}).length
@@ -152,7 +155,7 @@ export function validateProfile(p: Profile) {
       (k) => Object.hasOwn(p.xp, k) && Number.isInteger(p.xp[k]) && p.xp[k]! >= 0 && p.xp[k]! <= 18,
     ) ||
     !unique(p.newlyAvailable) ||
-    !unique(p.gallerySeen) ||
+    !unique(p.gallerySeen, count === 12) ||
     ((p.graduated !== undefined || p.graduations !== undefined) &&
       (!Array.isArray(p.graduated) ||
         !Number.isSafeInteger(p.graduations) ||
@@ -271,6 +274,13 @@ export function settlement(p: Profile, before: ProfileRun, after: ProfileRun) {
     xp: fullXp07(p.xp),
     newlyAvailable: p.newlyAvailable.filter((id) => !consumed.includes(id)),
   }
+  // Discovery reveals an illustration only. It grants no future unlock or priority.
+  const discovered = is071(after)
+    ? after.relics.filter(
+        (id) => storyRelic(id) && !before.relics.includes(id) && !p.gallerySeen.includes(id),
+      )
+    : []
+  if (discovered.length) next.gallerySeen = [...p.gallerySeen, ...discovered]
   const milestones = after.milestones.slice(before.milestones.length)
   const won =
     before.phase === 'BATTLE' &&
@@ -306,6 +316,6 @@ export function settlement(p: Profile, before: ProfileRun, after: ProfileRun) {
     next.graduations = (p.graduations ?? 0) + 1
     next.graduated = [...new Set([...(p.graduated ?? []), graduation])]
   }
-  if (milestones.length || consumed.length || graduation) next.rev++
+  if (milestones.length || consumed.length || graduation || discovered.length) next.rev++
   return { profile: next, milestones, graduation }
 }

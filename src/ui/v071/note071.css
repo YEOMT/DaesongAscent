@@ -1,0 +1,425 @@
+/* A single sheet of paper over the live classroom. The surrounding binder
+   stays available on target and award screens. */
+.ascent05 .book05:has(.note071) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.ascent05 .book05:has(.note071) > header {
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 2px var(--ink);
+}
+.ascent05 .content05:has(.note071) {
+  scrollbar-width: none;
+}
+.ascent05 .content05:has(.note071) > div {
+  padding: 22px 8px 14px;
+}
+.content05 .note071 {
+  isolation: isolate;
+  position: relative;
+  min-height: auto;
+  flex-shrink: 0;
+  width: min(100%, 380px);
+  box-sizing: border-box;
+  padding: 27px clamp(14px, 4vw, 24px) 14px;
+  gap: 12px;
+  color: #212e48;
+  background: #fffdf8;
+  border: 2px solid #212e48;
+  border-radius: 21px;
+  box-shadow:
+    0 5px #212e48,
+    0 12px 28px #14274529;
+}
+.note071::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: calc(50% - 39px);
+  width: 78px;
+  height: 21px;
+  background: repeating-linear-gradient(121deg, #a9e7ceec 0 6px, #c3efd9ea 6px 11px);
+  border: 1px solid #5e9f92aa;
+  transform: rotate(-3deg);
+}
+.content05 .note071 h1 {
+  font-size: 22px;
+  line-height: 1.25;
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.note071 .line071 {
+  font-size: 17px;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  margin: 1px 0;
+  letter-spacing: -0.022em;
+  font-weight: 600;
+}
+.note071 .choices071 {
+  display: flex;
+  gap: 18px;
+  margin: 6px 0 0;
+}
+.note071 .choices071 button {
+  width: 88px;
+  height: 62px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: #fffdf8;
+  color: #212e48;
+  box-shadow: 0 3px var(--ink);
+  margin: 0;
+  padding: 0;
+}
+.ink071 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.note071 .choices071 button .ink071,
+.action071 .ink071 {
+  width: 35px;
+  height: 35px;
+}
+.ink071 svg,
+.note071 .ink071 svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  stroke-width: 1.8;
+}
+.note071 button:focus-visible {
+  outline: 3px solid #397479;
+  outline-offset: 4px;
+}
+.note071 button.pass05,
+.note071.receipt05 button {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0 10px;
+  color: #385362;
+  font-size: 14px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.note071.receipt05 {
+  cursor: pointer;
+}
+.note071.receipt05 button {
+  width: 66px;
+  color: var(--ink);
+}
+.result071 {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+.receipt-text071 {
+  font-size: 15px;
+  word-break: keep-all;
+  line-height: 1.55;
+}
+.prop071 {
+  width: min(226px, 70vw);
+  aspect-ratio: 1.5;
+  position: relative;
+  display: block;
+  pointer-events: none;
+}
+.object071,
+.object071 > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.patch071,
+.stamp071 {
+  position: absolute;
+  width: 12%;
+  left: 51%;
+  top: 31%;
+  transform: rotate(-13deg);
+  color: #243047;
+  filter: drop-shadow(0 1px #fff);
+}
+[data-prop071='E83'] .patch071 {
+  left: 43%;
+  top: 35%;
+  transform: rotate(16deg);
+}
+[data-prop071='E84'] .patch071 {
+  left: 57%;
+  top: 28%;
+}
+[data-prop071='E86'] .patch071 {
+  left: 38%;
+  top: 26%;
+}
+.stamp071 {
+  width: 18%;
+  left: 57%;
+  top: 61%;
+  transform: rotate(19deg);
+}
+.changes071 {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  max-width: 100%;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.changes071 > span,
+.flying071 {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  background: #f3f2e8;
+  border-radius: 7px;
+  font-weight: 720;
+}
+.changes071 > span svg,
+.flying071 svg {
+  width: 19px;
+  height: 19px;
+}
+.changes071 > span[data-change071='block'] {
+  color: var(--fx-guard, #145fae);
+  background: #e8f3ff;
+}
+.changes071 > span[data-change071='relic'] {
+  background: #fff1c8;
+}
+.changes071 img,
+.flying071 img {
+  width: 35px;
+  height: 35px;
+  display: block;
+}
+@media (max-width: 720px) {
+  .ascent05 .book05:has(.note071) > header {
+    border-radius: 0 0 10px 10px;
+    border-width: 0 0 2px;
+    box-shadow: none;
+  }
+}
+@media (max-height: 515px) and (orientation: landscape) {
+  .content05 .note071 {
+    display: grid;
+    width: min(100%, 500px);
+    grid-template-columns: min(32vw, 178px) minmax(0, 1fr);
+    justify-items: center;
+    gap: 4px 10px;
+    padding: 14px 10px 8px;
+  }
+  .note071 .prop071 {
+    grid-area: 1/1 / span 4;
+    width: 100%;
+  }
+  .note071:has(.prop071) > :not(.prop071) {
+    grid-column: 2;
+  }
+  .content05 .note071:not(:has(.prop071)) {
+    display: flex;
+  }
+  .note071 .line071 {
+    font-size: 16px;
+  }
+  .content05 .note071 h1 {
+    font-size: 18px;
+  }
+}
+.story071 {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  color: #212e48;
+  pointer-events: none;
+  overflow: hidden;
+  isolation: isolate;
+}
+.stage071 {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: min(226px, 70vw);
+  aspect-ratio: 1.5;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+}
+.story071[data-move] .stage071::before {
+  content: '';
+  position: absolute;
+  inset: -13px -26px;
+  background: #fffdf8;
+  z-index: -1;
+  border-radius: 20px;
+  animation: story-reveal var(--duration071) both;
+}
+@keyframes story-reveal {
+  0%,
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.stage071 > * {
+  position: absolute;
+  grid-area: 1/1;
+}
+.stage071 > .prop071,
+.stage071 .drawer071,
+.stage071 .guest071 {
+  width: 100%;
+}
+.action071 .ink071 {
+  color: #172d49;
+  background: #fffdf8c9;
+  border-radius: 8px;
+  filter: drop-shadow(0 2px #fffdf8);
+}
+.stage071 .after071 .object071 {
+  visibility: hidden;
+}
+.stage071 .after071 .patch071,
+.stage071 .after071 .stamp071,
+.stage071 .drawer071 {
+  opacity: 0;
+}
+.stage071 .spark071 {
+  width: 52%;
+  transform-origin: center;
+}
+.stage071 .changes071 {
+  top: 100%;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.stage071 .changes071 > span {
+  opacity: 0;
+  box-shadow: 0 1px 3px #212e4833;
+}
+.story071:not([data-gain]) .stage071 .changes071 {
+  top: 50%;
+}
+body:has(.story071[data-move]) .receipt05.note071 > .prop071 {
+  opacity: 0;
+}
+body:has(.story071[data-gain]) .receipt05.note071 .changes071 {
+  opacity: 0;
+}
+.story071 .object071 > svg :is(ellipse, path) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.stage071 .confetti071,
+.stage071 .glow071 {
+  background: #e9ad55;
+  position: absolute;
+  width: 7px;
+  height: 13px;
+  border: 1.6px solid #212e48;
+}
+.stage071 .glow071 {
+  border-radius: 50%;
+  box-shadow: 0 0 8px 4px #ffd485;
+  height: 7px;
+}
+.stage071 .reel071 {
+  position: absolute;
+  top: 42%;
+  height: 10%;
+  width: 6.67%;
+  display: block;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#212e48 0deg 23deg, #fffdf8 23deg 100deg);
+  box-shadow: inset 0 0 0 2px #212e48;
+}
+.stage071 .cloud071 {
+  position: absolute;
+  width: 62px;
+  height: 19px;
+  background: #fffdf8;
+  border: 2px solid #212e48;
+  border-radius: 30px;
+  left: 58%;
+  top: 66%;
+  box-shadow: inset 0 -4px #9ddebd;
+}
+.stage071 .cloud071::before {
+  content: '';
+  position: absolute;
+  background: #fffdf8;
+  width: 25px;
+  height: 19px;
+  left: 20px;
+  top: -12px;
+  border: 2px solid #212e48;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+}
+.stage071 .cloud071::after {
+  content: '';
+  position: absolute;
+  background: #8cd4ac;
+  width: 14px;
+  height: 10px;
+  left: 25px;
+  top: -24px;
+  border: 2px solid #212e48;
+  border-radius: 50%;
+  transform: rotate(-24deg);
+}
+.stage071 .fold071 {
+  position: absolute;
+  left: 58%;
+  top: 19%;
+  width: 20px;
+  height: 20px;
+  background: linear-gradient(45deg, #8cd4ac 43%, #212e48 45% 52%, #fffdf8 53%);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  transform-origin: left bottom;
+}
+.stage071 .frame071 {
+  position: absolute;
+  width: 46%;
+  height: 60%;
+  border: 6px solid white;
+  outline: 2px solid var(--ink, #212e48);
+  border-bottom-width: 13px;
+  box-shadow: 2px 3px 0 #212e48;
+}
+
+.memory071 {
+  position: absolute;
+  top: 59%;
+  left: 65%;
+  width: 15%;
+  background: #fffdf8;
+  border: 1.6px solid #212e48;
+  border-radius: 4px;
+  color: #397479;
+  transform: rotate(11deg);
+  box-shadow: 0 2px #212e48;
+}
+.stage071 .after071 .memory071 {
+  display: none;
+}
+.stage071 .after071 .prop071 .patch071 {
+  pointer-events: none;
+}

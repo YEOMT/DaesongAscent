@@ -9,17 +9,28 @@ export const runRuleset04 = 'run-0.4.0'
 export const runRuleset05 = 'run-0.5.0'
 export const runRuleset06 = 'run-0.6.0'
 export const runRuleset07 = 'run-0.7.0'
-export function isFestivalRuleset(value?: string): value is typeof runRuleset06 | typeof runRuleset07 {
-  return value === runRuleset06 || value === runRuleset07
+export const runRuleset071 = 'run-0.7.1'
+export function isDawnRuleset(value?: string): value is typeof runRuleset07 | typeof runRuleset071 {
+  return value === runRuleset07 || value === runRuleset071
+}
+export function isFestivalRuleset(
+  value?: string,
+): value is typeof runRuleset06 | typeof runRuleset07 | typeof runRuleset071 {
+  return value === runRuleset06 || isDawnRuleset(value)
 }
 export function isAscentRuleset(
   value?: string,
-): value is typeof runRuleset05 | typeof runRuleset06 | typeof runRuleset07 {
+): value is typeof runRuleset05 | typeof runRuleset06 | typeof runRuleset07 | typeof runRuleset071 {
   return value === runRuleset05 || isFestivalRuleset(value)
 }
 export function isBuildRuleset(
   value?: string,
-): value is typeof runRuleset04 | typeof runRuleset05 | typeof runRuleset06 | typeof runRuleset07 {
+): value is
+  | typeof runRuleset04
+  | typeof runRuleset05
+  | typeof runRuleset06
+  | typeof runRuleset07
+  | typeof runRuleset071 {
   return value === runRuleset04 || isAscentRuleset(value)
 }
 export function isAdvancedRuleset(
@@ -29,7 +40,8 @@ export function isAdvancedRuleset(
   | typeof runRuleset04
   | typeof runRuleset05
   | typeof runRuleset06
-  | typeof runRuleset07 {
+  | typeof runRuleset07
+  | typeof runRuleset071 {
   return value === runRuleset03 || isBuildRuleset(value)
 }
 export function isCourseRuleset(
@@ -41,7 +53,8 @@ export function isCourseRuleset(
   | typeof runRuleset04
   | typeof runRuleset05
   | typeof runRuleset06
-  | typeof runRuleset07 {
+  | typeof runRuleset07
+  | typeof runRuleset071 {
   return value === runRulesetB || value === runRulesetC || isAdvancedRuleset(value)
 }
 const kinds: Record<string, Card['kind']> = { 공격: 'ATTACK', 방어: 'BLOCK', 보조: 'SKILL', 분기: 'BY_MODE' }
