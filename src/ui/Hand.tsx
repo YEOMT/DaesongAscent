@@ -1,6 +1,15 @@
 import { help } from './Help'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { processPreview, choiceInfo, cardFace, battleCard, type CombatState } from '../core'
+import {
+  processPreview,
+  scrapPreview,
+  cardKind,
+  isAdvancedRuleset,
+  choiceInfo,
+  cardFace,
+  battleCard,
+  type CombatState,
+} from '../core'
 import { Effect, speech, tone } from './Effects'
 import { liveEffects } from './CardCopy'
 import { CardArt } from './CardArt'
@@ -8,6 +17,41 @@ import { Glyph, symbolText } from './Glyph'
 import type { Controls } from './useAim'
 import { handTargets, resolveGesture } from './gesture'
 
+import { Kind, kindLabel } from './Kind'
+
+// Animate a change on the same physical card, never a draw or a rerender.
+function Value({ value }: { value: string }) {
+  const holder = useRef<HTMLElement>(null)
+  const prev = useRef(value)
+  useLayoutEffect(() => {
+    const el = holder.current!
+    const before = prev.current
+    prev.current = value
+    const magnitudes = (v: string) =>
+      v
+        .split(/[×~+]/)
+        .filter(Boolean)
+        .map((t) => Number(t.replace('−', '-')))
+    const old = magnitudes(before)
+    const delta = magnitudes(value)
+      .map((n, i) => n - (old[i] ?? 1))
+      .find((n) => n !== 0)
+    if (before === value || !delta) return
+    el.dataset.delta = delta > 0 ? 'up' : 'down'
+    if (!el.closest('[data-reduced="true"]') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      el.animate([{ transform: 'scale(1.08)' }, { transform: 'scale(1)' }], 120)
+    const timer = setTimeout(() => delete el.dataset.delta, 680)
+    return () => {
+      clearTimeout(timer)
+      delete el.dataset.delta
+    }
+  }, [value])
+  return (
+    <b className="live-value" ref={holder}>
+      {value}
+    </b>
+  )
+}
 export function Hand({
   s,
   c,
@@ -60,13 +104,7 @@ export function Hand({
               : selected
                 ? living.find((enemy) => enemy.instanceId === (aim.confirmed || aim.over))
                 : undefined
-          const {
-            card,
-            effects,
-            locked,
-            summary: short,
-            context,
-          } = cardFace(
+          const next = cardFace(
             s,
             uid,
             selected ? aim.spend : undefined,
@@ -74,8 +112,18 @@ export function Hand({
             selected ? aim.mode : undefined,
             selected ? aim.waive : undefined,
           )
+          const kind = cardKind(
+            s,
+            uid,
+            selected ? aim.confirmed || aim.over : undefined,
+            selected ? aim.mode : undefined,
+          )
+          const { card, effects, locked, summary: short, context } = next
+          const actionId = s.cards[aim.uid]?.id
+          const scrap =
+            targets.includes(uid) && ['TE07', 'TE11'].includes(actionId) ? scrapPreview(s, uid) : undefined
           const process =
-            targets.includes(uid) && s.cards[aim.uid]?.id === 'TE05'
+            targets.includes(uid) && ['TE05', 'TE13', 'TE19'].includes(actionId)
               ? processPreview(s, aim.uid, uid, previewTarget?.instanceId)
               : undefined
           const live = liveEffects(s, card, effects)
@@ -97,17 +145,31 @@ export function Hand({
                 : locked
                   ? '조건 미충족'
                   : ''
+          const blocked = isAdvancedRuleset(s.ruleset) && locked && !exchanging && !targets.includes(uid)
+          const reason =
+            locked === 'CONDITION' || locked === 'TARGET' || locked === 'CHOICE'
+              ? context || constraint
+              : constraint
+          const triggered = next.active
+          const scrapHint = scrap?.damage
+            ? '버리면 모두에게 ' + scrap.damage + ' 피해'
+            : scrap?.block
+              ? '버리면 방어 ' + scrap.block
+              : ''
           return (
             <button
               key={uid}
               {...c.bind(uid)}
               {...help('card-' + uid, {
-                title: card.name + (up ? ' +' : ''),
-                text: live.length ? live : short || card.text,
-                detail: [marked ? '빨간 줄 · 남기면 다음 턴 압수' : '', constraint, context]
-                  .filter(Boolean)
-                  .join(' · '),
+                title: card.name + (up ? ' +' : '') + ' · ' + kindLabel[kind],
+                text: blocked ? reason : scrapHint || (live.length ? live : short || card.text),
+                detail: blocked
+                  ? ''
+                  : [marked ? '빨간 줄 · 남기면 다음 턴 압수' : '', constraint, context]
+                      .filter(Boolean)
+                      .join(' · '),
               })}
+              data-triggered={triggered || undefined}
               data-actionable={exchanging || targets.includes(uid)}
               data-processed={s.cards[uid].processed}
               data-boosted={!!previewTarget?.openingTurns && previewTarget.id !== 'stand'}
@@ -121,7 +183,7 @@ export function Hand({
               data-id={card.id}
               data-subject={card.id.slice(0, 2)}
               data-lit={active}
-              data-poor={!exchanging && !!locked}
+              data-poor={!exchanging && !!locked && !targets.includes(uid)}
               aria-label={
                 i +
                 1 +
@@ -132,7 +194,9 @@ export function Hand({
                 ', 정신력 ' +
                 card.cost +
                 ', ' +
-                summary +
+                kindLabel[kind] +
+                ', ' +
+                (blocked ? reason : scrapHint || summary) +
                 (process
                   ? ', 가공 후 ' +
                     (process.damage ? process.damage + ' 피해' : '방어 ' + process.block) +
@@ -140,10 +204,7 @@ export function Hand({
                     process.parts +
                     '개 남음'
                   : '') +
-                ' ' +
-                constraint +
-                '. ' +
-                card.text
+                (isAdvancedRuleset(s.ruleset) ? '' : ' ' + constraint + '. ' + card.text)
               }
               aria-pressed={selected}
               disabled={busy}
@@ -162,6 +223,12 @@ export function Hand({
                     </span>
                   )}
                 </span>
+                <Kind kind={kind} />
+                {triggered && (
+                  <span className="bonus-active" aria-hidden="true">
+                    <Glyph icon="chain" />
+                  </span>
+                )}
                 <span className="cost">{card.cost}</span>
                 {up && <b className="plus">{s.cards[uid].temporaryUpgrade ? '임시 +' : '+'}</b>}
                 <strong style={card.name.length >= 10 ? { fontSize: 'min(17px, 9.1cqw)' } : undefined}>
@@ -174,29 +241,37 @@ export function Hand({
                     </span>
                   )}
                   {s.cards[uid].held && <Glyph icon="hold" />}
-                  {['TE06', 'TE08'].includes(card.id) ? (
+                  {['TE06', 'TE08', 'TE12'].includes(card.id) ? (
                     <span className="effect-caption" data-tone="flow">
                       소멸
                     </span>
                   ) : (
                     s.cards[uid].exhaust && <Glyph icon="exhaust" />
                   )}
-                  {locked && !exchanging && <Glyph icon="lock" />}
+                  {locked && !exchanging && !targets.includes(uid) && <Glyph icon="lock" />}
                 </span>
                 <span className="effects" data-long={effects.reduce((a, b) => a + b.value.length, 0) > 4}>
-                  {process ? (
+                  {blocked ? (
+                    <span className="requirement">{reason}</span>
+                  ) : scrapHint ? (
+                    <span className="scrap-result" data-tone={scrap!.damage ? 'hit' : 'guard'}>
+                      {scrapHint}
+                    </span>
+                  ) : process ? (
                     <>
                       <span data-tone={process.damage ? 'hit' : 'guard'} data-effect="processed">
                         <Glyph icon={process.damage ? 'blade' : 'guard'} />
                         {process.damage || process.block}
                       </span>
-                      <span data-tone="resource">
-                        <Glyph icon="parts" />
-                        {process.parts}
-                      </span>
+                      {actionId === 'TE05' && (
+                        <span data-tone="resource">
+                          <Glyph icon="parts" />
+                          {process.parts}
+                        </span>
+                      )}
                     </>
                   ) : (
-                    effects.map(({ icon, value, muted, cost, damage }, index) => (
+                    effects.map(({ icon, value, muted, cost, damage, tone: color, spent }, index) => (
                       <span
                         key={icon + index}
                         data-muted={muted}
@@ -204,11 +279,8 @@ export function Hand({
                         data-tone={
                           muted
                             ? 'quiet'
-                            : icon === 'comeback'
-                              ? card.id === 'PE06'
-                                ? 'guard'
-                                : 'hit'
-                              : tone(icon)
+                            : (color ??
+                              (icon === 'comeback' ? (card.id === 'PE06' ? 'guard' : 'hit') : tone(icon)))
                         }
                       >
                         <Glyph icon={icon} empty={muted} />
@@ -221,7 +293,12 @@ export function Hand({
                         ) : muted && value === '+0' ? (
                           '상한'
                         ) : (
-                          value
+                          <Value value={value} />
+                        )}
+                        {icon === 'release' && !!spent && (
+                          <Effect kind="guard">
+                            <Glyph icon="guard" />−{spent}
+                          </Effect>
                         )}
                       </span>
                     ))
@@ -302,7 +379,7 @@ export function Hand({
                 {n !== undefined ? (
                   <span data-tone="resource">
                     <Glyph icon={s.cards[aim.uid].id.startsWith('TE') ? 'parts' : 'heat'} />
-                    {n}
+                    {n === 0 ? '사용 안 함' : n + ' 사용'}
                   </span>
                 ) : mode === 'paid' ? (
                   <span data-tone="pay">

@@ -7,14 +7,14 @@ export function paymentHeat([op, cost, cold = 1]: Op, before: number) {
   return op === 'pay' && cost > 0 ? Math.min(3 - before, before === 0 ? cold : 1) : 0
 }
 
-export function comeback(p: Pick<Student, 'hp' | 'maxHp' | 'lastLoss'>) {
-  return p.hp * 2 <= p.maxHp || (p.lastLoss ?? 0) >= 8
+export function comeback(p: Pick<Student, 'hp' | 'maxHp' | 'lastLoss' | 'forcedComeback'>) {
+  return p.hp * 2 <= p.maxHp || (p.lastLoss ?? 0) >= 8 || !!p.forcedComeback
 }
 // Power is evaluated before spending parts, heat, momentum or block. Reuse
 // these terms for both the combat log and the hand's live calculation.
 export function powerOf(
   [op, a, b, c]: Op,
-  p: Pick<Student, 'parts' | 'heat' | 'momentum' | 'hp' | 'maxHp' | 'block' | 'lastLoss'>,
+  p: Pick<Student, 'parts' | 'heat' | 'momentum' | 'hp' | 'maxHp' | 'block' | 'lastLoss' | 'forcedComeback'>,
   spend: number,
   startingHeat = p.heat,
 ) {

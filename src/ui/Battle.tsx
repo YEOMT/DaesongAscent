@@ -7,6 +7,7 @@ import { useHelp } from './Help'
 import './readability.css'
 import './growth.css'
 import './battle-choices.css'
+import './classroom04.css'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   cards,
@@ -72,6 +73,27 @@ function narration(s: CombatState, events: readonly CombatEvent[]) {
     )
     .filter(Boolean)
     .join(', ')
+}
+function FirstTip({ tip }: { tip: 'burn' | 'process' }) {
+  const [visible, set] = useState(false)
+  useEffect(() => {
+    const key = 'daesongAscent.seen.' + tip
+    try {
+      if (localStorage.getItem(key)) return
+      localStorage.setItem(key, '1')
+    } catch {
+      return
+    }
+    set(true)
+    const timer = setTimeout(() => set(false), 2400)
+    return () => clearTimeout(timer)
+  }, [tip])
+  return visible ? (
+    <span className="first-tip" role="status">
+      <Glyph icon={tip} />
+      {tip === 'burn' ? '적이 움직이기 전에 타요' : '고칠 기본기를 골라요'}
+    </span>
+  ) : null
 }
 export function Battle(props: Props) {
   const { home, gear, record, run, prefs, change, practice } = props
@@ -275,6 +297,19 @@ export function Battle(props: Props) {
         {spoken}
       </span>
       {help.layer}
+      {run &&
+        'mode' in run &&
+        run.mode === 'regular' &&
+        !ended &&
+        !busy &&
+        !detail &&
+        (s.enemies.some((e) => e.hp && e.burn) ? (
+          <FirstTip key="burn" tip="burn" />
+        ) : aim.uid &&
+          ['TE05', 'TE13', 'TE19'].includes(s.cards[aim.uid]?.id) &&
+          live.some((t) => s.cards[t]) ? (
+          <FirstTip key="process" tip="process" />
+        ) : null)}
       {ended && props.review ? (
         <div className="result" data-testid="review-result">
           <section className="paper">
@@ -369,7 +404,7 @@ export function Battle(props: Props) {
                 data-aim={fighter('student')['data-aim']}
                 data-selectable={live.includes('student')}
               >
-                <Resources s={s} />
+                <Resources s={s} forecast={projection} />
                 <BlockHelp s={s} />
                 <button
                   className="target"
@@ -422,7 +457,14 @@ export function Battle(props: Props) {
                       counts={previewIntent ? projection : undefined}
                       preview={
                         projection?.enemies && projection.student && previewIntent
-                          ? { ...s, student: projection.student, enemies: projection.enemies }
+                          ? {
+                              ...s,
+                              student: projection.student,
+                              enemies: projection.enemies,
+                              advanced: s.advanced
+                                ? { ...s.advanced, machine: projection.machine }
+                                : undefined,
+                            }
                           : undefined
                       }
                     />

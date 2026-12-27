@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { legacyTerm } from './legacy-term'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import type { RunState } from '../src/run'
@@ -182,8 +183,7 @@ for (const [width, height] of sizes) {
         }
       }
       await page.goto('/')
-      await click(page, 'new-run')
-      await click(page, 'create-run')
+      await legacyTerm(page)
       await click(page, 'course-SC')
       await capture('register')
       await click(page, 'enroll')

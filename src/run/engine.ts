@@ -11,6 +11,7 @@ import {
 import { regularEncounters, routeChoices, lesson } from './encounters'
 import { appendDecision } from '../curriculum'
 import { initial03, transition03, victory03 } from './advance03'
+import { blankProfile, initial04 } from './profile'
 import { mayUpgrade, mayRemove, refreshLink } from './project'
 import { periodSeed, rewardFor, drafts, starterOptions } from './rewards'
 import {
@@ -18,7 +19,11 @@ import {
   rulesB,
   rulesC,
   rules03,
-  is03,
+  rules04,
+  isTermRun,
+  type Run04,
+  type Profile,
+  type RunMode,
   type Run03,
   isC,
   isCourseRun,
@@ -33,9 +38,16 @@ import {
 const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
 
 export function createRun(seed: number, runId: string, ruleset: typeof rules03): Run03
+export function createRun(seed: number, runId: string, ruleset: typeof rules04): Run04
 export function createRun(seed: number, runId: string, ruleset?: RunRuleset): RunState
 export function createRun(seed: number, runId: string, ruleset: RunRuleset = rulesC): RunState {
-  if (ruleset !== rulesA && ruleset !== rulesB && ruleset !== rulesC && ruleset !== rules03)
+  if (
+    ruleset !== rulesA &&
+    ruleset !== rulesB &&
+    ruleset !== rulesC &&
+    ruleset !== rules03 &&
+    ruleset !== rules04
+  )
     throw new Error('지원하지 않는 등반 규칙판입니다.')
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('등반 시드가 잘못됐습니다.')
   if (typeof runId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(runId))
@@ -65,7 +77,20 @@ export function createRun(seed: number, runId: string, ruleset: RunRuleset = rul
     result: null,
     stats: { battles: 0, turns: 0, damageTaken: 0, cardsPlayed: 0, maxHit: 0 },
   }
+  if (ruleset === rules04) return initial04(initial03(base), blankProfile('guest'), 'guest')
   return ruleset === rules03 ? initial03(base) : base
+}
+
+export function start04(seed: number, runId: string, p: Profile, mode: RunMode = 'regular') {
+  return initial04(createRun(seed, runId, rules03), p, mode)
+}
+export function samePractice(s: Run04, runId: string) {
+  return start04(
+    s.seed,
+    runId,
+    { ...blankProfile(s.profileId), xp: s.previousXp, newlyAvailable: s.priorityIds },
+    'practice',
+  )
 }
 
 export function commandFor(s: RunState, action: RunAction): RunCommand {
@@ -77,12 +102,12 @@ export function advanceRun(s: RunState, action: RunAction): RunStep {
 }
 
 export function canUpgrade(s: RunState, uid: string): boolean {
-  if (is03(s)) return mayUpgrade(s, uid)
+  if (isTermRun(s)) return mayUpgrade(s, uid)
   return s.deck.some((card) => card.uid === uid && card.upgrade === 0)
 }
 
 export function canRemove(s: RunState, uid: string): boolean {
-  if (is03(s)) return mayRemove(s, uid)
+  if (isTermRun(s)) return mayRemove(s, uid)
   if (isCourseRun(s)) {
     const remaining = s.deck.filter((card) => card.uid !== uid)
     if (remaining.length < 5 || remaining.length === s.deck.length) return false
@@ -174,7 +199,7 @@ function finishBattle(s: RunState, battle: CombatState) {
     if (!killer || hit?.type !== 'DAMAGE' || !hit.move) throw new Error('마지막 타격의 원인이 없습니다.')
     s.result = { won: false, source: killer.id, move: hit.move }
     s.phase = 'RESULT'
-  } else if (is03(s)) {
+  } else if (isTermRun(s)) {
     victory03(s)
   } else if (s.period === 20) {
     s.result = { won: true }
@@ -304,7 +329,7 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
   })
   if (!c || c.runId !== previous.runId || c.rev !== previous.rev || c.phase !== previous.phase)
     return fail('이전 등반이나 이미 처리된 선택입니다.')
-  if (is03(previous)) {
+  if (isTermRun(previous)) {
     if (c.kind === 'COMBAT') {
       if (previous.phase !== 'BATTLE' || !previous.battle || !commandShape(c, true, true)) return fail()
       const s: Run03 = {

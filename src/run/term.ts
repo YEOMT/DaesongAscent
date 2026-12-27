@@ -1,7 +1,8 @@
-import { effectiveCard, type RunCard } from '../core'
+import { courseSubject, effectiveCard, type RunCard } from '../core'
 import { firstOffers, offer } from './offers'
 import type { Run03, Subject } from './types'
-import { rules03 } from './types'
+import { rules03, rules04, is04 } from './types'
+import { normalDeck04, offer04, triggerReady04 } from './pool04'
 
 const pollution = new Set(['MED', 'CRAMP', 'BURNT', 'BLANK'])
 const pairs: Record<string, string> = {
@@ -38,7 +39,9 @@ export function addCard(
       : id.includes('_')
         ? 'fusion'
         : 'subject'
-  const subject = id.slice(0, 2) as Subject
+  const subject = is04(s) ? courseSubject(id) : (id.slice(0, 2) as Subject)
+  if (type === 'subject' && is04(s) && (!subject || !s.unlockedCardIds.includes(id)))
+    throw Error('이 등반에 없는 과목 카드입니다.')
   s.deck = [
     ...s.deck,
     { id, baseId: id, type, uid, source, upgrade, ...(type === 'subject' ? { subject } : {}), ...meta },
@@ -50,8 +53,9 @@ const original = (c: RunCard) => c.type === 'subject' && !c.copiedFrom && !c.tem
 export function qualified(deck: readonly RunCard[], subject: Subject) {
   return new Set(deck.filter((c) => original(c) && c.subject === subject).map((c) => c.id)).size
 }
-export function validDeck(deck: readonly RunCard[]) {
+export function validDeck(deck: readonly RunCard[], ruleset: string = rules03) {
   const cards = deck.filter(normal)
+  if (ruleset === rules04) return normalDeck04(cards)
   if (cards.length < 5) return false
   return cards.some((c) => {
     if (c.id === 'EN06' || c.id === 'SC05') return true
@@ -70,6 +74,7 @@ export const linkAvailable = (s: Run03) =>
   !!fusionId(s) && s.enrolled.every((sub) => qualified(s.deck, sub) >= 1)
 export function linkReady(s: Run03) {
   const id = fusionId(s)
+  if (is04(s) && id) return linkAvailable(s) && triggerReady04(s, id)
   return (
     !!id &&
     linkAvailable(s) &&
@@ -91,6 +96,7 @@ export function canCraft(s: Run03) {
 // Use actual reward ordinal rather than a map column. Taking a side room
 // or skipping an offer must not move the next three slots to another stream.
 export function propose(s: Run03, seed: number) {
+  if (is04(s)) return offer04(s, fusionId(s))
   const prior = s.rewards.filter((x) => (s.region === 1 ? x.period < 20 : x.period > 20))
   const ordinal = prior.length + 1
   const previous = prior.at(-1)?.cards ?? []

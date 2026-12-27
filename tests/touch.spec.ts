@@ -199,6 +199,7 @@ test('C · 방과 후 네 과목의 상세 보기와 회전은 수강 카드를 
     await page.setViewportSize({ width: 360, height: 740 })
     for (const key of ['new-run', 'create-run', 'course-' + id.slice(0, 2), 'enroll-after'])
       await tap(page, key)
+    if (id !== 'SC05') await tap(page, 'confirm-after')
     const selected = page.getByTestId('starter-' + id)
     await expect(selected).toBeVisible()
     const s = await now(page)

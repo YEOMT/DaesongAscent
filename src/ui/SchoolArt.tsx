@@ -1,3 +1,4 @@
+import { newRelics } from './art/Relics'
 import type { ReactNode } from 'react'
 
 // School supplies in the same navy ink as the actors. Every silhouette also
@@ -287,9 +288,11 @@ export function RoomArt({ id }: { id: string }) {
   return <Sticker>{events[id] ?? supplies[id] ?? supplies.unknown}</Sticker>
 }
 export function RelicArt({ id, used = false }: { id: string; used?: boolean }) {
+  const illustration = supplies[id] ?? newRelics[id]
+  if (import.meta.env.DEV && !illustration) throw new Error('유물 그림 누락 ' + id)
   return (
     <Sticker>
-      {supplies[id]}
+      <g data-art-relic={id}>{illustration}</g>
       <circle cx="58" cy="49" r="8" fill={used ? ink : gold} />
       <circle cx="58" cy="49" r="5" stroke={used ? '#7187a9' : '#fff7b4'} strokeWidth="2" />
       {!used && <path d="m56 48 2-2" stroke="white" strokeWidth="2" />}

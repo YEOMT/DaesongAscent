@@ -46,6 +46,12 @@ function position(node: HTMLElement, anchor: HTMLElement) {
         el !== anchor && el.offsetWidth && el.offsetHeight && getComputedStyle(el).visibility === 'visible',
     )
     .map((el) => el.getBoundingClientRect())
+  const targets = Array.from(
+    anchor
+      .closest('.battle')!
+      .querySelectorAll('.target[data-actionable=true],.end,.card[data-actionable=true]'),
+    (el) => el.getBoundingClientRect(),
+  )
   const actors = Array.from(anchor.closest('.battle')!.querySelectorAll('.figure'), (el) =>
     el.getBoundingClientRect(),
   )
@@ -69,6 +75,7 @@ function position(node: HTMLElement, anchor: HTMLElement) {
       Math.max(0, Math.min(box.right, left + w + 7) - Math.max(box.left, left - 7)) *
       Math.max(0, Math.min(box.bottom, top + h + 7) - Math.max(box.top, top - 7))
     const score =
+      targets.reduce((sum, t) => sum + overlap(t), 0) * 1e6 +
       overlap(r) * 1e5 +
       areas.reduce((a, b) => a + overlap(b), 0) * 100 +
       actors.reduce((a, b) => a + overlap(b), 0) * 0.06 +

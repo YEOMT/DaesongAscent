@@ -6,6 +6,7 @@ import {
   upgrades,
   isCourseRuleset,
   upgradeDescription,
+  subjectCatalog,
   type Card,
   type Op,
 } from '../content'
@@ -43,10 +44,15 @@ export type FaceEffect = {
     | 'comeback'
     | 'momentum'
     | 'finish'
+    | 'machine'
+    | 'burn'
   value: string
   muted?: boolean
   cost?: number
   damage?: number
+  caption?: string
+  tone?: 'resource' | 'guard' | 'flow' | 'dot' | 'hit' | 'control' | 'debuff' | 'pay'
+  spent?: number
 }
 
 function upgradeText(id: string) {
@@ -141,6 +147,8 @@ function formula(card: Card, s?: CombatState, spend?: number) {
 export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
   if (specialCards[id]) return { card, formula: pairs[id]?.rule ?? card.text, upgradeText: '' }
+  if (subjectCatalog[id]?.legacy === false)
+    return { card, formula: subjectCatalog[id].detail, upgradeText: upgradeDescription[id] }
   if (isCourseRuleset(ruleset)) {
     const guidance: Record<string, string> = {
       TE03: '부품을 1개 쓰면 방어를 6 더 얻는다. 부품 없이도 쓸 수 있다.',
@@ -293,5 +301,6 @@ export function cardFace(
     locked,
     summary,
     context,
+    active: false,
   }
 }

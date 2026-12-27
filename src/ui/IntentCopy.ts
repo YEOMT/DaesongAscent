@@ -136,7 +136,13 @@ export function intentCopy(s: CombatState, e: Enemy, counts?: IntentCounts) {
     ]
   else if (p.hits.length || p.block) effects = result(p.hits, p.block)
   else effects = [h.effect]
-  const warning = condition(s, e, p, h, counts)
+  const cause = 'reason' in p ? p.reason : undefined
+  const warning =
+    cause === 'burn'
+      ? [part('dot', '행동 전 화상으로 쓰러짐')]
+      : cause === 'machine'
+        ? [part('hit', '연필깎이로 행동 전 쓰러짐')]
+        : condition(s, e, p, h, counts)
   const name = enemies[e.id].name
   const label = [name, h.badge, h.action, speech(effects), speech(warning)].filter(Boolean).join(', ')
   return { p, h, effects, warning, label, cancelled, preparing }

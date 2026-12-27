@@ -1,4 +1,4 @@
-import type { Run03, RunCommand } from './types'
+import { is04, type Run03, type RunCommand } from './types'
 import { addCard, canCraft, fusionId, linkAvailable, pairKey, normal, validDeck } from './term'
 
 export function refreshLink(s: Run03) {
@@ -9,13 +9,22 @@ export const mayUpgrade = (s: Run03, uid: string) =>
   s.deck.some((c) => c.uid === uid && normal(c) && !c.upgrade)
 export const mayRemove = (s: Run03, uid: string) =>
   s.deck.some((c) => c.uid === uid && !c.temporary && c.type !== 'fusion') &&
-  validDeck(s.deck.filter((c) => c.uid !== uid))
+  validDeck(
+    s.deck.filter((c) => c.uid !== uid),
+    s.ruleset,
+  )
 export const editPossible = (s: Run03) => s.deck.some((c) => mayUpgrade(s, c.uid) || mayRemove(s, c.uid))
 
 // A removed automatic reward merely expires. A paid or chosen reservation
 // returns to the first outstanding step, never to the service that spent it.
 export function checkReservation(s: Run03, to: 'MAP' | 'MAINTENANCE' | 'SCHOOL') {
+  if (is04(s) && s.companionUid && !s.deck.some((c) => c.uid === s.companionUid)) delete s.companionUid
   if (!s.reservedUid || s.deck.some((c) => c.uid === s.reservedUid)) return
+  if (is04(s) && s.companionUid && s.reservation === 'reward') {
+    s.reservedUid = s.companionUid
+    delete s.companionUid
+    return
+  }
   s.reservedUid = null
   if (s.reservation === 'lunch' || s.reservation === 'event') {
     s.reselectFrom = s.reservation

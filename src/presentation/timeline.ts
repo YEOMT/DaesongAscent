@@ -13,11 +13,18 @@ export const gap = 90
 export function verdict(hit: Strike): SoundKey | undefined {
   if (hit.dodged) return 'evade'
   if (hit.blocked) return hit.damage ? 'guard.partial' : 'guard.full'
-  if (hit.damage) return 'hit.hp'
+  if (hit.damage) return hit.cause === 'burn' ? 'status.burn' : 'hit.hp'
 }
 
 function launch(action: Action, before: CombatState): SoundKey | undefined {
   if (action.type === 'BLOCK_GAINED') return
+  if (action.type === 'TRIGGERED') {
+    if (action.cause === 'counter') return 'launch.counter'
+    if (action.cause === 'burn') return
+    if (action.cause === 'machine') return 'launch.machine'
+    if (action.cause === 'scrap') return 'launch.scrap'
+    if (action.cause === 'relic') return action.relicId === 'R09' ? 'launch.speaker' : 'launch.cool'
+  }
   if (action.type === 'TRIGGERED')
     return ['stand', 'chair', 'launcher'].includes(action.cause) ? 'launch.device' : 'launch.EN'
   if (action.type === 'ENEMY_ACTED') {
@@ -70,7 +77,7 @@ function split(events: readonly CombatEvent[]) {
       enemy = event
       interrupted = false
     }
-    if (event.type === 'TRIGGERED' && ['counter', 'launcher', 'chair'].includes(event.cause)) {
+    if (event.type === 'TRIGGERED' && ['counter', 'launcher', 'chair', 'relic'].includes(event.cause)) {
       interrupted = true
       if (event.cause === 'chair' && enemy) {
         // Confirmation of a draw penalty can sit between the action and
@@ -146,9 +153,21 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
           (heavy ? 520 : 240) + delay,
           ...hits.filter((h) => h.hpAfter === 0).map((h) => impact + (h.hit - firstHit) * gap + 45 + EXIT),
         )
-  const strongest = hits.reduce<Hit | undefined>((a, b) => (!a || a.damage < b.damage ? b : a), undefined)
+  // A counter can split one enemy action into several cuts. Only the last
+  // real contact may move the camera. A cancelled follow-up has no contact.
+  const later =
+    action.type === 'ENEMY_ACTED' &&
+    events
+      .slice(last)
+      .some((e) => e.type === 'DAMAGE' && e.source === action.source && e.move === action.move)
+  const shake =
+    id !== 'burn' &&
+    !later &&
+    hits.some((h) => h.damage >= 15) &&
+    hits.some((h) => h.damage > 0 && (h.hit - firstHit) * gap === delay)
   return {
     action,
+    relics: entries.flatMap((e) => (e.type === 'ADVANCED' && /^R\d\d$/.test(e.effect) ? [e.effect] : [])),
     refund: entries.some((e) => e.type === 'ADVANCED' && e.effect === 'REFUND'),
     waived: entries.some((e) => e.type === 'ADVANCED' && e.effect === 'WAIVE'),
     id,
@@ -161,7 +180,7 @@ function cutOf(events: readonly CombatEvent[], i: number, action: Action, start:
     heavy,
     hits,
     firstHit,
-    shakeAt: strongest && strongest.damage >= 15 ? (strongest.hit - firstHit) * gap : -Infinity,
+    shakeAt: shake ? delay : -Infinity,
     heat: heat?.type === 'RESOURCE_CHANGED' ? Number(heat.after) - Number(heat.before) : 0,
     cost: cost?.type === 'RESOURCE_CHANGED' ? Number(cost.before) - Number(cost.after) : 0,
     opening: opening?.target,
@@ -231,6 +250,15 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
     switch (event.type) {
       case 'ADVANCED':
         if (display.advanced) {
+          if (event.effect === 'BURN' && enemy && event.amount && event.uid) {
+            at = impact
+            enemy.burn = { amount: event.amount, uid: event.uid, turns: 2 }
+          }
+          if (event.effect === 'MACHINE' && display.advanced.machine) {
+            if (event.amount) display.advanced.machine.stages = event.amount
+            else delete display.advanced.machine
+          }
+          if (event.effect === 'SCRAP') display.advanced.scraps = event.amount
           if (event.effect === display.advanced.link) display.advanced.linkUsed = true
           if (display.runConfig?.relics?.includes(event.effect))
             display.advanced.usedRelics.push(event.effect)
@@ -313,6 +341,19 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
         break
       case 'PREPARED':
         if (cut && event.amount > 0) at = impact
+        if (event.cause === 'counter' && display.advanced && event.cardId !== 'EN07') {
+          const a = display.advanced
+          const pending = { uid: event.uid, amount: event.amount }
+          if (event.cardId === 'EN10') a.thorns = pending
+          if (event.cardId === 'EN16') a.counterFull = pending
+          if (event.cardId === 'EN20')
+            a.dodgeCounter = { ...pending, remaining: a.dodgeCounter?.remaining ?? 2 }
+          if (event.cardId === 'TE_PE') {
+            if (event.amount) a.spring = pending
+            else delete a.spring
+          }
+          break
+        }
         if (!event.amount) delete display.student[event.cause]
         else if (event.cause === 'reserve')
           display.student.reserve = { uid: event.uid, target: event.target, cap: event.amount }
@@ -345,6 +386,15 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[]) {
         if (actor) {
           actor.hp = event.hpAfter
           actor.block = event.blockAfter
+        }
+        if (enemy?.burn && event.cause === 'burn') {
+          if (!enemy.hp || event.cardId === 'SC20' || enemy.burn.turns <= 1) delete enemy.burn
+          else enemy.burn.turns--
+        }
+        if (display.advanced && event.cause === 'counter') {
+          const a = display.advanced
+          if (event.cardId === 'EN20' && a.dodgeCounter && !--a.dodgeCounter.remaining) delete a.dodgeCounter
+          if (event.cardId === 'EN16') delete a.counterFull
         }
         if (enemy && !enemy.hp) enemy.intent = null
         if (event.move === 'rush' || event.move === 'weakRush') {

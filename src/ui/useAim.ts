@@ -93,17 +93,25 @@ export function useAim(
           : locked === 'HP_COST'
             ? '체력 부족'
             : locked
-              ? ['BLANK', 'CRAMP'].includes(card.id)
-                ? '사용할 수 없는 오염'
-                : ['EN02', 'EN03'].includes(card.id)
-                  ? '방어 필요'
-                  : s.student.attackLocked
-                    ? '공격 종료'
-                    : card.id.startsWith('TE')
-                      ? '부품 또는 대상 필요'
-                      : card.id === 'SC07'
-                        ? '열 필요'
-                        : '이미 준비됨'
+              ? card.target === 'card'
+                ? card.ops.some(([op]) => op === 'freeMod')
+                  ? '가공할 기본기 없음'
+                  : '버릴 카드 없음'
+                : card.id === 'TE12'
+                  ? s.advanced?.machine
+                    ? '이미 설치됨'
+                    : '부품 ' + Math.max(0, card.ops[0][1] - s.student.parts) + '개 부족'
+                  : ['BLANK', 'CRAMP'].includes(card.id)
+                    ? '사용할 수 없는 오염'
+                    : ['EN02', 'EN03', 'EN18'].includes(card.id)
+                      ? '방어 필요'
+                      : s.student.attackLocked
+                        ? '공격 종료'
+                        : card.id.startsWith('TE')
+                          ? '부품 또는 대상 필요'
+                          : card.id === 'SC07'
+                            ? '열 필요'
+                            : '이미 준비됨'
               : ''
     if (!text) return true
     reset()
@@ -211,7 +219,7 @@ export function useAim(
         d.type === 'touch' && hand.scrollWidth > hand.clientWidth + 1 && Math.abs(dx) > Math.abs(dy)
       d.mode = scroll ? 'scroll' : 'play'
       if (scroll) {
-        if (!['TE05', 'TE07'].includes(s.cards[current.current.uid]?.id)) set(idle)
+        if (!handTargets(s, current.current.uid).length) set(idle)
       } else if (allowed(d.uid))
         set(
           current.current.uid === d.uid

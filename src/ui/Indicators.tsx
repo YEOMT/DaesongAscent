@@ -1,6 +1,6 @@
 import { RelicArt } from './SchoolArt'
 import { authored, separate } from './Effects'
-import { advancedLabel, hasSubject } from '../core'
+import { advancedLabel, hasSubject, relics04, runRuleset04 } from '../core'
 import advanced from '../../docs/brief/v0.3/data/advanced.json'
 import { isVisitorMove, type VisitorMove } from '../content/visitors'
 import { amounts } from '../core/intent'
@@ -53,6 +53,7 @@ function status(
   extra: string | Line = '',
   target = 'student',
   text?: string,
+  spent = 0,
 ) {
   const guide = statuses.find((g) => g.key === key)!
   const effect = tone(key)
@@ -78,6 +79,7 @@ function status(
       key={key}
       className="status"
       data-resource={key}
+      data-spending={spent || undefined}
       aria-label={
         copy.title +
         ' · ' +
@@ -91,6 +93,7 @@ function status(
       <span data-surface="dark" data-tone={effect}>
         <Glyph icon={icon} />
         {value}
+        {!!spent && <sup>−{spent}</sup>}
         {key === 'heat' && value === '3 / 3' && <b className="hot">!</b>}
       </span>
     </button>
@@ -119,13 +122,25 @@ function CurrentEffects({ s }: { s: CombatState }) {
   if (!a) return null
   const relics = s.runConfig?.relics ?? []
   const link = a.link
-  const relicHelp: Line = relics.flatMap((id) => [
+  const classic = s.ruleset !== runRuleset04
+  const relicHelp: Line = (classic ? relics : []).flatMap((id) => [
     advancedLabel(id) + ' ' + (a.usedRelics.includes(id) ? '0/1' : '1/1') + ' · ',
     ...authored(advanced.relics[id as keyof typeof advanced.relics]),
     ' ',
   ])
   const linkHelp = link ? authored(advanced.pairs[link as keyof typeof advanced.pairs].link) : []
   const timing: Line = []
+  if (a.fullDraw) timing.push(part('flow', '이번 적 턴 완전 방어 시 다음 턴 ' + a.fullDraw + '장 뽑기'))
+  if (a.thorns) timing.push(part('hit', '이번 적 턴 한 타라도 막을 때마다 ' + a.thorns.amount + ' 반격'))
+  if (a.counterFull) timing.push(part('hit', '이번 적 턴 첫 완전 방어 시 ' + a.counterFull.amount + ' 반격'))
+  if (a.dodgeCounter)
+    timing.push(
+      part(
+        'hit',
+        '이번 적 턴 회피 시 ' + a.dodgeCounter.amount + ' 반격 · ' + a.dodgeCounter.remaining + '회 남음',
+      ),
+    )
+  if (a.boostCounter) timing.push(part('hit', '이번 적 턴 첫 반격 +' + a.boostCounter))
   if (a.nextGuard) timing.push(part('guard', '다음 턴 방어 +' + a.nextGuard))
   if (a.bonusDraw) timing.push(part('flow', '다음 턴 ' + a.bonusDraw + '장 추가 뽑기'))
   if (a.valve) timing.push(part('guard', '면제 대신 지불 시 다음 턴 방어 +' + a.valve))
@@ -137,7 +152,7 @@ function CurrentEffects({ s }: { s: CombatState }) {
   if (a.directBonus) timing.push(part('hit', '이번 턴 직접 공격 +' + a.directBonus))
   if (s.turn === 1 && s.runConfig?.effects?.energy2)
     timing.push(part('flow', '다음 턴 정신력 −' + Math.abs(s.runConfig.effects.energy2)))
-  if (!link && !relics.length && !timing.length) return null
+  if (!link && !relics.length && !timing.length && !a.machine) return null
   return (
     <div className="current-effects">
       {link && (
@@ -160,7 +175,47 @@ function CurrentEffects({ s }: { s: CombatState }) {
           </span>
         </button>
       )}
-      {!!relics.length && (
+      {a.machine && (
+        <button
+          type="button"
+          className="status"
+          data-resource="machine"
+          {...help('machine', {
+            title: '자동 연필깎이 · ' + a.machine.stages + '회 남음',
+            text: ['내 턴 종료 시 모든 적에게 ', part('hit', a.machine.amount + ' 피해')],
+          })}
+        >
+          <span data-surface="dark" data-tone="hit">
+            <Glyph icon="machine" />
+            {a.machine.amount}
+            <sup>×{a.machine.stages}</sup>
+          </span>
+        </button>
+      )}
+      {!classic &&
+        relics.map((id) => {
+          const relic = relics04[id],
+            used = a.usedRelics.includes(id)
+          const title = relic.name + (used ? ' · 사용함' : ' · 1회 남음')
+          const text = authored(relic.text)
+          return (
+            <button
+              key={id}
+              type="button"
+              className="status"
+              data-relic={id}
+              data-used={used}
+              aria-label={title + ' · ' + speech(text)}
+              {...help(id, { title, text })}
+            >
+              <span data-surface="dark">
+                <RelicArt id={id} used={used} />
+                <i aria-hidden="true" />
+              </span>
+            </button>
+          )
+        })}
+      {classic && !!relics.length && (
         <button
           type="button"
           className="status"
@@ -194,7 +249,8 @@ function CurrentEffects({ s }: { s: CombatState }) {
   )
 }
 
-export function Resources({ s }: { s: CombatState }) {
+type Spent = { dodgeSpent?: number; partsSpent?: number; heatSpent?: number; momentumSpent?: number }
+export function Resources({ s, forecast }: { s: CombatState; forecast?: Spent }) {
   const p = s.student,
     b = isCourseRuleset(s.ruleset)
   const named = (key: string) => Object.values(s.cards).some((c) => c.id === key)
@@ -202,8 +258,26 @@ export function Resources({ s }: { s: CombatState }) {
   return (
     <div className="resources">
       <CurrentEffects s={s} />
-      {!!p.dodge && status('dodge', p.dodge)}
-      {!!p.parts && status('parts', p.parts + ' / 4')}
+      {!!p.dodge &&
+        status(
+          'dodge',
+          p.dodge,
+          'dodge',
+          '',
+          'student',
+          '한 타를 피하고 방어를 아껴요.',
+          forecast?.dodgeSpent,
+        )}
+      {!!p.parts &&
+        status(
+          'parts',
+          p.parts + ' / 4',
+          'parts',
+          '',
+          'student',
+          '다음 턴에도 남아요. 최대 4개예요.',
+          forecast?.partsSpent,
+        )}
       {!!p.heat &&
         status(
           'heat',
@@ -211,7 +285,8 @@ export function Resources({ s }: { s: CombatState }) {
           'heat',
           '',
           'student',
-          '체력을 지불하면 열이 오른다. 열 3으로 끝내면 과열된다.',
+          '열 3으로 턴을 마치면 열이 사라지고 다음 턴 정신력이 1 줄어요.',
+          forecast?.heatSpent,
         )}
       {s.confiscated?.map((uid) => {
         const name = cards[s.cards[uid].id].name
@@ -235,7 +310,17 @@ export function Resources({ s }: { s: CombatState }) {
           </button>
         )
       })}
-      {!!p.momentum && (b || named('PE04')) && status('momentum', p.momentum + ' / 3')}
+      {!!p.momentum &&
+        (b || named('PE04')) &&
+        status(
+          'momentum',
+          p.momentum + ' / 3',
+          'momentum',
+          '',
+          'student',
+          '공격 카드 한 장마다 1씩, 이번 턴 최대 3까지 모아요.',
+          forecast?.momentumSpent,
+        )}
       {p.primed && status('prime', '×2')}
       {!!p.amplifiable && named('EN02') && status('amplify', p.amplifiable)}
       {p.counter && status('counter', p.counter.amount)}
@@ -262,7 +347,11 @@ export function Resources({ s }: { s: CombatState }) {
           'comeback',
           '역전',
           'comeback',
-          p.hp * 2 <= p.maxHp ? '체력 절반 이하' : '직전 손실 ' + p.lastLoss,
+          p.hp * 2 <= p.maxHp
+            ? '체력 절반 이하'
+            : (p.lastLoss ?? 0) >= 8
+              ? '직전 손실 ' + p.lastLoss
+              : '작전 시간 · 이번 턴',
         )}
       {p.attackLocked && status('finish', '')}
     </div>
@@ -273,6 +362,26 @@ export function EnemyStatus({ s, e }: { s: CombatState; e: Enemy }) {
   const modern = isCourseRuleset(s.ruleset)
   return (
     <div className="enemy-status">
+      {e.burn && (
+        <button
+          type="button"
+          className="status"
+          data-resource="burn"
+          aria-label={'화상 ' + e.burn.amount + ' · ' + e.burn.turns + '회 남음'}
+          {...help(id + '-burn', {
+            title: '화상 ' + e.burn.amount + ' · ' + e.burn.turns + '회 남음',
+            titleTone: 'dot',
+            icon: 'burn',
+            text: ['행동 전에 ', part('dot', e.burn.amount + ' 피해'), '를 받아요. 방어부터 깎아요.'],
+          })}
+        >
+          <span data-surface="dark" data-tone="dot">
+            <Glyph icon="burn" />
+            {e.burn.amount}
+            <sup>×{e.burn.turns}</sup>
+          </span>
+        </button>
+      )}
       {(e.application || e.applicationNext) && (
         <button
           className="status"
@@ -396,6 +505,7 @@ export function Intent({
   const shown = view === s ? e : next!
   const projected = view === s && m !== 'powder' ? undefined : counts
   const { p, h, warning, effects, label, cancelled } = intentCopy(view, shown, projected)
+  const fatal = 'reason' in p && (p.reason === 'burn' || p.reason === 'machine') ? p.reason : undefined
   const n = amounts(p.hits)
   const icon =
     m === 'redLine'
@@ -404,7 +514,7 @@ export function Intent({
         ? 'dust'
         : m === 'echo'
           ? 'echo'
-          : p.cancelled
+          : p.cancelled && !fatal
             ? 'broken'
             : isVisitorMove(m)
               ? (visitorGlyph[m] ?? 'blade')
@@ -451,9 +561,18 @@ export function Intent({
       ) : (
         <>
           <span className="now">
-            <Glyph icon={icon} />
+            <span className="move-symbol" data-cut={cancelled || undefined}>
+              <Glyph icon={icon} />
+            </span>
+            {!cancelled && !!warning.length && p.candidates.length > 1 && (
+              <sup className="conditional" aria-hidden="true" />
+            )}
             <span className="intent-value" key={n + '-' + p.block + '-' + p.next}>
-              {m === 'charge' || m === 'meter' ? (
+              {fatal ? (
+                <Effect kind={fatal === 'burn' ? 'dot' : 'hit'}>
+                  <Glyph icon={fatal} />
+                </Effect>
+              ) : m === 'charge' || m === 'meter' ? (
                 <>
                   <sup>다음</sup>
                   <Effect kind="hit">{p.next}</Effect>
@@ -466,20 +585,20 @@ export function Intent({
                 <Effect kind="guard">{p.block}</Effect>
               ) : null}
             </span>
-            {!!p.hits.length && !!p.block && (
+            {!fatal && !!p.hits.length && !!p.block && (
               <span className="next-block">
                 <Glyph icon="outline" />
                 <Effect kind="guard">{p.block}</Effect>
               </span>
             )}
-            {m === 'example' && <Glyph icon="note" />}
+            {!fatal && m === 'example' && <Glyph icon="note" />}
           </span>
-          {b && m === 'charge' && (
+          {!fatal && b && m === 'charge' && (
             <span className="gauge" data-met={(shown.chargeLoss ?? 0) >= (shown.threshold ?? 14)}>
               {shown.chargeLoss ?? 0}/{shown.threshold ?? 14}
             </span>
           )}
-          {m === 'powder' && (
+          {!fatal && m === 'powder' && (
             <span className="powder-meter" data-dust={shown.dust} aria-hidden="true">
               {[1, 2, 3].map((i) => (
                 <i

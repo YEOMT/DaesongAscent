@@ -2,6 +2,10 @@
 // friction and releases independently, in milliseconds. No samples or network.
 export const lengths = {
   'guard.gain': 90,
+  'launch.counter': 100,
+  'launch.scrap': 112,
+  'launch.machine': 100,
+  'status.burn': 150,
   'guard.full': 130,
   'guard.partial': 65,
   'guard.break': 70,
@@ -69,8 +73,27 @@ export function render(key: Cue, rate: number) {
       case 'guard.gain':
         v = rush * (mid + 0.48 * high) * (0.34 + chatter(61))
         break
+      case 'launch.scrap':
+        // Buckling sheet metal. Two creases, followed by a loose tab.
+        v =
+          high * fall(13) +
+          ring(501, -302) * fall(22) * 0.45 +
+          teeth * fall(23, 25) +
+          ring(2142) * fall(24, 61) * 0.19
+        break
+      case 'launch.machine':
+        v = (mid * 0.7 + ring(1370, 210) * 0.24) * chatter(130) + high * fall(7, 43) + low * fall(27)
+        break
+      case 'status.burn':
+        // Short rush of air with two isolated crackles.
+        v = (low * 1.6 + mid * 0.35) * rush + high * (fall(7) + fall(5, 46) + fall(6, 90))
+        break
+      case 'launch.counter':
+        // A spring catch and the short return stroke of a binder clip.
+        v = high * fall(6) + rush * (0.34 * ring(530, 310) + mid * 0.8) + teeth * fall(15, 49)
+        break
       case 'guard.full':
-        v = book + 0.19 * ring(1820) * fall(39) + 0.11 * ring(2891) * fall(31)
+        v = book * 0.8 + 0.27 * ring(1820) * fall(41) + 0.16 * ring(2891) * fall(31) + high * fall(5)
         break
       case 'guard.partial':
         v = book + low * fall(28)
@@ -82,7 +105,7 @@ export function render(key: Cue, rate: number) {
         v = fall(32) * (0.83 * ring(129, -66) + 1.4 * low) + mid * fall(10)
         break
       case 'evade':
-        v = rush * low * 1.5 + fall(15, 68) * (0.48 * high + 0.2 * ring(810, 100))
+        v = rush * (low * 1.5 + mid * 0.35) + fall(13, 66) * (0.36 * high + 0.18 * ring(810, 100))
         break
       case 'status.opening':
         v = rush * chatter(135) * (n + 0.32 * ring(740, 560))

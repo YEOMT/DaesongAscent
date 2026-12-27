@@ -55,7 +55,16 @@ export type Mode =
   | 'attack'
   | 'evade'
 export type Device = 'chair' | 'launcher'
-export type Cause = 'counter' | 'reserve' | 'return' | 'stand' | Device
+export type Cause =
+  | 'counter'
+  | 'reserve'
+  | 'return'
+  | 'stand'
+  | Device
+  | 'burn'
+  | 'scrap'
+  | 'machine'
+  | 'relic'
 export interface RunCard {
   uid: string
   id: string
@@ -74,6 +83,7 @@ export interface RunBattleConfig {
   hp: number
   seed: number
   reservedUid?: string
+  companionUid?: string
   ruleset?: string
   period?: 1 | 4 | 7 | 10 | 13 | 17 | 20 | 21 | 24 | 27 | 30 | 33 | 37 | 40
   subject?: Subject
@@ -138,6 +148,7 @@ export interface Student {
   chair?: { uid: string; amount: number; stages: number }
   launcher?: { uid: string; amount: number }
   attackLocked?: boolean
+  forcedComeback?: boolean
 }
 export type Resource = Exclude<keyof Student, 'counter' | 'reserve' | Device>
 export interface Enemy {
@@ -169,6 +180,7 @@ export interface Enemy {
   application?: boolean
   applicationNext?: boolean
   lockedBeaker?: boolean
+  burn?: { amount: number; turns: number; uid: string }
 }
 export interface PhysicalCard {
   id: string
@@ -180,6 +192,15 @@ export interface PhysicalCard {
   temporaryUpgrade?: boolean
 }
 export interface AdvancedState {
+  scraps?: number
+  modified?: boolean
+  lastKind?: 'ATTACK' | 'BLOCK' | 'SKILL'
+  machine?: { uid: string; amount: number; stages: number }
+  fullDraw?: number
+  boostCounter?: number
+  thorns?: { uid: string; amount: number }
+  counterFull?: { uid: string; amount: number }
+  dodgeCounter?: { uid: string; amount: number; remaining: number }
   schoolDodge?: boolean
   link?: string
   linkUsed?: boolean
@@ -197,7 +218,7 @@ export interface AdvancedState {
   nextBonus?: number
   directBonus?: number
   spring?: { amount: number; uid: string }
-  counters: ('spring' | 'counter' | 'launcher')[]
+  counters: ('spring' | 'counter' | 'launcher' | 'thorns' | 'counterFull' | 'dodgeCounter')[]
 }
 export type Pile = 'hand' | 'draw' | 'discard' | 'exhaust' | 'resolving' | 'confiscated'
 export interface CombatState {
@@ -224,6 +245,7 @@ export interface CombatState {
   advanced?: AdvancedState
 }
 export interface Strike {
+  relicId?: string
   mode?: Mode
   direct?: boolean
   beforeOpening?: number
@@ -252,6 +274,8 @@ export interface Strike {
   blockAfter: number
 }
 export type CombatEvent = {
+  eventId?: string
+  relicId?: string
   source: string
   target: string
   uid?: string

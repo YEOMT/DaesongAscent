@@ -3,21 +3,34 @@ import { battleCard, playOptions, validate } from './command'
 import { paymentHeat, powerOf, rawPower } from './power'
 import type { CombatState, Mode } from './types'
 import { attackBonus, unspent, pairs, specialCards, relics, advancedLabel } from '../content/advanced'
+import { plain, relics04, subjectCatalog } from '../content/subjects'
+import { runRuleset04 } from '../content/course'
+import { firstTarget } from './subject-step'
 
 /** A process target can be eligible even if not playable with the energy
  * left this turn. Use the current public attack bonuses without spending any. */
 export function processPreview(s: CombatState, glueUid: string, targetUid: string, target?: string) {
-  if (s.cards[glueUid]?.id !== 'TE05') return
-  const play = playOptions(s, glueUid).find((c) => c.mode === 'process' && c.targetUid === targetUid)
+  if (!s.cards[glueUid]) return
+  const card = battleCard(s, glueUid)
+  const mod = card.ops.find(([op]) => op === 'process' || op === 'freeMod')
+  if (!mod) return
+  const play = playOptions(s, glueUid).find((c) => c.targetUid === targetUid)
   if (!play || validate(s, play)) return
-  const [[, gain], [, bonus]] = battleCard(s, glueUid).ops
+  const bonus = mod[1]
   const [op] = battleCard(s, targetUid).ops
   const p = s.student
-  const parts = Math.min(4, p.parts + gain) - 1
+  const parts = mod[0] === 'freeMod' ? p.parts : Math.min(4, p.parts + card.ops[0][1]) - 1
   if (op[0] === 'block') return { damage: 0, block: op[1] + bonus, parts, bonus }
   const next = { ...s, cards: { ...s.cards, [targetUid]: { ...s.cards[targetUid], processed: bonus } } }
   const { damage } = choiceInfo(next, targetUid, undefined, undefined, target)
   return { damage, block: 0, parts, bonus }
+}
+export function scrapPreview(s: CombatState, targetUid: string) {
+  if (!s.hand.includes(targetUid)) return
+  for (const [op, n] of battleCard(s, targetUid).ops) {
+    if (op === 'onScrapAll') return { damage: n, block: 0 }
+    if (op === 'onScrapBlock') return { damage: 0, block: n }
+  }
 }
 
 /** Read the cost and result of one mode or resource chip. An unresolved
@@ -80,6 +93,7 @@ export function choiceInfo(
         kind === 'house' ? Math.min(a, p.block + block) : terms.base,
         (waive && card.id === 'SC05' ? 0 : terms.bonus) +
           attackBonus(s) +
+          firstTarget(s, enemy, card.target === 'all') +
           (kind === 'lactate' && mode === 'boost' ? Math.min(op[2], unspent(s)) : 0),
         terms.condition,
         p.primed ? primeFactor : 1,
@@ -150,6 +164,16 @@ export function advancedStatus(s: CombatState) {
   if (a.link)
     lines.push(advancedLabel(a.link) + ' ' + (a.linkUsed ? '0/1' : '1/1') + ' · ' + pairs[a.link].link)
   if (a.nextGuard) lines.push('다음 턴 방어 +' + a.nextGuard)
+  if (a.machine)
+    lines.push(
+      '자동 연필깎이 · 턴 끝에 모두에게 ' + a.machine.amount + ' 피해 · ' + a.machine.stages + '회 남음',
+    )
+  if (a.thorns) lines.push('듣기 평가 · 막은 타마다 ' + a.thorns.amount + ' 반격')
+  if (a.counterFull) lines.push('첫 완전 방어 시 ' + a.counterFull.amount + ' 반격')
+  if (a.dodgeCounter)
+    lines.push('회피 시 ' + a.dodgeCounter.amount + ' 반격 · ' + a.dodgeCounter.remaining + '회 남음')
+  if (a.boostCounter) lines.push('이번 적 턴 첫 반격 +' + a.boostCounter)
+  if (a.fullDraw) lines.push('전부 막으면 다음 턴 ' + a.fullDraw + '장 추가 뽑기')
   if (a.bonusDraw) lines.push('다음 턴 ' + a.bonusDraw + '장 추가 뽑기')
   if (a.valve) lines.push('다음 체력 비용 면제 또는 지불 후 다음 턴 방어 +' + a.valve)
   if (a.spring) lines.push('첫 완전 방어 시 최대 ' + a.spring.amount + ' 반격')
@@ -162,6 +186,11 @@ export function advancedStatus(s: CombatState) {
   if (s.turn === 1 && s.runConfig?.effects?.energy2)
     lines.push('2턴 정신력 −' + Math.abs(s.runConfig.effects.energy2))
   for (const id of s.runConfig?.relics ?? []) {
+    if (s.ruleset === runRuleset04) {
+      const row = relics04[id]
+      lines.push(row.name + ' ' + (a.usedRelics.includes(id) ? '0/1' : '1/1') + ' · ' + plain(row.text))
+      continue
+    }
     const relic = relics[id]
     lines.push(
       relic.name +
@@ -178,9 +207,13 @@ export function advancedStatus(s: CombatState) {
 
 // The proposal and the deck use the same numeric operations as the hand.
 // B and C deliberately differ on only the cold-start payment of SC04.
-export function offerSummary(id: string, upgrade: 0 | 1 = 0, ruleset: string = runRulesetC) {
+export function offerSummary(
+  id: string,
+  upgrade: 0 | 1 = 0,
+  ruleset: string = subjectCatalog[id]?.legacy === false ? runRuleset04 : runRulesetC,
+) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
-  if (specialCards[id]) return card.text
+  if (specialCards[id] || subjectCatalog[id]?.legacy === false) return card.text
   // The lab and A have different operations for the same names. In particular,
   // their pencil case disrupts a hit, and their arch never consumes parts.
   if (!isCourseRuleset(ruleset)) return card.text

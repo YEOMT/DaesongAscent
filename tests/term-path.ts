@@ -1,11 +1,11 @@
 import { chooseSequence } from '../scripts/ascent/decide'
 import type { Command } from '../src/core'
-import { advanceRun, createRun, is03, nextNodes, rules03, type Run03, type RunAction } from '../src/run'
+import { advanceRun, createRun, isTermRun, nextNodes, rules03, type Run03, type RunAction } from '../src/run'
 
 export function take03(s: Run03, action: RunAction): Run03 {
   const step = advanceRun(s, action)
   if (!step.ok) throw Error([s.phase, s.period, JSON.stringify(action), step.error].join(' '))
-  if (!is03(step.state)) throw Error('규칙판 불일치')
+  if (!isTermRun(step.state) || step.state.ruleset !== s.ruleset) throw Error('규칙판 불일치')
   return step.state
 }
 

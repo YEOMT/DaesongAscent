@@ -1,4 +1,4 @@
-import { effectiveCard, isCourseRuleset } from '../content'
+import { effectiveCard, isCourseRuleset, runRuleset04 } from '../content'
 import { unspent } from '../content/advanced'
 import type { CombatState, Command, ErrorCode, Mode, PlayCommand } from './types'
 
@@ -15,6 +15,14 @@ export function battleCard(s: CombatState, uid: string, mode?: Mode) {
   return card
 }
 
+/** The kind of a targeted mode is also what counts for attack order. */
+export function cardKind(s: CombatState, uid: string, target?: string, mode?: Mode) {
+  const base = battleCard(s, uid, mode)
+  if (base.kind !== 'BY_MODE' || !target) return base.kind
+  if (target === 'student') return base.id === 'EN06' ? 'BLOCK' : 'SKILL'
+  return s.enemies.some((e) => e.instanceId === target && e.hp) ? 'ATTACK' : 'BY_MODE'
+}
+
 // An empty list means that spend must be absent. [0] requires explicit zero.
 export function choices(s: CombatState, uid: string): number[] {
   const [op, , , cap] = battleCard(s, uid).ops[0]
@@ -27,7 +35,8 @@ export function choices(s: CombatState, uid: string): number[] {
 export function canHold(s: CombatState, uid: string) {
   if (!isCourseRuleset(s.ruleset) || s.phase !== 'PLAYER' || !s.hand.includes(uid) || s.cards[uid].holdUsed)
     return false
-  const [op, , cost] = battleCard(s, uid).ops[0]
+  const [op, a, cost] = battleCard(s, uid).ops[0]
+  if (op === 'machine') return !s.advanced?.machine && s.student.parts < a
   return (op === 'chair' || op === 'launcher') && s.student.parts < cost
 }
 
@@ -50,6 +59,13 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   if (!s.hand.includes(c.uid)) return 'NOT_IN_HAND'
   if (c.kind === 'HOLD') return Object.keys(c).length === 3 && canHold(s, c.uid) ? undefined : 'CONDITION'
   if (c.kind !== 'PLAY') return 'CHOICE'
+  if (
+    s.ruleset === runRuleset04 &&
+    Object.keys(c).some(
+      (k) => !['kind', 'rev', 'uid', 'mode', 'spend', 'target', 'targetUid', 'waive'].includes(k),
+    )
+  )
+    return 'CHOICE'
   const { id } = s.cards[c.uid]
   if (id === 'EN_PE') {
     if (c.mode !== 'attack' && c.mode !== 'evade') return 'CHOICE'
@@ -70,7 +86,11 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
     if (!s.enemies.some((e) => e.instanceId === c.target && e.hp > 0)) return 'TARGET'
   } else if ('target' in c) return 'TARGET'
   if (card.target === 'card') {
-    if (!c.targetUid || !canTargetCard(s, c.uid, c.targetUid, c.mode === 'process')) return 'TARGET'
+    if (
+      !c.targetUid ||
+      !canTargetCard(s, c.uid, c.targetUid, c.mode === 'process' || card.ops.some(([op]) => op === 'freeMod'))
+    )
+      return 'TARGET'
   } else if ('targetUid' in c) return 'TARGET'
   const valid = choices(s, c.uid)
   if (valid.length ? c.spend === undefined || !valid.includes(c.spend) : 'spend' in c) return 'CHOICE'
@@ -88,7 +108,8 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
     )
       return 'CONDITION'
     if (
-      (op === 'release' && !p.block) ||
+      ((op === 'release' || op === 'guardBurst') && !p.block) ||
+      (op === 'machine' && (p.parts < a || s.advanced?.machine)) ||
       (op === 'amplify' && !p.amplifiable) ||
       (op === 'prime' && p.primed) ||
       (op === 'counter' && p.counter) ||
@@ -113,7 +134,7 @@ export function playOptions(s: CombatState, onlyUid?: string): PlayCommand[] {
       const process = card.target === 'student-or-card'
       if (process) result.push({ ...c, mode: 'store' })
       for (const targetUid of s.hand) {
-        if (canTargetCard(s, uid, targetUid, process))
+        if (canTargetCard(s, uid, targetUid, process || card.ops.some(([op]) => op === 'freeMod')))
           result.push(process ? { ...c, targetUid, mode: 'process' } : { ...c, targetUid })
       }
       continue

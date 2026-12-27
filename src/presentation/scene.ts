@@ -11,7 +11,10 @@ export interface MotionOptions {
   reduced: boolean
 }
 function materialOf({ action, id }: Cut, source: Rig) {
-  if (action.type === 'TRIGGERED') return ['stand', 'chair', 'launcher'].includes(action.cause) ? 'TE' : 'EN'
+  if (action.type === 'TRIGGERED') {
+    if (action.relicId === 'R11' || action.cause === 'burn') return 'SC'
+    return ['stand', 'chair', 'launcher', 'machine', 'scrap'].includes(action.cause) ? 'TE' : 'EN'
+  }
   if (action.type !== 'CARD_PLAYED') return source.kind
   return id === 'BA03' ? 'BA03' : id.slice(0, 2)
 }
@@ -43,6 +46,12 @@ export function scene(
     const r = page?.querySelector(selector)?.getBoundingClientRect()
     return r?.width && r.height ? new DOMPoint(r.x + r.width / 2, r.y + r.height / 2) : undefined
   }
+  const scrapOrigins = new Map<string, DOMPoint>()
+  for (const event of events)
+    if (event.type === 'ADVANCED' && event.effect === 'SCRAP' && event.uid) {
+      const pos = center(`.hand .card[data-uid="${event.uid}"]`)
+      if (pos) scrapOrigins.set(event.uid, pos)
+    }
   const motions = transfers.map((move) => ({
     ...move,
     from:
@@ -168,6 +177,10 @@ export function scene(
       foot = source.foot()
     const ratio = clamp(stage.clientWidth / 800 + 0.2)
     const device = shift(foot, (id === 'chair' || id === 'nextBlock' ? 140 : 83) * ratio, -19 * ratio)
+    for (const id of cut.relics) {
+      const relic = center(`[data-relic="${id}"]`)
+      if (relic) paint.pulse(relic, id, age, reduced)
+    }
     if (before.advanced) {
       const student = actors.student
       const pad = shift(student.guard(), 0, -34 * ratio)
@@ -268,13 +281,24 @@ export function scene(
       const spend = action.type === 'CARD_PLAYED' ? action.spend : 0
       if (action.type === 'TRIGGERED') {
         const cause = action.cause
-        if (cause === 'launcher' || cause === 'stand') {
+        if (cause === 'burn') {
+          paint.scorch(actor.foot(), hit.target, elapsed, reduced)
+        } else if (cause === 'machine' || cause === 'scrap' || cause === 'relic') {
+          const home =
+            cause === 'relic'
+              ? center(`[data-relic="${action.relicId}"]`)
+              : cause === 'machine'
+                ? center('[data-resource="machine"]')
+                : scrapOrigins.get(action.uid ?? '')
+          paint.automatic(cause, home ?? device, target, t / impact, reduced, action.relicId ?? action.cardId)
+        } else if (cause === 'launcher' || cause === 'stand') {
           const pos = cause === 'stand' ? actors.e2.emit() : device
           if (!reduced) paint.trail(pos, target, material, elapsed + impact, impact, 0, 'TE02')
           if (elapsed < 0) paint.mark(pos, 'hook', 50, reduced, { 'data-origin': cause, 'data-cause': cause })
         } else if (cause !== 'chair') {
-          const pos = cause === 'return' ? actor.note() : source.guard()
-          if (cause !== 'return') paint.mark(pos, 'shield', t, reduced)
+          const dodge = action.cardId === 'EN20'
+          const pos = cause === 'return' ? actor.note() : dodge ? source.foot() : source.guard()
+          if (cause !== 'return') paint.mark(pos, dodge ? 'dodge' : 'shield', t, reduced)
           paint.rebound(pos, target, elapsed, hit.raw, cause, reduced)
         }
       } else if (!reduced && hit.raw > hit.disrupted) {
@@ -287,7 +311,7 @@ export function scene(
         paint.trail(launch, dest, material, elapsed + impact, impact, spend, move, hit.hit === 2)
       }
       if (elapsed < 0) continue
-      if (hit.damage) {
+      if (hit.damage && hit.cause !== 'burn') {
         const hurt = actor.hurt()
         paint.splash(hurt, material, hit.target, elapsed, heavy, reduced, actor.unit())
         if (id === 'TE04') paint.prop(id, hurt, elapsed, reduced)
@@ -389,7 +413,7 @@ export function animateBattle(
     try {
       const cues = storyboard(before, events).cues
       const main =
-        cues.find((c) => ['guard.full', 'guard.partial', 'hit.hp', 'evade'].includes(c.key)) ??
+        cues.find((c) => ['guard.full', 'guard.partial', 'hit.hp', 'evade', 'status.burn'].includes(c.key)) ??
         cues.find((c) => !c.key.startsWith('launch.')) ??
         cues[0]
       if (main) play(main)

@@ -1,6 +1,6 @@
 import { createRunBattle, type EncounterId, type CombatState } from '../core'
 import { visitorGroups } from '../content/visitors'
-import { periods, rules03, type MapKind, type MapNode, type Period, type Run03 } from './types'
+import { periods, is04, type MapKind, type MapNode, type Period, type Run03 } from './types'
 
 /** A draw is addressed, never consumed by viewing a room or by another stream. */
 export function roll(s: Run03, stream: string, index: number, max: number, nodeId = s.currentNode): number {
@@ -151,10 +151,11 @@ export function previewNode(s: Run03, n: MapNode): CombatState {
     hp: s.hp,
     deck: s.deck,
     period: n.time,
-    ruleset: rules03,
+    ruleset: s.ruleset,
     link: s.activeLink,
     relics: s.relics,
     effects,
     ...(reserved && s.reservedUid ? { reservedUid: s.reservedUid } : {}),
+    ...(reserved && is04(s) && s.companionUid ? { companionUid: s.companionUid } : {}),
   })
 }

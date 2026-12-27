@@ -2,7 +2,17 @@ import { useState } from 'react'
 import { Actor } from '../presentation'
 import { cards, enemies, effectiveCard, type CombatState } from '../core'
 import { afterSchool } from '../run/afterSchool'
-import { isC, previewLesson, routeChoices, type RunState, type Route } from '../run'
+import { Kind } from './Kind'
+import {
+  is04,
+  partner04,
+  validDeck,
+  isC,
+  previewLesson,
+  routeChoices,
+  type RunState,
+  type Route,
+} from '../run'
 import { intentCopy } from './IntentCopy'
 import { CardCopy } from './CardCopy'
 import { EffectText } from './Effects'
@@ -62,7 +72,31 @@ export function Branches({ run, select }: { run: RunState; select: (route: Route
     </div>
   )
 }
-export function Offers({ run: s, select }: { run: RunState; select: (id: string | null) => void }) {
+const entry: Record<string, string> = {
+  EN06: '남긴 방어를 공격에',
+  EN05: '공격을 막고 반격',
+  EN04: '회피를 큰 한 방으로',
+  SC04: '열을 모아 폭발',
+  SC05: '열을 바로 써서 방어',
+  SC11: '불붙이고 다른 적 노리기',
+  TE02: '부품으로 공격과 설치',
+  TE05: '펜과 교과서를 가공',
+  TE11: '캔은 버려도 공격',
+  PE05: '기세를 모아 마무리',
+  PE06: '위험할 때 역전',
+  PE11: '공격과 방어를 번갈아',
+}
+export function Offers({
+  run: s,
+  select,
+  replaceUid,
+}: {
+  replaceUid?: string
+  run: RunState
+  select: (id: string | null) => void
+}) {
+  const current = is04(s)
+  const partner = current && s.phase === 'REWARD' && (s.period === 1 || s.period === 21) ? partner04(s) : null
   const first = s.phase === 'STARTER'
   const [inspect, show] = useState<string>()
   const preview = isC(s) && s.phase === 'REWARD' && s.period === 1 ? previewLesson(s, 4) : null
@@ -78,25 +112,56 @@ export function Offers({ run: s, select }: { run: RunState; select: (id: string 
       )}
       <div className="first-draft">
         {choices.map((id) => {
+          if (id.startsWith('VOUCHER-'))
+            return (
+              <article key={id}>
+                <button className="draft-pick" onClick={() => select(id)} data-testid={'reward-' + id}>
+                  개조권 · 한 장 강화
+                </button>
+              </article>
+            )
+          const invalid =
+            current &&
+            !!replaceUid &&
+            !validDeck(
+              [
+                ...s.deck.filter((c) => c.uid !== replaceUid),
+                {
+                  id,
+                  baseId: id,
+                  uid: 'preview',
+                  type: 'subject',
+                  subject: s.pendingCourse,
+                  source: 'starter',
+                  upgrade: 0,
+                },
+              ],
+              s.ruleset,
+            )
           const card = effectiveCard(id, 0, undefined, s.ruleset)
           return (
-            <article key={id} data-offer={id}>
+            <article key={id} data-offer={id} data-companion={id === partner || undefined}>
               <button
                 className="draft-pick"
                 data-testid={(first ? 'starter-' : 'reward-') + id}
+                disabled={invalid}
                 onClick={() => select(id)}
               >
                 <span className="sample-art">
                   <CardArt id={id} />
+                  {current && <Kind kind={card.id === 'SC05' ? 'ATTACK' : card.kind} />}
                   <span className="cost" aria-label={'정신력 ' + card.cost}>
                     {card.cost}
                   </span>
                 </span>
                 <span className="draft-description">
                   <b>{card.name}</b>
+                  {id === partner && <strong className="partner">첫 짝꿍</strong>}
+                  {invalid && <span className="bad">마지막 공격 수단을 남겨 주세요.</span>}
                   <span>
                     <CardCopy id={id} ruleset={s.ruleset} />
                   </span>
+                  {current && first && <strong className="entry">{entry[id]}</strong>}
                   {first && (id === 'TE02' || id === 'SC03') && (
                     <em>첫 전투 · {id === 'TE02' ? '부품' : '열'} +1</em>
                   )}

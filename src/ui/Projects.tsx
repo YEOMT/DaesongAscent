@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { cards, type RunCard } from '../core'
+import { cards, relics04, type RunCard } from '../core'
 import {
+  is04,
+  relicReady,
   canRemove,
   canUpgrade,
   canCraft,
@@ -23,16 +25,43 @@ import data from '../../docs/brief/v0.3/data/content.json'
 import text from '../../docs/brief/v0.3/data/advanced.json'
 import './projects.css'
 
-export function Relic({ id }: { id: string }) {
-  const relic = data.relics.find((r) => r.id === id)!
+const requirements: Record<string, string> = {
+  guard: '방어',
+  pay: '체력 지불',
+  'heat+cool': '열 획득과 소비',
+  'part+spend2': '부품 획득과 2개 소비',
+  landing: '매트 착지 또는 구르기',
+  twoClasses: '서로 다른 두 과목',
+  cashGuard: '방어를 쓰는 공격',
+  blockCard: '방어 카드',
+  dodge: '회피',
+  useHeat: '열 활용',
+  burn: '화상',
+  usePart: '부품 소비',
+  'mod+basic': '기본기와 가공',
+  scrap: '직접 버리기',
+  momentum: '기세',
+  comeback: '역전 카드와 공격',
+  'blockCard+attack': '방어 카드와 공격',
+  basic: '기본기',
+  attack: '공격',
+}
+export function Relic({ id, s }: { id: string; s: Run03 }) {
+  const current = is04(s)
+  const relic = current ? relics04[id] : data.relics.find((r) => r.id === id)!
+  if (!relic) throw new Error('유물 정보 누락 ' + id)
+  const inactive = current && s.relics.includes(id) && !relicReady(s, id)
   return (
     <span className="relic">
       <RelicArt id={id} />
       <span>
         <b>{relic.name}</b>
         <small>
-          <Rich text={text.relics[id as keyof typeof text.relics]} />
+          <Rich text={current ? relics04[id].text : text.relics[id as keyof typeof text.relics]} />
         </small>
+        {inactive && (
+          <small className="bad">현재 덱에서 발동 불가 · {requirements[relics04[id].requires]} 필요</small>
+        )}
       </span>
     </span>
   )
@@ -41,7 +70,15 @@ export function Relic({ id }: { id: string }) {
 export function RelicOffer({ s, send }: TermProps) {
   return (
     <>
-      <p>전투마다 한 번 발동해요. 가방에 넣을 유물을 고르세요.</p>
+      {s.phase === 'EXAM_GIFT' && (
+        <p className="term-note">첫 시험 합격 · 잃은 체력 절반 회복 · 교재비 500원 수령</p>
+      )}
+      <p>
+        전투마다 한 번 발동해요.{' '}
+        {s.phase === 'EXAM_GIFT'
+          ? '한 개를 고르거나 넘기면 두 번째 수강 신청으로 이동해요.'
+          : '가방에 넣을 유물을 고르세요.'}
+      </p>
       <div className="term-options">
         {s.relicOffer.map((id) => (
           <button
@@ -49,7 +86,7 @@ export function RelicOffer({ s, send }: TermProps) {
             key={id}
             onClick={() => send({ kind: 'RELIC', visitId: s.visitId, id })}
           >
-            <Relic id={id} />
+            <Relic s={s} id={id} />
           </button>
         ))}
       </div>
@@ -95,7 +132,16 @@ export function Synergy({ s, send }: TermProps) {
           {!available ? (
             <p>과목별로 정규 원본이 한 종류씩 필요해요.</p>
           ) : (
-            !linkReady(s) && <p>발동에 필요한 카드 · {sources[id]}</p>
+            !linkReady(s) && (
+              <p>
+                발동에 필요한 카드 ·{' '}
+                {is04(s) && id === 'EN_PE'
+                  ? '회피 카드'
+                  : is04(s) && id === 'TE_PE'
+                    ? '가공 카드와 기본기'
+                    : sources[id]}
+              </p>
+            )
           )}
           {available && ['MAP', 'PROJECT', 'MAINTENANCE'].includes(s.phase) && (
             <button data-testid="toggle-link" onClick={() => send({ kind: 'LINK', enabled: !s.activeLink })}>
@@ -115,7 +161,7 @@ export function Synergy({ s, send }: TermProps) {
         <div className="relic-bag">
           <h3>가방</h3>
           {s.relics.map((id) => (
-            <Relic key={id} id={id} />
+            <Relic s={s} key={id} id={id} />
           ))}
         </div>
       )}
@@ -183,6 +229,7 @@ export function TargetPick({
 export function Workshop({ s, send }: TermProps) {
   const [edit, select] = useState<'REMOVE' | 'UPGRADE' | 'RESERVE'>()
   const visitId = s.visitId
+  const voucher = s.phase === 'VOUCHER'
   const project = s.phase === 'PROJECT'
   const reselect = s.phase === 'RESELECT'
   const early = project && s.period % 20 === 7
@@ -205,7 +252,7 @@ export function Workshop({ s, send }: TermProps) {
       return s.reselectFrom === 'event' ? '다음 전투 첫 손에 들어와요.' : '시험 첫 손에 들어와요.'
     if (group(c)) return '이 사건의 백지 ' + group(c) + '장을 한 번에 반납해요.'
     if (
-      fusionId(s) === 'TE_PE' &&
+      (fusionId(s) === 'TE_PE' || (is04(s) && s.deck.some((c) => c.id === 'TE05'))) &&
       c.type === 'basic' &&
       s.deck.filter((v) => v.type === 'basic').length === 1
     )
@@ -217,7 +264,9 @@ export function Workshop({ s, send }: TermProps) {
   }
   return (
     <>
-      {reselect ? (
+      {voucher ? (
+        <p>개조권으로 한 장을 강화하거나 넘길 수 있어요.</p>
+      ) : reselect ? (
         <p>예약한 카드를 제거했어요. 새 카드를 고르거나 예약을 포기하세요.</p>
       ) : (
         <p>
@@ -261,16 +310,18 @@ export function Workshop({ s, send }: TermProps) {
             다시 예약
           </button>
         ) : (
-          (['UPGRADE', 'REMOVE'] as const).map((kind) => (
-            <button
-              data-testid={kind}
-              disabled={!eligible(kind).length}
-              key={kind}
-              onClick={() => select(kind)}
-            >
-              {kind === 'UPGRADE' ? '한 장 강화' : '한 장 제거'}
-            </button>
-          ))
+          (['UPGRADE', 'REMOVE'] as const)
+            .filter((k) => !voucher || k === 'UPGRADE')
+            .map((kind) => (
+              <button
+                data-testid={kind}
+                disabled={!eligible(kind).length}
+                key={kind}
+                onClick={() => select(kind)}
+              >
+                {kind === 'UPGRADE' ? '한 장 강화' : '한 장 제거'}
+              </button>
+            ))
         )}
         {early && (
           <button data-testid="defer" onClick={() => send({ kind: 'DEFER', visitId })}>
@@ -284,11 +335,11 @@ export function Workshop({ s, send }: TermProps) {
         )}
         {!project && (
           <button data-testid="pass" onClick={() => send({ kind: 'PASS', visitId })}>
-            {reselect ? '예약 포기' : '정비 건너뛰기'}
+            {voucher ? '넘기기' : reselect ? '예약 포기' : '정비 건너뛰기'}
           </button>
         )}
       </div>
-      {!reselect && !early && <Faculty course={s.currentTeacher!} second={s.region === 2} />}
+      {!voucher && !reselect && !early && <Faculty course={s.currentTeacher!} second={s.region === 2} />}
       {edit && (
         <TargetPick
           s={s}

@@ -2,6 +2,79 @@
 const shield = 'M16 3 29 7 27 19Q25 25 16 30 7 25 5 19L3 7Z'
 const sword = 'M3 29 6 19 19 6 26 13 13 26Z'
 const atlas: Record<string, [string, React.ReactNode]> = {
+  attack: [
+    '공격',
+    <g>
+      <path d="M5 25 20 4l10-2-2 10-21 15Z" fill="#ff5449" />
+      <path d="M10 23 25 7" stroke="#fff3b8" strokeWidth="2" />
+      <path d="m5 14 13 13-3 3L2 17Z" fill="#ffbc39" />
+    </g>,
+  ],
+  block: [
+    '방어',
+    <g>
+      <path d={shield} fill="#57b7ff" />
+      <path d="M16 7v18M9 13h14" stroke="#e4fdff" strokeWidth="3.5" />
+    </g>,
+  ],
+  skill: [
+    '보조',
+    <g>
+      <path d="m14 2 4 11 11 4-11 4-4 9-4-9-9-4 9-4Z" fill="#ffd454" />
+      <path d="M25 1v9m-4-5h8M25 23v7m-3-4h6" stroke="#172746" strokeWidth="3.3" />
+      <path d="M25 1v9m-4-5h8M25 23v7m-3-4h6" stroke="#fff3bc" strokeWidth="1.6" />
+    </g>,
+  ],
+  choice: [
+    '선택',
+    <g>
+      <path d="M15 28v-8Q4 18 6 9H2l7-7 7 7h-5q0 5 5 6" fill="#72c5ff" />
+      <path d="M14 29V16q7-1 7-7h-5l7-7 7 7h-4q1 8-7 12v8Z" fill="#ff7963" />
+    </g>,
+  ],
+  chain: [
+    '교대',
+    <g transform="rotate(-34 16 16)">
+      <rect x="1.8" y="9" width="16" height="14" rx="6" fill="#80caff" />
+      <rect x="14" y="9" width="16" height="14" rx="6" fill="#ff9e52" />
+      <path d="M10 16h12" strokeWidth="4" />
+    </g>,
+  ],
+  burn: [
+    '화상',
+    <g>
+      <path d="M4 25Q-1 18 7 8L8 15Q17 8 13 1Q22 4 20 17Q26 12 26 7Q37 29 17 30Q9 31 4 25Z" fill="#55ec85" />
+      <path d="M13 28Q8 23 14 16l1 6q5-3 5-6 7 9-3 12Z" fill="#f2ff92" stroke="#16643f" strokeWidth="1.5" />
+      <path d="M11 16 15 11" stroke="#f2fff2" strokeWidth="1.7" />
+    </g>,
+  ],
+  burnOut: [
+    '화상으로 취소',
+    <g>
+      <path d="M4 24Q0 17 8 9l1 6Q17 8 14 2Q21 5 21 16q4-3 5-8Q36 27 18 30 8 31 4 24Z" fill="#61ea92" />
+      <path d="M4 28 28 4" strokeWidth="6" />
+      <path d="M4 28 28 4" stroke="#fff7de" strokeWidth="2" />
+    </g>,
+  ],
+  machine: [
+    '자동 연필깎이',
+    <g>
+      <path d="M4 7h19v21H4Z" fill="#ffb538" />
+      <path d="M7 3h13v5H7ZM23 12h6v10h-6Z" fill="#accde5" />
+      <circle cx="13" cy="17" r="6" fill="#ffe39a" />
+      <circle cx="13" cy="17" r="2.6" fill="#223456" stroke="none" />
+    </g>,
+  ],
+  turns: [
+    '남은 턴',
+    <g>
+      <path d="M7 5h18Q24 13 18 16q6 3 7 11H7q0-8 7-11-6-3-7-11Z" fill="#bbe8ff" />
+      <path d="M5 4h22M5 28h22" strokeWidth="4" />
+      <path d="M11 10h10l-5 5Zm5 10 5 5H11Z" fill="#db6500" stroke="none" />
+    </g>,
+  ],
+  up: ['증가', <path d="M2 22 16 6l14 16-6 4-8-9-8 9Z" fill="#fff298" />],
+  down: ['감소', <path d="M2 10 16 26l14-16-6-4-8 9-8-9Z" fill="#fff4c4" />],
   split: [
     '분열',
     <>
@@ -139,15 +212,11 @@ const atlas: Record<string, [string, React.ReactNode]> = {
   ],
   dodge: [
     '회피',
-    <>
-      <g strokeLinejoin="round" strokeLinecap="round">
-        <path d="M8 17Q0 8 6 3Q15 -1 15 15L15 18Z" fill="#47d8b3" stroke="#162442" strokeWidth="2.4" />
-        <path d="M8 21L15 21Q16 31 10 28Z" fill="#a5f0ff" stroke="#162442" strokeWidth="2.4" />
-        <path d="M18 21Q17 8 24 7Q32 8 25 21Z" fill="#47d8b3" stroke="#162442" strokeWidth="2.4" />
-        <path d="M18 24L24 24Q23 32 18 29Z" fill="#a5f0ff" stroke="#162442" strokeWidth="2.4" />
-        <path d="M8 7L8 10M22 14L23 12" fill="none" stroke="#fffdf1" strokeWidth="2.0" />
-      </g>
-    </>,
+    <g>
+      <path d="M6 26Q5 15 13 10L10 15Q17 3 28 3q4 11-3 17l-7 2 5 1q-4 6-17 3Z" fill="#78cdff" />
+      <path d="M3 30 23 9" strokeWidth="3" />
+      <path d="M13 17 17 12" stroke="#f9ffff" strokeWidth="2" />
+    </g>,
   ],
   counter: [
     '반격',
@@ -156,7 +225,7 @@ const atlas: Record<string, [string, React.ReactNode]> = {
         <path d="M3 11L14 7 26 11Q25 24 14 30Q4 24 3 11Z" fill="#53b7ff" stroke="#162442" strokeWidth="2.4" />
         <path
           d="M14 2L3 12 14 21 14 15Q25 13 29 24Q31 7 14 7Z"
-          fill="#ffcf4f"
+          fill="#ff7668"
           stroke="#162442"
           strokeWidth="2.4"
         />
@@ -198,18 +267,12 @@ const atlas: Record<string, [string, React.ReactNode]> = {
   ],
   heat: [
     '열',
-    <>
-      <g strokeLinejoin="round" strokeLinecap="round">
-        <path
-          d="M8 29Q0 21 6 11L10 16Q17 8 14 2Q24 4 24 16L28 12Q32 25 22 29Q15 32 8 29Z"
-          fill="#ff5c4c"
-          stroke="#162442"
-          strokeWidth="2.4"
-        />
-        <path d="M16 29Q6 28 14 19L15 23Q19 18 19 13Q28 26 16 29Z" fill="#ffcf4f" stroke="none" />
-        <path d="M19 8L20 11" fill="none" stroke="#fffdf1" strokeWidth="2.0" />
-      </g>
-    </>,
+    <g>
+      <path d="M7 16V7a5 5 0 0 1 10 0v9a8 8 0 1 1-10 0Z" fill="#fff8df" />
+      <path d="M12 11v10" stroke="#f76822" strokeWidth="4" />
+      <circle cx="12" cy="23" r="4.5" fill="#ff7321" stroke="none" />
+      <path d="M22 6h7m-7 6h4m-4 6h7" strokeWidth="3" />
+    </g>,
   ],
   beaker: [
     '교사 비커',

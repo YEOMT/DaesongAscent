@@ -20,6 +20,7 @@ import { labels as moves } from '../core/intent'
 import { isVisitorId } from '../content/visitors'
 export { moves }
 const resources = {
+  forcedComeback: '작전 시간',
   plays: '직접 사용',
   attacks: '공격 횟수',
   lastLoss: '직전 손실',
@@ -164,14 +165,19 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
       return e.cause === 'return'
         ? e.cycle + '주기 · 기록 반환'
         : e.cause === 'counter'
-          ? '빈칸 추론 · 반격'
+          ? (e.cardId ? cards[e.cardId].name : '빈칸 추론') + ' · 반격'
           : e.cardId
             ? cards[e.cardId].name + ' · 자동 발동'
             : '시험 범위 밖 숙어 · 예약 발동'
     case 'DAMAGE':
       return (
         <span>
-          {name(e.target)} {e.hit}타 · <Effect kind={e.raw ? 'hit' : 'quiet'}>원피해 {e.raw}</Effect>
+          {e.cause === 'burn' && <Effect kind="dot">화상 </Effect>}
+          {e.cause === 'scrap' && '직접 버리기 · '}
+          {e.relicId && advancedLabel(e.relicId) + ' · '}
+          {e.cause === 'machine' && '자동 연필깎이 · '}
+          {name(e.target)} {e.hit}타 ·{' '}
+          <Effect kind={e.cause === 'burn' ? 'dot' : e.raw ? 'hit' : 'quiet'}>원피해 {e.raw}</Effect>
           {e.bonus !== 0 && (
             <>
               {' '}

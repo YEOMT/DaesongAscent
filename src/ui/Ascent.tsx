@@ -1,7 +1,8 @@
 import { School, schoolName } from './School'
 import { Workshop, RelicOffer, Synergy } from './Projects'
 import { Timetable, Reservation } from './Timetable'
-import { is03, isCourseRun, isC, removalWarnings } from '../run'
+import { Research, TermReport, Recommendations } from './Gallery'
+import { is04, isTermRun, runOpened, type Profile, isCourseRun, isC, removalWarnings } from '../run'
 import { actionName, type Subject } from '../core'
 import { SubjectArt } from './CardArt'
 import { Offers, Branches } from './Offers'
@@ -37,6 +38,8 @@ const subjects = {
   PROJECT: '프로젝트',
   MAINTENANCE: '시험 전 정비',
   RELIC: '유물',
+  EXAM_GIFT: '첫 시험 기념품',
+  VOUCHER: '개조권',
   SCHOOL: '학교',
   ENROLL: '영어 수강 신청',
   STARTER: '선생님의 제안',
@@ -112,6 +115,8 @@ export function Ascent({
   home,
   enroll,
   retry,
+  profile,
+  practice,
 }: {
   run: RunState
   preferences: SettingsProps
@@ -120,13 +125,16 @@ export function Ascent({
   home: () => void
   enroll: (starterId?: string, course?: 'afterSchool', replaceUid?: string) => void
   retry: () => void
+  profile: Profile
+  practice?: () => void
 }) {
   const [deck, show] = useState(false)
   const [edit, choose] = useState<Edit>()
   const [selected, pick] = useState<RunCard>()
   const phase = s.phase
   const b = isCourseRun(s)
-  const term = is03(s) ? s : null
+  const term = isTermRun(s) ? s : null
+  const latest = is04(s) ? s : null
   const fatal =
     term?.result?.won === false
       ? term.events.findLast((e) => e.type === 'DAMAGE' && e.target === 'student' && e.hpAfter === 0)
@@ -219,13 +227,23 @@ export function Ascent({
                       </button>
                     ))}
                 </div>
+                {latest && latest.mode === 'regular' && <Research subject={course} xp={profile.xp[course]} />}
                 <div className="advisor">
                   <span className="faculty">
                     <Actor id="advisor" kind={staff[course]} />
                   </span>
                   <div>
                     <b>{enemies[staff[course]].name}</b>
-                    <h2>{question[course]}</h2>
+                    <h2>
+                      {latest
+                        ? {
+                            TE: '부품을 모을까, 기본기를 고칠까, 캔을 버릴까?',
+                            EN: '방어를 쓸까, 반격할까, 피할까?',
+                            SC: '열을 모을까, 식힐까, 불을 붙일까?',
+                            PE: '기세를 모을까, 역전할까, 공수를 바꿀까?',
+                          }[course]
+                        : question[course]}
+                    </h2>
                   </div>
                 </div>
               </>
@@ -284,9 +302,11 @@ export function Ascent({
       }
       case 'SCHOOL':
         return term && <School s={term} send={onAction} />
+      case 'VOUCHER':
       case 'MAINTENANCE':
       case 'PROJECT':
         return term && <Workshop s={term} send={onAction} />
+      case 'EXAM_GIFT':
       case 'RELIC':
         return term && <RelicOffer s={term} send={onAction} />
       case 'MAP':
@@ -313,8 +333,17 @@ export function Ascent({
                 </select>
               </label>
             )}
+            {latest &&
+              replacement &&
+              basics === 1 &&
+              (latest.pendingCourse === 'TE' || s.deck.some((c) => c.id === 'TE05')) && (
+                <p className="bad">
+                  마지막 기본기를 교체하면 글루건 예열로 부품만 얻어요. 글루건의 첫 짝꿍은 투석기로 바뀌어요.
+                </p>
+              )}
             <Offers
               run={s}
+              replaceUid={replacement}
               select={(id) => {
                 if (id) enroll(id, undefined, replacement)
               }}
@@ -325,7 +354,11 @@ export function Ascent({
         return (
           <>
             {term && (s.period === 1 || s.period === 21) && (
-              <p className="term-note">받은 카드는 다음 시험 외 전투 첫 손에 들어와요.</p>
+              <p className="term-note">
+                {latest
+                  ? '다음 시험 외 전투 첫 손에 받은 카드가 와요. 첫 짝꿍을 받으면 대표도 함께 와요.'
+                  : '받은 카드는 다음 시험 외 전투 첫 손에 들어와요.'}
+              </p>
             )}
             <Offers run={s} select={(card) => onAction({ kind: 'REWARD', offerId: s.offer!.id, card })} />
           </>
@@ -497,11 +530,17 @@ export function Ascent({
                 <Effect kind="guard">{fatal.blocked} 막음</Effect>
               </p>
             )}
+            {latest && <TermReport profile={profile} s={latest} opened={runOpened(latest)} />}
             <div className="row wrap">
               <button data-testid="retry-run" className="primary" onClick={retry}>
                 <Icon name="retry" />
-                같은 시드로 재도전
+                {latest ? '새 등반' : '같은 시드로 재도전'}
               </button>
+              {latest && practice && (
+                <button data-testid="same-practice" onClick={practice}>
+                  같은 판 연습 · 연구점 0
+                </button>
+              )}
               <button onClick={home}>로비로</button>
             </div>
             {term && (
@@ -517,7 +556,12 @@ export function Ascent({
             {s.rewards.length
               ? s.rewards.map((o) => (
                   <div key={o.id}>
-                    {o.period}교시 · {o.chosen ? cards[o.chosen].name : '받지 않음'}
+                    {o.period}교시 ·{' '}
+                    {o.chosen
+                      ? o.chosen.startsWith('VOUCHER-')
+                        ? '개조권'
+                        : cards[o.chosen].name
+                      : '받지 않음'}
                   </div>
                 ))
               : '보상 없음'}
@@ -586,13 +630,19 @@ export function Ascent({
         {phase !== 'MAP' && (
           <>
             <small>
-              {s.course ? '방과 후 · ' : ''}
+              {latest && latest.mode !== 'regular'
+                ? latest.mode === 'guest'
+                  ? '손님 연습 · '
+                  : '같은 판 연습 · '
+                : s.course
+                  ? '방과 후 · '
+                  : ''}
               {b && phase === 'ENROLL'
                 ? (second ? '2' : '1') + '구간 · 수강 신청'
                 : (s.subject ? subjectName + ' · ' : '') +
                   (second && phase === 'STARTER' ? 21 : s.period) +
                   '교시 · ' +
-                  subjects[phase]}
+                  (phase === 'EXAM_GIFT' ? '시험 합격' : subjects[phase])}
             </small>
             <h1>
               {phase === 'STARTER' ? (
@@ -661,6 +711,7 @@ export function Ascent({
           ) : (
             <>
               {term && <Synergy s={term} send={onAction} />}
+              {latest && <Recommendations s={latest} />}
               {canReview && (
                 <button data-testid="review" className="primary" onClick={() => pair(true)}>
                   <Icon name="retry" />두 턴 복습
