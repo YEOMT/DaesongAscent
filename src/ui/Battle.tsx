@@ -225,7 +225,7 @@ export function Battle(props: Props) {
     handMotion.prepare(page.current)
     help.close()
     g.busy = true
-    if (command.kind === 'END_TURN') g.end = performance.now()
+    const endAt = command.kind === 'END_TURN' ? performance.now() : -Infinity
     const hadFocus = page.current?.contains(document.activeElement)
     reset()
     lock(true)
@@ -255,6 +255,8 @@ export function Battle(props: Props) {
       )
         firstGuard.current = step.after.rev
       g.rev = step.after.rev
+      // Guard only consecutive turn ends. An accepted play starts a new input sequence.
+      g.end = endAt
       handMotion.begin(step.events)
       const frame = draws.begin(run, s, step.events, display)
       const running = animateBattle(stage.current!, s, step.after, step.events, motionOptions, frame, () => {
