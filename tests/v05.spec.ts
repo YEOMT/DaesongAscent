@@ -22,6 +22,10 @@ test('국어 첫 전투 · 원고와 방어, 저장된 보상, 세로 지도와 
   }
   await page.goto('/')
   await click('new-run')
+  await page.getByTestId('advanced-seed').click()
+  await page.fill('#run-seed', '4294967296')
+  await expect(page.getByTestId('create-run')).toBeDisabled()
+  await expect(page.locator('#seed-range')).toHaveAttribute('role', 'alert')
   await page.fill('#run-seed', '3')
   await click('create-run')
   await expect(page.locator('.courses05 button')).toHaveCount(12)

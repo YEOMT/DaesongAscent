@@ -8,7 +8,7 @@ export const rooms = {
   elite: '정예',
   shop: '매점',
   help: '상담',
-  unknown: '물음표',
+  unknown: '미지의 방',
   exam: '보스',
   lunch: '급식',
   infirmary: '보건실',
@@ -46,7 +46,15 @@ export function Map05({
   }
   useLayoutEffect(() => {
     locate(false)
-  }, [position])
+    const resize = new ResizeObserver(() => locate(false))
+    resize.observe(viewport.current!)
+    const restore = () => locate(false)
+    window.addEventListener('pageshow', restore)
+    return () => {
+      resize.disconnect()
+      window.removeEventListener('pageshow', restore)
+    }
+  }, [position, start])
   function navigate(e: KeyboardEvent<HTMLDivElement>) {
     const el = viewport.current!
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -163,14 +171,28 @@ export function Map05({
                 name={n.kind === 'intro' ? 'Room.battle' : `Room.${n.kind}`}
                 size={n.kind === 'exam' ? 28 : 24}
               />
+              {n.access === 'past' && (
+                <span className="visited072" aria-hidden="true">
+                  <MintIcon name="Preview.check" size={15} />
+                </span>
+              )}
             </button>
           ))}
         </div>
       </div>
-      <button className="locate05" aria-label="현재 위치" onClick={() => locate(true)}>
-        <MintIcon name="Icon.target" />
-        {current.floor}층
-      </button>
+      <footer className="legend072">
+        <span>
+          {start}~{start + page.length - 1}층
+        </span>
+        <span>
+          <MintIcon name="Room.unknown" size={17} />
+          {rooms.unknown}
+        </span>
+        <button className="locate05" aria-label="현재 위치" onClick={() => locate(true)}>
+          <MintIcon name="Icon.target" />
+          {current.floor}층
+        </button>
+      </footer>
     </section>
   )
 }

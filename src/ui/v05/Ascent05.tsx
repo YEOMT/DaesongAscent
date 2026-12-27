@@ -8,6 +8,7 @@ import {
   subjects07,
   is07,
   isFestivalRun,
+  replaceable06,
   type Subject,
   is06,
   type PageRun,
@@ -33,7 +34,7 @@ import { colors041, displayCopy } from '../catalog041'
 import { Review, Pair, copyLabel } from '../Review'
 import { Map05 } from './Map05'
 import { Campus05, Workshop05 } from './Campus05'
-import { Choice05, Links05, Relic05, CardList05, type Actions05 } from './Choices'
+import { Choice05, Links05, Relic05, CardList05, swapLabel, type Actions05 } from './Choices'
 import { DualSelect, DualReward, staff } from './Dual06'
 import './ascent05.css'
 import './festival06.css'
@@ -107,6 +108,12 @@ function Draft({ s, send }: Actions05) {
   const [link, setLink] = useState<string | false | undefined>()
   const course = s.pendingCourse!
   const xp = s.milestones.find((m) => m.period === s.floor)?.points
+  const basics =
+    starter && s.stage > 1
+      ? s.deck.filter((c) =>
+          isFestivalRun(s) ? replaceable06(s, c.uid) : c.type === 'basic' && !c.temporary,
+        )
+      : []
   const choices = starter ? (s.starterChoices ?? starterOptions07(course)) : s.offer!.cards
   function take(id: string) {
     if (starter)
@@ -138,19 +145,21 @@ function Draft({ s, send }: Actions05) {
       </h1>
       {starter && s.stage > 1 && (
         <>
-          <label>
-            덱에{' '}
-            <select data-testid="replace-choice" value={swap} onChange={(e) => replace(e.target.value)}>
-              <option value="">추가</option>
-              {s.deck
-                .filter((c) => c.type === 'basic')
-                .map((c) => (
-                  <option key={c.uid} value={c.uid}>
-                    {copyLabel(s.deck, c, s.ruleset)} 교체
-                  </option>
-                ))}
+          {!!basics.length && (
+            <select
+              aria-label={subjects[course] + ' 카드 추가 또는 교체'}
+              data-testid="replace-choice"
+              value={swap}
+              onChange={(e) => replace(e.target.value)}
+            >
+              <option value="">덱에 추가</option>
+              {basics.map((c) => (
+                <option key={c.uid} value={c.uid}>
+                  {swapLabel(s, c)}
+                </option>
+              ))}
             </select>
-          </label>
+          )}
           <Links05 s={s} pending value={link ?? s.selectedLink} change={setLink} />
         </>
       )}
@@ -158,7 +167,8 @@ function Draft({ s, send }: Actions05) {
         {choices.map((id) => (
           <Choice05
             key={id}
-            id={id}
+            s={s}
+            card={{ id }}
             label={starter ? '선택' : '받기'}
             select={() => take(id)}
             testId={(starter ? 'starter-' : 'reward-') + id}
@@ -167,7 +177,7 @@ function Draft({ s, send }: Actions05) {
       </div>
       {!starter && isFestivalRun(s) && s.reroll && (
         <button data-testid="reroll" onClick={() => send({ kind: 'REROLL', offerId: s.offer!.id })}>
-          다시 뽑기
+          보상 다시 뽑기
         </button>
       )}
       {!starter && (
@@ -252,12 +262,17 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
                 {enemies[s.result.source].name} · {actionName(s.ruleset, s.result.move)}
                 {lastBlow(s.events)}
               </p>
+              <p>
+                {s.major && subjects[s.major] + ' 심화 · '}
+                {s.stats.battles}전투 · {s.stats.turns}턴
+              </p>
               <div className="row wrap">
+                <button onClick={() => open('history')}>기록</button>
                 <button data-testid="retry-run" className="primary" onClick={retry}>
                   새 등반
                 </button>
                 <button data-testid="same-practice" onClick={practice}>
-                  같은 시드 연습
+                  같은 조건으로 연습
                 </button>
               </div>
             </>
@@ -271,13 +286,20 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
               <br />
               {s.stats.battles}전투 · {s.stats.turns}턴 · 카드 {s.stats.cardsPlayed}장 사용
             </p>
+            {is07(s) && s.major && <p>{subjects[s.major]} 심화</p>}
+            <div className="row wrap">
+              <button onClick={() => open('deck')}>덱 {s.deck.length}장</button>
+              <button onClick={() => open('relics')}>
+                유물 {s.relics.length + Number(is07(s) && !!s.majorRelic)}개
+              </button>
+            </div>
             <TermReport s={s} profile={profile} opened={runOpened(s)} />
             <div className="row wrap">
               <button data-testid="retry-run" className="primary" onClick={retry}>
                 새 등반
               </button>
               <button data-testid="same-practice" onClick={practice}>
-                같은 시드 연습
+                같은 조건으로 연습
               </button>
               <button onClick={() => open('history')}>기록</button>
             </div>
@@ -296,6 +318,7 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
           home={home}
           deck={() => open('deck')}
           history={() => open('history')}
+          relics={() => open('relics')}
           reduced={reduced}
         />
       ) : (
@@ -310,7 +333,10 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
                 <Icon name="home" />
               </button>
               <b>
-                <small>{s.mode === 'regular' ? '스테이지 ' + stage : '연습 ' + stage}</small>
+                <small>
+                  {s.mode === 'regular' ? '' : '연습 · '}
+                  {stage}구간
+                </small>
                 {stages[stage - 1]} · {floor}층
               </b>
               <span>
@@ -365,8 +391,22 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
           ) : panel === 'history' ? (
             <>
               <p>
-                시드 {s.seed} · {floor}층
+                {floor}층 ·{' '}
+                {s.result
+                  ? s.result.won
+                    ? is07(s) && s.graduated
+                      ? '졸업'
+                      : '수료'
+                    : '등반 종료'
+                  : '등반 중'}{' '}
+                {is07(s) && s.major && ' · ' + subjects[s.major] + ' 심화'}
               </p>
+              <div className="row wrap">
+                <button onClick={() => open('deck')}>덱 {s.deck.length}장</button>
+                <button onClick={() => open('relics')}>
+                  유물 {s.relics.length + Number(is07(s) && !!s.majorRelic)}개
+                </button>
+              </div>
               {[...s.enrolled.slice(0, 4), ...(is07(s) && s.major ? [s.major] : [])].map((course, i) => (
                 <details key={i}>
                   <summary>
@@ -392,7 +432,13 @@ export function Ascent05({ run: s, profile, preferences, gear, home, send, pract
                   {e.line} {displayCopy(e.result)}
                 </p>
               ))}
-              <Export run data={exportRun(s)} />
+              <details>
+                <summary>기록 상세</summary>
+                <p>
+                  시드 {s.seed} · 규칙판 {s.ruleset}
+                </p>
+                <Export run data={exportRun(s)} />
+              </details>
             </>
           ) : panel === 'relics' ? (
             <div className="relics05">

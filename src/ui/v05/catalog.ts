@@ -16,16 +16,16 @@ import festivalRelics from '../../data06/relics06.json'
 const faces: Record<string, [string, string, string?]> = {
   ...faces07,
   MA01: ['결산 · 7 피해', '수열 1칸당 +{4/5} · 3칸부터 방어 4'],
-  MA02: ['방어 {10/13}', '직전 비용 2면 6 피해'],
+  MA02: ['방어 {10/13}', '직전 기본 비용 2면 6 피해'],
   MA03: ['{3/6} 피해', '다음 비용 2를 1 할인 · 턴당 1회'],
   MA04: ['{3/5} 피해', '소멸'],
-  MA05: ['{10/13} 피해', '직전 비용 2면 방어 6'],
+  MA05: ['{10/13} 피해', '직전 기본 비용 2면 방어 6'],
   MA06: ['방어 {9/12}', '절약 1당 방어 4 추가 · 최대 8'],
   MA07: ['방어 {5/8}', '수열을 이으면 1장 뽑기'],
   MA08: ['{4/5} 피해', '직전과 같은 비용이면 한 번 더'],
   MA09: ['{1/2}장 뽑기', '손에서 한 장 1 할인 · 소멸'],
   MA10: ['결산 · 방어 {4/7}', '수열 1칸당 방어 3 추가'],
-  MA11: ['2장 뽑기', '직전 비용 2면 방어 {9/13}'],
+  MA11: ['2장 뽑기', '직전 기본 비용 2면 방어 {9/13}'],
   MA12: ['비용 3 이상 2 할인', '이번 턴 다음 1장{/ · 1장 뽑기} · 소멸'],
   MA13: ['{5/6}×2 피해', '절약 1당 1타 추가 · 최대 2타 추가'],
   MA14: ['결산 · 전체 {8/11} 피해', '칸당 +4 · 3칸부터 1장 뽑기'],
@@ -67,7 +67,7 @@ const faces: Record<string, [string, string, string?]> = {
   AR_TE: ['방어 10', '부품 1로 다음 한 장까지 밑색 유지'],
   AR_PE: ['방어 7', '빨강 기세 2 · 파랑 회피 1'],
   AR_MU: ['8 피해 · 셋째면 색 효과 두 배', '빨강 +5 · 파랑 방어 5 · 노랑 1장 뽑기'],
-  MA_AR: ['10 피해', '직전 비용 1이면 +6 · 직전 방어면 방어 8'],
+  MA_AR: ['10 피해', '직전 기본 비용 1이면 +6 · 직전 방어면 방어 8'],
   KO01: ['{5/7} 피해', '원고를 지워 절반 추가 (최대 6)', '원고 수치를 반으로 나누고 소수점 이하는 버린다.'],
   KO02: ['방어 5', '공격 원고를 지워 방어 {5/8} 추가'],
   KO03: ['방어 {5/8} · 원고 보관', '없으면 방어 {5/8} 기록 후 보관'],
@@ -96,7 +96,7 @@ const faces: Record<string, [string, string, string?]> = {
     '원고를 지워 최대 12 추가 후 방어로 기록',
     '추가한 피해만큼 방어 원고를 남긴다.',
   ],
-  MU01: ['6 피해', '셋째면 전체 {4/6} 피해 추가', '선택한 적도 살아 있으면 추가 피해를 받는다.'],
+  MU01: ['6 피해', '셋째 박자면 이후 적 전체 {4/6} 피해', '선택한 적도 살아 있으면 추가 피해를 받는다.'],
   MU02: ['방어 {7/10}', '둘째로 끝내면 다음 턴 정신력 +1'],
   MU03: ['{6/8} 피해', '직전 방어 +4 · 다른 과목 +2', '두 조건이 맞으면 둘 다 더한다.'],
   MU04: ['{4/7} 피해', '첫 카드면 1장 뽑기'],
@@ -126,29 +126,39 @@ const faces: Record<string, [string, string, string?]> = {
   PE_MU: ['4×3 피해', '셋째면 방어 8'],
   KO_MU: ['8 피해 · 원고를 지워 방어 8', '셋째에 지우면 피해와 방어 12'],
 }
-function ink(text: string) {
-  return text.replace(
-    /(\d+(?:×\d+)? 피해|방어 \d+|\d+장 뽑기|독 \d+|화상 \d+|빈틈 1|정신력 \+\d+|첫 타 회피)/g,
-    (t) =>
-      '[' +
-      (t.includes('피해')
-        ? 'hit'
-        : t.includes('방어') || t.includes('회피')
-          ? 'guard'
-          : t.startsWith('독 ') || t.startsWith('화상 ')
-            ? 'dot'
-            : t.includes('빈틈')
-              ? 'debuff'
-              : 'flow') +
-      '|' +
-      t +
-      ']',
+// Color complete, authored effect phrases. A number by itself (a turn,
+// cap, condition or threshold) never chooses a tone or a game outcome.
+export function ink(text: string) {
+  const units = [
+    ['hit', /\d+(?:×\d+)? 피해|피해 [−+]\d+|\d+ 반격|다음 공격 첫 타 \+\d+/],
+    ['guard', /방어 [−+]?\d+|첫 타 회피|회피 [−+]?\d+|첫 타 −\d+/],
+    ['dot', /독 [−+]?\d+|화상 \d+/],
+    ['debuff', /빈틈 \+?\d+/],
+    [
+      'resource',
+      /도시락 [−+]?\d+칸?|기세 [−+]?\d+|수열 \d+칸|열 [−+]?\d+|부품 [−+]?\d+|원고 (?:\d+ )?지우기|신뢰 [−+]?\d+|교역권 [−+]?\d+장?/,
+    ],
+    [
+      'flow',
+      /정신력 [−+]?\d+|기본 비용 \d+|\d+장 (?:더 )?(?:뽑기|뽑고|버리기|버리고)|소멸|다음 턴 뽑기 \+\d+|비용 −\d+/,
+    ],
+  ] as const
+  return units.reduce(
+    (copy, [key, expression]) =>
+      copy.replace(new RegExp(expression, 'g'), (value) => '[' + key + '|' + value + ']'),
+    text,
   )
+}
+const notes07: Record<string, string> = {
+  HI: '연표에는 이 적이 최근 두 번의 적 턴에 독으로 잃은 체력을 기록한다.',
+  HO: '도시락은 최대 2칸이며 다음 턴에도 남는다.',
+  ET: '이번 턴 첫 약속만 적용한다. 지키면 신뢰를 얻는다. 신뢰는 최대 3이다.',
+  SO: '직전 과목은 이번 턴에 마지막으로 낸 과목 카드로 정한다. 교역권은 최대 2장이고 턴이 끝나면 사라진다.',
 }
 const korean =
   '이번 턴 마지막으로 기록한 공격이나 방어 한 줄이 원고다. 보관하면 덮어쓰지 않고 다음 턴 끝까지 유지한다.'
 const music =
-  '직접 낸 카드 세 장마다 셋째 박자다. 턴이 끝나면 처음으로 돌아간다. 다른 과목은 음악 이외의 수강 과목 카드만 센다.'
+  '직접 낸 카드로 박자를 센다. 심화 유물의 보정도 적용한다. 다른 과목은 음악 이외의 수강 과목 카드만 센다.'
 export const newCards = Object.fromEntries(
   [...cards, ...pairs, ...mathArt, ...festivalPairs, ...dawnCards, ...dawnPairs].map((row) => {
     const { id, displayName, cost } = row
@@ -208,7 +218,7 @@ export const newCards = Object.fromEntries(
         detail: pair
           ? ink(row.rule)
           : 'build' in row && faces07[id]
-            ? ink(row.baseRule + ' · 강화 시 ' + row.upgradeChange)
+            ? notes07[id.slice(0, 2)]
             : 'art' in row
               ? subject === '수학'
                 ? '비용은 할인 전 숫자다. 1씩 오르면 수열이 이어진다. 결산하면 수열을 비운다. 절약과 할인은 이번 턴에만 적용된다.'
@@ -220,6 +230,18 @@ export const newCards = Object.fromEntries(
     ]
   }),
 )
+// Compact descriptions for the inventory, gallery and battle tooltips.
+const relicCopy: Record<string, string> = {
+  R25: '[resource|원고]를 처음 지우면 [flow|1장 뽑기].',
+  R31: '처음 [resource|수열 3칸]을 이으면 [guard|방어 5].',
+  R47: '[resource|교역권]을 쓰면 다음 턴 [flow|2장 더 뽑기].',
+  R49: '첫 턴 [guard|방어 8].',
+  R50: '전투 시작 후 세 번째 카드를 내면 [guard|방어 9].',
+  R51: '두 번째 턴 [flow|정신력 +1].',
+  R52: '첫 방어 카드를 내면 [flow|1장 뽑기].',
+  R53: '정신력을 쓴 첫 유틸 카드로 [flow|정신력 1 회복].',
+  R54: '[guard|방어] 뒤에도 피해가 남는 첫 적 공격을 [guard|최대 7] 줄인다.',
+}
 const notes = [
   '잉크가 먼저 닳을까, 내 틀린 답이 먼저 줄어들까.',
   '한쪽 모서리만큼은 새것이다.',
@@ -242,7 +264,7 @@ export const newRelics = Object.fromEntries(
       legacyName: displayName,
       subject,
       unlockPoints: unlockPoints ?? 0,
-      effectText: ink(rule),
+      effectText: relicCopy[id] ?? ink(rule),
       usesPerBattle: perBattle,
       lore: notes[i] ?? '',
       art: 'relics/' + id + '.svg',

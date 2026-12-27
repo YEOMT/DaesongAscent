@@ -3,7 +3,7 @@ import paths from './mintCassette/integration/icons.json'
 const names: Record<string, string> = {
   attack: '공격',
   block: '방어',
-  skill: '보조',
+  skill: '유틸',
   choice: '선택',
   chain: '교대',
   burn: '화상',

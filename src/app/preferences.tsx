@@ -1,3 +1,5 @@
+import terms from '../ui/v072/terms072.json'
+import '../ui/v072/readability.css'
 import type { Hero } from '../ui/mintCassette/integration/mint'
 import { HeroChoice } from '../ui/mintCassette/Hero'
 import { cardName, setDisplayHero } from '../ui/catalog041'
@@ -148,29 +150,50 @@ export function Settings({
           </div>
         )
       })}
-      <p>
-        {connected === 5 ? '원곡 파일 연결' : '원곡 파일 미연결'} · {connected}/5 연결
-      </p>
-      <h3>조작 방법</h3>
-      <p>
-        카드를 목표로 끌거나 카드와 대상을 차례로 누르세요. 빠르게 두 번 누르면 대상이 하나일 때 바로 씁니다.
-        방어는 학생을, 전체 공격은 적 하나를 누르세요. 빈 곳이나 느린 재탭으로 취소합니다.
-      </p>
-      <p>
-        칩으로 소비량을 정합니다. {cardName('EN06', ruleset)}는 학생을 누르면 방어를 유지하고, 적을 누르면
-        방어를 써서 공격합니다. 카드에 1초 머물면 요약이 보입니다. 길게 누른 뒤 한 번 더 탭하거나 우클릭 또는
-        I로 상세를 여세요. 의도와 상태는 가리키거나 눌러 보세요.
-      </p>
+      <details className="preferences072">
+        <summary>음악 설정 · 연결 관리</summary>
+        <p>
+          {connected === 5 ? '원곡 파일 연결' : '원곡 파일 미연결'} · {connected}/5 연결
+        </p>
+        <p>원곡이 없는 곳에서는 배경음악 없이 진행해요. 효과음은 따로 조절할 수 있어요.</p>
+      </details>
       <button data-testid="practice" className="primary" data-mint-button="primary" onClick={practice}>
         조작 연습
       </button>
-      <p>
-        숫자 1~9로 카드를 고르고, 방향키나 Tab으로 이동하세요. Enter 또는 Space로 확정하고 Esc로 취소합니다.
-      </p>
-      <p>
-        체력을 모두 잃기 전에 적을 쓰러뜨리세요. 턴이 끝나면 손패를 버리고 적이 왼쪽부터 행동합니다. 방어와
-        회피는 이번 적 단계까지만 유지됩니다.
-      </p>
+      <details className="preferences072">
+        <summary>조작법 보기</summary>
+        <h4>터치와 마우스</h4>
+        <p>
+          카드를 끌거나 카드와 대상을 차례로 눌러요. 대상이 하나일 때는 빠르게 두 번 눌러 바로 써요. 빈 곳을
+          누르거나 카드를 천천히 다시 누르면 취소돼요.
+        </p>
+        <p>
+          방어는 학생을, 전체 공격은 적 하나를 눌러요. 칩으로 소비량을 정해요. {cardName('EN06', ruleset)}는
+          학생을 누르면 방어를 유지하고 적을 누르면 방어를 써서 공격해요.
+        </p>
+        <p>
+          손패 위에 1초 머물면 요약이 보여요. 길게 누른 뒤 다시 탭하거나 우클릭하면 상세가 열려요. 적의 행동과
+          상태는 아이콘을 누르거나 가리켜 확인해요.
+        </p>
+        <h4>키보드</h4>
+        <p>
+          숫자 1~9로 카드를 고르고 방향키나 Tab으로 이동해요. Enter 또는 Space로 확정하고 Esc로 취소해요. I로
+          카드 상세를 열어요.
+        </p>
+        <h4>턴 종료</h4>
+        <p>손패를 버리고 적이 왼쪽부터 행동해요. 방어와 회피는 이번 적 단계까지만 유지돼요.</p>
+      </details>
+      <details className="preferences072">
+        <summary>전투 용어</summary>
+        <dl>
+          {terms.glossary.map(({ term, help }) => (
+            <div key={term}>
+              <dt>{term}</dt>
+              <dd>{help}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
     </Modal>
   )
 }

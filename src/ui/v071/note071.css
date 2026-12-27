@@ -115,7 +115,11 @@
   cursor: pointer;
 }
 .note071.receipt05 button {
-  width: 66px;
+  width: auto;
+  min-width: 82px;
+  gap: 5px;
+  white-space: normal;
+  font-weight: 680;
   color: var(--ink);
 }
 .result071 {
@@ -422,4 +426,142 @@ body:has(.story071[data-gain]) .receipt05.note071 .changes071 {
 }
 .stage071 .after071 .prop071 .patch071 {
   pointer-events: none;
+}
+
+/* 072: a visible action is also the button's accessible name. */
+.content05 .event05.note071 {
+  width: min(100%, 424px);
+  gap: 10px;
+  padding: 24px clamp(14px, 4vw, 24px) 9px;
+}
+.content05 .event05.note071 .line071 {
+  max-width: 22em;
+  min-width: 0;
+  color: #263c4b;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 560;
+  line-height: 1.5;
+  text-wrap: balance;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.content05 .event05 .prop071 {
+  width: min(195px, 50vw, 29dvh);
+}
+.content05 .event05 .choices071 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 10px;
+  width: min(100%, 21rem);
+  margin: 6px 0 0;
+}
+.content05 .event05 .choices071 button {
+  grid-template-columns: 28px minmax(0, 1fr);
+  justify-items: start;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 52px;
+  aspect-ratio: auto;
+  padding: 9px 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px var(--ink);
+  white-space: normal;
+}
+.content05 .event05 .choices071 button .ink071 {
+  width: 26px;
+  height: 26px;
+}
+.content05 .event05 .choices071 button .caption072 {
+  display: block;
+  width: 100%;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  font-weight: 680;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+.content05 .event05 .choices071 button:active {
+  background: #d8f1e5;
+  transform: translateY(2px);
+  box-shadow: none;
+}
+@media (max-height: 660px) {
+  .content05 .event05.note071 {
+    gap: 6px;
+    padding-block: 18px 4px;
+  }
+  .content05 .event05 .prop071 {
+    width: min(160px, 23dvh);
+  }
+  .content05 .event05 .choices071 button {
+    min-height: 48px;
+    padding-block: 7px;
+  }
+}
+@media (max-height: 515px) and (orientation: landscape) {
+  .content05 .event05.note071 {
+    width: min(100%, 610px);
+    gap: 6px 12px;
+    grid-template-columns: min(25vw, 170px) minmax(0, 1fr);
+    padding: 12px 14px 3px;
+  }
+  .content05 .event05.note071:not(:has(.prop071)) {
+    width: min(100%, 428px);
+  }
+  .content05 .event05 .prop071 {
+    width: 100%;
+  }
+  .content05 .event05 .choices071 {
+    gap: 7px;
+    margin-top: 2px;
+  }
+  .content05 .event05 .choices071 button {
+    min-height: 44px;
+    padding-block: 5px;
+  }
+  .content05 .event05 .line071 {
+    font-size: 0.9375rem;
+    line-height: 1.38;
+  }
+  .ascent05 .content05:has(.event05.note071) > div {
+    padding-block: 12px 9px;
+  }
+}
+@media (max-height: 355px) and (orientation: landscape) {
+  .content05 .event05.note071,
+  .content05 .event05.note071:not(:has(.prop071)) {
+    display: flex;
+    width: min(100%, 660px);
+    gap: 4px;
+  }
+  .content05 .event05 .line071 {
+    max-width: none;
+  }
+  .content05 .event05 .prop071 {
+    display: none;
+  }
+  .content05 .event05 .choices071 {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .content05 .event05 .choices071 button {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+}
+
+.content05 .changes071 > span {
+  max-width: 100%;
+  flex-wrap: wrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }

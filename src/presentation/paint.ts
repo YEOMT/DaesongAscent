@@ -546,7 +546,7 @@ export function painter(stage: HTMLElement) {
           ink,
           2,
         )
-        break
+        return true
       }
       case 'pollock':
       case 'cleat': {

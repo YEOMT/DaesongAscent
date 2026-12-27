@@ -215,7 +215,7 @@ function Layer({ cue: c, remove }: { cue: Cue; remove: () => void }) {
         </span>
       )}
       {c.move && <img className="spark071" alt="" src={mintURL('vfx/' + effects[c.move] + '071.svg')} />}
-      <Changes071 gain={c.gain} />
+      <Changes071 gain={c.gain} compact />
     </div>
   )
 }
@@ -258,8 +258,8 @@ export function playStory071(before: RunState, after: RunState, action: RunActio
     flags: r?.flags,
     icon: side ? r?.eventId + '-' + side : undefined,
     move,
-    from: center(source),
-    center: center(prop ?? note),
+    from: center(source?.querySelector('.ink071') ?? source),
+    center: center(prop?.getClientRects().length ? prop : note),
     prefs,
     seq: 'story/' + before.runId + '/' + before.visitId + '/' + before.rev,
     delivery,
@@ -276,7 +276,6 @@ export function playStory071(before: RunState, after: RunState, action: RunActio
     arrivalCue = { key: arrivalKey(after), cue }
     return
   }
-  if (side && source) guardRepeat(source)
   showStory(cue)
 }
 
@@ -291,19 +290,6 @@ export function useStoryArrival071(s: PageRun) {
     arrivalCue = undefined
     showStory(cue)
   }, [s])
-}
-
-function guardRepeat(source: Element) {
-  const b = source.getBoundingClientRect()
-  const once = (e: MouseEvent) => {
-    if (!e.detail || e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
-      return
-    if (e.target instanceof Element && e.target.closest('[data-testid=leave]')) return
-    e.preventDefault()
-    e.stopImmediatePropagation()
-  }
-  window.addEventListener('click', once, { once: true, capture: true })
-  window.setTimeout(() => window.removeEventListener('click', once, true), 215)
 }
 
 function showStory(cue: Cue) {

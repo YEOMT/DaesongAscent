@@ -29,6 +29,7 @@ test('학생 외형과 설정은 이어하기의 원본 카드와 판정 기록�
   })
   await page.reload()
   await click('new-run')
+  await page.getByTestId('advanced-seed').click()
   await page.locator('#run-seed').fill('3')
   await click('create-run')
   await expect(page.getByTestId('hero-boy')).toHaveAttribute('aria-pressed', 'true')

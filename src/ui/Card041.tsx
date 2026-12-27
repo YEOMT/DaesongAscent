@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
-import { effectiveCard, isAscentRuleset, cost06, runRuleset07, type CombatState } from '../core'
+import { isAscentRuleset, cost06, type CombatState } from '../core'
 import { CardPicture, frameUrl } from './Art041'
-import { authored, EffectText, speech, type Line } from './Effects'
+import { authored, EffectText, Rich, Effect, speech, type Line } from './Effects'
 import { Glyph, glyphPath } from './Glyph'
-import { cardUI, cardName, upgradeName, targetName, colors041 } from './catalog041'
+import { cardName, cardView, colors041, type CardIdentity } from './catalog041'
+export { cardView } from './catalog041'
 import { live041 } from './live041'
 import type { Aim } from './gesture'
 import './card041.css'
@@ -26,8 +27,9 @@ export function Badge({ name }: { name: string }) {
 export function handView(s: CombatState, uid: string, aim: Aim) {
   const physical = s.cards[uid]
   const live = live041(s, uid, aim)
-  const state = upgradeName(physical.id, physical.upgrade, physical.temporaryUpgrade)
-  const { id, processed, held, exhaust } = physical
+  const print = cardView({ ...physical, uid, ruleset: s.ruleset })
+  const { state, row } = print
+  const { processed, held, exhaust } = physical
   const base = s.festival ? cost06(s, uid).base : live.cost
   const enemy = s.enemies.find((e) => e.hp && e.marked === uid)
   const mark = enemy?.id === 'paper' ? 'redLine' : enemy ? 'lost' : undefined
@@ -45,15 +47,20 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
     processed ? '가공 +' + processed : '',
     state === '임시' ? '임시 강화' : state,
   ]
-  const title =
-    cardName(id, s.ruleset, !!state) + ' · ' + cardUI[id].rarity + ' · ' + live.role + ' · ' + live.target
+  const title = print.name + ' · ' + row.rarity + ' · ' + live.role + ' · ' + live.target
   const summary = live.rows.flatMap((line, i) => (i ? [' · ', ...line] : line))
-  const detail = [...flags, live.context].filter(Boolean).join(' · ')
-  const label = [title, cardUI[id].subject, '정신력 ' + live.cost, speech(summary), detail]
-    .filter(Boolean)
-    .join(', ')
+  const notes = [...flags, live.context].filter(Boolean).join(' · ')
+  const rule =
+    !s.festival?.pending && !s.advanced?.exchange && (!aim.uid || aim.uid === uid) && !live.reason
+      ? authored(print.detail)
+      : []
+  const detail: Line = rule.length ? [...(notes ? [notes + ' · '] : []), ...rule] : [notes].filter(Boolean)
+  const label = [title, row.subject, '정신력 ' + live.cost, speech(summary), notes].filter(Boolean).join(', ')
   return {
     ...live,
+    print,
+    uid,
+    ruleset: s.ruleset,
     base,
     active: !isAscentRuleset(s.ruleset) && live.active,
     state,
@@ -97,7 +104,7 @@ function Results({ rows, active }: { rows: Line[]; active?: boolean }) {
             className={(i ? 'minor ' : 'mainline ') + width}
             data-current={(!i && active) || undefined}
           >
-            <EffectText parts={parts} />
+            <EffectText parts={parts} icons={length <= 7} />
           </span>
         )
       })}
@@ -105,38 +112,46 @@ function Results({ rows, active }: { rows: Line[]; active?: boolean }) {
   )
 }
 
+export function CardSummary(props: CardIdentity) {
+  const view = cardView(props)
+  return (
+    <span data-surface="light" data-card-summary={view.id} data-instance={view.uid}>
+      <b>{view.name}</b> · <Effect kind="flow">정신력 {view.cost}</Effect> · {view.role} · {view.target}
+      {view.state === '임시' && ' · 임시 강화'}
+      {!!view.processed && ' · 가공 +' + view.processed}
+      <br />
+      <Rich text={view.detail} />
+    </span>
+  )
+}
+
 export function Card041({
-  id,
-  upgrade = 0,
   size = 'full',
   live,
-}: {
-  id: string
-  upgrade?: number | boolean
+  ...identity
+}: CardIdentity & {
   size?: 'full' | 'tile' | 'mini' | 'hand'
   live?: ReturnType<typeof handView>
 }) {
-  const row = cardUI[id]
-  const up = live?.state ?? upgradeName(id, Number(upgrade))
+  const { id } = identity
+  const view = live?.print ?? cardView(identity)
+  const { row, state: up, processed, ruleset } = view
   const grade = row.rarity
   const [first, second = ''] = id.includes('_') ? id.split('_') : [id.slice(0, 2)]
   const mini = size === 'mini'
-  const cost = live?.cost ?? effectiveCard(id, up ? 1 : 0, undefined, runRuleset07).cost
+  const cost = live?.cost ?? view.cost
   const compact = size === 'tile' || size === 'hand'
-  const lines = compact ? (up ? row.plusHand : row.hand) : up ? row.plusFace : row.face
-  const rows = live?.rows ?? (lines ?? row.face).filter(Boolean).map(authored)
-  const role = live?.role ?? row.role
-  const dest = live?.target ?? targetName(row.target)
-  const name = cardName(id, runRuleset07)
-  const label = [
-    cardName(id, runRuleset07, !!up),
-    grade,
-    '정신력 ' + cost,
-    role,
-    row.subject,
-    dest,
-    ...rows.map(speech),
-  ].join(' · ')
+  const rows = live?.rows ?? (compact ? view.hand : view.face).map(authored)
+  const dense =
+    !mini &&
+    rows.reduce(
+      (count, line) => count + line.reduce((n, p) => n + (typeof p === 'string' ? p : p.text).length, 0),
+      0,
+    ) > 25
+  const role = live?.role ?? view.role
+  const dest = live?.target ?? view.target
+  const name = cardName(id, ruleset)
+  const label = live?.label ?? view.label
   const style = {
     ...colors041,
     '--frameArt': 'url("' + frameUrl(grade) + '")',
@@ -145,7 +160,10 @@ export function Card041({
   return (
     <span
       className={'card041' + (compact ? ' compact041' : '')}
+      data-surface="light"
       data-size={size}
+      data-dense={dense || undefined}
+      data-instance={view.uid}
       data-up={up}
       data-grade={grade}
       data-subject={first}
@@ -160,24 +178,19 @@ export function Card041({
           <Badge name={'Grade.' + grade} />
           {grade}
         </span>
-        {!mini && (
-          <span className="price041">
-            {cost}
-            {live && live.base !== cost && <s data-base-cost={live.base}>{live.base}</s>}
-          </span>
-        )}
+        {!mini && <span className="price041">{cost}</span>}
         <span className="sheet041">
           <span className="ill">
-            <CardPicture id={id} upgrade={up ? 1 : 0} lazy={mini} />
+            <CardPicture id={id} ruleset={ruleset} upgrade={up ? 1 : 0} lazy={mini} />
             {live?.mark && (
               <span className={live.mark === 'redLine' ? 'red-mark' : 'lost-page'}>
                 <Glyph icon={live.mark} />
               </span>
             )}
-            {!!live?.processed && (
+            {!!processed && (
               <span className="mod">
                 <Glyph icon="process" />
-                가공 +{live.processed}
+                가공 +{processed}
               </span>
             )}
           </span>
@@ -194,12 +207,16 @@ export function Card041({
                 )}
                 {role}
               </span>
-              <span className={'cname' + (name.length >= 9 ? ' small' : '')}>
+              <span
+                className={'cname' + (view.name.length >= 9 ? ' small' : '')}
+                data-long={view.name.length >= 11 || undefined}
+              >
                 {name}
                 {up && !name.endsWith('+') && <i>+</i>}
               </span>
               <span className="sub041">
-                <span>{row.subject}</span> · {dest}
+                <span className="subject072">{row.subject} · </span>
+                {dest}
               </span>
               <span className={live ? 'result041 effects' : 'result041'}>
                 <Results rows={rows} active={live?.active} />

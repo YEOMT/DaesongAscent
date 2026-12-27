@@ -1,18 +1,20 @@
-import { useRef, useState, useEffect, type ReactNode } from 'react'
+import { useRef, useState, useEffect, useId, type ReactNode, type PointerEvent } from 'react'
 import { type RunCard } from '../../core'
 import {
   type PageRun,
   type Subject07,
   isFestivalRun,
+  is07,
+  subjects07,
   type RunAction,
   linkOptions05,
   qualified,
 } from '../../run'
 import { pairs07 } from '../../content/advanced'
-import { Card041 } from '../Card041'
+import { Card041, CardSummary } from '../Card041'
 import { CardCopy } from '../CardCopy'
 import { CardInfo } from '../CardInfo'
-import { cardUI, cardName, relicUI } from '../catalog041'
+import { cardUI, cardView, type CardIdentity, relicUI } from '../catalog041'
 import { CardPicture, RelicPicture } from '../Art041'
 import { Rich } from '../Effects'
 import { copyLabel } from '../Review'
@@ -31,108 +33,193 @@ export function Relic05({ id }: { id: string }) {
     </span>
   )
 }
-export function Choice05({
-  id,
-  plus = false,
-  select,
-  label,
-  disabled = false,
-  selected,
-  testId,
-}: {
-  id: string
-  plus?: boolean
+type ChoiceProps = {
+  s: PageRun
+  card: CardIdentity
   select: () => void
   label: string
   disabled?: boolean
   selected?: boolean
   testId?: string
-}) {
-  const [info, inspect] = useState(false)
-  const timer = useRef<number>(0)
-  const held = useRef(false)
-  const [peek, show] = useState(false)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  const clear = () => window.clearTimeout(timer.current)
-  const delay = (touch: boolean) => {
-    clear()
-    timer.current = window.setTimeout(
-      () => {
-        held.current = touch
-        if (touch) inspect(true)
-        else show(true)
-      },
-      touch ? 550 : 1000,
-    )
-  }
-  if (id.startsWith('VOUCHER-'))
+}
+
+export function Choice05(props: ChoiceProps) {
+  const { s, card, select, testId } = props
+  if (card.id.startsWith('VOUCHER-'))
     return (
       <button onClick={select} data-testid={testId}>
         <MintIcon name="Glyph.up" />
         강화권
       </button>
     )
+  // Cards without a physical UID are proposals. The same prototype can be
+  // offered again after a refresh, but a pending press must not follow it.
+  const generation = [
+    s.runId,
+    s.visitId,
+    s.phase,
+    s.offer?.id,
+    s.rev,
+    card.uid,
+    card.id,
+    card.upgrade,
+    card.temporaryUpgrade,
+    card.processed,
+  ].join('/')
+  return <OfferedCard key={generation} {...props} />
+}
+
+type Press = { id: number; x: number; y: number; cancelled: boolean }
+function OfferedCard({ s, card, select, label, disabled, selected, testId }: ChoiceProps) {
+  const model = { ...card, ruleset: s.ruleset }
+  const view = cardView(model)
+  const [info, inspect] = useState(false)
+  const [peek, show] = useState(false)
+  const timer = useRef(0)
+  const press = useRef<Press | null>(null)
+  const tooltip = useId()
+  const clear = () => window.clearTimeout(timer.current)
+  function cancel() {
+    clear()
+    if (press.current) press.current.cancelled = true
+    show(false)
+  }
+  useEffect(() => {
+    const reset = () => {
+      window.clearTimeout(timer.current)
+      if (press.current) press.current.cancelled = true
+      show(false)
+    }
+    const events = ['scroll', 'resize', 'blur', 'pagehide', 'orientationchange', 'visibilitychange']
+    for (const event of events) window.addEventListener(event, reset, event !== 'blur')
+    return () => {
+      window.clearTimeout(timer.current)
+      for (const event of events) window.removeEventListener(event, reset, event !== 'blur')
+    }
+  }, [])
+  function details(button: HTMLButtonElement) {
+    cancel()
+    button.focus({ preventScroll: true })
+    show(false)
+    inspect(true)
+  }
+  function start(e: PointerEvent<HTMLButtonElement>) {
+    cancel()
+    if (e.pointerType !== 'touch' || e.isPrimary === false) return
+    const button = e.currentTarget
+    const p: Press = { id: e.pointerId, x: e.clientX, y: e.clientY, cancelled: false }
+    press.current = p
+    if (e.isTrusted && !button.hasPointerCapture(e.pointerId)) button.setPointerCapture(e.pointerId)
+    timer.current = window.setTimeout(() => {
+      if (press.current === p && !p.cancelled && button.isConnected) details(button)
+    }, 550)
+  }
+  function move(e: PointerEvent<HTMLButtonElement>) {
+    const p = press.current
+    if (p?.id === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) cancel()
+  }
   return (
-    <div data-offer={id} className="offer05">
+    <div
+      data-offer={card.id}
+      data-offer-uid={card.uid}
+      className="offer05"
+      onPointerDownCapture={(e) => {
+        if (e.isPrimary) press.current = null
+        else cancel()
+      }}
+      onClickCapture={(e) => {
+        const p = press.current
+        if (!p) return
+        // A keyboard activation has detail 0. A fresh physical tap has
+        // already replaced the old press, even if its pointerId is reused.
+        press.current = null
+        if (e.detail && p.cancelled) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+      }}
+    >
       <button
         className="sample-art"
         aria-pressed={selected}
         disabled={disabled}
-        aria-label={cardName(id, 'run-0.7.0', plus) + ' ' + label}
+        aria-label={view.label + ' · ' + label}
+        aria-keyshortcuts="I"
+        aria-describedby={peek ? tooltip : undefined}
         data-testid={testId}
         onFocus={(e) => {
-          if (e.currentTarget.matches(':focus-visible')) show(true)
+          if (!info && e.currentTarget.matches(':focus-visible')) show(true)
         }}
-        onBlur={() => show(false)}
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse') delay(false)
-        }}
-        onPointerLeave={() => {
-          clear()
+        onBlur={() => {
+          // WebKit can blur a previously keyboard-focused button while
+          // synthesizing the compatibility mouse click for a stationary tap.
+          if (!press.current) clear()
           show(false)
         }}
-        onPointerDown={(e) => {
-          held.current = false
-          clear()
-          if (e.pointerType === 'touch') delay(true)
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse' && !info) {
+            clear()
+            timer.current = window.setTimeout(() => show(true), 1000)
+          }
         }}
-        onPointerMove={(e) => {
-          if (e.pointerType === 'touch') clear()
+        onPointerLeave={(e) => {
+          if (e.pointerType !== 'touch') cancel()
         }}
-        onPointerCancel={clear}
-        onPointerUp={clear}
+        onPointerDown={start}
+        onPointerMove={move}
+        onPointerCancel={(e) => {
+          if (press.current?.id === e.pointerId) cancel()
+        }}
+        onPointerUp={(e) => {
+          if (press.current?.id === e.pointerId) {
+            move(e)
+            clear()
+            if (!press.current.cancelled) press.current = null
+          }
+        }}
         onKeyDown={(e) => {
-          if (e.key === 'i') inspect(true)
+          if (e.key === 'Escape') cancel()
+          if (e.repeat && [' ', 'Enter', 'i', 'I'].includes(e.key)) e.preventDefault()
+          else if (e.key.toLowerCase() === 'i') details(e.currentTarget)
         }}
         onClick={() => {
           clear()
-          if (!held.current) select()
-          held.current = false
+          if (!info) select()
         }}
       >
-        <Card041 id={id} upgrade={plus} />
+        <Card041 {...model} />
         <b>{label}</b>
       </button>
-      {peek && (
-        <span className="peek05" role="tooltip">
-          {cardUI[id].detail.replace(/\[[a-z]+\|([^\]]+)\]/g, '$1')}
+      {peek && !info && (
+        <span id={tooltip} className="peek05" role="tooltip">
+          <CardSummary {...model} />
         </span>
       )}
       <button
         className="info05"
-        aria-label={cardName(id, 'run-0.7.0') + ' 상세'}
-        onClick={() => inspect(true)}
+        aria-label={view.name + ' 상세'}
+        aria-haspopup="dialog"
+        onClick={(e) => details(e.currentTarget)}
       >
         <MintIcon name="Icon.info" />
       </button>
       {info && (
-        <Modal title={cardName(id, 'run-0.7.0', plus)} close={() => inspect(false)}>
-          <CardInfo id={id} ruleset="run-0.7.0" upgrade={plus ? 1 : 0} />
+        <Modal title={view.name} close={() => inspect(false)}>
+          <CardInfo {...model} />
         </Modal>
       )}
     </div>
   )
 }
+
+export const bossHand = (s: PageRun) =>
+  is07(s) && s.stage === 5 ? (s.floor >= 99 ? '100층' : '98층') + ' 첫 손패' : '보스전 첫 손패'
+export function swapLabel(s: PageRun, c: RunCard) {
+  const name = copyLabel(s.deck, c, s.ruleset)
+  const code = name.charCodeAt(name.length - 1)
+  return name + (code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0 ? '과' : '와') + ' 교체'
+}
+
 export function CardList05({
   s,
   list = s.deck,
@@ -147,17 +234,17 @@ export function CardList05({
       {list.map((c) => (
         <button key={c.uid} data-testid={'pick-' + c.uid} onClick={() => select(c)}>
           <span>
-            {cardUI[c.id] ? <Card041 id={c.id} upgrade={c.upgrade} size="mini" /> : <CardPicture id={c.id} />}
+            {cardUI[c.id] ? <Card041 {...c} ruleset={s.ruleset} size="mini" /> : <CardPicture id={c.id} />}
           </span>
           <span>
             <b>{copyLabel(s.deck, c, s.ruleset)}</b>
-            {c.uid === s.bossUid && <small> · 보스 시작 손패</small>}
+            {c.uid === s.bossUid && <small> · {bossHand(s)}</small>}
             {[
               s.reservedUid,
               s.companionUid,
               s.eventUid,
               ...(isFestivalRun(s) ? s.reservedUids : []),
-            ].includes(c.uid) && <small> · 시작 손패</small>}
+            ].includes(c.uid) && <small> · 다음 전투 첫 손패</small>}
             <CardCopy id={c.id} ruleset={s.ruleset} upgrade={c.upgrade} />
           </span>
         </button>
@@ -172,6 +259,7 @@ export function Pick05({
   accept,
   close,
   confirm = false,
+  confirmLabel,
 }: {
   s: PageRun
   title: string
@@ -179,6 +267,7 @@ export function Pick05({
   accept: (c: RunCard) => void
   close?: () => void
   confirm?: boolean
+  confirmLabel?: (c: RunCard) => string
 }) {
   const [chosen, pick] = useState<RunCard>()
   const content = chosen ? (
@@ -187,7 +276,7 @@ export function Pick05({
       <div className="row wrap">
         <button onClick={() => pick(undefined)}>다시 고르기</button>
         <button data-testid="confirm-edit" className="primary" onClick={() => accept(chosen)}>
-          {copyLabel(s.deck, chosen, s.ruleset)} · {title}
+          {confirmLabel ? confirmLabel(chosen) : copyLabel(s.deck, chosen, s.ruleset) + ' · ' + title}
         </button>
       </div>
     </>
@@ -226,13 +315,26 @@ export function Links05({
     ? ids.filter((id) => (selected ? pairs07[id].subjects.includes(selected) : value === id))
     : ids
   if (!ids.length && !value) return null
+  const missing =
+    value && !ids.includes(value)
+      ? subjects07.filter(
+          (k) =>
+            pairs07[value].subjects.includes(k) &&
+            (!list.includes(k) || (!qualified(s.deck, k) && s.enrolled.some((x) => x === k))),
+        )
+      : []
   return (
     <section className="links05">
       <h3>
         <MintIcon name="Status.link" />
         과목 연계 <small>전투당 1회</small>
       </h3>
-      {value && !ids.includes(value) && <p>{cardUI[value].subject} · 일시 정지</p>}
+      {value && !ids.includes(value) && (
+        <p>
+          연계 조건 부족 ·{' '}
+          {missing.length ? missing.map((k) => subjects[k]).join(' · ') : cardUI[value].subject}
+        </p>
+      )}
       <div>
         {bySubject &&
           list.map((subject) => (
@@ -260,7 +362,7 @@ export function Links05({
         ))}
         {change && (
           <button disabled={!value} aria-pressed={!value} onClick={() => change(false)}>
-            끄기
+            연계 해제
           </button>
         )}
       </div>

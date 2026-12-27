@@ -121,7 +121,15 @@ export function Modal({ title, children, close }: { title: string; children: Rea
     </dialog>
   )
 }
-export function Export({ data, run = false }: { data: string; run?: boolean }) {
+export function Export({
+  data,
+  run = false,
+  original = false,
+}: {
+  data: string
+  run?: boolean
+  original?: boolean
+}) {
   return (
     <button
       data-testid="export"
@@ -134,7 +142,7 @@ export function Export({ data, run = false }: { data: string; run?: boolean }) {
       }}
     >
       <Icon name="save" />
-      JSON 내보내기
+      {original ? '원본 파일 저장' : '기록 파일 저장'}
     </button>
   )
 }

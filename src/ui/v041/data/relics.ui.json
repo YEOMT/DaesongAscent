@@ -5,7 +5,7 @@
     "legacyName": "금 간 급식판",
     "subject": "공통",
     "unlockPoints": 0,
-    "effectText": "한 타를 [guard|전부 막으면] 다음 턴 [guard|방어 3]",
+    "effectText": "한 타를 [guard|완전히 막으면] 다음 턴 [guard|방어 3].",
     "lore": "돈가스는 잘려도 이 판은 두 동강 나지 않았다.",
     "art": "assets/relics/R01.png",
     "usesPerBattle": 1

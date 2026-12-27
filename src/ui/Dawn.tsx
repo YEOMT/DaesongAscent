@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import type { CombatState, Enemy, Subject07 } from '../core'
 import { Glyph } from './Glyph'
 import { help } from './Help'
+import { term } from './v072/term'
 import { cardName } from './catalog041'
 import './mintCassette/dawn.css'
 
@@ -13,15 +14,16 @@ type ChipProps = {
   text?: string
   broken?: boolean
 }
-function Marker({ id, icon, title, text = '', children, broken }: ChipProps) {
+function Marker({ id, icon, title, text, children, broken }: ChipProps) {
+  const description = text ?? term(id === 'promise' ? '약속' : title.split(' ')[0])
   return (
     <button
       type="button"
       className="status marker07"
       data-resource={id}
       data-broken={broken || undefined}
-      aria-label={title}
-      {...help(id, { title, text })}
+      aria-label={[title, description].filter(Boolean).join(', ')}
+      {...help(id, { title, text: description })}
     >
       <span data-surface="light">
         <Glyph icon={icon} />
@@ -64,10 +66,16 @@ export function Trade07({ s }: { s: CombatState }) {
   const d = s.dawn
   if (!d || !d.trade) return null
   return (
-    <span role="img" className="trade07" data-resource="trade" aria-label={'교역권 ' + d.trade}>
+    <button
+      type="button"
+      className="trade07"
+      data-resource="trade"
+      aria-label={'교역권 ' + d.trade + '장'}
+      {...help('trade', { title: '교역권 ' + d.trade + '장', text: term('교역권') })}
+    >
       <Glyph icon="trade07" />
       <b>{d.trade}</b>
-    </span>
+    </button>
   )
 }
 

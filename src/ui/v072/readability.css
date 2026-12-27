@@ -1,0 +1,40 @@
+.preferences072 {
+  margin: 10px 0;
+  color: var(--ink);
+  line-height: 1.55;
+}
+.preferences072 > summary {
+  background: #e0f4e9;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-weight: 800;
+}
+.preferences072 > summary:focus-visible {
+  outline: 3px solid #176762;
+  outline-offset: 2px;
+}
+.preferences072[open] > summary {
+  margin-bottom: 9px;
+}
+.preferences072 input {
+  max-width: 80%;
+}
+.preferences072 dt {
+  font-weight: 800;
+  color: #155f5d;
+}
+.preferences072 dl > div {
+  padding: 0.48em 0;
+  border-bottom: 1px solid #ccd8d2;
+}
+.preferences072 dd {
+  margin: 2px 0;
+}
+.preferences072 h4 {
+  margin-bottom: 0;
+}
+.preferences072 h4 + p {
+  margin-top: 0.4em;
+}

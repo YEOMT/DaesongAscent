@@ -4,6 +4,7 @@ import { type CardRole, type CombatState, type Enemy, type Subject07, type Comma
 import visual from '../data06/visual06.json'
 import { Glyph } from './Glyph'
 import { help } from './Help'
+import { term } from './v072/term'
 import './mintCassette/festival.css'
 
 const hues = { ATTACK: '빨강', BLOCK: '파랑', SKILL: '노랑' } as const
@@ -30,12 +31,12 @@ export function CourseStrip({ s, children }: { s: CombatState; children: ReactNo
   return (
     <div className="festival-strip">
       {math && (
-        <span
+        <button
+          type="button"
           className="series"
           data-resource="series"
-          role="img"
           aria-label={series}
-          {...help('series', { title: series, text: '' })}
+          {...help('series', { title: series, text: term('수열') })}
         >
           <Glyph icon="series06" />
           <b>{f.length}</b>
@@ -51,20 +52,20 @@ export function CourseStrip({ s, children }: { s: CombatState; children: ReactNo
               <b>{f.saved}</b>
             </>
           )}
-        </span>
+        </button>
       )}
       {art && (
-        <span
+        <button
+          type="button"
           className="pigment"
           data-resource="pigment"
-          role="img"
           aria-label={'밑색 · ' + color}
-          {...help('pigment', { title: '밑색 · ' + color, text: '' })}
+          {...help('pigment', { title: '밑색 · ' + color, text: term('밑색') })}
         >
           <Glyph icon="pigment06" />
           <Pigment value={art} />
           {f.preserve > 0 && <b>×{f.preserve}</b>}
-        </span>
+        </button>
       )}
       <Trade07 s={s} />
       {children}

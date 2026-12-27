@@ -1,5 +1,6 @@
 import {
   cardFace,
+  isAscentRuleset,
   cardKind,
   choiceInfo,
   choices,
@@ -13,6 +14,8 @@ import { unspent } from '../content/advanced'
 import { cardUI, displayCopy, targetName } from './catalog041'
 import { authored, part, separate, type Line, type Part } from './Effects'
 import { handTargets, idle, type Aim } from './gesture'
+import terms from './v072/terms072.json'
+import { ink } from './v05/catalog'
 
 type Face = ReturnType<typeof cardFace>
 export interface HandView041 {
@@ -26,20 +29,13 @@ export interface HandView041 {
   context: string
 }
 
-const labels = { ATTACK: '공격', BLOCK: '방어', SKILL: '유틸' }
+const labels = terms.role
 const guard = (n: string | number) => part('guard', '방어 ' + n)
 const resource = (text: string) => part('resource', text)
 const flow = (text: string) => part('flow', text)
 const draw = (n: number) => flow(n + '장 뽑기')
 const exhaust = flow('소멸')
-const hit = (n: string | number) => {
-  const text = n + ' 피해'
-  return part(
-    'hit',
-    text,
-    text.includes('×') ? text.replace('×', '씩 ').replace(' 피해', '회 피해') : undefined,
-  )
-}
+const hit = (n: string | number) => part('hit', n + ' 피해')
 function compact(first: Line, second: Line = []): Line[] {
   return [first, second].filter((row) => row.length)
 }
@@ -124,6 +120,7 @@ function normalRows(s: CombatState, uid: string, face: Face, a: Aim, kind: Card[
   const { card, effects } = face
   const { id, ops } = card
   const entry = cardUI[id]
+  const modern = isAscentRuleset(s.ruleset)
   // Keep the supplied short copy for invariant clauses. The engine supplies
   // each live result; never parse numbers out of these Korean labels.
   const hand = (s.cards[uid].upgrade && entry.plusHand) || entry.hand
@@ -148,21 +145,33 @@ function normalRows(s: CombatState, uid: string, face: Face, a: Aim, kind: Card[
     case 'BA03':
       return compact(
         combine(blade(), !!find('opening') && part('debuff', '빈틈 ' + second[1])),
-        find('opening') ? authored(hand[1]) : [],
+        find('opening')
+          ? modern
+            ? [second[1] === 1 ? '이번 턴 ' : '다음 내 턴까지 ', part('hit', '직접 공격 피해 +50%')]
+            : authored(hand[1])
+          : [],
       )
     case 'BA02':
     case 'EN09':
     case 'SC15':
     case 'PE16':
-    case 'TE17':
       return [[shield()]]
+    case 'TE17':
+      return modern ? [[shield()], ['골라 버리면 대신 ', guard(second[1])]] : [[shield()]]
+    case 'TE14':
+      return modern
+        ? [
+            ['적 하나 ', blade()],
+            ['골라 버리면 대신 적 전체 ', hit(second[1])],
+          ]
+        : [[blade()]]
     case 'EN01':
     case 'PE01':
       return compact([blade()], find('draw') ? [draw(second[1])] : [])
     case 'EN02':
       return [[guard(value('amplify'))]]
     case 'EN03':
-      return [[blade()], [part('guard', '방어 ' + find('release')!.spent + ' 사용')]]
+      return [[blade()], [part('guard', '방어 ' + find('release')!.spent + (modern ? ' 소모' : ' 사용'))]]
     case 'EN04':
       return [[shield()], authored(hand[1])]
     case 'EN05':
@@ -188,7 +197,9 @@ function normalRows(s: CombatState, uid: string, face: Face, a: Aim, kind: Card[
     case 'EN20':
       return [authored(hand[0]), ['피하면 ', part('hit', second[1] + ' 반격'), ' · ', exhaust]]
     case 'SC02':
-      return compact([blade()], combine(used('열', p.heat)))
+      return modern
+        ? compact(['적 전체 ', blade()], combine(p.heat > 0 && resource('열 ' + p.heat + ' 소모')))
+        : compact([blade()], combine(used('열', p.heat)))
     case 'SC06':
       return [[draw(n)], ['다음 턴 ', part('guard', '방어 = 낸 체력 +' + second[1])]]
     case 'SC07':
@@ -242,6 +253,7 @@ function normalRows(s: CombatState, uid: string, face: Face, a: Aim, kind: Card[
     case 'PE02':
       return [['다음 공격 ', part('hit', n + '배')], second ? ['이번 턴 · ', draw(second[1])] : ['이번 턴만']]
     case 'PE04':
+      return compact([blade()], combine(p.momentum > 0 && resource('기세 ' + p.momentum + ' 소모')))
     case 'PE07':
     case 'PE08':
       return compact(
@@ -309,9 +321,13 @@ function lockReason(s: CombatState, face: Face, kind: Card['kind']) {
         card.id === 'TE12' ? s.advanced?.machine : card.id === 'TE06' ? s.student.chair : s.student.launcher
       return installed ? '이미 설치됨' : '부품 ' + (need - s.student.parts) + '개 부족'
     }
-    if (card.id === 'SC07' || card.id === 'SC16') return '열 필요'
+    if (card.id === 'SC07' || card.id === 'SC16') return '열 ' + (card.ops[0][1] - s.student.heat) + ' 부족'
+    if (card.id === 'EN03' || card.id === 'EN18') return '방어 1 이상 필요'
+    if (card.id === 'EN02') return '늘릴 방어 없음'
+    if (card.id === 'SC06') return '이미 예약함'
     if (card.id === 'TE_SC' || card.id === 'TE_PE' || card.id === 'EN_SC') return '이미 준비함'
-    return context || '조건 미충족'
+    if (card.id === 'EN07' || card.id === 'PE02') return '이미 준비함'
+    return context ? displayCopy(context) : '지금 사용 불가'
   }
   return locked ? '지금 사용 불가' : ''
 }
@@ -330,7 +346,10 @@ function ascentRows(s: CombatState, uid: string, face: Face, view: Omit<HandView
           : card.target === 'one'
             ? '적 하나'
             : view.target
-  if (locked) return { ...view, target, context: '', reason: context, rows: [[part('quiet', context)]] }
+  if (locked) {
+    const reason = locked === 'ENERGY' ? '정신력 ' + (card.cost - s.student.energy) + ' 부족' : context
+    return { ...view, target, context: '', reason, rows: [[part('quiet', reason)]] }
+  }
   if (card.id === 'KO19' && view.kind === 'BY_MODE') {
     const attack = cardFace(s, uid, undefined, undefined, 'convert')
     if (!attack.locked)
@@ -343,21 +362,121 @@ function ascentRows(s: CombatState, uid: string, face: Face, view: Omit<HandView
         ],
       }
   }
-  const results = effects.map((e) => part(e.tone ?? 'ink', e.caption ?? e.value))
+  const results = effects.map((e) =>
+    e.icon === 'blade' || e.icon === 'eruption' ? hit(e.value) : part(e.tone ?? 'ink', e.caption ?? e.value),
+  )
+  const done = (...rows: Line[]) => ({ ...view, target, rows: rows.filter((r) => r.length), context: '' })
   const first = separate(results)
-  const detail = context.split(' · ').filter(Boolean)
-  const extra = detail[0]?.replace('두 장에서 멈추면 ', '쉼표 · ')
-  const rows =
-    results.length > 1
-      ? [[results[0]], separate(results.slice(1))]
-      : compact(first, extra ? authored(extra) : [])
-  return { ...view, target, rows, context: results.length > 1 ? context : detail.slice(1).join(' · ') }
+  const { id, ops } = card
+  const [, a, b] = ops[0]
+  const d = s.dawn
+  switch (id) {
+    case 'KO01':
+      return done(first, s.advanced?.manuscript ? [resource('원고 지우기')] : [])
+    case 'MU01':
+      return done(['적 하나 ', results[0]], results[1] ? ['이어서 적 전체 ', results[1]] : [])
+    case 'MA01':
+      return done(first, [resource('수열 ' + s.festival!.length + '칸 결산')])
+    case 'MA02':
+      return done(separate(results.slice().reverse()))
+    case 'AR03':
+    case 'HI04':
+    case 'SO02':
+      return done(first)
+    case 'HO03':
+      return done(
+        [results[0], ' · ', flow('1장 뽑고'), ' ', flow('1장 버리기')],
+        d?.lunch ? combine(resource('도시락 1칸 소모'), guard(b)) : [],
+      )
+    case 'HO19':
+      return done([flow('2장까지 버리고 다시 뽑기')], ['버린 장당 ', guard(a)])
+    case 'HO20':
+      return done(
+        ['적 전체 ', results[0], ' · ', exhaust],
+        [flow('3장까지 교환'), ' · 장당 ', part('hit', '+' + b + ' 피해')],
+      )
+    case 'HO06':
+    case 'SO07':
+      return done(
+        [flow('1장 버리고 ' + (id === 'HO06' ? 1 : 2) + '장 뽑기')],
+        combine(
+          id === 'HO06' ? d!.lunch < 2 && resource('도시락 +1') : d!.trade < 2 && resource('교역권 +1'),
+          !!a && guard(a),
+        ),
+      )
+    case 'HO11':
+      return done([flow('2장 뽑고 1장 버리기')], ['버린 기본 비용 2 이상 ', guard(a)])
+    case 'SO08':
+      return done(first, d?.trade ? [resource('교역권 1장'), ' · ', flow('타 과목 2 할인')] : [])
+    case 'ET01':
+      if (d?.promise) return done(first)
+      return done(
+        [...first, ' · ', part('control', '이후 1장까지')],
+        ['지키면 ', ...combine(d!.trust < 3 && resource('신뢰 1'), flow('다음 턴 1장 더 뽑기'))],
+      )
+    case 'ET02':
+    case 'ET03':
+    case 'ET08':
+    case 'ET11':
+    case 'ET12':
+    case 'ET20': {
+      if (d?.promise) return done(combine(...results, id === 'ET20' && exhaust))
+      const [line1, line2] = (s.cards[uid].upgrade && cardUI[id].plusHand) || cardUI[id].hand
+      const constraint = line1.split(' · ').slice(1).join(' · ')
+      return done([...first, ' · ', ...authored(constraint)], authored(line2))
+    }
+  }
+  const detail = context
+    .split(' · ')
+    .filter((x) => x && !x.endsWith(' +0'))
+    .map((x) => x.replace('두 장에서 멈추면 ', '쉼표 · '))
+  const prefix = card.target === 'all' && effects.some((e) => e.icon === 'eruption') ? ['적 전체 '] : []
+  if (effects.some((e) => e.icon === 'eruption') && effects.some((e) => e.icon === 'blade')) {
+    const entries = effects.map((e, i) => [
+      e.icon === 'eruption' ? '적 전체 ' : e.icon === 'blade' ? '적 하나 ' : '',
+      results[i],
+    ])
+    return {
+      ...view,
+      target,
+      rows: [entries[0], entries.slice(1).flatMap((x, i) => (i ? [' · ', ...x] : x))],
+      context,
+    }
+  }
+  const main: Line = [...prefix, ...first]
+  const extra = detail.map((x) => authored(ink(x)))
+  if (!main.length) {
+    const rows = extra.slice(0, 2)
+    return {
+      ...view,
+      target,
+      rows: rows.length ? rows : [[part('quiet', '변화 없음')]],
+      context: detail.slice(2).join(' · '),
+    }
+  }
+  if (!extra.length && results.length > 1) return done([...prefix, results[0]], separate(results.slice(1)))
+  return { ...view, target, rows: compact(main, extra[0]), context: detail.slice(1).join(' · ') }
+}
+
+function discardView(s: CombatState, uid: string, view: Omit<HandView041, 'rows'>): HandView041 {
+  const scrap = scrapPreview(s, uid)
+  if (scrap) {
+    return {
+      ...view,
+      active: true,
+      context: '',
+      target: scrap.damage ? '적 전체' : '나',
+      rows: [scrap.damage ? ['모두에게 ', hit(scrap.damage)] : [guard(scrap.block)], [flow('골라 버릴 때')]],
+    }
+  }
+  return { ...view, active: false, context: '', target: '손패', rows: [[flow('이 카드 버리기')]] }
 }
 /** A single read-only projection for the 0.4 hand, its drag image and details. */
 export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
   const selected = aim.uid === uid
   const a = selected ? aim : idle
-  const dest = a.confirmed || a.over
+  const address = a.confirmed || a.over
+  const dest = address === 'student' || (address && s.hand.includes(address)) ? address : enemyTarget(s, a)
   // A mandatory continuation locks commands. Display the cards' effects,
   // not the validator's generic "target required" reason for that input lock.
   const preview = s.festival?.pending ? { ...s, festival: { ...s.festival, pending: undefined } } : s
@@ -380,41 +499,16 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
   }
   const pending = s.festival?.pending
   if (pending && pending.kind !== 'AR07' && pending.candidates.includes(uid)) {
-    const text =
-      pending.kind === 'HO19' || pending.kind === 'HO20'
-        ? '버릴 카드 선택'
-        : pending.kind === 'SO08'
-          ? '정신력 ' + card.cost + ' → ' + Math.max(1, card.cost - 2)
-          : pending.kind === 'MA09'
-            ? '정신력 ' + card.cost + ' → ' + Math.max(0, card.cost - 1)
-            : '한 장 버리기'
-    return { ...view, active: false, context: '', rows: [[flow(text)]] }
+    if (pending.kind !== 'SO08' && pending.kind !== 'MA09') return discardView(s, uid, view)
+    const cost = pending.kind === 'SO08' ? Math.max(1, card.cost - 2) : Math.max(0, card.cost - 1)
+    return { ...view, active: false, context: '', rows: [[flow('할인 후 비용 ' + cost)]] }
   }
   if (s.advanced?.exchange) return { ...view, active: false, context: '', rows: [[flow('눌러서 교환')]] }
   if (!selected && s.hand.includes(aim.uid) && handTargets(s, aim.uid).includes(uid)) {
     const source = s.cards[aim.uid].id
     if (source === 'MU20')
       return { ...view, active: false, context: '', target: '손패', rows: [[flow('이 카드 남기기')]] }
-    if (source === 'TE11' || source === 'TE07') {
-      const scrap = scrapPreview(s, uid)
-      if (scrap?.damage)
-        return {
-          ...view,
-          active: true,
-          context: '',
-          target: '적 전체',
-          rows: [['모두에게 ', hit(scrap.damage)], [flow('골라 버릴 때')]],
-        }
-      if (scrap?.block)
-        return {
-          ...view,
-          active: true,
-          context: '',
-          target: '나',
-          rows: [[guard(scrap.block)], [flow('골라 버릴 때')]],
-        }
-      return { ...view, active: false, context: '', target: '손패', rows: [[flow('이 카드 버리기')]] }
-    }
+    if (source === 'TE11' || source === 'TE07') return discardView(s, uid, view)
     const mod = processPreview(s, aim.uid, uid)
     if (mod)
       return {

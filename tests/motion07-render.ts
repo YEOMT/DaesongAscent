@@ -5,6 +5,8 @@ import type actorsType from '../src/ui/mintCassette/mint/actors.json'
 const visual: typeof visualType = JSON.parse(readFileSync('src/data07/visual07.json', 'utf-8'))
 const actors: typeof actorsType = JSON.parse(readFileSync('src/ui/mintCassette/mint/actors.json', 'utf-8'))
 const visitors = ['milk071', 'cat071', 'clock071'] as const
+const r4 = ['homeEc', 'teacher', 'pe'] as const
+const ink: Record<string, string> = JSON.parse(readFileSync('src/presentation/inkR4.json', 'utf-8'))
 type Actor = keyof typeof visual.motions | (typeof visitors)[number]
 export function entry07(id: Actor, pose: 'idle' | 'attack' | 'hurt' = 'idle') {
   return { ...actors[id].frames[pose], path: actors[id].sheet }
@@ -12,19 +14,30 @@ export function entry07(id: Actor, pose: 'idle' | 'attack' | 'hurt' = 'idle') {
 
 type Asset = { name: string; path: string; index: number }
 export const cast07 = Object.keys(visual.motions) as (keyof typeof visual.motions)[]
+export const castSheets = [...new Set([...cast07, ...visitors, ...r4].map((id) => actors[id].sheet))]
 const poses = ['idle', 'attack', 'hurt'] as const
 
 /** Sample the actual decoded pixels in each build, with the same uneven
  * crops/offsets as Actor. Never inject assets or flags into the running game. */
 export async function verifyPoses07(page: Page, offline: boolean, registry: readonly Asset[]) {
-  const frames = [...cast07, ...visitors].flatMap((id) =>
-    poses.map((pose) => {
-      const { src, dst, path } = entry07(id, pose)
-      const file = registry.find((f) => f.name.replaceAll('\\', '/') === path)
-      if (!file) throw Error('배우 원화 누락 ' + path)
-      return { id, pose, src, dst, ...file }
-    }),
-  )
+  const original = [...cast07, ...visitors].filter((id) => id !== 'homeEc')
+  const cuts = [
+    ...original.flatMap((id) => poses.map((pose) => ({ id, pose, ...entry07(id, pose), mask: '' }))),
+    ...r4.flatMap((id) =>
+      Object.entries(actors[id].frames).map(([pose, frame]) => ({
+        id,
+        pose,
+        ...frame,
+        path: actors[id].sheet,
+        mask: ink[id],
+      })),
+    ),
+  ]
+  const frames = cuts.map(({ id, pose, src, dst, path, mask }) => {
+    const file = registry.find((f) => f.name.replaceAll('\\', '/') === path)
+    if (!file) throw Error('배우 원화 누락 ' + path)
+    return { id, pose, src, dst, mask, ...file }
+  })
   const samples = await page.evaluate(
     async ({ frames, offline }) => {
       const blobs = offline
@@ -39,7 +52,7 @@ export async function verifyPoses07(page: Page, offline: boolean, registry: read
       canvas.width = canvas.height = 256
       const ctx = canvas.getContext('2d', { willReadFrequently: true })!
       const result = []
-      for (const { id, pose, src, dst, path, index } of frames) {
+      for (const { id, pose, src, dst, path, index, mask } of frames) {
         let img = atlas.get(path)
         if (!img) {
           img = new Image()
@@ -50,7 +63,13 @@ export async function verifyPoses07(page: Page, offline: boolean, registry: read
         const [sx, sy, sw, sh] = src,
           [x, y, w, h] = dst
         ctx.clearRect(0, 0, 256, 256)
-        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h)
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.scale(w / sw, h / sh)
+        ctx.translate(-sx, -sy)
+        if (mask) ctx.clip(new Path2D(mask), 'evenodd')
+        ctx.drawImage(img, sx, sy, sw, sh, sx, sy, sw, sh)
+        ctx.restore()
         const data = ctx.getImageData(0, 0, 256, 256).data
         let count = 0,
           low = 0,
@@ -70,16 +89,19 @@ export async function verifyPoses07(page: Page, offline: boolean, registry: read
     },
     { frames, offline },
   )
-  expect(samples).toHaveLength(42)
+  expect(samples).toHaveLength(57)
   for (const sample of samples) {
     const key = sample.id + '/' + sample.pose
     expect(sample.edge, key).toBe(false)
     expect(sample.count, key).toBeGreaterThan(1800)
-    if (sample.id in visual.motions)
+    if (sample.id in visual.motions || sample.id in ink)
       expect(
-        Math.abs(sample.low - visual.motions[sample.id as keyof typeof visual.motions].anchorY),
+        Math.abs(
+          sample.low -
+            (sample.id in ink ? 227 : visual.motions[sample.id as keyof typeof visual.motions].anchorY),
+        ),
         key,
       ).toBeLessThan(5)
   }
-  expect(new Set(samples.map((f) => f.checksum)).size).toBe(42)
+  expect(new Set(samples.map((f) => f.checksum)).size).toBe(57)
 }

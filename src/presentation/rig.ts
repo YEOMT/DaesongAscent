@@ -1,3 +1,4 @@
+import { hasTeacherPoses, teacherPose072 } from './poses072'
 import { motion07, attack07, hit07, milkMs } from './dawn'
 import { subjects as teacher06 } from '../data06/visual06.json'
 import type { ActorKind } from './Actor'
@@ -154,7 +155,7 @@ export function rig(svg: SVGSVGElement) {
   }
   function brace(age: number, reduced: boolean) {
     const f = atRest()
-    if (girl) f.pose = 'guard'
+    if (girl || hasTeacherPoses(id)) f.pose = 'guard'
     const press = reduced ? 0 : ease((age + 45) / 45) * (1 - ease((age - 42) / 92))
     f.x = (student ? -6 : 4) * press
     f.sy -= 0.055 * press
@@ -175,7 +176,7 @@ export function rig(svg: SVGSVGElement) {
     if (id !== 'pe' || !clip) return
     if (drop) sample({ ...atRest(), pose: 'attack' }, 'cancel', 'brace')
     else frame('attack')
-    clip.firstElementChild!.setAttribute('d', 'M0 0H256V256H0V133H72V76H0Z')
+    clip.firstElementChild!.setAttribute('d', 'M0 0H256V256H0V109.705H48.918V63.23H0Z')
     art.setAttribute('clip-path', 'url(#' + clip.id + ')')
   }
   function attack(
@@ -190,6 +191,7 @@ export function rig(svg: SVGSVGElement) {
   ) {
     if (motion) {
       const f = attack07(id, motion, ms, impact, pulse, reduced)
+      if (id === 'homeEc') f.pose = teacherPose072(ms, impact, end, reduced, motion)
       const milk = id === 'milk071'
       const fold = milk && move === 'milkFold'
       if (fold) {
@@ -298,9 +300,13 @@ export function rig(svg: SVGSVGElement) {
         f.y = -1.5 * gather + 1.5 * pulse
       }
     }
+    if (id === 'teacher' || id === 'pe') {
+      f.pose = teacherPose072(ms, impact, end, reduced)
+      // Jumping or bracing without a live target must not leave a ball in midair.
+      if (id === 'pe' && !reach && f.pose !== 'idle') f.pose = reduced ? 'idle' : 'windup'
+    }
     if (girl && held === 'case' && f.pose !== 'attack') f.pose = 'guard'
     sample(f, 'attack', 'focus', held)
-    if (id === 'pe' && reach && !reduced && age > -(impact === 190 ? 100 : 50) && age < 85) serve()
     if (physical && reach && p) {
       const inverse = svg.getScreenCTM()!.inverse()
       const a = at(held === 'case' ? 'case' : 'emit').matrixTransform(inverse),

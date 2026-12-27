@@ -64,7 +64,7 @@ export function Lobby({
               <MintIcon name="Preview.tape" size={24} /> DAESONG ASCENT
             </div>
             <h1>대송등반</h1>
-            <p>100교시의 전설</p>
+            <p>100층의 전설</p>
             {ascent}
             <button
               className="lab-open"
@@ -74,11 +74,11 @@ export function Lobby({
                 bench.current?.focus({ preventScroll: true })
               }}
             >
-              <Icon name="flask" size={18} /> 전투실 <span aria-hidden="true">↓</span>
+              <Icon name="flask" size={18} /> 전투 연습실 <span aria-hidden="true">↓</span>
             </button>
           </div>
         </section>
-        <section ref={bench} tabIndex={-1} className="mint-lab" aria-label="전투실">
+        <section ref={bench} tabIndex={-1} className="mint-lab" aria-label="전투 연습실">
           <div className="bench-side">
             <button
               className="lab-close"
@@ -91,7 +91,7 @@ export function Lobby({
               <Icon name="left" />
               시작 화면
             </button>
-            <h2>전투실</h2>
+            <h2>전투 연습실</h2>
             <div className="cast">
               <div>
                 <Actor id="hero" kind="student" />
@@ -109,11 +109,11 @@ export function Lobby({
               <div className="tabs">
                 <button aria-pressed={!lab} onClick={() => setLab(false)}>
                   <Icon name="blades" />
-                  전투실 · 이전 규칙
+                  자유 전투 · 이전 규칙
                 </button>
                 <button data-testid="experiments" aria-pressed={lab} onClick={() => setLab(true)}>
                   <Icon name="flask" />
-                  고정 실험
+                  상황별 연습
                 </button>
               </div>
               <div className="sheet">
@@ -165,7 +165,7 @@ export function Lobby({
                     <div className="formlabel">
                       <label htmlFor="deck">
                         <Icon name="cards" />
-                        실험 덱
+                        연습 덱
                       </label>
                       <button type="button" onClick={() => show('deck')}>
                         구성 보기 <Icon name="right" size={14} />
@@ -195,7 +195,7 @@ export function Lobby({
                       {(
                         [
                           ['기본 수업', ['BOOK', 'RUSH', 'NOISE', 'BROADCAST']],
-                          ['정규 수업 · 새 상대', ['M02', 'M05', 'M07', 'GRADING']],
+                          ['정규 수업', ['M02', 'M05', 'M07', 'GRADING']],
                           ['방과 후 · 교실', visitorGroups.classroom],
                           ['방과 후 · 교내', visitorGroups.campus],
                           ['방과 후 · 교외 정예', visitorGroups.street],

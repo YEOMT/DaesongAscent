@@ -1,3 +1,4 @@
+import { useStoryInput } from '../ui/v072/useStoryInput'
 import { playStory071 } from '../ui/v071/Story071'
 import { watchHelpPointer } from '../ui/Help'
 import { openingRelics } from '../presentation/relics'
@@ -104,6 +105,7 @@ export function App() {
   const [rehearse, practice] = useState(false)
   const [stale, halt] = useState(false)
   const [confirm, ask] = useState<BattleConfig>()
+  const [seedOpen, toggleSeed] = useState(false)
   const [seed, propose] = useState<string>()
   const [issue, warn] = useState('')
   const prefs = usePrefs()
@@ -114,6 +116,7 @@ export function App() {
     trained = useRef(practiced())
   useSound(scene(view, rehearse, run), prefs.prefs)
   const inRun = view === 'run'
+  useStoryInput(run, inRun)
   function save(next: BattleRecord) {
     setStored({ record: next, unavailable: !saveRecord(next), error: null, raw: null })
   }
@@ -308,7 +311,7 @@ export function App() {
     if (done) enterRun(done)
   }
   async function step(action: RunAction, confirmed?: string) {
-    if (!run || stale || pending.current || latest.current !== slot) return
+    if (!run || stale || failedSave || pending.current || latest.current !== slot) return
     if (
       isProfileRun(run) &&
       !sessionOnly &&
@@ -457,7 +460,10 @@ export function App() {
         data-testid="new-run"
         data-mint-button={run ? 'standard' : 'primary'}
         className={run ? '' : 'primary'}
-        onClick={() => propose(String(freshSeed(run?.seed ?? 0)))}
+        onClick={() => {
+          toggleSeed(false)
+          propose(String(freshSeed(run?.seed ?? 0)))
+        }}
       >
         <Icon name="play" />
         {run ? '새 등반' : '첫 등반'}
@@ -478,7 +484,7 @@ export function App() {
       {slot.error && (
         <div className="alert" data-testid="run-error">
           <p>{slot.error} 등반 원본을 보관하세요.</p>
-          <Export run data={slot.raw!} />
+          <Export run data={slot.raw!} original />
         </div>
       )}
     </section>
@@ -591,7 +597,7 @@ export function App() {
               {stored.error && (
                 <div className="alert" data-testid="storage-error">
                   <p>{stored.error} 새 전투를 시작하기 전에 원본을 보관할 수 있습니다.</p>
-                  <Export data={stored.raw!} />
+                  <Export data={stored.raw!} original />
                 </div>
               )}
             </Lobby>
@@ -607,22 +613,35 @@ export function App() {
               </Modal>
             )}
             {seed !== undefined && (
-              <Modal title="등반 준비 · 과목 연구" close={() => propose(undefined)}>
-                <p>
-                  스테이지 첫 전투 승리 +1점, 보스 승리 +2점. 연구로 열린 카드와 유물은 다음 등반부터 나와요.
-                </p>
-                <label htmlFor="run-seed">등반 시드</label>{' '}
-                <input
-                  id="run-seed"
-                  value={seed}
-                  inputMode="numeric"
-                  onChange={(e) => propose(e.target.value)}
-                />
-                {!valid && <p>0~4294967295 사이의 정수를 입력하세요.</p>}
-                {(existing || run) && (
+              <Modal title="등반 준비" close={() => propose(undefined)}>
+                <details
+                  className="preferences072"
+                  open={seedOpen || !valid}
+                  onToggle={(e) => {
+                    if (!valid) e.currentTarget.open = true
+                    toggleSeed(e.currentTarget.open)
+                  }}
+                >
+                  <summary data-testid="advanced-seed">고급 설정</summary>
+                  <label htmlFor="run-seed">시드</label>{' '}
+                  <input
+                    id="run-seed"
+                    inputMode="numeric"
+                    value={seed}
+                    aria-invalid={!valid}
+                    aria-describedby="seed-range"
+                    onChange={(e) => propose(e.target.value)}
+                  />
+                  <p id="seed-range" role={valid ? undefined : 'alert'} className={valid ? '' : 'bad'}>
+                    {valid ? '0~4294967295 사이의 정수' : '0~4294967295 사이의 정수를 입력하세요.'}
+                  </p>
+                </details>
+                {existing && (
                   <p className="bad">
-                    새 정규 등반을 시작하면 {device?.slot.error ? '손상된 원본' : '이전 등반 진행'}을
-                    덮어씁니다. 연구점과 전투실 기록은 유지됩니다.
+                    {device?.slot.error
+                      ? '새 등반을 시작하면 손상된 등반 원본을 덮어써요.'
+                      : '진행 중인 등반이 사라져요.'}{' '}
+                    연구점과 전투 연습실 기록은 남아요.
                   </p>
                 )}
                 <div className="row">
@@ -716,17 +735,17 @@ export function App() {
           <div className="row">
             <button onClick={() => setFailedSave(undefined)}>돌아가기</button>
             <button data-testid="memory-run" onClick={() => enterRun(memory(failedSave, true))}>
-              메모리 연습
+              저장 없이 연습
             </button>
             <button className="primary" data-testid="retry-save" onClick={() => void retrySave(failedSave)}>
-              저장 재시도
+              다시 저장
             </button>
           </div>
         </Modal>
       )}
       {stale && (
         <Modal title="다른 탭에서 등반이 바뀌었습니다" close={reload}>
-          <p data-testid="stale-run">이 탭의 입력을 멈췄습니다. 가장 최근 기록을 불러옵니다.</p>
+          <p data-testid="stale-run">다른 탭에서 진행한 기록이 있어요. 최신 기록을 불러온 뒤 이어가세요.</p>
           <button data-testid="reload-run" className="primary" onClick={reload}>
             최신 기록 불러오기
           </button>

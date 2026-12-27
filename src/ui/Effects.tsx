@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
-import { amounts, spokenAmounts } from '../core'
+import { amounts } from '../core'
+import { Glyph } from './Glyph'
 import palette from '../../docs/brief/v0.3/data/palette.json'
 import './effects.css'
 
@@ -7,10 +8,26 @@ export type Tone = keyof typeof palette.tokens | 'ink' | 'quiet'
 export type Part = { tone: Tone; text: string; speech?: string; cancelled?: boolean }
 export type Line = Array<string | Part>
 export function part(tone: Tone, text: string, speech?: string): Part {
+  // Accept only a marked damage expression. These digits are already resolved
+  // display amounts. They never affect the play or the outcome of a condition.
+  const repeated = tone === 'hit' && /^(.*?)(\d+(?:×\d+)?(?:\s*\+\s*\d+(?:×\d+)?)*) 피해$/.exec(text)
+  if (!speech && repeated && /[×+]/.test(repeated[2])) speech = repeated[1] + readGroups(repeated[2])
   return { tone, text, speech }
 }
+function readGroups(text: string) {
+  return text
+    .split(/\s*\+\s*/)
+    .map((group) => {
+      const [value, times] = group.split('×')
+      return value + ' 피해' + (times ? '씩 ' + times + '회' : '')
+    })
+    .join(', 이어서 ')
+}
+export function spokenDamage(hits: number[]) {
+  return hits.length ? readGroups(amounts(hits)) : ''
+}
 export function strike(hits: number[]): Part {
-  return part('hit', amounts(hits) + ' 피해', spokenAmounts(hits) + ' 피해')
+  return part('hit', amounts(hits).replaceAll('+', ' + ') + ' 피해', spokenDamage(hits))
 }
 export function speech(line: Line) {
   return line.map((token) => (typeof token === 'string' ? token : (token.speech ?? token.text))).join('')
@@ -40,7 +57,7 @@ export function Effect({
     </span>
   )
 }
-export function EffectText({ parts }: { parts: Line }) {
+export function EffectText({ parts, icons }: { parts: Line; icons?: boolean }) {
   return (
     <>
       {parts.map((p, i) =>
@@ -48,6 +65,7 @@ export function EffectText({ parts }: { parts: Line }) {
           p
         ) : (
           <Effect key={i} kind={p.tone} speech={p.speech} cancelled={p.cancelled}>
+            {icons && p.tone !== 'ink' && p.tone !== 'quiet' && <Glyph icon={'Tone.' + p.tone} />}
             {p.text}
           </Effect>
         ),
@@ -75,14 +93,14 @@ export function authored(text: string): Line {
   }
   return line
 }
-export function Rich({ text }: { text: string | readonly string[] }) {
+export function Rich({ text, icons }: { text: string | readonly string[]; icons?: boolean }) {
   const rows = typeof text === 'string' ? [text] : text
   return (
     <>
       {rows.map((row, i) => (
         <Fragment key={i}>
           {i > 0 && <br />}
-          <EffectText parts={authored(row)} />
+          <EffectText parts={authored(row)} icons={icons} />
         </Fragment>
       ))}
     </>

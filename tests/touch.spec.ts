@@ -216,3 +216,124 @@ test('C · 방과 후 네 과목의 상세 보기와 회전은 수강 카드를 
     await tap(page, 'home')
   }
 })
+
+async function openHand072(page: Page, count: number) {
+  page.on('pageerror', (error) => {
+    throw error
+  })
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'daesongAscent.prefs.v1',
+      JSON.stringify({ masterMuted: true, speed: 0, reduced: true, shake: false }),
+    ),
+  )
+  await page.goto('/tests/motion07.html?fight=MILK071&hand072=' + count)
+  await expect(page.locator('.hand .card')).toHaveCount(count)
+  await expect(page.getByTestId('intent-e1')).toBeVisible()
+}
+test('0.7.2 H2 손패 실제 너비 · 5장과 6장, 상세 뒤 원래 포커스', async ({ page }) => {
+  for (const [width, height, count, min] of [
+    [844, 390, 5, 110],
+    [1366, 768, 6, 142],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await openHand072(page, count)
+    const lane = page.locator('.hand')
+    await expect(page.locator('.hand-track072')).toBeHidden()
+    const layout = await lane.evaluate((el) => ({
+      overflow: el.scrollWidth - el.clientWidth,
+      widths: Array.from(el.querySelectorAll('.card'), (c) => c.getBoundingClientRect().width),
+    }))
+    expect(layout.overflow).toBeLessThanOrEqual(1)
+    expect(Math.min(...layout.widths)).toBeGreaterThanOrEqual(min)
+    await expect(page.getByTestId('card-' + (count - 1))).toBeInViewport({ ratio: 0.99 })
+    const intent = page.getByTestId('intent-e1')
+    await intent.focus()
+    const tip = page.getByRole('tooltip')
+    await expect(tip.locator('.intent-action')).toHaveText('빨대 찍기')
+    await expect(tip.locator('.intent-effect')).toHaveText('11 피해')
+    expect(await intent.getAttribute('aria-describedby')).toBe(await tip.getAttribute('id'))
+    await page.keyboard.press('Escape')
+    await expect(tip).toHaveCount(0)
+    const hi = page.locator('.hand [data-id=HI04]')
+    await hi.focus()
+    if (process.env.LOOK072) await page.screenshot({ path: '.local-tools/072-hand-' + width + '.png' })
+    await page.keyboard.press('i')
+    await expect(page.getByRole('dialog')).toContainText('+')
+    await page.keyboard.press('Escape')
+    await expect(hi).toBeFocused()
+    await expect(page.locator('.hand .card')).toHaveCount(count)
+  }
+})
+
+test('0.7.2 H2 손패 · 가로 탐색, 읽기와 취소, 드래그와 빠른 두 탭', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await openHand072(page, 6)
+  const first = page.getByTestId('card-0'),
+    last = page.getByTestId('card-5')
+  const bar = page.locator('.hand-track072')
+  const lane = page.locator('.hand')
+  await expect(bar).toHaveAttribute('data-after', 'true')
+  await expect(bar).toHaveAttribute('data-before', 'false')
+  await expect(first).toBeInViewport({ ratio: 0.99 })
+  if (process.env.LOOK072) await page.screenshot({ path: '.local-tools/072-hand-360.png' })
+  // Playwright exposes taps but not multi-point drags on WebKit. Keep
+  // native capture and movement and report a touch source for these two downs.
+  const start = async (index: number) => {
+    const card = page.getByTestId('card-' + index)
+    const b = (await card.boundingBox())!
+    await card.evaluate((el) =>
+      el.addEventListener(
+        'pointerdown',
+        (event) => Object.defineProperty(event, 'pointerType', { value: 'touch' }),
+        { once: true },
+      ),
+    )
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await page.mouse.down()
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  }
+  const a = await start(1)
+  await page.mouse.move(a.x - 12, a.y - 3)
+  await page.mouse.move(1, a.y - 120)
+  await page.mouse.up()
+  expect(await lane.evaluate((el) => el.scrollLeft)).toBeGreaterThan(90)
+  await expect(page.locator('.hand .card[aria-pressed=true],.ghost')).toHaveCount(0)
+  await expect(lane.locator('.card')).toHaveCount(6)
+  await last.focus()
+  await expect(last).toBeInViewport({ ratio: 0.99 })
+  await expect(bar).toHaveAttribute('data-after', 'false')
+  await expect(bar).toHaveAttribute('data-before', 'true')
+  await expect(page.getByTestId('end')).toBeInViewport({ ratio: 0.98 })
+  if (process.env.LOOK072) await page.screenshot({ path: '.local-tools/072-hand-end.png' })
+  await first.focus()
+  await page.keyboard.press('Escape')
+  await expect(first).toBeInViewport({ ratio: 0.99 })
+  const b = await start(0)
+  await page.mouse.move(b.x + 2, b.y + 1)
+  const tip = page.getByRole('tooltip')
+  await expect(tip).toHaveAttribute('data-origin', 'pin')
+  await page.mouse.up()
+  await page.keyboard.press('Escape')
+  await expect(tip).toHaveCount(0)
+  await expect(lane.locator('.card')).toHaveCount(6)
+  await first.tap()
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('intent-e1').tap()
+  await expect(tip.locator('.intent-effect')).toHaveText('11 피해')
+  await expect(lane.locator('.card')).toHaveCount(6)
+  await page.keyboard.press('Escape')
+  await expect(first).toHaveAttribute('aria-pressed', 'false')
+  await expect(first).toBeFocused()
+  await first.dragTo(page.getByTestId('e1'))
+  await expect(lane.locator('.card')).toHaveCount(5)
+  await idle(page)
+  const guard = lane.locator('[data-id=BA02]')
+  const box = (await guard.boundingBox())!
+  const tapGuard = () => page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  await tapGuard()
+  await tapGuard()
+  await expect(lane.locator('.card')).toHaveCount(4)
+  await expect(page.locator('.player [data-block-icon]')).toBeVisible()
+  expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0])
+})

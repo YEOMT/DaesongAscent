@@ -3,23 +3,28 @@ import { expect, test } from '@playwright/test'
 import type { Run071 } from '../src/run'
 import { install, read, type Save } from './device-checkpoint'
 
+function milkSave() {
+  const save: Save = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        '--import',
+        'tsx',
+        '--input-type=module',
+        '-e',
+        "import {drawer} from './tests/story071.ts'; process.stdout.write(JSON.stringify(drawer()))",
+      ],
+      { encoding: 'utf8' },
+    ),
+  )
+  return save
+}
+
 test(
   '서랍 속 우유 · 사건의 키보드 선택과 터치, 새로고침 후 지급 한 번',
   { tag: '@smoke' },
   async ({ page }, testInfo) => {
-    const save: Save = JSON.parse(
-      execFileSync(
-        process.execPath,
-        [
-          '--import',
-          'tsx',
-          '--input-type=module',
-          '-e',
-          "import {drawer} from './tests/story071.ts'; process.stdout.write(JSON.stringify(drawer()))",
-        ],
-        { encoding: 'utf8' },
-      ),
-    )
+    const save = milkSave()
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.goto('/')
@@ -33,7 +38,14 @@ test(
     const scene = page.locator('.event05')
     const drawer = scene.getByRole('button', { name: '서랍에 넣기' })
     const drink = scene.getByRole('button', { name: '빨대 꽂기' })
-    await expect(scene.locator('.line071')).toHaveText('흰 우유가 하나 남았다.')
+    await expect(scene.locator('.line071')).toHaveText(
+      '급식 당번이 내 책상에 흰 우유를 놓고 갔다. 곧 수업 종이 울린다.',
+    )
+    await expect(drink).toHaveText('빨대 꽂기')
+    await expect(drawer).toHaveText('서랍에 넣기')
+    await expect(scene.locator('.caption072')).toHaveCount(2)
+    await expect(drink.locator('.caption072')).toBeVisible()
+    await expect(drawer.locator('.caption072')).toBeVisible()
     await expect(scene.getByRole('button')).toHaveCount(3)
     expect(await scene.ariaSnapshot()).not.toMatch(/이름표|방어|R49|똑|체력|확률|%/)
     await drink.focus()
@@ -42,6 +54,8 @@ test(
     for (const [width, height] of [
       [1240, 760],
       [360, 680],
+      [844, 390],
+      [320, 568],
     ]) {
       await page.setViewportSize({ width, height })
       for (const button of [drink, drawer, scene.getByRole('button', { name: '지나가기' })]) {
@@ -52,8 +66,16 @@ test(
       if (process.env.STORY_SCREEN)
         await page.screenshot({ path: testInfo.outputPath('milk-' + width + '.png') })
     }
-    await drawer.press('Enter')
+    await page.setViewportSize({ width: 360, height: 680 })
+    await drawer.focus()
+    await page.keyboard.down('Enter')
+    await page.keyboard.down('Enter')
+    await page.keyboard.up('Enter')
     await expect(page.locator('.receipt05')).toContainText('서랍 안에서 똑, 똑.')
+    await expect(page.getByTestId('leave')).toHaveAccessibleName('계속')
+    await expect(page.getByTestId('leave')).toContainText('계속')
+    await expect(page.locator('.receipt05 [data-change071=block]')).toHaveText('다음 전투 첫 턴 · 방어 +5')
+    if (process.env.STORY_SCREEN) await page.screenshot({ path: testInfo.outputPath('drawer-receipt.png') })
     const first = await read<Run071>(page)
     expect(first.run.rev).toBe(save.active.rev + 1)
     expect(first.run.thread?.next).toBe('E82')
@@ -68,4 +90,34 @@ test(
     expect(errors).toEqual([])
   },
 )
+test('0.7.2 E3 · 사건 저장 오류 후 재시도로 실제 회복량을 한 번만 지급', async ({ page }) => {
+  const save = milkSave()
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/')
+  await expect(page.getByTestId('gallery')).toBeVisible()
+  const drink = page.getByRole('button', { name: '빨대 꽂기' })
+  // A failed commit leaves the previous checkpoint intact. Replaying the saved
+  // choice once must not duplicate the grant, even after a second tap.
+  await install(page, save)
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (...args) {
+      if (this.name === 'activeRun') {
+        IDBObjectStore.prototype.put = put
+        throw new DOMException('quota', 'QuotaExceededError')
+      }
+      return put.apply(this, args)
+    }
+  })
+  await drink.dblclick()
+  await expect(page.getByTestId('retry-save')).toBeVisible()
+  expect((await read<Run071>(page)).run.rev).toBe(save.active.rev)
+  await page.getByTestId('retry-save').click()
+  await expect(page.locator('.receipt05')).toContainText('체력 +7')
+  const retried = (await read<Run071>(page)).run
+  expect(retried.rev).toBe(save.active.rev + 1)
+  expect(retried.eventHistory.filter((x) => x.id === 'E81')).toHaveLength(1)
+  expect(errors).toEqual([])
+})
 test.use({ hasTouch: true })

@@ -1,4 +1,4 @@
-import { cardUI } from './catalog041'
+import { cardUI, cardView } from './catalog041'
 import { Fragment } from 'react'
 import {
   effectiveCard,
@@ -147,7 +147,7 @@ export function baseline(card: Card): Row[] {
     case 'PE04':
       return [
         [
-          { ...unit('hit', '', a, '×' + c + ' 피해'), speech: a + '씩 ' + c + '회 피해' },
+          { ...unit('hit', '', a, '×' + c + ' 피해'), speech: a + ' 피해씩 ' + c + '회' },
           ' · ',
           part('resource', '기세 전부 소모'),
         ],
@@ -187,7 +187,7 @@ export function CardCopy({
   if (entry)
     return (
       <span className="static-copy">
-        <Rich text={(upgrade && entry.plusFace ? entry.plusFace : entry.face).filter(Boolean)} />
+        <Rich text={cardView({ id, upgrade, ruleset }).face} />
       </span>
     )
   const pair = advanced.pairs[id as keyof typeof advanced.pairs]
@@ -242,13 +242,7 @@ export function liveEffects(s: CombatState, card: Card, effects: FaceEffect[]): 
   for (const { icon, value, muted, cost, damage, caption, tone: color } of effects) {
     if (muted) continue
     if (caption) {
-      list.push(
-        part(
-          color ?? tone(icon),
-          caption,
-          caption.includes('×') ? caption.replace(/(\d+)×(\d+)/g, '$1씩 $2회') : undefined,
-        ),
-      )
+      list.push(part(color ?? tone(icon), caption))
       continue
     }
     const label = (t: string) => list.push(part(tone(icon), t))
@@ -257,7 +251,7 @@ export function liveEffects(s: CombatState, card: Card, effects: FaceEffect[]): 
       case 'eruption':
         if (value.includes('×')) {
           const [hit, count] = value.split('×')
-          list.push(part('hit', value + ' 피해', hit + '씩 ' + count + '회 피해'))
+          list.push(part('hit', value + ' 피해', hit + ' 피해씩 ' + count + '회'))
         } else label(value + ' 피해')
         break
       case 'guard':

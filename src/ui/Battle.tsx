@@ -5,12 +5,13 @@ import { MintIcon } from './mintCassette/MintIcon'
 import { locationFor } from './mintCassette/location'
 import { isRegularEncounter, isReviewDone, isCourseRuleset, actionName, plan, battleCard } from '../core'
 import { currentLabel, intentCopy } from './IntentCopy'
-import { resolved, speech } from './Effects'
+import { resolved, speech, strike, EffectText } from './Effects'
 import { useHelp } from './Help'
 import './readability.css'
 import './growth.css'
 import './battle-choices.css'
 import './classroom04.css'
+import './v072/battle072.css'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   isBuildRuleset,
@@ -34,7 +35,7 @@ import { Hand } from './Hand'
 import { Beats, Intent05, Intent, Resources, Meters, Vital, EnemyStatus, BlockHelp } from './Indicators'
 import { Glyph } from './Glyph'
 import { useAim } from './useAim'
-import { candidates, resolveGesture } from './gesture'
+import { candidates, resolveGesture, revealCard, type Aim } from './gesture'
 
 type Step = { after: CombatState; events: readonly CombatEvent[]; finish?: () => void }
 type Props = SettingsProps & { home: () => void; gear: ReactNode; origin?: RunState } & (
@@ -105,6 +106,7 @@ export function Battle(props: Props) {
   const { home, gear, record, run, prefs, change, practice } = props
   const [s, display] = useState(record?.state ?? run!.battle!)
   const [detail, show] = useState<Detail>()
+  const [detailAim, remember] = useState<Aim>()
   const [busy, lock] = useState(false)
   const [spoken, speak] = useState('')
   useHeroLock(busy)
@@ -128,7 +130,7 @@ export function Battle(props: Props) {
   const b = isCourseRuleset(s.ruleset)
   const current = isAscentRuleset(s.ruleset)
   const previewIntent = !current && (b || isRegularEncounter(s.config.encounter))
-  const help = useHelp(page, s.rev, busy || ended || !!detail, (uid) => show(uid ? { uid } : 'enemy'))
+  const help = useHelp(page, s.rev, busy || ended || !!detail, inspect)
   const lesson = practice
     ? b
       ? s.turn > 1 || ended
@@ -140,14 +142,24 @@ export function Battle(props: Props) {
     s,
     page,
     busy || ended || !!detail,
-    (uid) => show({ uid }),
+    inspect,
     (cmd) => {
       void submit(cmd)
     },
     lesson,
     help,
   )
-  const { aim, reset } = controls
+  const { previewAim: aim, reset } = controls
+  function inspect(uid?: string) {
+    // Detail locks input and clears selection. Keep the exact frame the player inspected.
+    if (uid) {
+      remember(aim)
+      page.current
+        ?.querySelector<HTMLElement>('.hand [data-uid="' + uid + '"]')
+        ?.focus({ preventScroll: true })
+    }
+    show(uid ? { uid } : 'enemy')
+  }
   useEffect(() => {
     const hold = gate.current
     hold.alive = true
@@ -175,12 +187,12 @@ export function Battle(props: Props) {
   const destination =
     target === 'all' ? 'auto' : pointed && live.includes(pointed) ? pointed : live.length === 1 ? live[0] : ''
   const projection = useMemo(() => {
-    if (current || !aim.uid || !destination) return
+    if (!aim.uid || !destination) return
     const { command } = resolveGesture(s, aim, destination)
     if (!command) return
     const r = projectPlay(s, command)
     return r.ok ? r : undefined
-  }, [s, aim, destination, current])
+  }, [s, aim, destination])
   async function submit(command: Command) {
     const g = gate.current
     if (
@@ -337,6 +349,7 @@ export function Battle(props: Props) {
       ref={page}
       onPointerDown={(e) => device(e.pointerType)}
       onKeyDown={() => device('key')}
+      onFocusCapture={(e) => revealCard(e.target)}
       onClick={(e) => {
         if (!(e.target as Element).closest('button,dialog')) reset()
       }}
@@ -405,7 +418,7 @@ export function Battle(props: Props) {
                   '실습'
                 ) : current ? (
                   <>
-                    <span>{place.zone + 1}스테이지</span>
+                    <span>{place.zone + 1}구간</span>
                     {place.period}층
                   </>
                 ) : course ? (
@@ -523,6 +536,8 @@ export function Battle(props: Props) {
               {s.enemies.map((e, i) => {
                 const id = e.instanceId
                 const hits = projection?.hits.filter((h) => h.target === id) ?? []
+                const direct = current ? hits.filter((h) => h.direct).map((h) => h.raw) : []
+                const estimate = direct.length ? strike(direct) : undefined
                 const hidden = !e.hp && (e.id === 'piece' || !busy || oldDead.current.includes(id))
                 const name = enemies[e.id].name
                 const now = current ? currentLabel(s, e) : undefined
@@ -575,6 +590,7 @@ export function Battle(props: Props) {
                         e.block +
                         ', 이번 행동 ' +
                         label +
+                        (estimate ? ', 조준 ' + speech([estimate]) : '') +
                         (target === 'student-or-one' ? ', 공격 전환' : '')
                       }
                     >
@@ -586,6 +602,12 @@ export function Battle(props: Props) {
                       <span className="figure">
                         <Actor state={s} id={id} kind={e.id} />
                       </span>
+                      {estimate && (
+                        <span className="estimate072" data-surface="light" aria-hidden="true">
+                          <Glyph icon="blade" />
+                          <EffectText parts={[estimate]} />
+                        </span>
+                      )}
                       <Vital
                         name={name}
                         actor={e}
@@ -705,6 +727,7 @@ export function Battle(props: Props) {
       {detail && (
         <Details
           kind={detail}
+          aim={detailAim}
           review={props.review}
           s={s}
           record={record}

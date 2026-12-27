@@ -1,0 +1,103 @@
+/* Sizes are based on the tray's available card cell, never the viewport. */
+.mint-game main.battle .tray .hand.lane072 {
+  padding-inline: var(--hand-inset);
+  gap: var(--hand-gap);
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.mint-game main.battle .tray .hand.lane072::-webkit-scrollbar {
+  display: none;
+}
+.mint-game main.battle .tray .hand.lane072 button.card {
+  width: min(var(--cw), var(--hand-limit));
+  min-width: min(var(--cw), var(--hand-limit));
+  user-select: none;
+}
+/* Keep the focus ring inside the scroll clip even for an exact fit. */
+.mint-game
+  main.battle
+  .tray
+  .hand.lane072
+  button.card:is(:focus-visible, [aria-pressed='true'], [data-actionable='true']) {
+  outline-offset: -2px;
+  z-index: 1;
+}
+.hand-track072 {
+  position: absolute;
+  z-index: 2;
+  width: min(18%, 112px);
+  transform: translateX(-50%);
+  height: 4px;
+  border-radius: 3px;
+  background: #233b5840;
+  pointer-events: none;
+}
+.hand-track072 i {
+  position: absolute;
+  height: 100%;
+  width: var(--size);
+  left: var(--start);
+  border-radius: inherit;
+  background: #226859;
+}
+.hand-track072[data-before='true']::before,
+.hand-track072[data-after='true']::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  width: 4px;
+  height: 4px;
+  border: solid #225948;
+  border-width: 0 2px 2px 0;
+}
+.hand-track072[data-before='true']::before {
+  left: -10px;
+  transform: rotate(135deg);
+}
+.hand-track072[data-after='true']::after {
+  right: -10px;
+  transform: rotate(-45deg);
+}
+.mint-game main.battle .tray button.beats,
+.mint-game main.battle .tray .festival-strip button[data-resource] {
+  pointer-events: auto;
+  min-height: 0;
+  min-width: 0;
+  font-size: inherit;
+  text-shadow: none;
+}
+.mint-game main.battle .tray .festival-strip:has(button[data-resource]) {
+  transform: translate(-50%, -58%);
+}
+.mint-game main.battle .tray button.beats {
+  font-size: clamp(10px, 1.4vw, 14px);
+}
+.mint-game main.battle .field .estimate072 {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 19%;
+  display: flex;
+  gap: 0.2em;
+  align-items: center;
+  border: 1.5px solid var(--ink);
+  background: #fff8e6;
+  color: #c32c32;
+  box-shadow: 1px 2px var(--ink);
+  border-radius: 5px;
+  white-space: nowrap;
+  text-shadow: none;
+  padding: 0.22em 0.42em;
+  font: 800 clamp(12px, 1.3vw, 17px)/1.15 var(--title);
+  max-width: var(--vitals);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.mint-game main.battle .field .estimate072 svg {
+  width: 1em;
+  height: 1em;
+}
+.mint-game main.battle .field .estimate072 [data-tone] {
+  font-size: inherit;
+  white-space: normal;
+}

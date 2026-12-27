@@ -19,21 +19,28 @@ import { RoomArt } from '../SchoolArt'
 import { Event05 } from './Event05'
 import { useStoryArrival071 } from '../v071/Story071'
 import { Receipt071, hasProp, Changes071 } from '../v071/Note071'
-import { Action05, Choice05, PairCount, Pick05, type Actions05 } from './Choices'
+import { Action05, Choice05, PairCount, Pick05, bossHand, type Actions05 } from './Choices'
 import { MintIcon } from '../mintCassette/MintIcon'
 import { cardUI, displayCopy } from '../catalog041'
 import { Card041 } from '../Card041'
 import { Modal } from '../common'
+import { copyLabel } from '../Review'
 
 const verbs = {
   PICK: '카드 선택',
-  REMOVE: '제거',
+  REMOVE: '카드 제거',
   UPGRADE: '강화',
-  RESERVE: '시작 손패 지정',
-  COPY: '복사',
-  TRANSFORM: '교환',
+  RESERVE: '다음 전투 첫 손패에 넣기',
+  COPY: '카드 복사',
+  TRANSFORM: '카드 교체',
 }
-type Request = { title: string; list: RunCard[]; accept: (c: RunCard) => void; confirm?: boolean }
+type Request = {
+  title: string
+  list: RunCard[]
+  accept: (c: RunCard) => void
+  confirm?: boolean
+  confirmLabel?: (c: RunCard) => string
+}
 
 export function Workshop05({ s, send }: Actions05) {
   const project = s.phase === 'PROJECT',
@@ -50,8 +57,8 @@ export function Workshop05({ s, send }: Actions05) {
   const options = project ? fusionOptions05(s).filter((id) => !isFestivalRun(s) || canCraft05(s, id)) : []
   const title = reserve
     ? s.reselectFrom === 'event'
-      ? '시작 손패 지정'
-      : '보스 시작 손패 지정'
+      ? verbs.RESERVE
+      : bossHand(s) + '에 넣기'
     : voucher
       ? '카드 강화'
       : project
@@ -61,7 +68,7 @@ export function Workshop05({ s, send }: Actions05) {
           : '자습'
   const edit = (kind: 'REMOVE' | 'UPGRADE' | 'RESERVE', list: RunCard[]) =>
     pick({
-      title: kind === 'RESERVE' ? '보스 시작 손패 지정' : verbs[kind],
+      title: kind === 'RESERVE' ? bossHand(s) + '에 넣기' : verbs[kind],
       list,
       confirm: kind === 'REMOVE',
       accept: (c) => send({ kind, visitId, uid: c.uid }),
@@ -92,12 +99,12 @@ export function Workshop05({ s, send }: Actions05) {
           )}
           {!!removal.length && (
             <Action05 icon="UI.trash" onClick={() => edit('REMOVE', removal)}>
-              제거
+              카드 제거
             </Action05>
           )}
           {!project && (
             <Action05 icon="UI.hand" onClick={() => edit('RESERVE', reserveList)}>
-              {is07(s) && s.stage === 5 ? '98층 시작 손패 지정' : '보스 시작 손패 지정'}
+              {bossHand(s)}에 넣기
             </Action05>
           )}
           {project && fallback && (
@@ -117,7 +124,8 @@ export function Workshop05({ s, send }: Actions05) {
       {request && <Pick05 {...request} s={s} close={() => pick(undefined)} />}
       {craft && (
         <Modal title="카드 융합" close={() => select(false)}>
-          <p>과목마다 서로 다른 카드 2종 · 복사본 제외</p>
+          <p>두 과목에서 각각 2종 필요 · 복사본 제외</p>
+          <p>융합에 쓴 원본은 덱에 남습니다.</p>
           <div className="fusion05">
             {options.map((id) => (
               <button
@@ -125,7 +133,7 @@ export function Workshop05({ s, send }: Actions05) {
                 disabled={!canCraft05(s, id)}
                 onClick={() => send({ kind: 'CRAFT', visitId, pair: id })}
               >
-                <Card041 id={id} />
+                <Card041 id={id} ruleset={s.ruleset} />
                 <PairCount s={s} id={id} />
               </button>
             ))}
@@ -148,13 +156,20 @@ export function Campus05({ s, send }: Actions05) {
       나가기 <MintIcon name="Icon.right" />
     </button>
   )
-  if (r.step === 'receipt' && r.kind === 'event') return <Receipt071 room={r} close={() => act('LEAVE')} />
+  if (r.step === 'receipt' && r.kind === 'event')
+    return (
+      <Receipt071
+        room={r}
+        opening={s.bossUid && !s.eventUid ? bossHand(s) : undefined}
+        close={() => act('LEAVE')}
+      />
+    )
   if (r.step === 'receipt')
     return (
       <div className="receipt05" role="status">
         <MintIcon name="Preview.check" size={42} />
         <h2>{r.line}</h2>
-        <p>{displayCopy(r.result ?? '')}</p>
+        <p>{displayCopy(r.result ?? '').replace('보스 시작 손패', bossHand(s))}</p>
         {leave}
       </div>
     )
@@ -166,8 +181,8 @@ export function Campus05({ s, send }: Actions05) {
         <div className="picks05">
           {r.stock.map((id) => (
             <Choice05
-              id={id}
-              plus={!hasProp(r.eventId) && r.eventId !== 'E29'}
+              s={s}
+              card={{ id, upgrade: !hasProp(r.eventId) && r.eventId !== 'E29' }}
               label="받기"
               key={id}
               select={() => act('AWARD', undefined, id)}
@@ -176,7 +191,7 @@ export function Campus05({ s, send }: Actions05) {
         </div>
         {hasProp(r.eventId) && (
           <button type="button" onClick={() => act('LEAVE')}>
-            거절
+            건너뛰기
           </button>
         )}
       </>
@@ -193,7 +208,7 @@ export function Campus05({ s, send }: Actions05) {
               ? '추가 강화'
               : r.task === 'PICK'
                 ? r.eventId === 'E58'
-                  ? '교환할 카드'
+                  ? '교체할 카드'
                   : r.selected?.length
                     ? '두 번째 카드'
                     : '첫 번째 카드'
@@ -230,13 +245,15 @@ export function Campus05({ s, send }: Actions05) {
               )
             const cost = itemPrice(s, r, id)
             const sold = r.sold.includes(id)
-            const label = sold ? '판매 완료' : cost.toLocaleString('ko-KR') + '원'
+            const price = cost.toLocaleString('ko-KR') + '원'
+            const shortage = s.won < cost ? ' · ' + (cost - s.won).toLocaleString('ko-KR') + '원 부족' : ''
+            const label = sold ? '구매함' : price + shortage
             const disabled = sold || s.won < cost
             const buy = (uid?: string) => act('BUY', uid, id)
             return cardUI[id] ? (
               <Choice05
-                id={id}
-                plus={i === 1}
+                s={s}
+                card={{ id, upgrade: i === 1 }}
                 key={id}
                 label={label}
                 disabled={disabled}
@@ -250,7 +267,8 @@ export function Campus05({ s, send }: Actions05) {
                 data-testid="buy-bread"
                 onClick={() => buy()}
               >
-                <RoomArt id="lunch" />빵 · 체력 12 회복<b>{label}</b>
+                <RoomArt id="lunch" />빵 · {s.hp === 80 ? '체력 가득' : '체력 12 회복'}
+                <b>{label}</b>
               </button>
             ) : (
               <button
@@ -258,7 +276,13 @@ export function Campus05({ s, send }: Actions05) {
                 disabled={disabled || !remove.length}
                 data-testid="buy-removal"
                 onClick={() =>
-                  pick({ title: '제거 · ' + label, list: remove, confirm: true, accept: (c) => buy(c.uid) })
+                  pick({
+                    title: '카드 제거 · ' + price,
+                    list: remove,
+                    confirm: true,
+                    confirmLabel: (c) => copyLabel(s.deck, c, s.ruleset) + ' 제거 · ' + price,
+                    accept: (c) => buy(c.uid),
+                  })
                 }
               >
                 <RoomArt id="help" />
@@ -307,20 +331,25 @@ export function Campus05({ s, send }: Actions05) {
               icon="UI.hand"
               onClick={() =>
                 pick({
-                  title: '보스 시작 손패 지정',
+                  title: bossHand(s) + '에 넣기',
                   list: s.deck.filter((c) => canReserve(s, c.uid)),
                   accept: (c) => act('RESERVE', c.uid),
                 })
               }
             >
-              {is07(s) && s.stage === 5 ? '98층 시작 손패 지정' : '보스 시작 손패 지정'}
+              {bossHand(s)}에 넣기
             </Action05>
           )}
           {nurse && !!status.length && (
             <Action05
               icon="UI.trash"
               onClick={() =>
-                pick({ title: '상태 카드 제거', list: status, accept: (c) => act('CLEAN', c.uid) })
+                pick({
+                  title: '상태 카드 제거',
+                  list: status,
+                  confirm: true,
+                  accept: (c) => act('CLEAN', c.uid),
+                })
               }
             >
               상태 카드 제거
@@ -335,16 +364,19 @@ export function Campus05({ s, send }: Actions05) {
       )}
       {r.result && <p role="status">{displayCopy(r.result)}</p>}
       {leave}
-      {request && <Pick05 {...request} s={s} close={() => pick(undefined)} />}
+      {request && !(shop && r.sold.includes('removal')) && (
+        <Pick05 {...request} s={s} close={() => pick(undefined)} />
+      )}
       {convert && (
-        <Modal title="교환" close={() => exchange(undefined)}>
+        <Modal title="카드 교체" close={() => exchange(undefined)}>
+          <p>덱에서 뺄 카드 · {copyLabel(s.deck, convert, s.ruleset)}</p>
           <div className="picks05">
             {r.offers[convert.uid].map((id) => (
               <Choice05
                 key={id}
-                id={id}
-                plus={!!convert.upgrade}
-                label="교환"
+                s={s}
+                card={{ ...convert, id }}
+                label="카드 교체"
                 select={() => act('TRANSFORM', convert.uid, id)}
               />
             ))}

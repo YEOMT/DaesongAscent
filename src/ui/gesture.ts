@@ -29,6 +29,32 @@ export type Aim = {
   over?: string
 }
 export const idle: Aim = { uid: '' }
+
+export function previewAim(s: CombatState, aim: Aim, chosen?: string): Aim {
+  if (!s.hand.includes(aim.uid)) return idle
+  const pointed = aim.confirmed || aim.over
+  if (pointed) {
+    if (s.enemies.some((e) => e.instanceId === pointed && !e.hp)) return idle
+    return aim
+  }
+  if (!chosen) return aim
+  return battleCard(s, aim.uid).target === 'one' && candidates(s, aim.uid, aim.mode).includes(chosen)
+    ? { ...aim, over: chosen }
+    : aim
+}
+
+// Moving focus in the tray must never scroll the document or the battle stage.
+export function revealCard(el?: HTMLElement | null) {
+  const lane = el?.closest<HTMLElement>('.hand')
+  if (!el || !lane) return
+  const bounds = lane.getBoundingClientRect()
+  const box = el.getBoundingClientRect()
+  const inset = Math.min(9, Math.max(0, (bounds.width - box.width) / 2))
+  const left = box.left - bounds.left - inset,
+    right = box.right - bounds.right + inset
+  if (left < -0.5 || right > 0.5) lane.scrollLeft += left < 0 ? left : right
+}
+
 export function handTargets(s: CombatState, uid: string) {
   if (!uid || !['card', 'student-or-card'].includes(battleCard(s, uid).target)) return []
   return playOptions(s, uid)
