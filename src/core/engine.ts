@@ -1462,11 +1462,16 @@ export function projectPlay(s: CombatState, c: Command) {
     ok: true,
     hits: strikes(result.events, true),
     blockSpent,
-    dodgeSpent: used('dodge'),
-    partsSpent: used('parts'),
-    heatSpent: used('heat'),
-    momentumSpent: used('momentum'),
-    machine: result.state.advanced?.machine,
+    // Keep older rulesets' public projections unchanged.
+    ...(s.ruleset === runRuleset04
+      ? {
+          dodgeSpent: used('dodge'),
+          partsSpent: used('parts'),
+          heatSpent: used('heat'),
+          momentumSpent: used('momentum'),
+          machine: result.state.advanced?.machine,
+        }
+      : {}),
     ...(isCourseRuleset(s.ruleset) || isRegularEncounter(s.config.encounter)
       ? {
           enemies: result.state.enemies,
