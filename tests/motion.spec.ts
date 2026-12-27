@@ -225,7 +225,9 @@ test('B06 · 접점 시각, 강타 정지, 연타 순서와 화면 회전·반�
   expect((await probe(2, 189)).errors).toEqual([null])
   const impact = await probe(2, 190)
   expect(impact.hp.at(-1)).toBe(7)
-  expect((await probe(2, 255)).parts).toEqual(impact.parts)
+  // The 0.7.3 heavy hit holds for 56 ms, then the attacker recovers.
+  expect((await probe(2, 190 + 56)).parts).toEqual(impact.parts)
+  expect((await probe(2, 255)).parts).not.toEqual(impact.parts)
   expect((await probe(2, 255, false, true)).count).toBe(1)
   for (const [index, before, after] of [
     [3, 87, 79],
@@ -565,18 +567,26 @@ for (const actor of ['candy', 'piece', 'chalk', 'paper']) {
       panels.nth(2).locator(`[data-material="${actor}"][data-contact="student"]`).first(),
     ).toBeVisible()
     if (actor === 'candy' || actor === 'paper') {
-      const gap = await panels.nth(2).evaluate((stage) => {
-        function anchor(who: string, key: string) {
-          const node = stage.querySelector<SVGCircleElement>(`[data-actor="${who}"] [data-anchor="${key}"]`)!
-          return new DOMPoint(node.cx.baseVal.value, node.cy.baseVal.value).matrixTransform(
-            node.getScreenCTM()!,
-          )
-        }
-        const a = anchor('e1', 'emit'),
-          b = anchor('student', 'hurt')
-        return Math.hypot(a.x - b.x, a.y - b.y)
-      })
-      expect(gap).toBeLessThan(0.1)
+      for (const i of actor === 'paper' ? [1, 2] : [2]) {
+        const gap = await panels.nth(i).evaluate(
+          (stage, { shot, release }) => {
+            function anchor(who: string, key: string) {
+              const selector = `[data-actor="${who}"] [data-anchor="${key}"]`
+              const node = stage.querySelector<SVGCircleElement>(selector)!
+              return new DOMPoint(node.cx.baseVal.value, node.cy.baseVal.value).matrixTransform(
+                node.getScreenCTM()!,
+              )
+            }
+            const emit = anchor('e1', 'emit')
+            const target = release ? emit : anchor('student', 'hurt')
+            const nib = stage.querySelector<SVGGraphicsElement>('[data-flight="redLine"][data-travel="shot"]')
+            const tip = shot ? new DOMPoint().matrixTransform(nib!.getScreenCTM()!) : emit
+            return Math.hypot(tip.x - target.x, tip.y - target.y)
+          },
+          { shot: actor === 'paper', release: i === 1 },
+        )
+        expect(gap).toBeLessThan(0.1)
+      }
     }
     if (actor === 'candy')
       for (const part of ['e2', 'e3'])

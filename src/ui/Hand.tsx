@@ -97,11 +97,21 @@ function useHandLane(count: number) {
       position()
     }
     layout()
-    const resize = new ResizeObserver(layout)
-    resize.observe(lane)
+    // The layout changes inline padding. Don't feed that content-box change
+    // back into this observer when the tray crosses a seat breakpoint.
+    let frame = 0
+    const resize = new ResizeObserver(() => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        layout()
+      })
+    })
+    resize.observe(lane, { box: 'border-box' })
     lane.addEventListener('scroll', position)
     return () => {
       resize.disconnect()
+      cancelAnimationFrame(frame)
       lane.removeEventListener('scroll', position)
     }
   }, [count])

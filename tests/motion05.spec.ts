@@ -45,7 +45,10 @@ for (const [i, fight] of keys.entries())
     const amount = ['7', '6×3', '12', '7×3'][i]
     await expect(icon).toHaveText(amount)
     expect(label).toContain(['7 피해', '6 피해씩 3회', '12 피해', '7 피해씩 3회'][i])
-    expect(label).not.toMatch(/다음|예상|합주|체력/)
+    // In the music fixture, ensemble is the active attack, not a future move.
+    expect(label).not.toMatch(/다음|예상|체력/)
+    if (fight === 'MU') expect(label).toBe('공격, 합주, 6 피해씩 3회')
+    else expect(label).not.toContain('합주')
     if (i < 2)
       await expect(page.locator('[data-actor=e1] [data-crop] image')).toHaveAttribute(
         'href',
@@ -56,7 +59,9 @@ for (const [i, fight] of keys.entries())
     const tip = page.getByRole('tooltip')
     await expect(tip.locator('.intent-action')).toHaveText(label!.split(', ')[1])
     await expect(tip.locator('.intent-effect')).toHaveText(amount + ' 피해')
-    await expect(tip).not.toContainText(/다음|예상|합주|체력/)
+    await expect(tip).not.toContainText(/다음|예상|체력/)
+    if (fight === 'MU') await expect(tip.locator('.intent-heading')).toHaveText(/^공격\s*합주$/)
+    else await expect(tip).not.toContainText('합주')
     await capture(page, fight + '-start')
     await card(page, 'BA01').click()
     await page.getByTestId('e1').hover()

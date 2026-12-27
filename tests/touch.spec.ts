@@ -88,7 +88,12 @@ test('U06 I05 · 상세와 중단은 결제하지 않고 포커스를 복원', a
     await expect(card).toBeFocused()
   }
   await tap(page, 'piles')
-  await expect(page.getByRole('dialog')).toContainText('순서는 비공개')
+  const piles = page.getByRole('dialog', { name: '카드 더미' })
+  await expect(piles).toContainText('이름순 · 뽑는 순서와 달라요')
+  const summaries = piles.locator('li summary')
+  await expect(summaries).toHaveCount(original.state.draw.length)
+  const names = (await summaries.allTextContents()).map((s) => s.split(' · ')[0].trim())
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'ko')))
   await page.keyboard.press('Escape')
   for (const reason of ['blur', 'visibilitychange', 'lostpointercapture', 'multi', 'end', 'settings']) {
     await card.hover()
@@ -113,6 +118,32 @@ test('U06 I05 · 상세와 중단은 결제하지 않고 포커스를 복원', a
     expect(await saved(page)).toEqual(original)
   }
 })
+test('손패 다섯 장 · 세로와 가로를 오갈 때 폭 변경이 반복되지 않는다', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.setViewportSize({ width: 800, height: 1280 })
+  await page.goto('/tests/lesson.html?scene=exam&course=PE')
+  const lane = page.locator('.hand.lane072')
+  await expect(lane.locator('.card')).toHaveCount(5)
+  for (const [width, height] of [
+    [390, 844],
+    [360, 740],
+    [844, 390],
+    [800, 1280],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        }),
+    )
+    await expect(page.getByTestId('end')).toBeInViewport()
+    await expect(lane.locator('.card').first()).toBeInViewport()
+  }
+  expect(errors).toEqual([])
+})
+
 async function enrollLegacy(page: Page) {
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [run, JSON.stringify(legacy)])
   await page.reload()
