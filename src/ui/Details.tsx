@@ -519,7 +519,7 @@ export function Result({
         </div>
         <button data-testid="retry" className="primary" onClick={retry}>
           <Icon name="retry" />
-          같은 조건으로 재도전
+          {record.config.lab ? '같은 조건으로 재도전' : '새 전투'}
         </button>
         <div className="row">
           <button data-testid="home" onClick={home}>

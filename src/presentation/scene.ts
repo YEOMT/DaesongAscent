@@ -1,8 +1,9 @@
-import { contacts073, style073, shake073, pulse073 } from './contact073'
+import { attackPace } from './attackPace'
+import { beat073, contacts073, style073, camera073, pulse073 } from './contact073'
 import { haptics073 } from './haptics073'
 import './impact073.css'
 import { activateRelic, stopRelics } from './relics'
-import { comeback, isBuildRuleset, type CombatEvent, type CombatState } from '../core'
+import { comeback, isAscentRuleset, isBuildRuleset, type CombatEvent, type CombatState } from '../core'
 import { presets } from './effects'
 import { playSfx, stopSfx } from '../audio/sound'
 import { painter } from './paint'
@@ -55,7 +56,18 @@ export function scene(
       const style = groups[0]?.style ?? style073(c, actor)
       const contacts = groups.map((group) => ({
         ...group,
-        strikes: c.hits.filter((h) => c.start + c.impact + (h.hit - c.firstHit) * c.spacing === group.at),
+        targets: group.targets.map((receiver) => {
+          const next = groups.find(
+            (g) => g.at > group.at && g.targets.some((t) => t.target === receiver.target),
+          )
+          // Slow heavy attacks have a longer authored return. Use it rather
+          // than packing the biggest knockback into two or three frames.
+          const span = c.heavy && c.impact === 190 ? 235 : 140
+          return { ...receiver, windowMs: Math.min(span, (next?.at ?? c.end) - group.at) }
+        }),
+        strikes: c.hits.filter(
+          (h) => c.start + c.impact + (beat073(c, h) - c.firstHit) * c.spacing === group.at,
+        ),
       }))
       return [
         c,
@@ -180,18 +192,25 @@ export function scene(
     const { style, contacts, flight } = motion.get(cut)!
     const material = materialOf(cut, source)
     const group = contacts.findLast((g) => g.at <= ms)
-    const dx = group ? shake073(group, ms, { ...options, compact: stage.clientWidth < 600 }) : 0
-    if (dx) {
-      for (const actor of Object.values(actors)) actor.shake(dx)
-      if (room) room.style.translate = dx + 'px 0'
+    const { x: dx, y: dy } = group
+      ? camera073(group, ms, { ...options, compact: stage.clientWidth < 600 || stage.clientHeight < 280 })
+      : { x: 0, y: 0 }
+    if (dx || dy) {
+      for (const actor of Object.values(actors)) actor.shake(dx, dy)
+      if (room) room.style.translate = dx + 'px ' + dy + 'px'
     }
     const first = hits[0]
-    const atOf = (hit: typeof first) => cut.start + impact + (hit.hit - cut.firstHit) * gap
+    const atOf = (hit: typeof first) => cut.start + impact + (beat073(cut, hit) - cut.firstHit) * gap
     const elapsedOf = (hit: typeof first) => ms - atOf(hit)
     const targetOf = (hit: typeof first) => {
       const actor = actors[hit.target]
       return hit.blocked || hit.dodged || (hit.reduced && !hit.damage) ? actor.guard() : actor.hurt()
     }
+    // Measure the original contact before moving the receiver. Otherwise the
+    // attacker's extended arm chases the knockback and cancels the separation.
+    const active = hits.findLast((h) => elapsedOf(h) >= -45) ?? first
+    const contactPoint =
+      active && style === 'melee' && !active.dodged && active.damage > 0 ? targetOf(active) : undefined
     // Choose one local pose per receiver. Earlier contacts keep their own
     // numbers and marks, but never compound transforms with a later one.
     const posed = new Set<string>()
@@ -208,11 +227,15 @@ export function scene(
         ink = reduced ? 0 : receiver.inkMs
       posed.add(hit.target)
       if (hit.dodged && elapsed < 130) actor.dodge(elapsed, reduced)
-      else if (hit.damage && elapsed >= 0 && (elapsed < pause + 142 || fatal))
-        actor.hit(elapsed, fatal, reduced, pause, receiver.recoilScale, ink, style)
-      else if (hit.blocked && elapsed < 134) actor.brace(elapsed, reduced, reduced ? 0 : contact.hold, ink)
+      else if (hit.damage && elapsed >= 0 && (elapsed < receiver.windowMs || fatal)) {
+        actor.hit(elapsed, fatal, reduced, pause, {
+          ...receiver,
+          style,
+          final: contact.final,
+          windowMs: fatal ? 140 : receiver.windowMs,
+        })
+      } else if (hit.blocked && elapsed < 134) actor.brace(elapsed, reduced, reduced ? 0 : contact.hold, ink)
     }
-    const active = hits.findLast((h) => elapsedOf(h) >= -45) ?? first
     if (
       action.type === 'CARD_PLAYED' ||
       (action.type === 'ENEMY_ACTED' && !action.cancelled && id !== 'fall')
@@ -220,7 +243,7 @@ export function scene(
       const reach = active
         ? source.kind === 'taxi'
           ? actors[active.target].guard()
-          : targetOf(active)
+          : (contactPoint ?? targetOf(active))
         : undefined
       if (reach && id !== 'follow' && source.kind === 'scooter' && !active.blocked && !active.dodged) {
         const palm = actors[active.target].guard()
@@ -256,7 +279,7 @@ export function scene(
             id === 'EN03' || id === 'EN06'
               ? source.guard()
               : source.emit(g.strikes[0].hit === 2 || id === 'follow')
-          launches.set(g.at, shift(pos, -dx, 0))
+          launches.set(g.at, shift(pos, -dx, -dy))
         }
       }
       pose(t)
@@ -520,7 +543,7 @@ export function scene(
             move,
             style,
             from: pos
-              ? shift(pos, dx, 0)
+              ? shift(pos, dx, dy)
               : source.emit(id === 'follow' || (style !== 'melee' && hit.hit === 2)),
             to,
             material,
@@ -536,6 +559,8 @@ export function scene(
         }
       }
       if (elapsed < 0) continue
+      const row = contacts.find((g) => g.at === atOf(hit))
+      const feedback = reduced ? undefined : row?.targets.find((q) => q.target === hit.target)?.impact
       if (hit.reduced) paint.festival('ring071', actor.guard(), elapsed, reduced)
       if (before.festival && hit.blocked && !hit.damage && !hit.dodged && !hit.reduced)
         paint.festival('seal06', actor.guard(), elapsed, reduced)
@@ -544,7 +569,21 @@ export function scene(
         const hurt = actor.hurt()
         if (cut.stroke === 'resonance07' && !reduced) paint.rings(hurt, elapsed / 390, false)
         if (cut.stroke) paint.festival(cut.stroke, hurt, elapsed, reduced)
-        else paint.splash(hurt, material, hit.target, elapsed, heavy, reduced, actor.unit(), id)
+        if (action.type === 'CARD_PLAYED' && feedback && hit.raw > hit.disrupted) {
+          paint.strike(id, hit.target, style, material, hurt, elapsed, feedback, skin === 'girl')
+        } else if (!cut.stroke)
+          paint.splash(
+            hurt,
+            material,
+            hit.target,
+            elapsed,
+            feedback ? feedback.level >= 3 : heavy,
+            reduced,
+            actor.unit(),
+            id,
+          )
+        if (feedback && row?.final && feedback.level >= 3)
+          paint.wake(actor.foot(), elapsed, feedback, hit.target === 'student', actor.unit())
         if (id === 'TE04') paint.prop(id, hurt, elapsed, reduced)
       }
       if (id === 'EN05' && block && !reduced) paint.thread(target, guard, clamp(elapsed / 100), '#298cd9')
@@ -566,8 +605,12 @@ export function scene(
       if (hit.dodged) paint.number(shift(actor.foot(), -25, -12), actor.label(hit.hit), hit, elapsed, reduced)
       else {
         const label = actor.label(hit.hit)
+        if (feedback && hit.hpAfter > 0) {
+          const side = hit.target === 'student' ? -1 : 1
+          label.x += side * Math.min(feedback.push * actor.unit() * 0.86, stage.clientWidth * 0.06)
+        }
         if (cut.split) label.x -= stage.clientWidth * 0.12
-        paint.number(target, label, hit, elapsed, reduced)
+        paint.number(target, label, hit, elapsed, reduced, feedback)
       }
     }
     drawReactions(ms, reduced)
@@ -575,6 +618,7 @@ export function scene(
   }
   return {
     duration,
+    pace: isAscentRuleset(before.ruleset) ? attackPace(cuts, duration) : undefined,
     render,
     dispose() {
       clear()
@@ -598,6 +642,7 @@ export function animateBattle(
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let current = options
   let animation: ReturnType<typeof scene> | undefined
+  let pace: ReturnType<typeof attackPace> | undefined
   let handle = 0,
     elapsed = 0,
     previous = performance.now(),
@@ -646,14 +691,16 @@ export function animateBattle(
     if (stopped) return
     try {
       const time = Math.max(previous, now)
-      elapsed += (time - previous) * current.speed
+      // A long first layout on a tablet must not consume the whole wind-up.
+      const delta = time - previous
+      elapsed += (pace ? Math.min(delta, 50) : delta) * current.speed
       previous = time
       if (!current.speed || !animation || !stage.isConnected || document.hidden) return skip()
       animation.render(
-        Math.min(elapsed, animation.duration),
+        pace ? pace.frameAt(elapsed) : Math.min(elapsed, animation.duration),
         reducedMotion.matches ? { ...current, reduced: true } : current,
       )
-      if (elapsed >= animation.duration) return finish()
+      if (elapsed >= (pace?.duration ?? animation.duration)) return finish()
       handle = requestAnimationFrame(tick)
     } catch (error) {
       console.warn('전투 연출 중단', error)
@@ -678,6 +725,14 @@ export function animateBattle(
       window.addEventListener('blur', physical.stop)
       reducedMotion.addEventListener('change', accessibility)
       document.addEventListener('visibilitychange', visibility)
+      if (
+        !current.reduced &&
+        !reducedMotion.matches &&
+        animation.pace &&
+        animation.pace.duration > animation.duration
+      )
+        pace = animation.pace
+      previous = performance.now()
       tick(previous)
     } catch (error) {
       console.warn('전투 연출 초기화 실패', error)
@@ -686,6 +741,7 @@ export function animateBattle(
   }
   return {
     done,
+    extraMs: pace && animation ? pace.duration - animation.duration : 0,
     skip,
     setOptions(value: MotionOptions) {
       current = value

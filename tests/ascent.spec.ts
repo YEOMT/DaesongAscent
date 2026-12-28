@@ -1,3 +1,4 @@
+import { seedDraws } from './seedDraws'
 import legacy from './fixtures/run-a/enroll.json' with { type: 'json' }
 import { expect, test, type Page } from '@playwright/test'
 import type { RunState } from '../src/run'
@@ -210,7 +211,7 @@ test('R04 승리와 제안 노출, 연타 수락 직후에도 보상 1장만 유
   await expect(button(page, 'end')).toBeVisible()
 })
 
-test('R05 패인과 결과 복구, 같은 시드·새 등반 ID로 재도전', async ({ page }) => {
+test('R05 패인과 결과 복구, 새 시드·새 등반 ID로 재도전', async ({ page }) => {
   const initial = await open(page)
   let next = initial
   for (let i = 0; i < 20 && next.phase === 'BATTLE'; i++) {
@@ -219,6 +220,7 @@ test('R05 패인과 결과 복구, 같은 시드·새 등반 ID로 재도전', a
   }
   expect(next.result).toEqual({ won: false, source: 'textbook', move: 'read' })
   await reload(page)
+  await seedDraws(page, 3)
   await button(page, 'retry-run').click()
   await button(page, 'course-EN').click()
   expect((await regular(page)).runId).not.toBe(initial.runId)
@@ -226,7 +228,8 @@ test('R05 패인과 결과 복구, 같은 시드·새 등반 ID로 재도전', a
   await button(page, 'starter-EN06').click()
   await expect(button(page, 'end')).toBeVisible()
   const fresh = await regular(page)
-  expect(fresh.seed).toBe(initial.seed)
+  expect(fresh.seed).toBe(3)
+  expect(fresh.seed).not.toBe(initial.seed)
   expect(fresh.ruleset).toBe('run-0.7.1')
   expect(initial.ruleset).toBe('run-0.2-a.1')
   expect(fresh.battle?.student.hp).toBe(80)

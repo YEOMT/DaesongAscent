@@ -1,3 +1,5 @@
+import type { Impact } from './impactFeedback'
+import { cardImpact, cardTrail } from './cardStrikes'
 import { durations, type Stroke } from './dawn'
 import { drawTravel073, path073, type Travel073 } from './travel073'
 import visual from '../data06/visual06.json'
@@ -118,11 +120,14 @@ export function painter(stage: HTMLElement) {
     small = false,
     reduced = false,
     tags: Attrs = {},
+    punch = 0,
   ) {
     const life = clamp(age / 320)
     if (age < 0 || life === 1) return
     const { x, y } = point(screen)
-    const size = Math.max(small ? 15 : 21, (small ? 23 : 36) * scale)
+    // A single accent on the existing number, with the same centre and edge clamp.
+    const impulse = reduced ? 0 : punch * (0.26 + 0.74 * (1 - clamp(age / 113)) ** 2)
+    const size = Math.max(small ? 15 : 21, (small ? 23 : 36) * scale) * (1 + impulse)
     const targetY = Math.max(size, y + offset * scale - (reduced ? 0 : life * 29))
     const pad = (value.length / 2 + 0.3) * size
     const el = shape('text', {
@@ -209,7 +214,11 @@ export function painter(stage: HTMLElement) {
     const second = hitNo === 2
     const color = palette[material] ?? palette[material.slice(0, 2)] ?? paper
     const path = path073(a)
-    if (!path || drawTravel073(shape, a, color, scale, cheap, path)) return false
+    if (!path) return false
+    const player = a.actor === 'boy' || a.actor === 'girl'
+    if (player) cardTrail(shape, a, path.p, path.pos, color, scale, cheap)
+    const size = player ? scale * (style === 'wave' ? 1.2 : style === 'melee' ? 1 : 1.33) : scale
+    if (drawTravel073(shape, a, color, size, cheap, path)) return false
     // Keep the distinctive material of each enemy, in a local coordinate
     // system carried by the moving projectile. No beam spans the arena.
     const { p: progress, pos } = path
@@ -966,7 +975,14 @@ export function painter(stage: HTMLElement) {
     }
   }
 
-  function number(pos: DOMPoint, loss: DOMPoint, hit: Strike, age: number, reduced: boolean) {
+  function number(
+    pos: DOMPoint,
+    loss: DOMPoint,
+    hit: Strike,
+    age: number,
+    reduced: boolean,
+    impact?: Impact,
+  ) {
     const tags = {
       'data-source': hit.source,
       'data-target': hit.target,
@@ -1009,6 +1025,7 @@ export function painter(stage: HTMLElement) {
             ...tags,
             'data-effect': 'damage',
           },
+          impact?.pop,
         )
       }
       if (hit.disrupted && !hit.damage && !hit.blocked)
@@ -1388,6 +1405,61 @@ export function painter(stage: HTMLElement) {
     split,
     travel,
     splash,
+    // A pair of inked skid marks ties the largest knockbacks to the floor.
+    // Its lifetime follows the contact clock, including skips and reduced mode.
+    wake(foot: DOMPoint, age: number, impact: Impact, player: boolean, unit: number) {
+      const t = (age - impact.stop) / (132 - impact.stop)
+      if (t < 0 || t >= 1) return
+      const origin = point(foot)
+      const dir = player ? -1 : 1
+      const radius = Math.min(scale, unit) * impact.size
+      const fade = Math.sin(Math.PI * Math.sqrt(t))
+      const attrs = {
+        'data-skid': impact.level,
+        opacity: fade,
+        stroke: ink,
+        'stroke-width': 2.3,
+        fill: paper,
+        transform: `translate(${origin.x} ${origin.y - 3 * radius}) scale(${dir * radius} ${radius}) translate(${-15 - t * 25} 0)`,
+      }
+      const length = 18 + 35 * fade
+      shape('path', {
+        ...attrs,
+        d: `M-7 0 H${-43 - length} L-55 -6 L${-22 - length} -14 Q-42 -15 -23 -7 L-34 -20 Q-14 -13 -7 0Z`,
+      })
+      if (!cheap && impact.level === 4) {
+        shape('path', {
+          ...attrs,
+          fill: '#ffda68',
+          d: 'M-66-28L-86-41L-60-35ZM-101-8L-123-11L-97-16ZM-47-24L-52-37L-40-28Z',
+        })
+      }
+    },
+    strike(
+      id: string,
+      target: string,
+      style: Travel073['style'],
+      material: string,
+      at: DOMPoint,
+      elapsed: number,
+      impact: Impact,
+      girl: boolean,
+    ) {
+      cardImpact(
+        shape,
+        id,
+        target,
+        style,
+        material,
+        point(at),
+        palette[material] ?? paper,
+        scale,
+        elapsed,
+        impact,
+        cheap,
+        girl,
+      )
+    },
     label,
     number,
     mark,

@@ -1,3 +1,4 @@
+import { seedDraws } from './seedDraws'
 import { expect, test } from '@playwright/test'
 import { visitorSlots, visitors, moveNames, type VisitorEncounter } from '../src/content/visitors'
 
@@ -84,8 +85,7 @@ test.describe('작은 화면', () => {
   test('방과 후 코스를 이어하고, 적에게 카드를 쓰지 않고 예고만 여닫는다', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('new-run').tap()
-    await page.getByTestId('advanced-seed').click()
-    await page.locator('#run-seed').fill('0')
+    await seedDraws(page, 0)
     await page.getByTestId('create-run').tap()
     await page.getByTestId('enroll-after').tap()
     await page.getByTestId('course-EN').tap()

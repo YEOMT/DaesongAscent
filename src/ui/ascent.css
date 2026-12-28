@@ -24,9 +24,15 @@
   padding: 10px;
   border-radius: 12px;
 }
-#run-seed {
-  margin: 0 0 20px 8px;
-  width: 180px;
+@media (max-width: 520px) {
+  .row.run-choices {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 12px 8px;
+  }
+  .run-choices > .primary {
+    grid-column: 1 / -1;
+  }
 }
 .ascent {
   min-height: 100dvh;

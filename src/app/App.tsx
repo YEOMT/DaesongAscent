@@ -37,7 +37,8 @@ import {
   type RunState,
   type RunAction,
 } from '../run'
-import type { BattleConfig, Command } from '../core'
+import type { Command } from '../core'
+import { beginBattle, freshSeed, type BattleStart } from './freshSeed'
 import { usePrefs, Settings } from './preferences'
 import { Lobby } from '../ui/Lobby'
 import { Battle } from '../ui/Battle'
@@ -48,10 +49,6 @@ import { Export, Icon, Modal, subjects } from '../ui/common'
 import '../ui/ascent.css'
 
 const key = 'daesongAscent.tutorial.v1'
-function freshSeed(previous: number) {
-  const next = crypto.getRandomValues(new Uint32Array(1))[0]
-  return next === previous ? (next + 1) >>> 0 : next
-}
 function practiced() {
   try {
     return ['done', 'skipped'].includes(localStorage.getItem(key) ?? '')
@@ -105,9 +102,8 @@ export function App() {
   const [settings, configure] = useState(false)
   const [rehearse, practice] = useState(false)
   const [stale, halt] = useState(false)
-  const [confirm, ask] = useState<BattleConfig>()
-  const [seedOpen, toggleSeed] = useState(false)
-  const [seed, propose] = useState<string>()
+  const [confirm, ask] = useState<BattleStart>()
+  const [setup, setSetup] = useState<{ recoveredSeed?: number }>()
   const [issue, warn] = useState('')
   const prefs = usePrefs()
   const record = stored.record,
@@ -122,8 +118,8 @@ export function App() {
   function save(next: BattleRecord) {
     setStored({ record: next, unavailable: !saveRecord(next), error: null, raw: null })
   }
-  function enter(config?: BattleConfig) {
-    if (config) save(createRecord(config))
+  function enter(config?: BattleStart) {
+    if (config) save(createRecord(beginBattle(config, record?.config.seed)))
     ask(undefined)
     setSession((n) => n + 1)
     go('lab')
@@ -153,7 +149,7 @@ export function App() {
     let alive = true
     function changed() {
       if (!disk.current) return
-      if (!sessionOnly && (inRun || seed !== undefined || gallery || pending.current)) halt(true)
+      if (!sessionOnly && (inRun || setup !== undefined || gallery || pending.current)) halt(true)
       else
         void loadDevice().then((d) => {
           if (!alive) return
@@ -178,7 +174,7 @@ export function App() {
       stop()
       window.removeEventListener('storage', external)
     }
-  }, [inRun, seed, gallery, sessionOnly])
+  }, [inRun, setup, gallery, sessionOnly])
   useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => notify(''), 4200)
@@ -188,7 +184,7 @@ export function App() {
     const now = await loadDevice()
     install(now)
     halt(false)
-    propose(undefined)
+    setSetup(undefined)
     setFailedSave(undefined)
     confirmCourse(undefined)
     permittedLegacy.current = null
@@ -287,13 +283,20 @@ export function App() {
   }
   function enterRun(done: () => void) {
     done()
-    propose(undefined)
+    setSetup(undefined)
     setFailedSave(undefined)
     go('run')
     setSession((x) => x + 1)
   }
-  async function start(n: number, guest = false) {
-    if (!profile) return
+  function startAgain() {
+    if (sessionOnly && existing) {
+      go('lobby')
+      setSetup({})
+    } else void start()
+  }
+  async function start(guest = false) {
+    if (!profile || stale || pending.current || latest.current !== slot || !disk.current) return
+    const n = setup?.recoveredSeed ?? freshSeed(run?.seed)
     const done = await persist(
       start071(n, newRunId(), guest ? blankProfile(newRunId()) : profile, guest ? 'guest' : 'regular'),
     )
@@ -305,7 +308,7 @@ export function App() {
       if (fresh.unavailable) return
       install(fresh)
       setFailedSave(undefined)
-      propose(String(next.seed))
+      setSetup({ recoveredSeed: next.seed })
       go('lobby')
       return
     }
@@ -474,10 +477,7 @@ export function App() {
         data-testid="new-run"
         data-mint-button={run ? 'standard' : 'primary'}
         className={run ? '' : 'primary'}
-        onClick={() => {
-          toggleSeed(false)
-          propose(String(freshSeed(run?.seed ?? 0)))
-        }}
+        onClick={() => setSetup({})}
       >
         <Icon name="play" />
         {run ? '새 등반' : '첫 등반'}
@@ -503,7 +503,6 @@ export function App() {
       )}
     </section>
   )
-  const valid = seed !== undefined && /^\d{1,10}$/.test(seed) && Number(seed) <= 4294967295
   return (
     <HeroProvider {...prefs}>
       <div hidden={rehearse}>
@@ -515,7 +514,13 @@ export function App() {
             gear={gear}
             save={save}
             home={home}
-            retry={() => enter(record.config)}
+            retry={() =>
+              enter(
+                record.config.lab
+                  ? record.config
+                  : { deck: record.config.deck, encounter: record.config.encounter },
+              )
+            }
           />
         ) : inRun && run ? (
           run.phase === 'TUTORIAL' ? (
@@ -552,13 +557,7 @@ export function App() {
               preferences={prefs}
               send={(action) => void step(action)}
               practice={() => enterRun(memory(samePractice(run, newRunId())))}
-              retry={() => {
-                const n = freshSeed(run.seed)
-                if (sessionOnly && existing) {
-                  go('lobby')
-                  propose(String(n))
-                } else void start(n)
-              }}
+              retry={startAgain}
             />
           ) : (
             <Ascent
@@ -585,13 +584,7 @@ export function App() {
                     : { kind: 'ENROLL', tutorial, ...(course ? { course } : {}) },
                 )
               }}
-              retry={() => {
-                const seed = isProfileRun(run) ? freshSeed(run.seed) : run.seed
-                if (sessionOnly && existing) {
-                  go('lobby')
-                  propose(String(seed))
-                } else void start(seed)
-              }}
+              retry={startAgain}
             />
           )
         ) : (
@@ -628,52 +621,27 @@ export function App() {
                 </div>
               </Modal>
             )}
-            {seed !== undefined && (
-              <Modal title="등반 준비" close={() => propose(undefined)}>
-                <details
-                  className="preferences072"
-                  open={seedOpen || !valid}
-                  onToggle={(e) => {
-                    if (!valid) e.currentTarget.open = true
-                    toggleSeed(e.currentTarget.open)
-                  }}
-                >
-                  <summary data-testid="advanced-seed">고급 설정</summary>
-                  <label htmlFor="run-seed">시드</label>{' '}
-                  <input
-                    id="run-seed"
-                    inputMode="numeric"
-                    value={seed}
-                    aria-invalid={!valid}
-                    aria-describedby="seed-range"
-                    onChange={(e) => propose(e.target.value)}
-                  />
-                  <p id="seed-range" role={valid ? undefined : 'alert'} className={valid ? '' : 'bad'}>
-                    {valid ? '0~4294967295 사이의 정수' : '0~4294967295 사이의 정수를 입력하세요.'}
-                  </p>
-                </details>
+            {setup !== undefined && (
+              <Modal title="등반 준비" close={() => setSetup(undefined)}>
+                {!existing && <p>과목을 고른 뒤 카드 세 장 중 하나를 선택하세요.</p>}
                 {existing && (
                   <p className="bad">
                     {device?.slot.error
                       ? '새 등반을 시작하면 손상된 등반 원본을 덮어써요.'
-                      : '진행 중인 등반이 사라져요.'}{' '}
+                      : '새 등반을 시작하면 진행 중인 등반이 사라져요.'}{' '}
                     연구점과 전투 연습실 기록은 남아요.
                   </p>
                 )}
-                <div className="row">
-                  <button onClick={() => propose(undefined)}>취소</button>
-                  <button
-                    data-testid="guest-run"
-                    disabled={!valid}
-                    onClick={() => void start(Number(seed), true)}
-                  >
+                <div className="row run-choices">
+                  <button onClick={() => setSetup(undefined)}>취소</button>
+                  <button data-testid="guest-run" onClick={() => void start(true)}>
                     손님 연습 · 저장 안 함
                   </button>
                   <button
-                    disabled={!valid || !!device?.profileError}
+                    disabled={!!device?.profileError}
                     data-testid="create-run"
                     className="primary"
-                    onClick={() => void start(Number(seed))}
+                    onClick={() => void start()}
                   >
                     {run || existing ? '덮어쓰고 수강 신청' : '수강 신청으로'}
                   </button>

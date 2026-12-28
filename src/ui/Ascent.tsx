@@ -581,7 +581,7 @@ export function Ascent({
         return (
           <>
             <p className="term-final">
-              시드 {s.seed} · {s.period}교시{' '}
+              {s.period}교시{' '}
               {s.result?.won
                 ? subjectName + ' 시험 합격'
                 : s.result && (
@@ -602,8 +602,7 @@ export function Ascent({
             {latest && <TermReport profile={profile} s={latest} opened={runOpened(latest)} />}
             <div className="row wrap">
               <button data-mint-button="primary" data-testid="retry-run" className="primary" onClick={retry}>
-                <Icon name="retry" />
-                {latest ? '새 등반' : '같은 시드로 재도전'}
+                <Icon name="retry" />새 등반
               </button>
               {latest && practice && (
                 <button data-testid="same-practice" onClick={practice}>

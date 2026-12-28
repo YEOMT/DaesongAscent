@@ -1,4 +1,5 @@
 // Pure adapter for timeline.Cut. Never advances combat, rolls RNG or owns a timer.
+import { impactOf } from './impactFeedback.ts'
 import { actors073, cards073, moves073, type Style073 } from './profiles073.ts'
 
 type Hit = {
@@ -68,12 +69,18 @@ function verdict(h: Hit): Response {
   return 'null'
 }
 
+// The engine counts hits per target. Recorder plays a solo, then hits all
+// survivors together, including enemies for whom this is their first hit.
+export function beat073(c: Pick<Cut, 'id' | 'hits'>, hit: Hit) {
+  return c.id === 'MU01' && hit.target !== c.hits[0].target ? 2 : hit.hit
+}
+
 export function contacts073(c: Cut, actor: string) {
   const style = style073(c, actor)
   const map = new Map<number, { h: Hit; response: Response }[]>()
   if (!c.action.cancelled) {
     for (const h of c.hits) {
-      const at = c.start + c.impact + (h.hit - c.firstHit) * c.spacing
+      const at = c.start + c.impact + (beat073(c, h) - c.firstHit) * c.spacing
       const batch = map.get(at) ?? []
       batch.push({ h, response: verdict(h) })
       map.set(at, batch)
@@ -85,40 +92,43 @@ export function contacts073(c: Cut, actor: string) {
     const last = i === rows.length - 1
     const final = last && (c.lastPart ?? Number.isFinite(c.shakeAt))
     const hp = Math.max(0, ...batch.map(({ h }) => h.damage))
-    const fatal = batch.some(({ h }) => h.damage > 0 && h.hpAfter === 0)
     const guarded = batch.some(({ response }) => response === 'guard')
-    const partial = batch.some(({ response }) => response === 'partial')
     const localOnly = style === 'status' || style === 'special' || c.action.cause === 'resonance'
-    const force = c.heavy || hp >= 15 || fatal
-    const weight = force ? 1 : hp >= 7 ? 0.72 : 0.46
-    // The receiver of a block reacts locally. The clock, HP frame and other actors keep going.
-    const hold = localOnly
-      ? 0
-      : !hp
-        ? guarded
-          ? 16
-          : 0
-        : !final
-          ? 12
-          : force
-            ? 56
-            : style === 'melee'
-              ? 36
-              : 24
-    const bump = !localOnly && hp > 0 && final && (force || chain || style === 'melee' || hp >= 7)
-    const cap = bump ? (force ? 4.5 : chain ? 2.6 : style === 'melee' ? 2.1 : 1.35) : 0
-    const amp = cap * (partial && batch.every(({ h }) => !h.damage || h.blocked) ? 0.65 : 1)
-    const vibration =
-      !final || localOnly ? 0 : hp ? (force ? 24 : chain || style === 'melee' ? 13 : 9) : guarded ? 8 : 0
-    const targets = batch.map(({ h, response }) => ({
-      target: h.target,
-      response,
-      // Replaces any extra generic white blink. No second full-body transform.
-      inkMs: localOnly || response === 'dodge' || response === 'null' ? 0 : h.damage ? 42 : 28,
-      // Existing fatal/retreat clock wins. Guard receives a separate shield pulse.
-      hitPauseMs: h.hpAfter && h.damage ? hold : 0,
-      recoilScale: !h.damage || !h.hpAfter ? 1 : localOnly ? 0.32 : h.blocked ? 0.5 : weight + 0.25,
-    }))
+    // The strongest simultaneous loss controls one camera movement and
+    // one physical pulse. Every receiver keeps its own damage level.
+    const strongest = localOnly ? undefined : impactOf(hp)
+    const level = strongest?.level ?? 0
+    const authoredFinish = c.heavy && c.action.type === 'ENEMY_ACTED' && chain
+    const hold = strongest
+      ? !final
+        ? 12
+        : Math.max(strongest.stop, authoredFinish ? 56 : 0)
+      : guarded && !localOnly
+        ? 16
+        : 0
+    const amp =
+      !final || level < 2
+        ? 0
+        : level === 4
+          ? 7.5
+          : level === 3
+            ? 4.5
+            : chain
+              ? 2.6
+              : (style === 'melee' ? 2.35 : 1.35) + (hp - 7) * 0.16
+    const vibration = final && strongest ? strongest.buzz : 0
+    const targets = batch.map(({ h, response }) => {
+      const impact = localOnly ? undefined : impactOf(h.damage)
+      return {
+        target: h.target,
+        response,
+        impact,
+        // Quiet the lead-in to a combo. Never generate a flash on a miss.
+        inkMs: impact ? (final ? impact.flash : 20) : response === 'guard' ? 28 : 0,
+        hitPauseMs: h.hpAfter && impact ? (final ? Math.max(impact.stop, authoredFinish ? 56 : 0) : 12) : 0,
+        recoilScale: localOnly ? 0.32 : impact ? 0.4 + impact.light * 0.73 : 1,
+      }
+    })
     return {
       style,
       at,
@@ -128,19 +138,31 @@ export function contacts073(c: Cut, actor: string) {
       hold,
       amp,
       vibration,
-      duration: force ? 105 : 78,
+      duration: level === 4 ? 128 : level === 3 ? 105 : 78,
       sign: c.action.source === 'student' ? 1 : -1,
     }
   })
 }
 export type Group073 = ReturnType<typeof contacts073>[number]
 
-// One camera sample per frame. Do not sum with the previous 90ms cosine.
+// Hold the initial kick for one paint so that a 60 Hz device does not
+// sample the zero crossing as its first frame. Two damped axes share one
+// impulse and never accumulate camera travel across a chain.
+export function camera073(g: Group073, ms: number, options: Options) {
+  const age = ms - g.at
+  if (!options.shake || options.reduced || !options.speed || age < 0 || age >= g.duration || !g.amp)
+    return { x: 0, y: 0 }
+  const t = Math.max(0, age - 14) / (g.duration - 14)
+  const force = g.amp * (options.compact ? 0.5 : 1) * (1 - t) ** 1.65
+  const drop = g.style === 'arc' || g.style === 'area'
+  return {
+    x: g.sign * Math.cos(2 * Math.PI * 1.32 * t) * force,
+    y: (drop ? 0.68 : -0.36) * Math.cos(2 * Math.PI * 1.73 * t) * force,
+  }
+}
+
 export function shake073(g: Group073, ms: number, options: Options) {
-  const t = (ms - g.at) / g.duration
-  if (!options.shake || options.reduced || !options.speed || t < 0 || t >= 1 || !g.amp) return 0
-  const x = Math.cos(2 * Math.PI * 2.25 * t) * (1 - t) ** 2
-  return g.sign * x * g.amp * (options.compact ? 0.5 : 1)
+  return camera073(g, ms, options).x
 }
 
 // Drive once per monotonically advanced scene render, outside the per-target paint loop.

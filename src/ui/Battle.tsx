@@ -264,7 +264,7 @@ export function Battle(props: Props) {
         handMotion.stop()
       })
       playback.current = running
-      const deadline = window.setTimeout(running.skip, s.dawn ? 8000 : 4000)
+      const deadline = window.setTimeout(running.skip, (s.dawn ? 8000 : 4000) + running.extraMs)
       try {
         await running.done
       } finally {

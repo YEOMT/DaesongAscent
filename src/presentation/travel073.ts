@@ -128,6 +128,12 @@ export function drawTravel073(
   if (style === 'melee') {
     if (p < 0.45) return true
     if (id === 'BA01') {
+      // A short ink flick after contact finishes the thrust on a low target.
+      if (!girl && elapsed >= 0 && Math.hypot(to.x - from.x, to.y - from.y) < 110 * scale) {
+        const x = (to.x - from.x) / scale,
+          y = (to.y - from.y) / scale
+        line(`M-5-3 Q${x} -7 ${x} ${y} Q${x * 0.65} 5 -5 3Z`, '#74dfcd', ink, 2)
+      }
       const d = girl ? 'M-37-42Q-16-25 0 0Q-22-19-37-42Z' : 'M-40-2L0 0L-40 2'
       line(d, girl ? '#ff8a78' : paper, ink, 1.9)
       if (elapsed >= 0) line('M3-1L18-13M4 3L23 10M7 0L31-2', 'none', ink, 2.8)
@@ -150,7 +156,7 @@ export function drawTravel073(
     }
     return true
   }
-  if (!cheap && p > 0.18 && style === 'arc') {
+  if (!cheap && p > 0.18 && style === 'arc' && id !== 'SC12') {
     const prev = flight073(from, to, p - 0.15, true)
     plot('path', {
       ...base,
@@ -161,6 +167,14 @@ export function drawTravel073(
     })
   }
   switch (id) {
+    case 'SC12': {
+      // Match the orange cap printed on the card; the rim turns with the throw.
+      const roll = ' rotate(' + (p * 310 - 22) + ')'
+      line('M-20-3Q-21-13 0-13T20-3V4Q18 15 0 15T-20 4Z', '#de503a', ink, 2.4, roll)
+      line('M-20-3C-20-17 20-17 20-3S-20 11-20-3Z', '#ff8262', ink, 2.2, roll)
+      line('M-14-4Q-9-11 7-8L13-4M-9 8V12M-3 9V13M4 9V13M11 7V11', 'none', paper, 2.2, roll)
+      break
+    }
     case 'SC05':
       if (!cheap && p > 0.2) line('M-16 0H-32M-17 6H-26', 'none', ink, 2)
       ring(0, 0, 12, 12, '#a6e1c7')

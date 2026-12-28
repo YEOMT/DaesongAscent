@@ -1,6 +1,7 @@
-/* A fixed bleed for the camera's maximum 4.5px offset, without zooming
-   the room or moving the stage's interaction rectangles. */
+/* Bleed past both edges of the maximum 7.5 × 5.1 px camera travel. */
 .mint-game main.battle .field > .room.mint-room {
-  width: calc(100% + 10px);
-  left: -5px;
+  width: calc(100% + 16px);
+  height: calc(100% + 12px);
+  left: -8px;
+  top: -6px;
 }
