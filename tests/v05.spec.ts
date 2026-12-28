@@ -22,7 +22,7 @@ test('국어 첫 전투 · 원고와 방어, 저장된 보상, 세로 지도와 
     await idle()
     await expect(page.locator('.turn')).toHaveText(nextTurn + '턴')
   }
-  await page.goto('/')
+  await page.goto('/?classic')
   await click('new-run')
   await expect(page.locator('#run-seed, #seed-range, [data-testid="advanced-seed"]')).toHaveCount(0)
   await expect(page.getByTestId('create-run')).toBeEnabled()

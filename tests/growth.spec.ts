@@ -24,7 +24,7 @@ function scenes(): Record<Stage, RunState> {
   ))
 }
 async function visit(page: Page, s: RunState) {
-  if (page.url() === 'about:blank') await page.goto('/')
+  if (page.url() === 'about:blank') await page.goto('/?classic')
   const data = JSON.stringify({ ...s, events: undefined })
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [RUN_KEY, data])
   await page.reload()
@@ -182,7 +182,7 @@ for (const [width, height] of sizes) {
             })
         }
       }
-      await page.goto('/')
+      await page.goto('/?classic')
       await legacyTerm(page)
       await click(page, 'course-SC')
       await capture('register')

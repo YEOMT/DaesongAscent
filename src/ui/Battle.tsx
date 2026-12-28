@@ -3,7 +3,17 @@ import { isVisitorId } from '../content/visitors'
 import { useHero, useHeroLock } from './mintCassette/Hero'
 import { MintIcon } from './mintCassette/MintIcon'
 import { locationFor } from './mintCassette/location'
-import { isRegularEncounter, isReviewDone, isCourseRuleset, actionName, plan, battleCard } from '../core'
+import {
+  runRuleset08,
+  cost06,
+  examHint08,
+  isRegularEncounter,
+  isReviewDone,
+  isCourseRuleset,
+  actionName,
+  plan,
+  battleCard,
+} from '../core'
 import { currentLabel, intentCopy } from './IntentCopy'
 import { resolved, speech, strike, EffectText } from './Effects'
 import { useHelp } from './Help'
@@ -109,6 +119,18 @@ function FirstTip({ tip }: { tip: 'burn' | 'process' }) {
     </span>
   ) : null
 }
+function lesson08(s: CombatState) {
+  const config = s.runConfig
+  if (s.ruleset !== runRuleset08 || !config?.enrolled?.includes('MA') || (config.period ?? 20) >= 20)
+    return ''
+  const example = s.hand.map((uid) => cost06(s, uid)).find(({ base, paid }) => paid < base)
+  if (example)
+    return '할인된 카드 · 수열에는 기본 비용 ' + example.base + ', 시험에는 실제 지불 ' + example.paid
+  if (s.festival?.tickets.length || (s.turn === 1 && config.period === 1))
+    return '할인해도 수열은 기본 비용으로, 수학 시험은 실제로 쓴 정신력으로 계산해요.'
+  return ''
+}
+
 export function Battle(props: Props) {
   const { home, gear, record, run, prefs, change, practice } = props
   const [s, display] = useState(record?.state ?? run!.battle!)
@@ -137,6 +159,9 @@ export function Battle(props: Props) {
   const ended = !busy && (props.review ? isReviewDone(s) : s.phase !== 'PLAYER')
   const b = isCourseRuleset(s.ruleset)
   const current = isAscentRuleset(s.ruleset)
+  // A changing hint must not resize the field underneath a moving actor.
+  const hintFrame = busy && run?.battle ? run.battle : s
+  const examTip = examHint08(hintFrame) || lesson08(hintFrame)
   const handMotion = useHandMotion074(run, s, prefs, current && !practice && !props.review)
   const previewIntent = !current && (b || isRegularEncounter(s.config.encounter))
   const help = useHelp(page, s.rev, busy || ended || !!detail, inspect)
@@ -363,6 +388,7 @@ export function Battle(props: Props) {
   return (
     <main
       className="battle"
+      data-tempo08={s.ruleset === runRuleset08 || undefined}
       data-mint-zone={place.zone}
       data-mint-hero={hero}
       data-ascent={current || undefined}
@@ -663,6 +689,11 @@ export function Battle(props: Props) {
               </svg>
             )}
           </div>
+          {examTip && (
+            <div className="exam-hint08" role="status">
+              {examTip}
+            </div>
+          )}
           <footer className="tray">
             <div className="left-tools">
               <div className="energy" aria-label={'정신력 ' + p.energy}>

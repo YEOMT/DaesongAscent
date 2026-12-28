@@ -1,7 +1,7 @@
 import { base } from '../content'
 import { effectiveCard, type RunCard } from '../core'
 import { usable05 } from './capabilities05'
-import { rules06, rules07, type FestivalRun } from './types'
+import { rules06, rules07, is08, type PageRun, type FestivalRun } from './types'
 
 const finishers = new Set(['MA01', 'MA10', 'MA14', 'MA_TE', 'MA_MU', 'MA_PE'])
 function sources(deck: readonly RunCard[], hp: number) {
@@ -15,7 +15,14 @@ export function hasExpensive(deck: readonly RunCard[], hp: number) {
 }
 
 type Source = ReturnType<typeof sources>[number]
-function payable(seq: Source[]) {
+export function payable(s: PageRun, seq: Pick<Source, 'id' | 'cost'>[], festival = false) {
+  const modern = is08(s)
+  // A combination may be paid either on the opening hand or a later turn.
+  // A low opener never limits the whole battle.
+  const budget = modern
+    ? Math.max(base.energy, Math.min(8, s.unlock08.energy + (s.pendingEffects.energy ?? 0)))
+    : base.energy
+  if (!modern && !festival) return seq.reduce((sum, c) => sum + c.cost, 0) <= base.energy
   let spent = 0,
     exact = false,
     high = false,
@@ -39,7 +46,7 @@ function payable(seq: Source[]) {
     if (id === 'MA12') high = true
     if (id === 'MA17') atLeast = true
   }
-  return spent <= base.energy
+  return spent <= budget
 }
 
 export function festivalRelic(s: FestivalRun, id: string) {
@@ -52,7 +59,7 @@ export function festivalRelic(s: FestivalRun, id: string) {
     return all.some(
       (first, i) =>
         mode(first, id === 'R34' ? 'BLOCK' : 'ATTACK') &&
-        all.some((second, j) => i !== j && mode(second, 'BLOCK') && payable([first, second])),
+        all.some((second, j) => i !== j && mode(second, 'BLOCK') && payable(s, [first, second], true)),
     )
   }
   const sequence = all.filter((c) => !finishers.has(c.id))
@@ -65,9 +72,11 @@ export function festivalRelic(s: FestivalRun, id: string) {
         b.cost === a.cost + 1 &&
         sequence.some((c, k) => {
           if (k === i || k === j) return false
-          if (id === 'R32') return c.cost !== b.cost + 1 && payable([a, b, c])
+          if (id === 'R32') return c.cost !== b.cost + 1 && payable(s, [a, b, c], true)
           if (c.cost !== b.cost + 1) return false
-          return id === 'R31' ? payable([a, b, c]) : finishing.some((d) => payable([a, b, c, d]))
+          return id === 'R31'
+            ? payable(s, [a, b, c], true)
+            : finishing.some((d) => payable(s, [a, b, c, d], true))
         }),
     ),
   )

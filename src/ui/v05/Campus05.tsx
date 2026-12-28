@@ -1,8 +1,9 @@
+import { is08 } from '../../run'
 import { useState } from 'react'
 import {
   isFestivalRun,
   is07,
-  is071,
+  isStoryRun,
   canReselect071,
   canCopy,
   canRemove,
@@ -42,7 +43,7 @@ type Request = {
   confirmLabel?: (c: RunCard) => string
 }
 
-export function Workshop05({ s, send }: Actions05) {
+export function Workshop05({ s, send, expose }: Actions05) {
   const project = s.phase === 'PROJECT',
     voucher = s.phase === 'VOUCHER',
     reserve = s.phase === 'RESELECT'
@@ -52,9 +53,12 @@ export function Workshop05({ s, send }: Actions05) {
   const upgrades = s.deck.filter((c) => canUpgrade(s, c.uid))
   const removal = s.deck.filter((c) => canRemove(s, c.uid))
   const reserveList = s.deck.filter((c) =>
-    reserve && is071(s) ? canReselect071(s, c.uid) : canReserve(s, c.uid),
+    reserve && isStoryRun(s) ? canReselect071(s, c.uid) : canReserve(s, c.uid),
   )
-  const options = project ? fusionOptions05(s).filter((id) => !isFestivalRun(s) || canCraft05(s, id)) : []
+  const options =
+    project || (is08(s) && s.phase === 'MAINTENANCE')
+      ? fusionOptions05(s).filter((id) => !isFestivalRun(s) || canCraft05(s, id))
+      : []
   const title = reserve
     ? s.reselectFrom === 'event'
       ? verbs.RESERVE
@@ -88,7 +92,13 @@ export function Workshop05({ s, send }: Actions05) {
       ) : (
         <div className="actions05">
           {!!options.length && (
-            <Action05 icon="Grade.융합" onClick={() => select(true)}>
+            <Action05
+              icon="Grade.융합"
+              onClick={() => {
+                select(true)
+                expose?.({ kind: 'CRAFT', id: s.visitId })
+              }}
+            >
               카드 융합
             </Action05>
           )}
@@ -144,7 +154,7 @@ export function Workshop05({ s, send }: Actions05) {
   )
 }
 
-export function Campus05({ s, send }: Actions05) {
+export function Campus05({ s, send, expose }: Actions05) {
   useStoryArrival071(s)
   const [request, pick] = useState<Request>()
   const [convert, exchange] = useState<RunCard>()
@@ -182,13 +192,14 @@ export function Campus05({ s, send }: Actions05) {
           {r.stock.map((id) => (
             <Choice05
               s={s}
-              card={{ id, upgrade: !hasProp(r.eventId) && r.eventId !== 'E29' }}
+              card={{ id, upgrade: !hasProp(r.eventId) && r.eventId !== 'E29' && r.eventId !== 'E99' }}
               label="받기"
               key={id}
               select={() => act('AWARD', undefined, id)}
             />
           ))}
         </div>
+        {is08(s) && r.eventId === 'E99' && <button onClick={() => act('CANCEL')}>취소</button>}
         {hasProp(r.eventId) && (
           <button type="button" onClick={() => act('LEAVE')}>
             건너뛰기
@@ -218,6 +229,9 @@ export function Campus05({ s, send }: Actions05) {
           confirm={r.task === 'REMOVE'}
           accept={(c) => act(extra ? 'EXTRA' : 'TARGET', c.uid)}
         />
+        {is08(s) && (r.eventId === 'E99' || r.eventId === 'E97') && (
+          <button onClick={() => act('CANCEL')}>취소</button>
+        )}
         {extra && <button onClick={() => act('LEAVE')}>건너뛰기</button>}
       </>
     )
@@ -226,6 +240,7 @@ export function Campus05({ s, send }: Actions05) {
     return <Event05 scene={publicEvent05(s)!} flags={r.flags} choose={(option) => act(option)} />
   const remove = s.deck.filter((c) => canRemove(s, c.uid))
   const status = s.deck.filter((c) => c.type === 'pollution')
+  const eligible = s.deck.filter((c) => canUpgrade(s, c.uid))
   const lunch = r.kind === 'lunch',
     nurse = r.kind === 'infirmary',
     help = r.kind === 'help',
@@ -313,6 +328,7 @@ export function Campus05({ s, send }: Actions05) {
                       if (service === 'TRANSFORM') {
                         pick(undefined)
                         exchange(c)
+                        expose?.({ kind: 'SWAP', id: c.uid })
                       } else act(service, c.uid)
                     },
                   })
@@ -321,7 +337,31 @@ export function Campus05({ s, send }: Actions05) {
                 {verbs[service]}
               </Action05>
             ))}
-          {(!help || !r.services.length) && s.hp < 80 && (
+          {is08(s) && (nurse || lunch) && (
+            <>
+              <Action05
+                icon="Icon.heart"
+                testId="school-heal"
+                disabled={s.hp >= 80}
+                onClick={() => act('HEAL')}
+              >
+                {s.hp >= 80 ? '체력 가득' : '체력 ' + Math.min(80 - s.hp, nurse ? 12 : 8) + ' 회복'}
+              </Action05>
+              {nurse && (
+                <Action05
+                  icon="Glyph.up"
+                  testId="school-upgrade"
+                  disabled={!eligible.length}
+                  onClick={() =>
+                    pick({ title: '카드 강화', list: eligible, accept: (c) => act('UPGRADE', c.uid) })
+                  }
+                >
+                  {eligible.length ? '카드 강화' : '강화할 카드 없음'}
+                </Action05>
+              )}
+            </>
+          )}
+          {!is08(s) && (!help || !r.services.length) && s.hp < 80 && (
             <Action05 icon="Icon.heart" testId="school-heal" onClick={() => act('HEAL')}>
               체력 {nurse ? 12 : lunch ? 8 : 4} 회복
             </Action05>
@@ -340,7 +380,7 @@ export function Campus05({ s, send }: Actions05) {
               {bossHand(s)}에 넣기
             </Action05>
           )}
-          {nurse && !!status.length && (
+          {!is08(s) && nurse && !!status.length && (
             <Action05
               icon="UI.trash"
               onClick={() =>
@@ -355,7 +395,7 @@ export function Campus05({ s, send }: Actions05) {
               상태 카드 제거
             </Action05>
           )}
-          {!lunch && !nurse && !r.services.length && (
+          {!is08(s) && !lunch && !nurse && !r.services.length && (
             <Action05 icon="Icon.shield" onClick={() => act('BLOCK')}>
               다음 전투 방어 5
             </Action05>

@@ -132,7 +132,7 @@ test.describe('0.4.1 좁은 손패', () => {
 
 test('0.4.1 도감의 이전 이름 검색과 세로 화면 수강 제안', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
-  await page.goto('/')
+  await page.goto('/?classic')
   const click = async (id: string) => page.getByTestId(id).click()
   await click('gallery')
   const search = page.getByTestId('gallery-search')

@@ -1,7 +1,7 @@
 export * from './types'
 export { loadDevice, commitDevice, observeDevice, markSeen, type Device } from './device'
 export { majorOptions, bellPair } from './major07'
-export { start071, start07, start06, start05, start04, samePractice } from './engine'
+export { start08, start071, start07, start06, start05, start04, samePractice } from './engine'
 export { isStory071 } from './events071'
 export { canReselect071 } from './advance05'
 export {
@@ -51,6 +51,7 @@ export { regularEncounters, routeChoices, previewLesson } from './encounters'
 export { periodSeed, rewardFor, drafts, starterOptions, draftPools, removalWarnings } from './rewards'
 export { createRun, commandFor, advanceRun, applyRun, canUpgrade, canRemove } from './engine'
 export { RUN_KEY, commitRun, loadRun, exportRun, replayRun, newRunId, type RunSlot } from './save'
+export {makePage08, candidates08, guaranteedNormal08} from './map08'
 export { publicMap05, nextNodes05, makePage, allowQuestionFight } from './map05'
 export {
   linkOptions05,

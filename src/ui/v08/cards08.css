@@ -1,0 +1,303 @@
+/* The page flows with its copy. Only the illustrated strip has a fixed height. */
+.mint-game .card041.page08[data-size] {
+  --rim08: #253453;
+  --press08: 3px solid var(--rim08);
+  --font08: 18px;
+  --line08: 1.5;
+  --art08: clamp(92px, 12vh, 160px);
+  position: relative;
+  display: grid;
+  grid-template-rows: var(--art08) auto 1fr;
+  align-content: start;
+  padding: 3px;
+  gap: 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  background: #fffef9;
+  color: #1d2f49;
+  isolation: isolate;
+  text-align: left;
+  border: var(--press08);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--rim08);
+  container-type: normal;
+  line-height: var(--line08);
+  font-size: var(--font08);
+  word-break: keep-all;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  letter-spacing: normal;
+}
+.mint-game .page08[data-size][data-grade='고급'] {
+  --rim08: #2466ad;
+  --press08: 5px double var(--rim08);
+  padding: 1px;
+}
+.mint-game .page08[data-size][data-grade='희귀'] {
+  --rim08: #793ca1;
+}
+.mint-game .page08[data-size][data-grade='전설'] {
+  --rim08: #885603;
+  box-shadow:
+    inset 0 0 0 3px #ffda68,
+    0 3px var(--rim08);
+  background: linear-gradient(110deg, #fffef9 18%, #fff3c9, #fffef9 72%);
+}
+.mint-game .page08[data-size][data-grade='융합'] {
+  --rim08: #24585e;
+}
+.mint-game .page08 .art08 {
+  display: grid;
+  position: relative;
+  place-items: center;
+  min-height: 0;
+  border-radius: 8px 8px 3px 3px;
+  background: var(--a08);
+  isolation: isolate;
+}
+.mint-game .page08[data-partner]:not([data-partner='']) .art08::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  z-index: -1;
+  background: var(--b08);
+  border-radius: inherit;
+  clip-path: polygon(53% 0, 100% 0, 100% 100%, 44% 100%, 56% 39%, 44% 39%);
+}
+.mint-game .page08 .art08 > .card-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mint-game .page08 .art08 > .crest08 {
+  position: absolute;
+  right: 3px;
+  top: 2px;
+  width: 48px;
+  height: 26px;
+  color: var(--rim08);
+}
+.mint-game .page08 .exhaust08 {
+  display: block;
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: 15px;
+  font-weight: 770;
+  line-height: 1.22;
+  padding: 0 3px;
+  background: #fff0d8;
+  box-shadow: 0 0 0 1px #c6a878;
+  color: #814000;
+  border-radius: 5px;
+}
+.mint-game .page08 .mark08 {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: white;
+  border-radius: 50%;
+  color: #b12f2c;
+}
+.mint-game .page08 .cost08 {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 36px;
+  height: 36px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: #fffef9;
+  border-radius: 50%;
+  border: 3px solid #253453;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 900;
+}
+.mint-game .page08 .name08 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  font-weight: 850;
+  font-size: calc(var(--font08) + 1px);
+  line-height: 1.3;
+  min-width: 0;
+  text-align: center;
+  margin: 8px 3px 4px;
+}
+.mint-game .page08 .name08 svg {
+  flex: none;
+  width: 1.16em;
+  height: 1.16em;
+  color: var(--rim08);
+}
+.mint-game .page08 .copy08 {
+  display: block;
+  padding: 5px 9px 10px;
+  border-top: 1px solid #d2dbe0;
+  font-size: var(--font08);
+  line-height: var(--line08);
+  font-weight: 540;
+  white-space: normal;
+  text-shadow: none;
+}
+.mint-game .page08 .copy08 [data-value074] {
+  display: inline-block;
+}
+.mint-game .page08 .copy08 .row08 {
+  display: block;
+  white-space: normal;
+}
+.mint-game .page08[data-card08] .copy08 * {
+  font-size: inherit;
+  line-height: inherit;
+  white-space: normal;
+  letter-spacing: normal;
+}
+.mint-game .page08 .copy08 .flag08 {
+  display: inline-block;
+  margin: 1px 3px 0 0;
+  padding: 0 3px;
+  background: #fcebc9;
+  border-radius: 5px;
+  font-weight: 700;
+  color: #734d11;
+}
+.mint-game .info041[data-info08] .compare041 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.mint-game .info041[data-info08] .compare041 > div {
+  max-width: none;
+  width: auto;
+}
+.mint-game .info041[data-info08] :is(p, .caption041, .terms08) {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.mint-game .info041[data-info08] .identity08 {
+  font-weight: 800;
+  text-align: center;
+}
+.mint-game .terms08 :is(summary, dt) {
+  font-weight: 800;
+  cursor: pointer;
+}
+.mint-game .terms08 dd {
+  margin: 0 0 10px;
+}
+.mint-game main.battle[data-tempo08] .exam-hint08 {
+  flex: none;
+  z-index: 4;
+  text-align: center;
+  color: #fff;
+  background: #19374eed;
+  padding: 6px 10px 12px;
+  font-size: 16px;
+  line-height: 1.35;
+  pointer-events: none;
+  text-wrap: balance;
+}
+@media (max-width: 760px) {
+  .mint-game .card041.page08[data-size] {
+    --font08: 16px;
+    --art08: 85px;
+  }
+  .mint-game .info041[data-info08] :is(p, .caption041, .terms08) {
+    font-size: 16px;
+  }
+  .mint-game main.battle[data-tempo08] .exam-hint08 {
+    font-size: 14px;
+    padding: 4px 6px 10px;
+  }
+}
+/* Stable input seats, even when the live projection changes or the lane scrolls. */
+.mint-game main.battle[data-tempo08] .tray .hand.lane072 button.card {
+  --seat08: clamp(167px, var(--hand-limit), max(168px, var(--cw)));
+  width: var(--seat08);
+  min-width: var(--seat08);
+}
+.mint-game .card041.page08[data-size='hand'] {
+  --font08: 15px;
+  --line08: 1.28;
+  --art08: minmax(24px, 1fr);
+  height: calc(1.4 * var(--cw, 164px));
+  grid-template-rows: var(--art08) auto auto;
+}
+.mint-game .page08[data-size='hand'] .art08 > .crest08 {
+  width: 34px;
+  height: 18px;
+}
+.mint-game .page08[data-size='hand'] .cost08 {
+  width: 30px;
+  height: 30px;
+  border-width: 2px;
+  font-size: 19px;
+}
+.mint-game .page08[data-size='hand'] .name08 {
+  margin: 4px 0;
+  font-size: 15px;
+  gap: 3px;
+}
+.mint-game .page08[data-size='hand'] .copy08 {
+  padding: 3px 1px;
+  text-align: center;
+  font-weight: 650;
+}
+.mint-game .battle .card[data-poor='true'] .page08 .cost08 {
+  background: #ffe6d9;
+  color: #95252f;
+  border-color: #95252f;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mint-game main.battle[data-tempo08] .exam-hint08 {
+    position: absolute;
+    left: 50%;
+    top: 3px;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: max(42vw, calc(100% - 420px));
+    font-size: 14px;
+    padding: 3px 6px;
+    border-radius: 7px;
+  }
+  .mint-game main.battle[data-tempo08] .tray .hand.lane072 button.card {
+    --seat08: clamp(276px, 35vw, 310px);
+  }
+  .mint-game .card041.page08[data-size='hand'] {
+    height: calc(0.98 * var(--cw, 118px));
+    grid-template-columns: 54px 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .mint-game .page08[data-size='hand'] .art08 {
+    grid-row: 1/-1;
+    border-radius: 7px;
+  }
+  .mint-game .page08[data-size='hand'] .art08 > .crest08 {
+    top: 1px;
+    right: 0;
+    width: 25px;
+  }
+  .mint-game .page08[data-size='hand'] .cost08 {
+    width: 25px;
+    height: 25px;
+    font-size: 16px;
+  }
+  .mint-game .page08[data-size='hand'] .name08 {
+    margin: 1px 0 2px;
+  }
+  .mint-game .page08[data-size='hand'] .copy08 {
+    align-self: center;
+    padding: 1px 3px;
+  }
+}

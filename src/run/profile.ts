@@ -1,3 +1,5 @@
+import { validateStudy08 } from './study08'
+import { progress08 } from './progress08'
 import stories from '../data071/relics071.json'
 import cardsData04 from '../../docs/brief/v0.4/data/cards.json'
 import builds04 from '../../docs/brief/v0.4/data/builds.json'
@@ -5,6 +7,7 @@ import relics04 from '../../docs/brief/v0.4/data/relics.json'
 import unlocks04 from '../../docs/brief/v0.4/data/unlocks.json'
 import {
   isFestivalRun,
+  is08,
   is07,
   is071,
   subjects07,
@@ -141,6 +144,7 @@ const unique = (ids: string[], discoveries = false) =>
   ids.every((id) => typeof id === 'string' && (knownId(id) || (discoveries && storyRelic(id)))) &&
   ids.length === new Set(ids).size
 export function validateProfile(p: Profile) {
+  if (p?.study !== undefined) validateStudy08(p.study)
   const count = Object.keys(p?.xp ?? {}).length
   const keys = count === 4 ? subjects : count === 6 ? subjects05 : count === 8 ? subjects06 : subjects07
   if (
@@ -230,7 +234,7 @@ function grant(period: number, previous: number) {
 }
 
 export function markMilestone(s: ProfileRun) {
-  if (!checkpoint(s) || s.mode !== 'regular') return
+  if (is08(s) || !checkpoint(s) || s.mode !== 'regular') return
   const { period } = s
   const xp = fullXp07(s.previousXp)
   for (const m of s.milestones) xp[m.subject] += m.points
@@ -268,6 +272,7 @@ export function settlement(p: Profile, before: ProfileRun, after: ProfileRun) {
     before.rev + 1 !== after.rev
   )
     throw Error('다른 판에 연구점을 지급할 수 없습니다.')
+  if (is08(before) && is08(after)) return progress08(p, before, after)
   const consumed = before.remainingPriority.filter((id) => !after.remainingPriority.includes(id))
   const next = {
     ...p,

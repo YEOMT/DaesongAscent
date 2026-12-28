@@ -1,0 +1,1182 @@
+{
+  "nodes": [
+    {
+      "id": "mind",
+      "title": "학습의 시작",
+      "lp": 0,
+      "parent": null,
+      "reward": "기본 교과 5개 · 첫 턴 정신력 3"
+    },
+    {
+      "id": "m4",
+      "title": "집중 Ⅰ",
+      "lp": 6,
+      "parent": "mind",
+      "reward": "첫 턴 정신력 4",
+      "energy": 4
+    },
+    {
+      "id": "m5",
+      "title": "집중 Ⅱ",
+      "lp": 20,
+      "parent": "m4",
+      "reward": "첫 턴 정신력 5",
+      "energy": 5
+    },
+    {
+      "id": "m6",
+      "title": "집중 Ⅲ",
+      "lp": 44,
+      "parent": "m5",
+      "reward": "첫 턴 정신력 6",
+      "energy": 6
+    },
+    {
+      "id": "cash1",
+      "title": "용돈 관리 Ⅰ",
+      "lp": 8,
+      "parent": "m4",
+      "reward": "시작 자금 350원",
+      "cash": 350
+    },
+    {
+      "id": "cash2",
+      "title": "용돈 관리 Ⅱ",
+      "lp": 18,
+      "parent": "cash1",
+      "reward": "시작 자금 400원",
+      "cash": 400
+    },
+    {
+      "id": "gp1",
+      "title": "등교 준비",
+      "lp": 6,
+      "parent": "mind",
+      "reward": "공용 유물 4종 해금",
+      "relics": [
+        "R02",
+        "R05",
+        "R06",
+        "R21"
+      ]
+    },
+    {
+      "id": "gp2",
+      "title": "가방 정리",
+      "lp": 14,
+      "parent": "gp1",
+      "reward": "공용 유물 4종 해금",
+      "relics": [
+        "R03",
+        "R04",
+        "R23",
+        "R24"
+      ]
+    },
+    {
+      "id": "carry",
+      "title": "나의 준비물",
+      "lp": 36,
+      "parent": "gp2",
+      "reward": "기초 공용 유물 중 1개를 골라 시작",
+      "carryFrom": [
+        "R01",
+        "R19",
+        "R20",
+        "R22"
+      ]
+    },
+    {
+      "id": "KO",
+      "title": "국어",
+      "lp": 0,
+      "parent": null,
+      "reward": "국어 수강 가능 · 기초 6장",
+      "subject": "KO",
+      "cards": [
+        "KO01",
+        "KO02",
+        "KO03",
+        "KO04",
+        "KO05",
+        "KO06"
+      ]
+    },
+    {
+      "id": "KO.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "KO",
+      "reward": "국어 일반 3장",
+      "cards": [
+        "KO07",
+        "KO11",
+        "KO15"
+      ]
+    },
+    {
+      "id": "KO.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "KO.common",
+      "reward": "국어 고급 5장",
+      "cards": [
+        "KO08",
+        "KO09",
+        "KO10",
+        "KO16",
+        "KO17"
+      ]
+    },
+    {
+      "id": "KO.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "KO.advanced",
+      "reward": "국어 희귀 4장",
+      "cards": [
+        "KO12",
+        "KO13",
+        "KO18",
+        "KO19"
+      ]
+    },
+    {
+      "id": "KO.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "KO.rare",
+      "reward": "국어 전설 2장",
+      "cards": [
+        "KO14",
+        "KO20"
+      ]
+    },
+    {
+      "id": "KO.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "KO.common",
+      "reward": "국어 유물 3종 해금",
+      "relics": [
+        "R25",
+        "R26",
+        "R27"
+      ]
+    },
+    {
+      "id": "KO.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "KO.relic",
+      "reward": "국어 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "KO"
+    },
+    {
+      "id": "EN",
+      "title": "영어",
+      "lp": 0,
+      "parent": null,
+      "reward": "영어 수강 가능 · 기초 6장",
+      "subject": "EN",
+      "cards": [
+        "EN06",
+        "EN05",
+        "EN04",
+        "EN12",
+        "EN10",
+        "EN11"
+      ]
+    },
+    {
+      "id": "EN.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "EN",
+      "reward": "영어 일반 4장",
+      "cards": [
+        "EN01",
+        "EN09",
+        "EN13",
+        "EN15"
+      ]
+    },
+    {
+      "id": "EN.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "EN.common",
+      "reward": "영어 고급 4장",
+      "cards": [
+        "EN07",
+        "EN14",
+        "EN16",
+        "EN17"
+      ]
+    },
+    {
+      "id": "EN.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "EN.advanced",
+      "reward": "영어 희귀 4장",
+      "cards": [
+        "EN02",
+        "EN08",
+        "EN18",
+        "EN19"
+      ]
+    },
+    {
+      "id": "EN.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "EN.rare",
+      "reward": "영어 전설 2장",
+      "cards": [
+        "EN03",
+        "EN20"
+      ]
+    },
+    {
+      "id": "EN.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "EN.common",
+      "reward": "영어 유물 3종 해금",
+      "relics": [
+        "R07",
+        "R08",
+        "R09"
+      ]
+    },
+    {
+      "id": "EN.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "EN.relic",
+      "reward": "영어 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "EN"
+    },
+    {
+      "id": "MA",
+      "title": "수학",
+      "lp": 0,
+      "parent": null,
+      "reward": "수학 수강 가능 · 기초 6장",
+      "subject": "MA",
+      "cards": [
+        "MA01",
+        "MA02",
+        "MA03",
+        "MA04",
+        "MA05",
+        "MA06"
+      ]
+    },
+    {
+      "id": "MA.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "MA",
+      "reward": "수학 일반 2장",
+      "cards": [
+        "MA07",
+        "MA15"
+      ]
+    },
+    {
+      "id": "MA.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "MA.common",
+      "reward": "수학 고급 6장",
+      "cards": [
+        "MA08",
+        "MA09",
+        "MA10",
+        "MA11",
+        "MA16",
+        "MA17"
+      ]
+    },
+    {
+      "id": "MA.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "MA.advanced",
+      "reward": "수학 희귀 4장",
+      "cards": [
+        "MA12",
+        "MA13",
+        "MA18",
+        "MA19"
+      ]
+    },
+    {
+      "id": "MA.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "MA.rare",
+      "reward": "수학 전설 2장",
+      "cards": [
+        "MA14",
+        "MA20"
+      ]
+    },
+    {
+      "id": "MA.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "MA.common",
+      "reward": "수학 유물 3종 해금",
+      "relics": [
+        "R31",
+        "R32",
+        "R33"
+      ]
+    },
+    {
+      "id": "MA.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "MA.relic",
+      "reward": "수학 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "MA"
+    },
+    {
+      "id": "SC",
+      "title": "과학",
+      "lp": 0,
+      "parent": null,
+      "reward": "과학 수강 가능 · 기초 6장",
+      "subject": "SC",
+      "cards": [
+        "SC04",
+        "SC05",
+        "SC11",
+        "SC02",
+        "SC10",
+        "SC14"
+      ]
+    },
+    {
+      "id": "SC.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "SC",
+      "reward": "과학 일반 3장",
+      "cards": [
+        "SC03",
+        "SC06",
+        "SC09"
+      ]
+    },
+    {
+      "id": "SC.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "SC.common",
+      "reward": "과학 고급 5장",
+      "cards": [
+        "SC07",
+        "SC08",
+        "SC15",
+        "SC17",
+        "SC18"
+      ]
+    },
+    {
+      "id": "SC.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "SC.advanced",
+      "reward": "과학 희귀 4장",
+      "cards": [
+        "SC01",
+        "SC13",
+        "SC16",
+        "SC19"
+      ]
+    },
+    {
+      "id": "SC.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "SC.rare",
+      "reward": "과학 전설 2장",
+      "cards": [
+        "SC12",
+        "SC20"
+      ]
+    },
+    {
+      "id": "SC.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "SC.common",
+      "reward": "과학 유물 3종 해금",
+      "relics": [
+        "R10",
+        "R11",
+        "R12"
+      ]
+    },
+    {
+      "id": "SC.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "SC.relic",
+      "reward": "과학 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "SC"
+    },
+    {
+      "id": "PE",
+      "title": "체육",
+      "lp": 0,
+      "parent": null,
+      "reward": "체육 수강 가능 · 기초 6장",
+      "subject": "PE",
+      "cards": [
+        "PE05",
+        "PE06",
+        "PE11",
+        "PE04",
+        "PE10",
+        "PE14"
+      ]
+    },
+    {
+      "id": "PE.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "PE",
+      "reward": "체육 일반 4장",
+      "cards": [
+        "PE01",
+        "PE07",
+        "PE09",
+        "PE16"
+      ]
+    },
+    {
+      "id": "PE.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "PE.common",
+      "reward": "체육 고급 4장",
+      "cards": [
+        "PE03",
+        "PE12",
+        "PE13",
+        "PE15"
+      ]
+    },
+    {
+      "id": "PE.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "PE.advanced",
+      "reward": "체육 희귀 4장",
+      "cards": [
+        "PE02",
+        "PE17",
+        "PE18",
+        "PE19"
+      ]
+    },
+    {
+      "id": "PE.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "PE.rare",
+      "reward": "체육 전설 2장",
+      "cards": [
+        "PE08",
+        "PE20"
+      ]
+    },
+    {
+      "id": "PE.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "PE.common",
+      "reward": "체육 유물 3종 해금",
+      "relics": [
+        "R16",
+        "R17",
+        "R18"
+      ]
+    },
+    {
+      "id": "PE.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "PE.relic",
+      "reward": "체육 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "PE"
+    },
+    {
+      "id": "MU",
+      "title": "음악",
+      "lp": 10,
+      "parent": "KO.advanced",
+      "reward": "음악 수강 가능 · 기초 6장",
+      "subject": "MU",
+      "cards": [
+        "MU01",
+        "MU02",
+        "MU03",
+        "MU04",
+        "MU05",
+        "MU06"
+      ]
+    },
+    {
+      "id": "MU.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "MU",
+      "reward": "음악 일반 2장",
+      "cards": [
+        "MU10",
+        "MU15"
+      ]
+    },
+    {
+      "id": "MU.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "MU.common",
+      "reward": "음악 고급 6장",
+      "cards": [
+        "MU07",
+        "MU08",
+        "MU09",
+        "MU12",
+        "MU16",
+        "MU17"
+      ]
+    },
+    {
+      "id": "MU.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "MU.advanced",
+      "reward": "음악 희귀 4장",
+      "cards": [
+        "MU11",
+        "MU13",
+        "MU18",
+        "MU19"
+      ]
+    },
+    {
+      "id": "MU.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "MU.rare",
+      "reward": "음악 전설 2장",
+      "cards": [
+        "MU14",
+        "MU20"
+      ]
+    },
+    {
+      "id": "MU.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "MU.common",
+      "reward": "음악 유물 3종 해금",
+      "relics": [
+        "R28",
+        "R29",
+        "R30"
+      ]
+    },
+    {
+      "id": "MU.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "MU.relic",
+      "reward": "음악 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "MU"
+    },
+    {
+      "id": "TE",
+      "title": "기술",
+      "lp": 10,
+      "parent": "MA.advanced",
+      "reward": "기술 수강 가능 · 기초 6장",
+      "subject": "TE",
+      "cards": [
+        "TE02",
+        "TE05",
+        "TE11",
+        "TE01",
+        "TE10",
+        "TE14"
+      ]
+    },
+    {
+      "id": "TE.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "TE",
+      "reward": "기술 일반 3장",
+      "cards": [
+        "TE04",
+        "TE07",
+        "TE09"
+      ]
+    },
+    {
+      "id": "TE.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "TE.common",
+      "reward": "기술 고급 5장",
+      "cards": [
+        "TE03",
+        "TE06",
+        "TE13",
+        "TE17",
+        "TE18"
+      ]
+    },
+    {
+      "id": "TE.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "TE.advanced",
+      "reward": "기술 희귀 4장",
+      "cards": [
+        "TE08",
+        "TE15",
+        "TE16",
+        "TE19"
+      ]
+    },
+    {
+      "id": "TE.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "TE.rare",
+      "reward": "기술 전설 2장",
+      "cards": [
+        "TE12",
+        "TE20"
+      ]
+    },
+    {
+      "id": "TE.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "TE.common",
+      "reward": "기술 유물 3종 해금",
+      "relics": [
+        "R13",
+        "R14",
+        "R15"
+      ]
+    },
+    {
+      "id": "TE.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "TE.relic",
+      "reward": "기술 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "TE"
+    },
+    {
+      "id": "AR",
+      "title": "미술",
+      "lp": 12,
+      "parent": "EN.advanced",
+      "reward": "미술 수강 가능 · 기초 6장",
+      "subject": "AR",
+      "cards": [
+        "AR01",
+        "AR02",
+        "AR03",
+        "AR04",
+        "AR05",
+        "AR06"
+      ]
+    },
+    {
+      "id": "AR.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "AR",
+      "reward": "미술 일반 4장",
+      "cards": [
+        "AR07",
+        "AR09",
+        "AR10",
+        "AR15"
+      ]
+    },
+    {
+      "id": "AR.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "AR.common",
+      "reward": "미술 고급 4장",
+      "cards": [
+        "AR08",
+        "AR11",
+        "AR16",
+        "AR17"
+      ]
+    },
+    {
+      "id": "AR.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "AR.advanced",
+      "reward": "미술 희귀 4장",
+      "cards": [
+        "AR12",
+        "AR13",
+        "AR18",
+        "AR19"
+      ]
+    },
+    {
+      "id": "AR.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "AR.rare",
+      "reward": "미술 전설 2장",
+      "cards": [
+        "AR14",
+        "AR20"
+      ]
+    },
+    {
+      "id": "AR.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "AR.common",
+      "reward": "미술 유물 3종 해금",
+      "relics": [
+        "R34",
+        "R35",
+        "R36"
+      ]
+    },
+    {
+      "id": "AR.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "AR.relic",
+      "reward": "미술 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "AR"
+    },
+    {
+      "id": "HO",
+      "title": "가정",
+      "lp": 14,
+      "parent": "PE.advanced",
+      "reward": "가정 수강 가능 · 기초 6장",
+      "subject": "HO",
+      "cards": [
+        "HO01",
+        "HO02",
+        "HO03",
+        "HO04",
+        "HO05",
+        "HO06"
+      ]
+    },
+    {
+      "id": "HO.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "HO",
+      "reward": "가정 일반 2장",
+      "cards": [
+        "HO07",
+        "HO15"
+      ]
+    },
+    {
+      "id": "HO.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "HO.common",
+      "reward": "가정 고급 6장",
+      "cards": [
+        "HO08",
+        "HO09",
+        "HO10",
+        "HO11",
+        "HO16",
+        "HO17"
+      ]
+    },
+    {
+      "id": "HO.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "HO.advanced",
+      "reward": "가정 희귀 4장",
+      "cards": [
+        "HO12",
+        "HO13",
+        "HO18",
+        "HO19"
+      ]
+    },
+    {
+      "id": "HO.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "HO.rare",
+      "reward": "가정 전설 2장",
+      "cards": [
+        "HO14",
+        "HO20"
+      ]
+    },
+    {
+      "id": "HO.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "HO.common",
+      "reward": "가정 유물 3종 해금",
+      "relics": [
+        "R40",
+        "R41",
+        "R42"
+      ]
+    },
+    {
+      "id": "HO.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "HO.relic",
+      "reward": "가정 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "HO"
+    },
+    {
+      "id": "HI",
+      "title": "역사",
+      "lp": 16,
+      "parent": "SC.advanced",
+      "reward": "역사 수강 가능 · 기초 6장",
+      "subject": "HI",
+      "cards": [
+        "HI01",
+        "HI02",
+        "HI03",
+        "HI04",
+        "HI05",
+        "HI06"
+      ]
+    },
+    {
+      "id": "HI.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "HI",
+      "reward": "역사 일반 2장",
+      "cards": [
+        "HI07",
+        "HI15"
+      ]
+    },
+    {
+      "id": "HI.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "HI.common",
+      "reward": "역사 고급 6장",
+      "cards": [
+        "HI08",
+        "HI09",
+        "HI10",
+        "HI11",
+        "HI16",
+        "HI17"
+      ]
+    },
+    {
+      "id": "HI.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "HI.advanced",
+      "reward": "역사 희귀 4장",
+      "cards": [
+        "HI12",
+        "HI13",
+        "HI18",
+        "HI19"
+      ]
+    },
+    {
+      "id": "HI.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "HI.rare",
+      "reward": "역사 전설 2장",
+      "cards": [
+        "HI14",
+        "HI20"
+      ]
+    },
+    {
+      "id": "HI.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "HI.common",
+      "reward": "역사 유물 3종 해금",
+      "relics": [
+        "R37",
+        "R38",
+        "R39"
+      ]
+    },
+    {
+      "id": "HI.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "HI.relic",
+      "reward": "역사 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "HI"
+    },
+    {
+      "id": "ET",
+      "title": "도덕",
+      "lp": 22,
+      "parent": "HI.advanced",
+      "reward": "도덕 수강 가능 · 기초 6장",
+      "subject": "ET",
+      "cards": [
+        "ET01",
+        "ET02",
+        "ET03",
+        "ET04",
+        "ET05",
+        "ET06"
+      ]
+    },
+    {
+      "id": "ET.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "ET",
+      "reward": "도덕 일반 2장",
+      "cards": [
+        "ET07",
+        "ET15"
+      ]
+    },
+    {
+      "id": "ET.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "ET.common",
+      "reward": "도덕 고급 6장",
+      "cards": [
+        "ET08",
+        "ET09",
+        "ET10",
+        "ET11",
+        "ET16",
+        "ET17"
+      ]
+    },
+    {
+      "id": "ET.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "ET.advanced",
+      "reward": "도덕 희귀 4장",
+      "cards": [
+        "ET12",
+        "ET13",
+        "ET18",
+        "ET19"
+      ]
+    },
+    {
+      "id": "ET.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "ET.rare",
+      "reward": "도덕 전설 2장",
+      "cards": [
+        "ET14",
+        "ET20"
+      ]
+    },
+    {
+      "id": "ET.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "ET.common",
+      "reward": "도덕 유물 3종 해금",
+      "relics": [
+        "R43",
+        "R44",
+        "R45"
+      ]
+    },
+    {
+      "id": "ET.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "ET.relic",
+      "reward": "도덕 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "ET"
+    },
+    {
+      "id": "SO",
+      "title": "사회",
+      "lp": 28,
+      "parent": "ET.advanced",
+      "reward": "사회 수강 가능 · 기초 6장",
+      "subject": "SO",
+      "cards": [
+        "SO01",
+        "SO02",
+        "SO03",
+        "SO04",
+        "SO05",
+        "SO06"
+      ]
+    },
+    {
+      "id": "SO.common",
+      "title": "일반 카드",
+      "lp": 3,
+      "parent": "SO",
+      "reward": "사회 일반 2장",
+      "cards": [
+        "SO07",
+        "SO15"
+      ]
+    },
+    {
+      "id": "SO.advanced",
+      "title": "고급 카드",
+      "lp": 6,
+      "parent": "SO.common",
+      "reward": "사회 고급 6장",
+      "cards": [
+        "SO08",
+        "SO09",
+        "SO10",
+        "SO11",
+        "SO16",
+        "SO17"
+      ]
+    },
+    {
+      "id": "SO.rare",
+      "title": "희귀 카드",
+      "lp": 10,
+      "parent": "SO.advanced",
+      "reward": "사회 희귀 4장",
+      "cards": [
+        "SO12",
+        "SO13",
+        "SO18",
+        "SO19"
+      ]
+    },
+    {
+      "id": "SO.legendary",
+      "title": "전설 카드",
+      "lp": 18,
+      "parent": "SO.rare",
+      "reward": "사회 전설 2장",
+      "cards": [
+        "SO14",
+        "SO20"
+      ]
+    },
+    {
+      "id": "SO.relic",
+      "title": "준비물",
+      "lp": 7,
+      "parent": "SO.common",
+      "reward": "사회 유물 3종 해금",
+      "relics": [
+        "R46",
+        "R47",
+        "R48"
+      ]
+    },
+    {
+      "id": "SO.fusion",
+      "title": "융합 연구",
+      "lp": 10,
+      "parent": "SO.relic",
+      "reward": "사회 융합 자격 · 상대 과목도 필요",
+      "fusionKey": "SO"
+    }
+  ],
+  "settlement": {
+    "milestones": [
+      [
+        2,
+        5,
+        10,
+        15,
+        19
+      ],
+      [
+        22,
+        25,
+        30,
+        35,
+        39
+      ],
+      [
+        42,
+        45,
+        50,
+        55,
+        59
+      ],
+      [
+        62,
+        65,
+        70,
+        75,
+        79
+      ],
+      [
+        82,
+        85,
+        90,
+        95,
+        97
+      ]
+    ],
+    "milestoneReward": 1,
+    "elite": 2,
+    "riskEvent": 1,
+    "eventCapPerStage": 2,
+    "boss": {
+      "20": 6,
+      "40": 8,
+      "60": 10,
+      "80": 12,
+      "98": 5,
+      "99": 6,
+      "100": 15
+    }
+  },
+  "autoUnlock": [
+    "mind",
+    "KO",
+    "EN",
+    "MA",
+    "SC",
+    "PE"
+  ]
+}

@@ -20,7 +20,7 @@ test('학생 외형과 설정은 이어하기의 원본 카드와 판정 기록�
         }),
     )
   const card = page.locator('.hand .card[data-id=BA01]').first()
-  await page.goto('/')
+  await page.goto('/?classic')
   await page.evaluate(() => {
     localStorage.setItem('daesongAscent.tutorial.v1', 'done')
     localStorage.setItem(

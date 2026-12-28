@@ -5,6 +5,7 @@ import terms from './v072/terms072.json'
 import type { Aim } from './gesture'
 import {
   actionName,
+  runRuleset08,
   cost06,
   isBuildRuleset,
   isAscentRuleset,
@@ -141,12 +142,24 @@ export function CardInfo({
       processed: physical?.processed ?? processed,
       copiedFrom: copy,
     }
-    const { row, state, detail } = cardView(identity)
+    const { row, state, detail, role, target } = cardView(identity)
+    const page08 = ruleset === runRuleset08
     const view = s && uid && s.hand.includes(uid) ? live041(s, uid, aim ?? { uid }) : undefined
     const base = uid && s?.festival && physical ? cost06(s, uid).base : undefined
     const marker = uid ? s?.enemies.find((e) => e.hp && e.marked === uid) : undefined
     return (
-      <div className="info041" data-surface="light" style={colors041} data-instance={uid}>
+      <div
+        className="info041"
+        data-info08={page08 || undefined}
+        data-surface="light"
+        style={colors041}
+        data-instance={uid}
+      >
+        {page08 && (
+          <p className="identity08">
+            {row.subject} · {row.rarity} · {view?.role ?? role} · {view?.target ?? target}
+          </p>
+        )}
         {view && (
           <p className="formula" data-live-card={uid}>
             지금 · <Effect kind="flow">정신력 {view.cost}</Effect>
@@ -162,15 +175,20 @@ export function CardInfo({
           </p>
         )}
         {view?.context && <p>{view.context}</p>}
-        {id === 'SO19' && <p>현재 판에서는 교역권을 써도 방어가 지급되지 않습니다.</p>}
+        {!page08 && id === 'SO19' && <p>현재 판에서는 교역권을 써도 방어가 지급되지 않습니다.</p>}
         {marker && <p>{marker.id === 'paper' ? '빨간 줄' : '책갈피'}</p>}
         {physical?.held && <p>보류 중</p>}
         {copy && <p>복사본</p>}
         {temp && <p>임시 강화 · 한 번 쓰거나 전투가 끝나면 풀립니다.</p>}
         {!!identity.processed && <p>가공 +{identity.processed} · 다음 사용 한 번. 버려도 유지됩니다.</p>}
-        <p className="rule072">
-          <Rich text={detail} />
-        </p>
+        {!page08 && (
+          <p className="rule072">
+            <Rich text={detail} />
+          </p>
+        )}
+        {page08 && detail.includes('약속') && (
+          <p>이번 턴의 첫 약속만 적용됩니다. 턴 끝에 지키면 신뢰를 1 얻습니다.</p>
+        )}
         <div className="compare041">
           <div>
             {row.plusFace && (
@@ -187,6 +205,28 @@ export function CardInfo({
             </div>
           )}
         </div>
+        {page08 && (
+          <details className="terms08">
+            <summary>용어와 수치 계산</summary>
+            <dl>
+              {terms.glossary
+                .filter(({ term }) => detail.includes(term))
+                .map(({ term, help }) => (
+                  <div key={term}>
+                    <dt>{term}</dt>
+                    <dd>{help}</dd>
+                  </div>
+                ))}
+              <div>
+                <dt>직접 공격의 빈틈 보너스</dt>
+                <dd>
+                  타격마다 피해를 1.5배로 계산하고 소수점 아래는 버립니다. 빈틈은 겹쳐도 가장 긴 시간만
+                  남습니다.
+                </dd>
+              </div>
+            </dl>
+          </details>
+        )}
         {!isAscentRuleset(ruleset) && live && formula && formula !== live.summary && (
           <details>
             <summary>현재 수치 계산</summary>

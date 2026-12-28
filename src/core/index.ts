@@ -19,6 +19,7 @@ export {
   runRuleset06,
   runRuleset07,
   runRuleset071,
+  runRuleset08,
   isDawnRuleset,
   eventRelics071,
   isFestivalRuleset,
@@ -60,7 +61,7 @@ export {
 export { intentInfo, intentHelp, actionName, pressure, plan, amounts, spokenAmounts, labels } from './intent'
 export { choices, playOptions, validate, canHold, battleCard, cardKind } from './command'
 export { comeback } from './power'
-export { currentIntent } from './intent'
+export { currentIntent, examHint08 } from './intent'
 export { cost06, exchangeOptions06 } from './festival06'
 export { face06, face06 as face07 } from './face06'
 export { face05 } from './face05'

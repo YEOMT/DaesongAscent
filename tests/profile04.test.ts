@@ -248,7 +248,7 @@ it('구판에는 연구점과 기념품이 없고 게스트·잘못된 계약은
   const s = start04(3, 'guest', p, 'guest')
   const slot = { state: null, raw: null, error: null, unavailable: false }
   expect(await commitRun(slot, s)).toBeNull()
-  expect(await commitDevice({ profile: p, slot, unavailable: false }, s)).toBeNull()
+  expect(await commitDevice({ seat:1, profile: p, slot, unavailable: false }, s)).toBeNull()
   const pending = current(walk03(s, (t) => t.phase === 'REWARD'))
   expect(pending.milestones).toEqual([])
   const tamper = { ...s, unlockedCardIds: [...s.unlockedCardIds, 'TE20'] }

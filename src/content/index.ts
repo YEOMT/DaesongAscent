@@ -36,6 +36,7 @@ export {
   runRuleset06,
   runRuleset07,
   runRuleset071,
+  runRuleset08,
   isDawnRuleset,
   isFestivalRuleset,
   isAscentRuleset,

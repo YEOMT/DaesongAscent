@@ -18,7 +18,7 @@ const key = 'daesongAscent.prefs.v1'
 function read(): Prefs {
   const defaults: Prefs = {
     ...defaultAudio,
-    speed: 1,
+    speed: 2,
     hero: 'boy',
     effectColors: true,
     shake: true,
@@ -27,15 +27,15 @@ function read(): Prefs {
   }
   try {
     const p = JSON.parse(localStorage.getItem(key) ?? 'null')
-    if (p && [0, 1, 2].includes(p.speed) && typeof p.shake === 'boolean' && typeof p.reduced === 'boolean')
+    if (p && typeof p === 'object')
       return {
         ...defaults,
-        speed: p.speed,
+        speed: [0, 1, 2].includes(p.speed) ? p.speed : defaults.speed,
         hero: p.hero === 'girl' ? 'girl' : 'boy',
-        shake: p.shake,
+        shake: typeof p.shake === 'boolean' ? p.shake : defaults.shake,
         haptics: p.haptics === true,
         effectColors: p.effectColors !== false,
-        reduced: p.reduced,
+        reduced: typeof p.reduced === 'boolean' ? p.reduced : defaults.reduced,
         ...Object.fromEntries(
           Object.entries(defaultAudio)
             .filter(

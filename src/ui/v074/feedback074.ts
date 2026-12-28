@@ -78,7 +78,7 @@ export function createFeedback074() {
         const price = tone === 'price'
         // A follow-up area hit (e.g. MU01) must not scale the unchanged first hit.
         const candidates = face.querySelectorAll<HTMLElement>(
-          price ? '.price041' : '[data-value074="' + tone + '"]',
+          price ? '.price041, .cost08' : '[data-value074="' + tone + '"]',
         )
         const node = candidates[tone === 'hit' && secondaryHit ? 1 : 0]
         if (node)

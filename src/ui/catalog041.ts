@@ -1,8 +1,17 @@
+import { describe08 } from './v08/copy08'
 import graduation from '../data07/visual07.json'
 import visual from '../data06/visual06.json'
 import { newCards, newRelics } from './v05/catalog'
 import type { CSSProperties } from 'react'
-import { cards, advancedLabel, effectiveCard, isBuildRuleset, runRuleset071, type Card } from '../core'
+import {
+  cards,
+  advancedLabel,
+  effectiveCard,
+  isBuildRuleset,
+  runRuleset08,
+  runRuleset071,
+  type Card,
+} from '../core'
 import { authored, speech } from './Effects'
 import terms from './v072/terms072.json'
 import names from './v041/data/cards.ui.json'
@@ -146,7 +155,9 @@ export function cardView({
     const main = id === 'BA02' ? '[guard|방어 ' + value + ']' : '[hit|' + value + ' 피해]'
     hand[0] = face[0] = main + (id === 'BA03' ? ' · [debuff|빈틈 ' + card.ops[1][1] + ']' : '')
   }
-  const detail = explanation(card, processed, face, row.detail)
+  const copy08 = ruleset === runRuleset08 && describe08(card, !!state, processed)
+  const detail = copy08 || explanation(card, processed, face, row.detail)
+  if (copy08) face.splice(0, face.length, copy08)
   const flags = [
     temporaryUpgrade && terms.states.temporaryUpgrade,
     processed > 0 && '가공 +' + processed,

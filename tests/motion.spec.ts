@@ -10,7 +10,7 @@ const record = process.env.MOTION_EVIDENCE === '1'
 
 test('B06 · 체력의 경계에서 핵분열로 오른쪽 적을 공격한다', async ({ page }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 })
-  await page.goto('/')
+  await page.goto('/?classic')
   const press = (id: string) => page.getByTestId(id).click()
   await press('experiments')
   await press('THRESHOLD')

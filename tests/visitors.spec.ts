@@ -14,7 +14,7 @@ test('열 가지 전투실 편성과 행동 예고를 직접 선택할 수 있�
   const errors: string[] = []
   let overwrite = false
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto('/')
+  await page.goto('/?classic')
   for (const key of Object.keys(visitorSlots) as VisitorEncounter[]) {
     const [id] = visitorSlots[key]
     const { name, loop } = visitors[id]
@@ -83,7 +83,7 @@ test('도둑맞은 만화책의 책갈피가 가리키는 실물 카드를 사�
 test.describe('작은 화면', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 740 } })
   test('방과 후 코스를 이어하고, 적에게 카드를 쓰지 않고 예고만 여닫는다', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?classic')
     await page.getByTestId('new-run').tap()
     await seedDraws(page, 0)
     await page.getByTestId('create-run').tap()

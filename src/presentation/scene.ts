@@ -1,3 +1,6 @@
+import { camera08, impactClock08, tempo08 } from './tempo08'
+import { tier08 } from './impactFeedback'
+import { runRuleset08 } from '../core'
 import { resolution, sparkTrail } from './v076/aftermath'
 import { prepare076 } from './v076/stage'
 import { attackPace } from './attackPace'
@@ -39,13 +42,15 @@ export function scene(
   onFrame: (s: CombatState) => void,
   play?: (cue: Cue) => void,
   committed?: CombatState,
-  pulseDevice?: (milliseconds: number) => void,
+  pulseDevice?: (milliseconds: number | number[]) => void,
 ) {
   const { cuts, duration, frames, cues, transfers, activations, reactions } = storyboard(
     before,
     events,
     committed,
   )
+  const modern = before.ruleset === runRuleset08
+  const watch = impactClock08()
   const promise = resolution(before, events)
   const actors: Record<string, Rig> = {}
   for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[data-actor]'))
@@ -139,7 +144,11 @@ export function scene(
   let pinned: HTMLElement | null | undefined
   function clear() {
     Object.values(actors).forEach((actor) => actor.reset())
-    if (room) room.style.removeProperty('translate')
+    if (room) {
+      room.style.removeProperty('translate')
+      room.style.removeProperty('scale')
+      room.style.removeProperty('transform-origin')
+    }
     if (pinned) {
       pinned.style.removeProperty('outline')
       pinned = undefined
@@ -168,8 +177,31 @@ export function scene(
   function midpoint(a: DOMPoint, b: DOMPoint) {
     return new DOMPoint((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)
   }
-  function render(ms: number, options: MotionOptions) {
+  function roomFor(actor: Rig, target: string, field: DOMRect) {
+    const centre = actor.foot().x,
+      unit = Math.max(0.01, actor.unit())
+    let distance = (target === 'student' ? centre - field.left : field.right - centre) - unit * 68
+    if (target !== 'student')
+      for (const [id, next] of Object.entries(actors)) {
+        if (id === target || id === 'student') continue
+        const gap = next.foot().x - centre
+        if (gap > 0) distance = Math.min(distance, gap - (next.unit() + unit) * 58)
+      }
+    return Math.max(0, distance / unit)
+  }
+  function render(ms: number, options: MotionOptions, now = ms / (options.speed || 1)) {
     const { reduced } = options
+    if (modern && !reduced) {
+      const current = groups.findLast((g) => g.at <= ms)
+      if (current?.realtime)
+        ms = watch.sample(
+          current.at,
+          current.at + Math.max(...current.targets.map((t) => t.windowMs)),
+          ms,
+          now,
+          current.realtime.stopMs,
+        )
+    }
     if (ms > previous && previous && ms - previous > 36 * options.speed) cheap = true
     if (pulseDevice) {
       const milliseconds = pulse073(groups, previous, ms, options)
@@ -208,12 +240,30 @@ export function scene(
     const { style, contacts, flight, drawCard } = motion.get(cut)!
     const material = materialOf(cut, source)
     const group = contacts.findLast((g) => g.at <= ms)
-    const { x: dx, y: dy } = group
-      ? camera073(group, ms, { ...options, compact: stage.clientWidth < 600 || stage.clientHeight < 280 })
-      : { x: 0, y: 0 }
-    if (dx || dy) {
-      for (const actor of Object.values(actors)) actor.shake(dx, dy)
-      if (room) room.style.translate = dx + 'px ' + dy + 'px'
+    const stageBox = modern ? stage.getBoundingClientRect() : undefined
+    const fixedLabels = modern ? hits.map((hit) => actors[hit.target].label(hit.hit)) : []
+    const focus = group?.realtime
+      ? actors[group.strikes.reduce((a, b) => (a.damage >= b.damage ? a : b)).target].receiver()
+      : undefined
+    const lens =
+      stageBox && group?.realtime && options.shake && !reduced
+        ? camera08(group.realtime, watch.age(group.at, now), stageBox.width, group.sign)
+        : undefined
+    const { x: dx, y: dy } =
+      lens ??
+      (group && !modern
+        ? camera073(group, ms, { ...options, compact: stage.clientWidth < 600 || stage.clientHeight < 280 })
+        : { x: 0, y: 0 })
+    if (dx || dy || (lens && lens.zoom !== 1)) {
+      for (const actor of Object.values(actors)) actor.shake(dx, dy, lens?.zoom, focus)
+      if (room) {
+        if (focus && lens && lens.zoom !== 1) {
+          const box = room.getBoundingClientRect()
+          room.style.transformOrigin = focus.x - box.left + 'px ' + (focus.y - box.top) + 'px'
+          room.style.scale = String(lens.zoom)
+        }
+        room.style.translate = dx + 'px ' + dy + 'px'
+      }
     }
     const first = hits[0]
     const atOf = (hit: typeof first) => cut.start + impact + (beat073(cut, hit) - cut.firstHit) * gap
@@ -225,7 +275,7 @@ export function scene(
     // Measure the original contact before moving the receiver. Otherwise the
     // attacker's extended arm chases the knockback and cancels the separation.
     const active = hits.findLast((h) => elapsedOf(h) >= -45) ?? first
-    const contactPoint =
+    let contactPoint =
       active && style === 'melee' && !active.dodged && active.damage > 0
         ? actors[active.target].receiver()
         : undefined
@@ -241,19 +291,31 @@ export function scene(
       if (!receiver || !contact) continue
       const fatal = !hit.hpAfter,
         actor = actors[hit.target]
-      const pause = reduced ? 0 : receiver.hitPauseMs,
+      const pause = reduced || modern ? 0 : receiver.hitPauseMs,
         ink = reduced ? 0 : receiver.inkMs
       posed.add(hit.target)
       if (hit.dodged && elapsed < 130) actor.dodge(elapsed, reduced)
       else if (hit.damage && elapsed >= 0 && (elapsed < receiver.windowMs || fatal)) {
         actor.hit(elapsed, fatal, reduced, pause, {
           ...receiver,
+          realtime:
+            modern && stageBox && receiver.impact
+              ? {
+                  tier: tier08(hit.damage),
+                  age: watch.age(contact.at, now),
+                  width: stageBox.width,
+                  unit: actor.unit(),
+                  fixed: ['stand', 'speaker', 'lastBell', 'gradCamera', 'gradBanner'].includes(actor.kind),
+                  room: roomFor(actor, hit.target, stageBox),
+                }
+              : undefined,
           style,
           final: contact.final,
           windowMs: fatal ? 140 : receiver.windowMs,
         })
       } else if (hit.blocked && elapsed < 134) actor.brace(elapsed, reduced, reduced ? 0 : contact.hold, ink)
     }
+    if (modern && contactPoint && elapsedOf(active) === 0) contactPoint = actors[active.target].hurt()
     if (
       action.type === 'CARD_PLAYED' ||
       (action.type === 'ENEMY_ACTED' && !action.cancelled && id !== 'fall')
@@ -296,7 +358,18 @@ export function scene(
           !reduced && dt > 0 && dt < burst
             ? Math.sin(Math.PI * clamp(((dt % gap) - held) / (gap - held))) ** 2
             : 0
-        source.attack(poseTime, impact, cut.end - cut.start - burst, pause, reduced, id, reach, pulse, style)
+        source.attack(
+          poseTime,
+          impact,
+          cut.end - cut.start - burst,
+          pause,
+          reduced,
+          id,
+          reach,
+          pulse,
+          style,
+          modern,
+        )
       }
       // A skipped RAF or a direct seek into a flight still launches from
       // the pose at release. Keep that origin in unshaken screen coordinates.
@@ -515,7 +588,9 @@ export function scene(
     }
     if (!first && id === 'return') paint.mark(source.note(), 'hook', age, reduced)
     if (id === 'chair' || id === 'launcher' || id === 'nextBlock') paint.prop(id, device, age, reduced)
-    if (drawCard) {
+    if (modern && style === 'melee' && source.kind === 'student' && age < 0 && !reduced)
+      paint.dash08(source.foot(), t / impact, source.unit())
+    if (drawCard && (!modern || !reduced)) {
       const start = action.type === 'TRIGGERED' ? (scrapOrigins.get(action.uid ?? '') ?? device) : hand
       const unit = Math.max(0.44, Math.min(1, source.unit()))
       drawCard(
@@ -562,6 +637,10 @@ export function scene(
       const actor = actors[hit.target]
       const target = targetOf(hit)
       const elapsed = elapsedOf(hit)
+      if (modern && reduced && elapsed >= 0) {
+        paint.number(target, fixedLabels[hits.indexOf(hit)], hit, elapsed, true, undefined, true)
+        continue
+      }
       if (!drawCard && action.type === 'TRIGGERED') {
         const cause = action.cause
         if (cause === 'poison' || cause === 'resonance') {
@@ -664,7 +743,10 @@ export function scene(
             actor.unit(),
             id,
           )
-        if (feedback && row?.final && feedback.level >= 3)
+        if (modern && feedback && row) {
+          const phase = clamp(elapsed / (row.targets.find((q) => q.target === hit.target)?.windowMs ?? 135))
+          paint.punch08(hurt, actor.foot(), phase, feedback.level, !!hit.hpAfter)
+        } else if (feedback && row?.final && feedback.level >= 3)
           paint.wake(actor.foot(), elapsed, feedback, hit.target === 'student', actor.unit())
         if (!drawCard && id === 'TE04') paint.prop(id, hurt, elapsed, reduced)
       }
@@ -687,13 +769,18 @@ export function scene(
         paint.split(actor.foot(), actor.unit(), cut.split.pieces, elapsed - 145, reduced)
       if (hit.dodged) paint.number(shift(actor.foot(), -25, -12), actor.label(hit.hit), hit, elapsed, reduced)
       else {
-        const label = actor.label(hit.hit)
+        const label = fixedLabels[hits.indexOf(hit)] ?? actor.label(hit.hit)
         if (feedback && hit.hpAfter > 0) {
           const side = hit.target === 'student' ? -1 : 1
-          label.x += side * Math.min(feedback.push * actor.unit() * 0.86, stage.clientWidth * 0.06)
+          label.x +=
+            side *
+            Math.min(
+              feedback.push * (modern ? stage.clientWidth / 940 : actor.unit()) * 0.86,
+              stage.clientWidth * 0.06,
+            )
         }
         if (cut.split) label.x -= stage.clientWidth * 0.12
-        paint.number(target, label, hit, elapsed, reduced, feedback)
+        paint.number(target, label, hit, elapsed, reduced, feedback, modern)
       }
     }
     drawReactions(ms, reduced)
@@ -701,7 +788,11 @@ export function scene(
   }
   return {
     duration,
-    pace: isAscentRuleset(before.ruleset) ? attackPace(cuts, duration) : undefined,
+    pace: modern
+      ? tempo08(cuts, duration)
+      : isAscentRuleset(before.ruleset)
+        ? attackPace(cuts, duration)
+        : undefined,
     render,
     dispose() {
       clear()
@@ -776,12 +867,13 @@ export function animateBattle(
       const time = Math.max(previous, now)
       // A long first layout on a tablet must not consume the whole wind-up.
       const delta = time - previous
-      elapsed += (pace ? Math.min(delta, 50) : delta) * current.speed
+      elapsed += (pace && before.ruleset !== runRuleset08 ? Math.min(delta, 50) : delta) * current.speed
       previous = time
       if (!current.speed || !animation || !stage.isConnected || document.hidden) return skip()
       animation.render(
         pace ? pace.frameAt(elapsed) : Math.min(elapsed, animation.duration),
         reducedMotion.matches ? { ...current, reduced: true } : current,
+        time,
       )
       if (elapsed >= (pace?.duration ?? animation.duration)) return finish()
       handle = requestAnimationFrame(tick)
@@ -792,16 +884,20 @@ export function animateBattle(
   }
   if (document.hidden || !stage.isConnected) skip()
   else if (!options.speed) {
-    try {
-      const cues = storyboard(before, events).cues
-      const main =
-        cues.find((c) => ['guard.full', 'guard.partial', 'hit.hp', 'evade', 'status.burn'].includes(c.key)) ??
-        cues.find((c) => !c.key.startsWith('launch.')) ??
-        cues[0]
-      if (main) play(main)
-    } finally {
-      finish()
-    }
+    if (before.ruleset === runRuleset08) skip()
+    else
+      try {
+        const cues = storyboard(before, events).cues
+        const main =
+          cues.find((c) =>
+            ['guard.full', 'guard.partial', 'hit.hp', 'evade', 'status.burn'].includes(c.key),
+          ) ??
+          cues.find((c) => !c.key.startsWith('launch.')) ??
+          cues[0]
+        if (main) play(main)
+      } finally {
+        finish()
+      }
   } else {
     try {
       animation = scene(stage, before, events, onFrame, play, after, physical.send)

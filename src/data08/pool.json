@@ -1,0 +1,4353 @@
+{
+  "initialSubjects": [
+    "KO",
+    "EN",
+    "MA",
+    "SC",
+    "PE"
+  ],
+  "baseCards": [
+    "BA01",
+    "BA02",
+    "BA03"
+  ],
+  "subjects": {
+    "KO": {
+      "name": "국어",
+      "starters": [
+        "KO01",
+        "KO02",
+        "KO03"
+      ],
+      "base": [
+        "KO01",
+        "KO02",
+        "KO03",
+        "KO04",
+        "KO05",
+        "KO06"
+      ],
+      "openingPartners": {
+        "KO01": "KO04",
+        "KO02": "KO05",
+        "KO03": "KO06"
+      },
+      "common": [
+        "KO07",
+        "KO11",
+        "KO15"
+      ],
+      "advanced": [
+        "KO08",
+        "KO09",
+        "KO10",
+        "KO16",
+        "KO17"
+      ],
+      "rare": [
+        "KO12",
+        "KO13",
+        "KO18",
+        "KO19"
+      ],
+      "legendary": [
+        "KO14",
+        "KO20"
+      ]
+    },
+    "MA": {
+      "name": "수학",
+      "starters": [
+        "MA01",
+        "MA02",
+        "MA03"
+      ],
+      "base": [
+        "MA01",
+        "MA02",
+        "MA03",
+        "MA04",
+        "MA05",
+        "MA06"
+      ],
+      "openingPartners": {
+        "MA01": "MA04",
+        "MA02": "MA05",
+        "MA03": "MA06"
+      },
+      "common": [
+        "MA07",
+        "MA15"
+      ],
+      "advanced": [
+        "MA08",
+        "MA09",
+        "MA10",
+        "MA11",
+        "MA16",
+        "MA17"
+      ],
+      "rare": [
+        "MA12",
+        "MA13",
+        "MA18",
+        "MA19"
+      ],
+      "legendary": [
+        "MA14",
+        "MA20"
+      ]
+    },
+    "EN": {
+      "name": "영어",
+      "starters": [
+        "EN06",
+        "EN05",
+        "EN04"
+      ],
+      "base": [
+        "EN06",
+        "EN05",
+        "EN04",
+        "EN12",
+        "EN10",
+        "EN11"
+      ],
+      "openingPartners": {
+        "EN06": "EN12",
+        "EN05": "EN10",
+        "EN04": "EN11"
+      },
+      "common": [
+        "EN01",
+        "EN09",
+        "EN13",
+        "EN15"
+      ],
+      "advanced": [
+        "EN07",
+        "EN14",
+        "EN16",
+        "EN17"
+      ],
+      "rare": [
+        "EN02",
+        "EN08",
+        "EN18",
+        "EN19"
+      ],
+      "legendary": [
+        "EN03",
+        "EN20"
+      ]
+    },
+    "SC": {
+      "name": "과학",
+      "starters": [
+        "SC04",
+        "SC05",
+        "SC11"
+      ],
+      "base": [
+        "SC04",
+        "SC05",
+        "SC11",
+        "SC02",
+        "SC10",
+        "SC14"
+      ],
+      "openingPartners": {
+        "SC04": "SC02",
+        "SC05": "SC10",
+        "SC11": "SC14"
+      },
+      "common": [
+        "SC03",
+        "SC06",
+        "SC09"
+      ],
+      "advanced": [
+        "SC07",
+        "SC08",
+        "SC15",
+        "SC17",
+        "SC18"
+      ],
+      "rare": [
+        "SC01",
+        "SC13",
+        "SC16",
+        "SC19"
+      ],
+      "legendary": [
+        "SC12",
+        "SC20"
+      ]
+    },
+    "TE": {
+      "name": "기술",
+      "starters": [
+        "TE02",
+        "TE05",
+        "TE11"
+      ],
+      "base": [
+        "TE02",
+        "TE05",
+        "TE11",
+        "TE01",
+        "TE10",
+        "TE14"
+      ],
+      "openingPartners": {
+        "TE02": "TE01",
+        "TE05": "TE10",
+        "TE11": "TE14"
+      },
+      "common": [
+        "TE04",
+        "TE07",
+        "TE09"
+      ],
+      "advanced": [
+        "TE03",
+        "TE06",
+        "TE13",
+        "TE17",
+        "TE18"
+      ],
+      "rare": [
+        "TE08",
+        "TE15",
+        "TE16",
+        "TE19"
+      ],
+      "legendary": [
+        "TE12",
+        "TE20"
+      ]
+    },
+    "AR": {
+      "name": "미술",
+      "starters": [
+        "AR01",
+        "AR02",
+        "AR03"
+      ],
+      "base": [
+        "AR01",
+        "AR02",
+        "AR03",
+        "AR04",
+        "AR05",
+        "AR06"
+      ],
+      "openingPartners": {
+        "AR01": "AR04",
+        "AR02": "AR05",
+        "AR03": "AR06"
+      },
+      "common": [
+        "AR07",
+        "AR09",
+        "AR10",
+        "AR15"
+      ],
+      "advanced": [
+        "AR08",
+        "AR11",
+        "AR16",
+        "AR17"
+      ],
+      "rare": [
+        "AR12",
+        "AR13",
+        "AR18",
+        "AR19"
+      ],
+      "legendary": [
+        "AR14",
+        "AR20"
+      ]
+    },
+    "MU": {
+      "name": "음악",
+      "starters": [
+        "MU01",
+        "MU02",
+        "MU03"
+      ],
+      "base": [
+        "MU01",
+        "MU02",
+        "MU03",
+        "MU04",
+        "MU05",
+        "MU06"
+      ],
+      "openingPartners": {
+        "MU01": "MU04",
+        "MU02": "MU05",
+        "MU03": "MU06"
+      },
+      "common": [
+        "MU10",
+        "MU15"
+      ],
+      "advanced": [
+        "MU07",
+        "MU08",
+        "MU09",
+        "MU12",
+        "MU16",
+        "MU17"
+      ],
+      "rare": [
+        "MU11",
+        "MU13",
+        "MU18",
+        "MU19"
+      ],
+      "legendary": [
+        "MU14",
+        "MU20"
+      ]
+    },
+    "PE": {
+      "name": "체육",
+      "starters": [
+        "PE05",
+        "PE06",
+        "PE11"
+      ],
+      "base": [
+        "PE05",
+        "PE06",
+        "PE11",
+        "PE04",
+        "PE10",
+        "PE14"
+      ],
+      "openingPartners": {
+        "PE05": "PE04",
+        "PE06": "PE10",
+        "PE11": "PE14"
+      },
+      "common": [
+        "PE01",
+        "PE07",
+        "PE09",
+        "PE16"
+      ],
+      "advanced": [
+        "PE03",
+        "PE12",
+        "PE13",
+        "PE15"
+      ],
+      "rare": [
+        "PE02",
+        "PE17",
+        "PE18",
+        "PE19"
+      ],
+      "legendary": [
+        "PE08",
+        "PE20"
+      ]
+    },
+    "HI": {
+      "name": "역사",
+      "starters": [
+        "HI01",
+        "HI02",
+        "HI03"
+      ],
+      "base": [
+        "HI01",
+        "HI02",
+        "HI03",
+        "HI04",
+        "HI05",
+        "HI06"
+      ],
+      "openingPartners": {
+        "HI01": "HI04",
+        "HI02": "HI05",
+        "HI03": "HI06"
+      },
+      "common": [
+        "HI07",
+        "HI15"
+      ],
+      "advanced": [
+        "HI08",
+        "HI09",
+        "HI10",
+        "HI11",
+        "HI16",
+        "HI17"
+      ],
+      "rare": [
+        "HI12",
+        "HI13",
+        "HI18",
+        "HI19"
+      ],
+      "legendary": [
+        "HI14",
+        "HI20"
+      ]
+    },
+    "HO": {
+      "name": "가정",
+      "starters": [
+        "HO01",
+        "HO02",
+        "HO03"
+      ],
+      "base": [
+        "HO01",
+        "HO02",
+        "HO03",
+        "HO04",
+        "HO05",
+        "HO06"
+      ],
+      "openingPartners": {
+        "HO01": "HO04",
+        "HO02": "HO05",
+        "HO03": "HO06"
+      },
+      "common": [
+        "HO07",
+        "HO15"
+      ],
+      "advanced": [
+        "HO08",
+        "HO09",
+        "HO10",
+        "HO11",
+        "HO16",
+        "HO17"
+      ],
+      "rare": [
+        "HO12",
+        "HO13",
+        "HO18",
+        "HO19"
+      ],
+      "legendary": [
+        "HO14",
+        "HO20"
+      ]
+    },
+    "ET": {
+      "name": "도덕",
+      "starters": [
+        "ET01",
+        "ET02",
+        "ET03"
+      ],
+      "base": [
+        "ET01",
+        "ET02",
+        "ET03",
+        "ET04",
+        "ET05",
+        "ET06"
+      ],
+      "openingPartners": {
+        "ET01": "ET04",
+        "ET02": "ET05",
+        "ET03": "ET06"
+      },
+      "common": [
+        "ET07",
+        "ET15"
+      ],
+      "advanced": [
+        "ET08",
+        "ET09",
+        "ET10",
+        "ET11",
+        "ET16",
+        "ET17"
+      ],
+      "rare": [
+        "ET12",
+        "ET13",
+        "ET18",
+        "ET19"
+      ],
+      "legendary": [
+        "ET14",
+        "ET20"
+      ]
+    },
+    "SO": {
+      "name": "사회",
+      "starters": [
+        "SO01",
+        "SO02",
+        "SO03"
+      ],
+      "base": [
+        "SO01",
+        "SO02",
+        "SO03",
+        "SO04",
+        "SO05",
+        "SO06"
+      ],
+      "openingPartners": {
+        "SO01": "SO04",
+        "SO02": "SO05",
+        "SO03": "SO06"
+      },
+      "common": [
+        "SO07",
+        "SO15"
+      ],
+      "advanced": [
+        "SO08",
+        "SO09",
+        "SO10",
+        "SO11",
+        "SO16",
+        "SO17"
+      ],
+      "rare": [
+        "SO12",
+        "SO13",
+        "SO18",
+        "SO19"
+      ],
+      "legendary": [
+        "SO14",
+        "SO20"
+      ]
+    }
+  },
+  "cards": {
+    "BA01": {
+      "name": "펜 찌르기",
+      "grade": "일반",
+      "subject": "기본",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "피해 7.",
+      "plusText": "피해 10."
+    },
+    "BA02": {
+      "name": "교과서 방어",
+      "grade": "일반",
+      "subject": "기본",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 8 획득.",
+      "plusText": "방어 11 획득."
+    },
+    "BA03": {
+      "name": "필통 후려치기",
+      "grade": "일반",
+      "subject": "기본",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "피해 4. 명중 후 빈틈 1. 이번 턴 대상에게 직접 공격 피해 +50%. 타격마다 소수점 이하는 버린다. 기간은 더 긴 쪽을 유지한다. 지지대에는 붙지 않는다.",
+      "plusText": "피해 4. 명중 후 빈틈 2. 다음 학생 턴까지 대상에게 직접 공격 피해 +50%. 타격마다 소수점 이하는 버린다. 기간은 더 긴 쪽을 유지한다. 지지대에는 붙지 않는다."
+    },
+    "EN01": {
+      "name": "지각동사",
+      "grade": "일반",
+      "subject": "영어",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "피해 6. 1장 뽑기. 손패 최대 9장.",
+      "plusText": "피해 8. 1장 뽑기. 손패 최대 9장."
+    },
+    "EN02": {
+      "name": "수동태",
+      "grade": "희귀",
+      "subject": "영어",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "직접 얻고 아직 증폭하지 않은 방어가 1 이상일 때 그만큼 더 얻는다. 추가된 방어는 다시 증폭할 수 없다.",
+      "plusText": "직접 얻고 아직 증폭하지 않은 방어가 1 이상일 때 그만큼 + 3 더 얻는다. 추가된 방어는 다시 증폭할 수 없다."
+    },
+    "EN03": {
+      "name": "본문 해석",
+      "grade": "전설",
+      "subject": "영어",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "남은 방어가 1 이상이면 전부 소모한다. 피해 = 소모량.",
+      "plusText": "남은 방어가 1 이상이면 전부 소모한다. 피해 = 소모량 + 4."
+    },
+    "EN04": {
+      "name": "간접 의문문",
+      "grade": "고급",
+      "subject": "영어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 5 획득. 이번 적 단계의 양수 타격 1회 회피. 방어를 소모하지 않는다.",
+      "plusText": "방어 8 획득. 이번 적 단계의 양수 타격 1회 회피. 방어를 소모하지 않는다."
+    },
+    "EN05": {
+      "name": "주어 찾기",
+      "grade": "일반",
+      "subject": "영어",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "피해 5. 지목할 때 공격 예고가 있으면 방어 4. 조건부 복제도 포함한다.",
+      "plusText": "피해 7. 지목할 때 공격 예고가 있으면 방어 4. 조건부 복제도 포함한다."
+    },
+    "EN06": {
+      "name": "목적어 바꾸기",
+      "grade": "일반",
+      "subject": "영어",
+      "kind": "BY_MODE",
+      "cost": 1,
+      "baseText": "방어 6 획득. 학생을 택하면 유지한다. 적을 택하면 방어 5를 써서 피해 8. 전환할 때만 직접 공격이다.",
+      "plusText": "방어 6 획득. 학생을 택하면 유지한다. 적을 택하면 방어 5를 써서 피해 11. 전환할 때만 직접 공격이다."
+    },
+    "EN07": {
+      "name": "빈칸 추론",
+      "grade": "고급",
+      "subject": "영어",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "첫 양수 타격을 방어로 전부 막으면 피해 10로 반격한다. 회피하거나 일부만 막아도 기회를 잃는다. 중첩 불가.",
+      "plusText": "첫 양수 타격을 방어로 전부 막으면 피해 14로 반격한다. 회피하거나 일부만 막아도 기회를 잃는다. 중첩 불가."
+    },
+    "EN08": {
+      "name": "시험 범위 밖",
+      "grade": "희귀",
+      "subject": "영어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 8 획득. 모든 적 행동 뒤 남은 방어를 최대 8까지 써서 같은 양의 고정 피해를 준다. 표적이 쓰러지면 취소한다. 중첩 불가.",
+      "plusText": "방어 8 획득. 모든 적 행동 뒤 남은 방어를 최대 12까지 써서 같은 양의 고정 피해를 준다. 표적이 쓰러지면 취소한다. 중첩 불가."
+    },
+    "EN09": {
+      "name": "교과서 엄폐",
+      "grade": "일반",
+      "subject": "영어",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 7",
+      "plusText": "방어 10"
+    },
+    "EN10": {
+      "name": "듣기 평가",
+      "grade": "고급",
+      "subject": "영어",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 4 · 이번 적 턴에 막을 때마다 3 피해로 반격",
+      "plusText": "방어 7 · 이번 적 턴에 막을 때마다 3 피해로 반격"
+    },
+    "EN11": {
+      "name": "말 끊기",
+      "grade": "일반",
+      "subject": "영어",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해 · 회피가 있으면 1회 써서 15 피해",
+      "plusText": "8 피해 · 회피가 있으면 1회 써서 18 피해"
+    },
+    "EN12": {
+      "name": "직역",
+      "grade": "일반",
+      "subject": "영어",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "4 피해 + 방어만큼 추가 피해 · 최대 8 추가 · 방어 유지",
+      "plusText": "6 피해 + 방어만큼 추가 피해 · 최대 8 추가 · 방어 유지"
+    },
+    "EN13": {
+      "name": "받아쓰기",
+      "grade": "일반",
+      "subject": "영어",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6 · 한 타를 전부 막으면 다음 턴 1장 더 뽑기",
+      "plusText": "방어 9 · 한 타를 전부 막으면 다음 턴 1장 더 뽑기"
+    },
+    "EN14": {
+      "name": "쉼표",
+      "grade": "고급",
+      "subject": "영어",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "한 타 회피 · 소멸",
+      "plusText": "한 타 회피 · 소멸 · 방어 4"
+    },
+    "EN15": {
+      "name": "괄호 열기",
+      "grade": "일반",
+      "subject": "영어",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5 · 다음 턴에도 방어 4",
+      "plusText": "방어 8 · 다음 턴에도 방어 4"
+    },
+    "EN16": {
+      "name": "복도까지 들리게",
+      "grade": "고급",
+      "subject": "영어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 11 · 한 타를 전부 막으면 9 피해로 반격",
+      "plusText": "방어 14 · 한 타를 전부 막으면 9 피해로 반격"
+    },
+    "EN17": {
+      "name": "다음 페이지요",
+      "grade": "고급",
+      "subject": "영어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해 · 한 타 회피",
+      "plusText": "11 피해 · 한 타 회피"
+    },
+    "EN18": {
+      "name": "동시통역",
+      "grade": "희귀",
+      "subject": "영어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "방어 최대 10 소모 · 모든 적에게 쓴 만큼 피해",
+      "plusText": "방어 최대 14 소모 · 모든 적에게 쓴 만큼 피해"
+    },
+    "EN19": {
+      "name": "따라 읽기",
+      "grade": "희귀",
+      "subject": "영어",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "이번 적 턴 첫 반격에 8 피해 추가 · 1장 뽑기",
+      "plusText": "이번 적 턴 첫 반격에 12 피해 추가 · 1장 뽑기"
+    },
+    "EN20": {
+      "name": "듣기평가 음소거",
+      "grade": "전설",
+      "subject": "영어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "두 타 회피 · 소멸 · 두 번까지 최대 두 번, 피할 때마다 6 피해로 반격",
+      "plusText": "두 타 회피 · 소멸 · 두 번까지 최대 두 번, 피할 때마다 9 피해로 반격"
+    },
+    "SC01": {
+      "name": "핵분열",
+      "grade": "희귀",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "체력 5 지불 시 열 +1. 체력이 1 이상 남아야 한다. 피해 14. 사용 직전 열 1 이상이면 14 + 6 = 20. 열 소모 없음.",
+      "plusText": "체력 5 지불 시 열 +1. 체력이 1 이상 남아야 한다. 피해 17. 사용 직전 열 1 이상이면 17 + 6 = 23. 열 소모 없음."
+    },
+    "SC02": {
+      "name": "화산 모형 발표",
+      "grade": "고급",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "열 전부 소모. 적마다 피해 5 + 소모한 열 × 4.",
+      "plusText": "열 전부 소모. 적마다 피해 7 + 소모한 열 × 4."
+    },
+    "SC03": {
+      "name": "수도꼭지 잠갔니?",
+      "grade": "일반",
+      "subject": "과학",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 열 1을 쓰면 5 추가.",
+      "plusText": "방어 8. 열 1을 쓰면 5 추가."
+    },
+    "SC04": {
+      "name": "작용 반작용",
+      "grade": "일반",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "체력 3 지불. 지불 직전 열이 0이면 열 +2, 그 외에는 열 +1. 열 상한 3. 체력이 1 이상 남아야 한다. 피해 10.",
+      "plusText": "체력 3 지불. 지불 직전 열이 0이면 열 +2, 그 외에는 열 +1. 열 상한 3. 체력이 1 이상 남아야 한다. 피해 13."
+    },
+    "SC05": {
+      "name": "실험복 단추 발사",
+      "grade": "일반",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "체력 2 지불 시 열 +1. 체력이 1 이상 남아야 한다. 무료 피해 6. 지불하면 6 + 5 = 11.",
+      "plusText": "체력 2 지불 시 열 +1. 체력이 1 이상 남아야 한다. 무료 피해 6. 지불하면 6 + 7 = 13."
+    },
+    "SC06": {
+      "name": "재실험 사유서",
+      "grade": "일반",
+      "subject": "과학",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "1장 뽑기. 손패 최대 9장. 이번 턴 다음 체력 지불에 성공하면 다음 턴 시작에 방어를 지불량 + 3만큼 얻는다. 턴당 한 번. 증폭 불가.",
+      "plusText": "1장 뽑기. 손패 최대 9장. 이번 턴 다음 체력 지불에 성공하면 다음 턴 시작에 방어를 지불량 + 6만큼 얻는다. 턴당 한 번. 증폭 불가."
+    },
+    "SC07": {
+      "name": "얼음물 중탕",
+      "grade": "고급",
+      "subject": "과학",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "열 1 소모. 열이 부족하면 쓸 수 없다. 2장 뽑기. 손패 최대 9장.",
+      "plusText": "열 1 소모. 열이 부족하면 쓸 수 없다. 2장 뽑기. 손패 최대 9장. 방어 3 획득."
+    },
+    "SC08": {
+      "name": "도시락통 강타",
+      "grade": "고급",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "피해 9. 사용 직전 열 2 이상이면 9 + 8 = 17. 열 소모 없음.",
+      "plusText": "피해 9. 사용 직전 열 2 이상이면 9 + 12 = 21. 열 소모 없음."
+    },
+    "SC09": {
+      "name": "압력계 강타",
+      "grade": "일반",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해 · 열 1당 3 피해 추가",
+      "plusText": "7 피해 · 열 1당 3 피해 추가"
+    },
+    "SC10": {
+      "name": "급속 냉각",
+      "grade": "일반",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해 · 열이 있으면 1 소모 · 방어 7도 획득",
+      "plusText": "8 피해 · 열이 있으면 1 소모 · 방어 9도 획득"
+    },
+    "SC11": {
+      "name": "마그네슘 리본",
+      "grade": "일반",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "3 피해 · 화상 3 · 2턴",
+      "plusText": "5 피해 · 화상 4 · 2턴"
+    },
+    "SC12": {
+      "name": "뚜껑 발사",
+      "grade": "전설",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "10 피해 · 열 전부 소모 · 열 1당 5 피해 추가",
+      "plusText": "13 피해 · 열 전부 소모 · 열 1당 5 피해 추가"
+    },
+    "SC13": {
+      "name": "불꽃 실험",
+      "grade": "희귀",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 4 피해 · 화상 2 · 2턴",
+      "plusText": "모든 적에게 6 피해 · 화상 3 · 2턴"
+    },
+    "SC14": {
+      "name": "부채질",
+      "grade": "일반",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해 · 적이 불타면 대신 12 피해",
+      "plusText": "8 피해 · 적이 불타면 대신 15 피해"
+    },
+    "SC15": {
+      "name": "보온병 방패",
+      "grade": "고급",
+      "subject": "과학",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5 · 열 1당 방어 +3",
+      "plusText": "방어 8 · 열 1당 방어 +3"
+    },
+    "SC16": {
+      "name": "창문 열어!",
+      "grade": "희귀",
+      "subject": "과학",
+      "kind": "SKILL",
+      "cost": 0,
+      "baseText": "열 1 소모 · 1장 뽑기 · 소멸",
+      "plusText": "열 1 소모 · 1장 뽑기 · 소멸 · 방어 4"
+    },
+    "SC17": {
+      "name": "냉각 코일",
+      "grade": "고급",
+      "subject": "과학",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 7 · 열이 있으면 1 소모 · 1장 뽑기",
+      "plusText": "방어 10 · 열이 있으면 1 소모 · 1장 뽑기"
+    },
+    "SC18": {
+      "name": "손발전기 돌리기",
+      "grade": "고급",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "체력 2 지불 · 열 +1 · 7 피해 · 1장 뽑기",
+      "plusText": "체력 2 지불 · 열 +1 · 10 피해 · 1장 뽑기"
+    },
+    "SC19": {
+      "name": "수증기 분사",
+      "grade": "희귀",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해 · 열이 있으면 1 소모 · 빈틈 1 부여",
+      "plusText": "8 피해 · 열이 있으면 1 소모 · 빈틈 1 부여"
+    },
+    "SC20": {
+      "name": "산소 과다 공급",
+      "grade": "전설",
+      "subject": "과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "10 피해 · 남은 화상 피해를 지금 전부 준다",
+      "plusText": "13 피해 · 남은 화상 피해를 지금 전부 준다"
+    },
+    "TE01": {
+      "name": "책상 다리 받치기",
+      "grade": "일반",
+      "subject": "기술",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6 획득. 부품 +1. 최대 4개.",
+      "plusText": "방어 8 획득. 부품 +1. 최대 4개."
+    },
+    "TE02": {
+      "name": "급조한 투석기",
+      "grade": "일반",
+      "subject": "기술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "부품 0~2개를 쓴다. 피해 11 + 부품 수 × 4.",
+      "plusText": "부품 0~2개를 쓴다. 피해 11 + 부품 수 × 5."
+    },
+    "TE03": {
+      "name": "아치 방벽",
+      "grade": "고급",
+      "subject": "기술",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 11. 부품 1개를 쓰면 6 추가.",
+      "plusText": "방어 14. 부품 1개를 쓰면 6 추가."
+    },
+    "TE04": {
+      "name": "나노 로봇 출동",
+      "grade": "일반",
+      "subject": "기술",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "피해 6. 부품 +1. 최대 4개.",
+      "plusText": "피해 9. 부품 +1. 최대 4개."
+    },
+    "TE05": {
+      "name": "글루건 떡칠",
+      "grade": "일반",
+      "subject": "기술",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "부품 +1. 최대 4개. 저장하거나 부품 1개를 써서 손의 기본기 한 장을 가공한다. 다음 한 번만 피해 또는 방어 +6. 버려도 유지되며 중첩되지 않는다.",
+      "plusText": "부품 +1. 최대 4개. 저장하거나 부품 1개를 써서 손의 기본기 한 장을 가공한다. 다음 한 번만 피해 또는 방어 +9. 버려도 유지되며 중첩되지 않는다."
+    },
+    "TE06": {
+      "name": "자동 방어 의자",
+      "grade": "고급",
+      "subject": "기술",
+      "kind": "SKILL",
+      "cost": 2,
+      "baseText": "부품 3개 소모. 이번과 다음 적 단계 첫 양수 타격 전에 방어 12. 회피보다 먼저 발동한다. 증폭 불가. 공격이 없어도 수명은 줄어든다. 사용 시 소멸. 같은 장치 중첩 불가. 부품이 부족하면 실물마다 전투 중 한 번 보류할 수 있다.",
+      "plusText": "부품 3개 소모. 이번과 다음 적 단계 첫 양수 타격 전에 방어 16. 회피보다 먼저 발동한다. 증폭 불가. 공격이 없어도 수명은 줄어든다. 사용 시 소멸. 같은 장치 중첩 불가. 부품이 부족하면 실물마다 전투 중 한 번 보류할 수 있다."
+    },
+    "TE07": {
+      "name": "선풍기 뜯기",
+      "grade": "일반",
+      "subject": "기술",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "손의 다른 카드 1장을 버린다. 부품 +2. 최대 4개.",
+      "plusText": "손의 다른 카드 1장을 버린다. 부품 +2. 최대 4개. 방어 4 획득."
+    },
+    "TE08": {
+      "name": "고무줄 발사대",
+      "grade": "희귀",
+      "subject": "기술",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "부품 3개 소모. 이번 적 단계에 처음 방어로 전부 막은 양수 타격에 피해 18로 반격한다. 회피와 부분 방어는 건너뛴다. 사용 시 소멸. 같은 장치 중첩 불가. 부품이 부족하면 실물마다 전투 중 한 번 보류할 수 있다.",
+      "plusText": "부품 3개 소모. 이번 적 단계에 처음 방어로 전부 막은 양수 타격에 피해 24로 반격한다. 회피와 부분 방어는 건너뛴다. 사용 시 소멸. 같은 장치 중첩 불가. 부품이 부족하면 실물마다 전투 중 한 번 보류할 수 있다."
+    },
+    "TE09": {
+      "name": "볼트 조이기",
+      "grade": "일반",
+      "subject": "기술",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 4 · 부품 +2",
+      "plusText": "방어 7 · 부품 +2"
+    },
+    "TE10": {
+      "name": "불량 판정",
+      "grade": "고급",
+      "subject": "기술",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해 · 이번 턴 가공한 카드를 냈다면 13 피해",
+      "plusText": "8 피해 · 이번 턴 가공한 카드를 냈다면 16 피해"
+    },
+    "TE11": {
+      "name": "분리수거",
+      "grade": "일반",
+      "subject": "기술",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 7 · 1장 버리고 1장 뽑기",
+      "plusText": "방어 10 · 1장 버리고 1장 뽑기"
+    },
+    "TE12": {
+      "name": "폭주 연필깎이",
+      "grade": "전설",
+      "subject": "기술",
+      "kind": "SKILL",
+      "cost": 2,
+      "baseText": "부품 2개 소모 · 소멸 · 3턴 동안 모든 적에게 4 피해",
+      "plusText": "부품 2개 소모 · 소멸 · 3턴 동안 모든 적에게 6 피해"
+    },
+    "TE13": {
+      "name": "코팅 방패",
+      "grade": "고급",
+      "subject": "기술",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 4 · 기본기 1장 가공 · 다음 한 번 피해 +4 또는 방어 +4",
+      "plusText": "방어 6 · 기본기 1장 가공 · 다음 한 번 피해 +6 또는 방어 +6"
+    },
+    "TE14": {
+      "name": "캔 던지기",
+      "grade": "일반",
+      "subject": "기술",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "7 피해 · 이 카드를 버리면 모든 적에게 5 피해",
+      "plusText": "10 피해 · 이 카드를 버리면 모든 적에게 7 피해"
+    },
+    "TE15": {
+      "name": "망치 내려치기",
+      "grade": "희귀",
+      "subject": "기술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "10 피해 · 부품 2개가 있으면 써서 21 피해",
+      "plusText": "13 피해 · 부품 2개가 있으면 써서 25 피해"
+    },
+    "TE16": {
+      "name": "공구 대여",
+      "grade": "희귀",
+      "subject": "기술",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "부품 +1 · 소멸 · 손의 기본기를 전부 가공 +3",
+      "plusText": "부품 +1 · 소멸 · 손의 기본기를 전부 가공 +5"
+    },
+    "TE17": {
+      "name": "합판 방패",
+      "grade": "고급",
+      "subject": "기술",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 8 · 이 카드를 버리면 방어 5",
+      "plusText": "방어 11 · 이 카드를 버리면 방어 8"
+    },
+    "TE18": {
+      "name": "톱니바퀴 펀치",
+      "grade": "고급",
+      "subject": "기술",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해 · 장치가 켜져 있으면 6×2 피해",
+      "plusText": "9 피해 · 장치가 켜져 있으면 9×2 피해"
+    },
+    "TE19": {
+      "name": "사포질",
+      "grade": "희귀",
+      "subject": "기술",
+      "kind": "SKILL",
+      "cost": 0,
+      "baseText": "기본기 1장 가공 +5 · 소멸",
+      "plusText": "기본기 1장 가공 +8 · 소멸"
+    },
+    "TE20": {
+      "name": "고철 압축기",
+      "grade": "전설",
+      "subject": "기술",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "모든 적에게 5 피해 · 이번 턴 버린 카드 1장당 5 피해 추가",
+      "plusText": "모든 적에게 7 피해 · 이번 턴 버린 카드 1장당 5 피해 추가"
+    },
+    "PE01": {
+      "name": "셔틀런",
+      "grade": "일반",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 0,
+      "baseText": "피해 3. 매 턴 첫 셔틀런만 1장 뽑기.",
+      "plusText": "피해 5. 매 턴 첫 셔틀런만 1장 뽑기."
+    },
+    "PE02": {
+      "name": "근육 펌핑",
+      "grade": "희귀",
+      "subject": "체육",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "이번 턴 다음 직접 공격 한 장의 모든 타격 2배. 중첩 불가.",
+      "plusText": "이번 턴 다음 직접 공격 한 장의 모든 타격 2배. 중첩 불가. 1장 뽑기. 손패 최대 9장."
+    },
+    "PE03": {
+      "name": "강스파이크",
+      "grade": "고급",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "피해 13. 역전 중에는 2배. 역전은 체력 절반 이하 또는 직전 적 단계 체력 손실 8 이상일 때 적용한다.",
+      "plusText": "피해 16. 역전 중에는 2배. 역전은 체력 절반 이하 또는 직전 적 단계 체력 손실 8 이상일 때 적용한다."
+    },
+    "PE04": {
+      "name": "매트 착지",
+      "grade": "고급",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "기세 전부 소모. 피해 (4 + 기세 × 2)를 2번. 기세를 새로 얻지 않는다.",
+      "plusText": "기세 전부 소모. 피해 (5 + 기세 × 2)를 2번. 기세를 새로 얻지 않는다."
+    },
+    "PE05": {
+      "name": "도움닫기 킥",
+      "grade": "일반",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "피해 5. 이번 턴 첫 직접 공격이면 기세를 1 더 얻는다. 최대 3.",
+      "plusText": "피해 8. 이번 턴 첫 직접 공격이면 기세를 1 더 얻는다. 최대 3."
+    },
+    "PE06": {
+      "name": "넘어져도 득점",
+      "grade": "일반",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "피해 11. 역전 중에는 방어 8 추가. 역전은 체력 절반 이하 또는 직전 적 단계 체력 손실 8 이상일 때 적용한다.",
+      "plusText": "피해 14. 역전 중에는 방어 8 추가. 역전은 체력 절반 이하 또는 직전 적 단계 체력 손실 8 이상일 때 적용한다."
+    },
+    "PE07": {
+      "name": "낙법 구르기",
+      "grade": "일반",
+      "subject": "체육",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "기세 전부 소모. 방어 4 + 기세 × 3.",
+      "plusText": "기세 전부 소모. 방어 6 + 기세 × 3."
+    },
+    "PE08": {
+      "name": "버저비터",
+      "grade": "전설",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "기세 전부 소모. 피해 4 + 기세 × 7. 이번 턴 더 공격할 수 없다. 방어와 보조는 가능하다.",
+      "plusText": "기세 전부 소모. 피해 4 + 기세 × 8. 이번 턴 더 공격할 수 없다. 방어와 보조는 가능하다."
+    },
+    "PE09": {
+      "name": "줄넘기 채찍",
+      "grade": "일반",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "3×2 피해 · 기세 2 이상이면 대신 3×3 피해",
+      "plusText": "4×2 피해 · 기세 2 이상이면 대신 4×3 피해"
+    },
+    "PE10": {
+      "name": "작전 시간",
+      "grade": "고급",
+      "subject": "체육",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 6 · 이번 턴 역전 발동",
+      "plusText": "방어 9 · 이번 턴 역전 발동"
+    },
+    "PE11": {
+      "name": "사이드 스텝",
+      "grade": "일반",
+      "subject": "체육",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6 · 공격 바로 뒤면 1장 뽑기",
+      "plusText": "방어 9 · 공격 바로 뒤면 1장 뽑기"
+    },
+    "PE12": {
+      "name": "준비, 땅!",
+      "grade": "고급",
+      "subject": "체육",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "기세 +2 · 소멸",
+      "plusText": "기세 +2 · 소멸 · 1장 뽑기"
+    },
+    "PE13": {
+      "name": "백스텝",
+      "grade": "고급",
+      "subject": "체육",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5 · 공격 바로 뒤면 한 타 회피",
+      "plusText": "방어 8 · 공격 바로 뒤면 한 타 회피"
+    },
+    "PE14": {
+      "name": "받아치기",
+      "grade": "일반",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해 · 방어 카드 바로 뒤면 12 피해",
+      "plusText": "8 피해 · 방어 카드 바로 뒤면 15 피해"
+    },
+    "PE15": {
+      "name": "멀리뛰기 킥",
+      "grade": "고급",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해 · 기세 전부 소모 · 기세 1당 4 피해 추가",
+      "plusText": "8 피해 · 기세 전부 소모 · 기세 1당 4 피해 추가"
+    },
+    "PE16": {
+      "name": "무릎 보호대",
+      "grade": "일반",
+      "subject": "체육",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6 · 역전 중이면 대신 방어 13",
+      "plusText": "방어 9 · 역전 중이면 대신 방어 16"
+    },
+    "PE17": {
+      "name": "막판 추격",
+      "grade": "희귀",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해 · 역전 중이면 2장 뽑기",
+      "plusText": "9 피해 · 역전 중이면 2장 뽑기"
+    },
+    "PE18": {
+      "name": "원반 던지기",
+      "grade": "희귀",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 5 피해 · 기세 전부 소모 · 기세 1당 4 피해 추가",
+      "plusText": "모든 적에게 8 피해 · 기세 전부 소모 · 기세 1당 4 피해 추가"
+    },
+    "PE19": {
+      "name": "끝내기 슛",
+      "grade": "희귀",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "12 피해 · 역전 중이면 12×2 피해",
+      "plusText": "16 피해 · 역전 중이면 16×2 피해"
+    },
+    "PE20": {
+      "name": "원투 패스",
+      "grade": "전설",
+      "subject": "체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "7×2 피해 · 방어 카드 바로 뒤면 방어 10",
+      "plusText": "9×2 피해 · 방어 카드 바로 뒤면 방어 13"
+    },
+    "TE_EN": {
+      "name": "패시브 하우스",
+      "grade": "융합",
+      "subject": "기술 × 영어",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "방어 +4. 방어를 최대 12 써서 그만큼 피해. 다음 턴에 쓴 방어를 돌려받는다.",
+      "plusText": null
+    },
+    "SC_PE": {
+      "name": "젖산 역치",
+      "grade": "융합",
+      "subject": "과학 × 체육",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "9 피해. 이번 턴 낸 체력을 최대 6 회복하거나 피해에 더한다.",
+      "plusText": null
+    },
+    "TE_SC": {
+      "name": "안전 밸브",
+      "grade": "융합",
+      "subject": "기술 × 과학",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "방어 +7. 다음 체력 비용을 면제하거나, 그대로 내고 다음 턴 방어 9를 받는다.",
+      "plusText": null
+    },
+    "EN_SC": {
+      "name": "가정법 실험",
+      "grade": "융합",
+      "subject": "영어 × 과학",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "체력 4를 내고 17 피해. 적의 모든 타격을 방어로 막으면 4를 돌려받는다.",
+      "plusText": null
+    },
+    "TE_PE": {
+      "name": "탄성 바닥",
+      "grade": "융합",
+      "subject": "기술 × 체육",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 +10. 이번 적 단계에 완전히 막은 첫 타를 최대 15까지 반격한다.",
+      "plusText": null
+    },
+    "EN_PE": {
+      "name": "페인트 모션",
+      "grade": "융합",
+      "subject": "영어 × 체육",
+      "kind": "BY_MODE",
+      "cost": 1,
+      "baseText": "7 피해 또는 다음 한 타를 8 줄이고 다음 직접 공격에 +6.",
+      "plusText": null
+    },
+    "KO_EN": {
+      "name": "오역 정정",
+      "grade": "융합",
+      "subject": "국어 × 영어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "방어 8. 원고를 지워 그 수치만큼 피해, 최대 12",
+      "plusText": null
+    },
+    "KO_SC": {
+      "name": "관찰 일지",
+      "grade": "융합",
+      "subject": "국어 × 과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "9 피해. 열 1을 식히면 공격 12를 원고에 남긴다",
+      "plusText": null
+    },
+    "KO_TE": {
+      "name": "활자 조립",
+      "grade": "융합",
+      "subject": "국어 × 기술",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 부품 1을 쓰면 방어 14를 원고에 남긴다",
+      "plusText": null
+    },
+    "KO_PE": {
+      "name": "응원 문구",
+      "grade": "융합",
+      "subject": "국어 × 체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 원고를 지우면 기세 1당 3 추가 피해",
+      "plusText": null
+    },
+    "EN_MU": {
+      "name": "듣기평가 B면",
+      "grade": "융합",
+      "subject": "영어 × 음악",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 10. 이번 적 턴에 완전히 막은 타격마다 4 피해로 반격",
+      "plusText": null
+    },
+    "SC_MU": {
+      "name": "불꽃 합주",
+      "grade": "융합",
+      "subject": "과학 × 음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 7 피해. 열 1을 식히면 한 번 더",
+      "plusText": null
+    },
+    "TE_MU": {
+      "name": "태엽 오르골",
+      "grade": "융합",
+      "subject": "기술 × 음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "4×2 피해. 부품 1을 쓰면 다음 턴 시작에도 같은 적에게 4×2. 적이 사라지면 종료",
+      "plusText": null
+    },
+    "PE_MU": {
+      "name": "단체 줄넘기",
+      "grade": "융합",
+      "subject": "체육 × 음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "4×3 피해. 셋째 박자면 방어 8",
+      "plusText": null
+    },
+    "KO_MU": {
+      "name": "교내 방송 대본",
+      "grade": "융합",
+      "subject": "국어 × 음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 원고를 지우면 방어 8. 셋째 박자에 원고를 지우면 피해와 방어 모두 12",
+      "plusText": null
+    },
+    "KO01": {
+      "name": "빨간 펜",
+      "grade": "일반",
+      "subject": "국어",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 원고 사용 시 절반만큼 추가, 최대 6",
+      "plusText": "5 피해. 원고 사용 시 절반만큼 추가, 최대 6 · 강화 시 기본 7"
+    },
+    "KO02": {
+      "name": "지우개 구멍",
+      "grade": "일반",
+      "subject": "국어",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 공격 원고를 지우면 방어 5 추가",
+      "plusText": "방어 5. 공격 원고를 지우면 방어 5 추가 · 강화 시 추가 8"
+    },
+    "KO03": {
+      "name": "단락 나누기",
+      "grade": "일반",
+      "subject": "국어",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 원고를 다음 턴에 보관. 원고가 없으면 방어 5를 기록해 보관",
+      "plusText": "방어 5. 원고를 다음 턴에 보관. 원고가 없으면 방어 5를 기록해 보관 · 강화 시 지금 방어와 새 기록 8"
+    },
+    "KO04": {
+      "name": "굵은 글씨",
+      "grade": "일반",
+      "subject": "국어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "12 피해. 공격 12를 남김",
+      "plusText": "12 피해. 공격 12를 남김 · 강화 시 피해와 기록 15"
+    },
+    "KO05": {
+      "name": "반대말",
+      "grade": "일반",
+      "subject": "국어",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 방어 원고를 지우면 6 피해 추가",
+      "plusText": "5 피해. 방어 원고를 지우면 6 피해 추가 · 강화 시 추가 9"
+    },
+    "KO06": {
+      "name": "어제 쓴 일기",
+      "grade": "고급",
+      "subject": "국어",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 보관한 원고를 지우면 7 피해 추가 · 원고를 보관한 턴에는 이 카드를 한 턴만 손에 남깁니다.",
+      "plusText": "6 피해. 보관한 원고를 지우면 7 피해 추가 · 원고를 보관한 턴에는 이 카드를 한 턴만 손에 남깁니다. · 강화 시 추가 10"
+    },
+    "KO07": {
+      "name": "원고지 방패",
+      "grade": "일반",
+      "subject": "국어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 13. 방어 13을 남김",
+      "plusText": "방어 13. 방어 13을 남김 · 강화 시 방어와 기록 16"
+    },
+    "KO08": {
+      "name": "제목부터 쓰기",
+      "grade": "고급",
+      "subject": "국어",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "공격 9를 남기고 한 장 뽑기",
+      "plusText": "공격 9를 남기고 한 장 뽑기 · 강화 시 기록 13"
+    },
+    "KO09": {
+      "name": "밑줄 쫙",
+      "grade": "고급",
+      "subject": "국어",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 기존 원고가 있으면 그대로 두고, 없으면 공격 6을 남김",
+      "plusText": "6 피해. 기존 원고가 있으면 그대로 두고, 없으면 공격 6을 남김 · 강화 시 피해와 새 기록 9"
+    },
+    "KO10": {
+      "name": "뒷장에 계속",
+      "grade": "고급",
+      "subject": "국어",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 뽑기. 원고가 있으면 다음 턴에 보관",
+      "plusText": "한 장 뽑기. 원고가 있으면 다음 턴에 보관 · 강화 시 지금 방어 4 추가"
+    },
+    "KO11": {
+      "name": "줄 바꿈",
+      "grade": "일반",
+      "subject": "국어",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 원고의 공격과 방어를 서로 바꿈",
+      "plusText": "방어 6. 원고의 공격과 방어를 서로 바꿈 · 강화 시 방어 9"
+    },
+    "KO12": {
+      "name": "결말 바꾸기",
+      "grade": "희귀",
+      "subject": "국어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 원고를 지우면 그만큼 방어, 최대 12",
+      "plusText": "8 피해. 원고를 지우면 그만큼 방어, 최대 12 · 강화 시 최대 16"
+    },
+    "KO13": {
+      "name": "세 줄 요약",
+      "grade": "희귀",
+      "subject": "국어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "3×3 피해. 원고를 지우면 첫 타에 최대 9 추가",
+      "plusText": "3×3 피해. 원고를 지우면 첫 타에 최대 9 추가 · 강화 시 기본 4×3"
+    },
+    "KO14": {
+      "name": "전교생이 읽은 내 일기",
+      "grade": "전설",
+      "subject": "국어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 8 피해. 보관한 원고를 지우면 모두에게 최대 10 추가",
+      "plusText": "모든 적에게 8 피해. 보관한 원고를 지우면 모두에게 최대 10 추가 · 강화 시 기본 11"
+    },
+    "KO15": {
+      "name": "책갈피",
+      "grade": "일반",
+      "subject": "국어",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 보관한 원고가 있으면 한 장 뽑기",
+      "plusText": "방어 6. 보관한 원고가 있으면 한 장 뽑기 · 강화 시 방어 9"
+    },
+    "KO16": {
+      "name": "오타 발견",
+      "grade": "고급",
+      "subject": "국어",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 공격 원고를 지우면 이번 턴 빈틈 1 부여",
+      "plusText": "5 피해. 공격 원고를 지우면 이번 턴 빈틈 1 부여 · 강화 시 피해 8"
+    },
+    "KO17": {
+      "name": "한 칸 띄우기",
+      "grade": "고급",
+      "subject": "국어",
+      "kind": "SKILL",
+      "cost": 0,
+      "baseText": "원고를 지우고 한 장 뽑기. 원고가 있어야 사용 가능. 소멸",
+      "plusText": "원고를 지우고 한 장 뽑기. 원고가 있어야 사용 가능. 소멸 · 강화 시 두 장 뽑기"
+    },
+    "KO18": {
+      "name": "글자 수 채우기",
+      "grade": "희귀",
+      "subject": "국어",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "원고 값을 6 올리고 다음 턴에 보관. 최대 18. 빈 원고면 공격 6부터",
+      "plusText": "원고 값을 6 올리고 다음 턴에 보관. 최대 18. 빈 원고면 공격 6부터 · 강화 시 증가량 9"
+    },
+    "KO19": {
+      "name": "원고지 한 칸 부족",
+      "grade": "희귀",
+      "subject": "국어",
+      "kind": "BY_MODE",
+      "cost": 2,
+      "baseText": "원고를 써서 그만큼 피해 또는 방어, 최대 15. 없으면 방어 7만 가능",
+      "plusText": "원고를 써서 그만큼 피해 또는 방어, 최대 15. 없으면 방어 7만 가능 · 강화 시 최대 19"
+    },
+    "KO20": {
+      "name": "교과서에 실린 한 줄",
+      "grade": "전설",
+      "subject": "국어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "10 피해. 원고를 지우면 최대 12 추가하고 같은 값의 방어 원고를 남김. 소멸",
+      "plusText": "10 피해. 원고를 지우면 최대 12 추가하고 같은 값의 방어 원고를 남김. 소멸 · 강화 시 기본 14"
+    },
+    "MU01": {
+      "name": "리코더 삑사리",
+      "grade": "일반",
+      "subject": "음악",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 셋째면 모든 적에게 추가 4 피해",
+      "plusText": "6 피해. 셋째면 모든 적에게 추가 4 피해 · 강화 시 추가 6"
+    },
+    "MU02": {
+      "name": "지휘봉 멈춤",
+      "grade": "일반",
+      "subject": "음악",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 7. 두 번째에 내고 멈추면 다음 턴 정신력 +1",
+      "plusText": "방어 7. 두 번째에 내고 멈추면 다음 턴 정신력 +1 · 강화 시 방어 10"
+    },
+    "MU03": {
+      "name": "둘이서 듀엣",
+      "grade": "일반",
+      "subject": "음악",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 직전 카드가 방어면 4 추가, 다른 과목이면 2 더 추가",
+      "plusText": "6 피해. 직전 카드가 방어면 4 추가, 다른 과목이면 2 더 추가 · 강화 시 기본 8"
+    },
+    "MU04": {
+      "name": "탁자 두드리기",
+      "grade": "일반",
+      "subject": "음악",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "4 피해. 이번 턴 첫 카드면 한 장 뽑기",
+      "plusText": "4 피해. 이번 턴 첫 카드면 한 장 뽑기 · 강화 시 피해 7"
+    },
+    "MU05": {
+      "name": "숨 고르기",
+      "grade": "일반",
+      "subject": "음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "11 피해. 첫 카드로 쓰고 두 장에서 멈추면 다음 턴 한 장 더 뽑기",
+      "plusText": "11 피해. 첫 카드로 쓰고 두 장에서 멈추면 다음 턴 한 장 더 뽑기 · 강화 시 피해 15"
+    },
+    "MU06": {
+      "name": "악보 넘겨 줘",
+      "grade": "일반",
+      "subject": "음악",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 다음 공격 카드의 첫 타에 이번 턴 3 추가",
+      "plusText": "방어 6. 다음 공격 카드의 첫 타에 이번 턴 3 추가 · 강화 시 방어 9"
+    },
+    "MU07": {
+      "name": "심벌즈 꽝",
+      "grade": "고급",
+      "subject": "음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 7 피해. 셋째면 5 추가",
+      "plusText": "모든 적에게 7 피해. 셋째면 5 추가 · 강화 시 기본 10"
+    },
+    "MU08": {
+      "name": "보면대 뒤로",
+      "grade": "고급",
+      "subject": "음악",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 셋째면 방어 6 추가",
+      "plusText": "방어 6. 셋째면 방어 6 추가 · 강화 시 추가 9"
+    },
+    "MU09": {
+      "name": "쉬는 시간",
+      "grade": "고급",
+      "subject": "음악",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 두 번째에 내고 멈추면 다음 턴 방어 7",
+      "plusText": "방어 6. 두 번째에 내고 멈추면 다음 턴 방어 7 · 강화 시 다음 턴 10"
+    },
+    "MU10": {
+      "name": "고장 난 볼륨",
+      "grade": "일반",
+      "subject": "음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "12 피해. 셋째면 4 추가",
+      "plusText": "12 피해. 셋째면 4 추가 · 강화 시 기본 15"
+    },
+    "MU11": {
+      "name": "후렴 한 번 더",
+      "grade": "희귀",
+      "subject": "음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "6×2 피해. 셋째면 한 번 더",
+      "plusText": "6×2 피해. 셋째면 한 번 더 · 강화 시 한 타 7"
+    },
+    "MU12": {
+      "name": "파트 바꾸기",
+      "grade": "고급",
+      "subject": "음악",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 뽑기. 직전이 다른 과목이면 방어 7",
+      "plusText": "한 장 뽑기. 직전이 다른 과목이면 방어 7 · 강화 시 방어 10"
+    },
+    "MU13": {
+      "name": "객석은 조용히",
+      "grade": "희귀",
+      "subject": "음악",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 12. 두 번째에 내고 멈추면 이번 적 턴 첫 타 회피",
+      "plusText": "방어 12. 두 번째에 내고 멈추면 이번 적 턴 첫 타 회피 · 강화 시 방어 16"
+    },
+    "MU14": {
+      "name": "전교 방송 사고",
+      "grade": "전설",
+      "subject": "음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 9 피해. 직전이 다른 과목이면 대상 하나에 9 추가",
+      "plusText": "모든 적에게 9 피해. 직전이 다른 과목이면 대상 하나에 9 추가 · 강화 시 대상 추가 14"
+    },
+    "MU15": {
+      "name": "손뼉 치기",
+      "grade": "일반",
+      "subject": "음악",
+      "kind": "ATTACK",
+      "cost": 0,
+      "baseText": "3 피해. 소멸",
+      "plusText": "3 피해. 소멸 · 강화 시 피해 6"
+    },
+    "MU16": {
+      "name": "음악실 슬리퍼",
+      "grade": "고급",
+      "subject": "음악",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 이번 턴 첫 카드면 다음 공격의 첫 타에 4 추가",
+      "plusText": "방어 6. 이번 턴 첫 카드면 다음 공격의 첫 타에 4 추가 · 강화 시 방어 9"
+    },
+    "MU17": {
+      "name": "지휘자 눈치 보기",
+      "grade": "고급",
+      "subject": "음악",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 뽑기. 두 번째에 내고 멈추면 다음 턴 방어 10",
+      "plusText": "한 장 뽑기. 두 번째에 내고 멈추면 다음 턴 방어 10 · 강화 시 다음 턴 14"
+    },
+    "MU18": {
+      "name": "음이탈",
+      "grade": "희귀",
+      "subject": "음악",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 셋째면 이번 턴 빈틈 1 부여",
+      "plusText": "5 피해. 셋째면 이번 턴 빈틈 1 부여 · 강화 시 피해 8"
+    },
+    "MU19": {
+      "name": "반주 부탁해",
+      "grade": "희귀",
+      "subject": "음악",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 7. 직전이 다른 과목이면 다음 턴 한 장 더 뽑기",
+      "plusText": "방어 7. 직전이 다른 과목이면 다음 턴 한 장 더 뽑기 · 강화 시 방어 11"
+    },
+    "MU20": {
+      "name": "앙코르 금지 방송",
+      "grade": "전설",
+      "subject": "음악",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 12. 셋째면 다른 손패 한 장을 다음 턴에 남기고 다음 턴 정신력 +1. 소멸",
+      "plusText": "방어 12. 셋째면 다른 손패 한 장을 다음 턴에 남기고 다음 턴 정신력 +1. 소멸 · 강화 시 방어 16"
+    },
+    "MA_KO": {
+      "name": "풀이 과정 생략",
+      "grade": "융합",
+      "subject": "수학 × 국어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "9 피해. 수열 2칸 이상이면 원고 수치만큼 추가 피해, 최대 10. 원고는 남긴다.",
+      "plusText": null
+    },
+    "MA_EN": {
+      "name": "부등호의 방향",
+      "grade": "융합",
+      "subject": "수학 × 영어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 10. 수열 2칸 이상이면 방어의 절반을 피해로도 준다. 최대 12.",
+      "plusText": null
+    },
+    "MA_SC": {
+      "name": "끓는점 계산",
+      "grade": "융합",
+      "subject": "수학 × 과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "5×2 피해. 수열 한 칸당 열 1을 식힌다. 식힌 만큼 더 친다.",
+      "plusText": null
+    },
+    "MA_TE": {
+      "name": "남는 나사 한 개",
+      "grade": "융합",
+      "subject": "수학 × 기술",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "결산. 방어 10. 수열 한 칸당 부품 1, 최대 2.",
+      "plusText": null
+    },
+    "MA_PE": {
+      "name": "포물선 슛",
+      "grade": "융합",
+      "subject": "수학 × 체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "결산. 9 피해. 수열 한 칸당 2 추가. 기세가 있으면 1을 써서 6 추가.",
+      "plusText": null
+    },
+    "MA_MU": {
+      "name": "박자도 분수다",
+      "grade": "융합",
+      "subject": "수학 × 음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "결산. 8 피해에 수열 한 칸당 4 추가. 셋째 박자면 끝 숫자 하나를 남긴다.",
+      "plusText": null
+    },
+    "AR_KO": {
+      "name": "삽화 한 컷",
+      "grade": "융합",
+      "subject": "미술 × 국어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "9 피해. 원고를 지운다. 공격 원고면 방어 8, 방어 원고면 8 피해 추가.",
+      "plusText": null
+    },
+    "AR_EN": {
+      "name": "파란 밑줄",
+      "grade": "융합",
+      "subject": "미술 × 영어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 11. 파랑 위에 쓰면 이번 적 턴에 처음 완전히 막은 타격에 9 피해로 반격.",
+      "plusText": null
+    },
+    "AR_SC": {
+      "name": "불꽃 물감",
+      "grade": "융합",
+      "subject": "미술 × 과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "9 피해. 빨강에선 열 1을 써서 9 피해 추가, 파랑에선 열 1을 써서 방어 9.",
+      "plusText": null
+    },
+    "AR_TE": {
+      "name": "실크스크린",
+      "grade": "융합",
+      "subject": "미술 × 기술",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 10. 밑색이 있으면 부품 1을 써서 다음 카드까지 밑색을 유지한다.",
+      "plusText": null
+    },
+    "AR_PE": {
+      "name": "운동장 라인 긋기",
+      "grade": "융합",
+      "subject": "미술 × 체육",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 7. 빨강 위에서는 기세 2, 파랑 위에서는 회피 1.",
+      "plusText": null
+    },
+    "AR_MU": {
+      "name": "앨범 재킷",
+      "grade": "융합",
+      "subject": "미술 × 음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 빨강은 5 피해 추가, 파랑은 방어 5, 노랑은 한 장 뽑기. 셋째 박자면 색 효과 두 번.",
+      "plusText": null
+    },
+    "MA_AR": {
+      "name": "황금비",
+      "grade": "융합",
+      "subject": "수학 × 미술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "10 피해. 직전 기본 비용이 1이면 6 피해 추가. 직전 카드가 방어면 방어 8.",
+      "plusText": null
+    },
+    "MA01": {
+      "name": "답은 맞았는데",
+      "grade": "일반",
+      "subject": "수학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "결산. 7 피해에 수열 한 칸당 4 피해 추가. 3칸 이상이면 방어 4",
+      "plusText": "결산. 7 피해에 수열 한 칸당 4 피해 추가. 3칸 이상이면 방어 4 · 강화 시 칸당 5 피해"
+    },
+    "MA02": {
+      "name": "합동 조건",
+      "grade": "일반",
+      "subject": "수학",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 10. 직전 카드도 기본 비용 2면 6 피해",
+      "plusText": "방어 10. 직전 카드도 기본 비용 2면 6 피해 · 강화 시 방어 13"
+    },
+    "MA03": {
+      "name": "중간 계산 생략",
+      "grade": "일반",
+      "subject": "수학",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "3 피해. 이번 턴 다음 기본 비용 2 카드 한 장을 1 할인. 할인 예약은 턴당 1회",
+      "plusText": "3 피해. 이번 턴 다음 기본 비용 2 카드 한 장을 1 할인. 할인 예약은 턴당 1회 · 강화 시 6 피해"
+    },
+    "MA04": {
+      "name": "영점 조정",
+      "grade": "일반",
+      "subject": "수학",
+      "kind": "ATTACK",
+      "cost": 0,
+      "baseText": "3 피해. 소멸",
+      "plusText": "3 피해. 소멸 · 강화 시 5 피해"
+    },
+    "MA05": {
+      "name": "데칼코마니 시험지",
+      "grade": "일반",
+      "subject": "수학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "10 피해. 직전 카드도 기본 비용 2면 방어 6",
+      "plusText": "10 피해. 직전 카드도 기본 비용 2면 방어 6 · 강화 시 13 피해"
+    },
+    "MA06": {
+      "name": "거스름돈",
+      "grade": "일반",
+      "subject": "수학",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 이번 턴 할인으로 아낀 정신력 1당 방어 4 추가. 최대 8 추가",
+      "plusText": "방어 9. 이번 턴 할인으로 아낀 정신력 1당 방어 4 추가. 최대 8 추가 · 강화 시 기본 방어 12"
+    },
+    "MA07": {
+      "name": "모눈종이",
+      "grade": "일반",
+      "subject": "수학",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 이번 카드로 수열을 이으면 한 장 뽑기",
+      "plusText": "방어 5. 이번 카드로 수열을 이으면 한 장 뽑기 · 강화 시 방어 8"
+    },
+    "MA08": {
+      "name": "분필 두 동강",
+      "grade": "고급",
+      "subject": "수학",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "4 피해. 직전 카드와 기본 비용이 같으면 한 번 더",
+      "plusText": "4 피해. 직전 카드와 기본 비용이 같으면 한 번 더 · 강화 시 5 피해씩"
+    },
+    "MA09": {
+      "name": "반값 계산기",
+      "grade": "고급",
+      "subject": "수학",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 뽑기. 이번 턴 손에서 한 장을 골라 1 할인. 소멸",
+      "plusText": "한 장 뽑기. 이번 턴 손에서 한 장을 골라 1 할인. 소멸 · 강화 시 두 장 뽑기"
+    },
+    "MA10": {
+      "name": "등차 방패",
+      "grade": "고급",
+      "subject": "수학",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "결산. 방어 4에 수열 한 칸당 방어 3 추가",
+      "plusText": "결산. 방어 4에 수열 한 칸당 방어 3 추가 · 강화 시 기본 방어 7"
+    },
+    "MA11": {
+      "name": "짝수 반장",
+      "grade": "고급",
+      "subject": "수학",
+      "kind": "SKILL",
+      "cost": 2,
+      "baseText": "카드 두 장 뽑기. 직전 카드도 기본 비용 2면 방어 9",
+      "plusText": "카드 두 장 뽑기. 직전 카드도 기본 비용 2면 방어 9 · 강화 시 방어 13"
+    },
+    "MA12": {
+      "name": "눈금 건너뛰기",
+      "grade": "희귀",
+      "subject": "수학",
+      "kind": "SKILL",
+      "cost": 0,
+      "baseText": "이번 턴 다음 기본 비용 3 이상 카드 한 장을 2 할인. 소멸",
+      "plusText": "이번 턴 다음 기본 비용 3 이상 카드 한 장을 2 할인. 소멸 · 강화 시 한 장 뽑기 추가"
+    },
+    "MA13": {
+      "name": "주판 연타",
+      "grade": "희귀",
+      "subject": "수학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "5×2 피해. 이번 턴 할인으로 아낀 정신력 1당 1타 추가. 최대 2타 추가",
+      "plusText": "5×2 피해. 이번 턴 할인으로 아낀 정신력 1당 1타 추가. 최대 2타 추가 · 강화 시 타격당 6 피해"
+    },
+    "MA14": {
+      "name": "마지막 한 문제",
+      "grade": "전설",
+      "subject": "수학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "결산. 모든 적에게 8 피해에 수열 한 칸당 4 피해 추가. 3칸 이상이면 한 장 뽑기",
+      "plusText": "결산. 모든 적에게 8 피해에 수열 한 칸당 4 피해 추가. 3칸 이상이면 한 장 뽑기 · 강화 시 모든 적 기본 11 피해"
+    },
+    "MA15": {
+      "name": "양변에 같은 수",
+      "grade": "일반",
+      "subject": "수학",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 직전 카드와 기본 비용이 같으면 다음 턴 시작에 방어 5",
+      "plusText": "방어 5. 직전 카드와 기본 비용이 같으면 다음 턴 시작에 방어 5 · 강화 시 지금 방어 8"
+    },
+    "MA16": {
+      "name": "줄 세우기",
+      "grade": "고급",
+      "subject": "수학",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "두 장 뽑기. 이번 카드로 수열을 잇지 못했다면 한 장 버리기",
+      "plusText": "두 장 뽑기. 이번 카드로 수열을 잇지 못했다면 한 장 버리기 · 강화 시 방어 3 추가"
+    },
+    "MA17": {
+      "name": "깎아 주세요",
+      "grade": "고급",
+      "subject": "수학",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 이번 턴 다음 기본 비용 2 이상 카드 한 장을 1 할인. 할인 예약은 턴당 1회",
+      "plusText": "방어 5. 이번 턴 다음 기본 비용 2 이상 카드 한 장을 1 할인. 할인 예약은 턴당 1회 · 강화 시 방어 8"
+    },
+    "MA18": {
+      "name": "평행선",
+      "grade": "희귀",
+      "subject": "수학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 7 피해. 직전 카드와 기본 비용이 같으면 한 번 더",
+      "plusText": "모든 적에게 7 피해. 직전 카드와 기본 비용이 같으면 한 번 더 · 강화 시 타격당 9 피해"
+    },
+    "MA19": {
+      "name": "부피 구하기",
+      "grade": "희귀",
+      "subject": "수학",
+      "kind": "BLOCK",
+      "cost": 3,
+      "baseText": "방어 16. 이번 카드로 수열을 이으면 모든 적에게 9 피해",
+      "plusText": "방어 16. 이번 카드로 수열을 이으면 모든 적에게 9 피해 · 강화 시 방어 20"
+    },
+    "MA20": {
+      "name": "수학 여행 경비",
+      "grade": "전설",
+      "subject": "수학",
+      "kind": "SKILL",
+      "cost": 2,
+      "baseText": "세 장 뽑기. 이번 턴 손에 든 카드 중 기본 비용이 큰 두 장을 각각 1 할인. 소멸",
+      "plusText": "세 장 뽑기. 이번 턴 손에 든 카드 중 기본 비용이 큰 두 장을 각각 1 할인. 소멸 · 강화 시 네 장 뽑기"
+    },
+    "AR01": {
+      "name": "빨간 물감 뚜껑 실종",
+      "grade": "일반",
+      "subject": "미술",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 빨강 위에서 5 피해 추가",
+      "plusText": "6 피해. 빨강 위에서 5 피해 추가 · 강화 시 기본 8 피해"
+    },
+    "AR02": {
+      "name": "수채화 번짐",
+      "grade": "일반",
+      "subject": "미술",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 빨강 위에서 모든 적에게 3 피해",
+      "plusText": "방어 6. 빨강 위에서 모든 적에게 3 피해 · 강화 시 방어 8"
+    },
+    "AR03": {
+      "name": "두껍게 덧칠",
+      "grade": "일반",
+      "subject": "미술",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 파랑 위에서 방어 8 추가",
+      "plusText": "방어 5. 파랑 위에서 방어 8 추가 · 강화 시 기본 방어 8"
+    },
+    "AR04": {
+      "name": "크레용 미사일",
+      "grade": "일반",
+      "subject": "미술",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 빨강 위에서 한 장 뽑기",
+      "plusText": "5 피해. 빨강 위에서 한 장 뽑기 · 강화 시 8 피해"
+    },
+    "AR05": {
+      "name": "점묘화 수행평가",
+      "grade": "고급",
+      "subject": "미술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "10 피해. 파랑 위에서 방어 8, 노랑 위에서 다른 적 모두에게 6 피해",
+      "plusText": "10 피해. 파랑 위에서 방어 8, 노랑 위에서 다른 적 모두에게 6 피해 · 강화 시 기본 13 피해"
+    },
+    "AR06": {
+      "name": "한 장 더 찍어도 돼요?",
+      "grade": "고급",
+      "subject": "미술",
+      "kind": "SKILL",
+      "cost": 0,
+      "baseText": "다음 카드까지 밑색을 유지한다. 한 장 뽑고 소멸",
+      "plusText": "다음 카드까지 밑색을 유지한다. 한 장 뽑고 소멸 · 강화 시 방어 3 추가"
+    },
+    "AR07": {
+      "name": "물통에 붓 담그기",
+      "grade": "일반",
+      "subject": "미술",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 뽑기. 밑색을 빨강·파랑·노랑 중 하나로 바꾼다",
+      "plusText": "한 장 뽑기. 밑색을 빨강·파랑·노랑 중 하나로 바꾼다 · 강화 시 방어 4 추가"
+    },
+    "AR08": {
+      "name": "단체 벽화",
+      "grade": "고급",
+      "subject": "미술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 7 피해. 파랑 또는 노랑 위에서 4 피해 추가",
+      "plusText": "모든 적에게 7 피해. 파랑 또는 노랑 위에서 4 피해 추가 · 강화 시 기본 10 피해"
+    },
+    "AR09": {
+      "name": "잉크 묻은 손바닥",
+      "grade": "일반",
+      "subject": "미술",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 파랑 위에서는 파랑을 남긴다",
+      "plusText": "6 피해. 파랑 위에서는 파랑을 남긴다 · 강화 시 9 피해"
+    },
+    "AR10": {
+      "name": "마스킹 테이프",
+      "grade": "일반",
+      "subject": "미술",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 밑색이 있으면 그대로 남긴다",
+      "plusText": "방어 6. 밑색이 있으면 그대로 남긴다 · 강화 시 방어 9"
+    },
+    "AR11": {
+      "name": "노란 조명",
+      "grade": "고급",
+      "subject": "미술",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "두 장 뽑기. 노랑 위에서 방어 6",
+      "plusText": "두 장 뽑기. 노랑 위에서 방어 6 · 강화 시 방어 9"
+    },
+    "AR12": {
+      "name": "삼원색",
+      "grade": "희귀",
+      "subject": "미술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "9 피해. 빨강은 7 피해 추가, 파랑은 방어 9, 노랑은 두 장 뽑기",
+      "plusText": "9 피해. 빨강은 7 피해 추가, 파랑은 방어 9, 노랑은 두 장 뽑기 · 강화 시 기본 12 피해"
+    },
+    "AR13": {
+      "name": "양면 인쇄",
+      "grade": "희귀",
+      "subject": "미술",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 11. 밑색이 있으면 유지하고, 다음 턴도 그 색으로 시작한다",
+      "plusText": "방어 11. 밑색이 있으면 유지하고, 다음 턴도 그 색으로 시작한다 · 강화 시 방어 15"
+    },
+    "AR14": {
+      "name": "미술관은 휴관",
+      "grade": "전설",
+      "subject": "미술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 10 피해. 빨강 위에서 한 번 더. 소멸",
+      "plusText": "모든 적에게 10 피해. 빨강 위에서 한 번 더. 소멸 · 강화 시 타격당 13 피해"
+    },
+    "AR15": {
+      "name": "붓 끝 정리",
+      "grade": "일반",
+      "subject": "미술",
+      "kind": "ATTACK",
+      "cost": 0,
+      "baseText": "3 피해. 파랑 위에서 한 장 뽑기. 소멸",
+      "plusText": "3 피해. 파랑 위에서 한 장 뽑기. 소멸 · 강화 시 5 피해"
+    },
+    "AR16": {
+      "name": "색연필 열두 자루",
+      "grade": "고급",
+      "subject": "미술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "4×2 피해. 빨강 위에서 2타 추가",
+      "plusText": "4×2 피해. 빨강 위에서 2타 추가 · 강화 시 타격당 5 피해"
+    },
+    "AR17": {
+      "name": "고정 스프레이",
+      "grade": "고급",
+      "subject": "미술",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "밑색이 있으면 다음 두 장까지 유지한다. 한 장 뽑기. 소멸",
+      "plusText": "밑색이 있으면 다음 두 장까지 유지한다. 한 장 뽑기. 소멸 · 강화 시 두 장 뽑기"
+    },
+    "AR18": {
+      "name": "탁한 물도 색이다",
+      "grade": "희귀",
+      "subject": "미술",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 10. 빨강 위에서 모든 적에게 6 피해, 노랑 위에서 두 장 뽑기",
+      "plusText": "방어 10. 빨강 위에서 모든 적에게 6 피해, 노랑 위에서 두 장 뽑기 · 강화 시 기본 방어 14"
+    },
+    "AR19": {
+      "name": "종이 오리기",
+      "grade": "희귀",
+      "subject": "미술",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 7. 파랑 위에서 다음 턴 시작에 방어 9",
+      "plusText": "방어 7. 파랑 위에서 다음 턴 시작에 방어 9 · 강화 시 지금 방어 10"
+    },
+    "AR20": {
+      "name": "한정판 첫 인쇄",
+      "grade": "전설",
+      "subject": "미술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "12 피해. 밑색이 있으면 유지하고, 빨강은 9 피해 추가, 파랑은 방어 12, 노랑은 세 장 뽑기. 소멸",
+      "plusText": "12 피해. 밑색이 있으면 유지하고, 빨강은 9 피해 추가, 파랑은 방어 12, 노랑은 세 장 뽑기. 소멸 · 강화 시 기본 16 피해"
+    },
+    "HI_KO": {
+      "name": "사관의 빨간 펜",
+      "grade": "융합",
+      "subject": "역사 × 국어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 원고를 지우면 최근 독 기록 합만큼 추가 피해, 최대 12.",
+      "plusText": null
+    },
+    "HI_MA": {
+      "name": "연도는 순서대로",
+      "grade": "융합",
+      "subject": "역사 × 수학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "결산. 9 피해. 수열 한 칸당 독 1 추가.",
+      "plusText": null
+    },
+    "HI_EN": {
+      "name": "과거완료",
+      "grade": "융합",
+      "subject": "역사 × 영어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 최근 두 칸 모두 독 기록이 있으면 그 합만큼 더 막는다. 최대 10 추가.",
+      "plusText": null
+    },
+    "HI_SC": {
+      "name": "불타는 실록",
+      "grade": "융합",
+      "subject": "역사 × 과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 최근 독 기록 두 칸 합만큼 추가 피해, 최대 10. 화상 중이면 독 2 추가.",
+      "plusText": null
+    },
+    "HI_TE": {
+      "name": "측우기 과부하",
+      "grade": "융합",
+      "subject": "역사 × 기술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 6 피해. 부품 1개를 쓰면 모두에게 독 2.",
+      "plusText": null
+    },
+    "HI_AR": {
+      "name": "벽화 복원",
+      "grade": "융합",
+      "subject": "역사 × 미술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 빨강 위에서는 독 3, 파랑 위에서는 방어 8.",
+      "plusText": null
+    },
+    "HI_MU": {
+      "name": "왕조 암기송",
+      "grade": "융합",
+      "subject": "역사 × 음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "5×2 피해. 셋째 박자면 대상의 더 큰 독 기록만큼 한 번 더 친다. 최대 10.",
+      "plusText": null
+    },
+    "HI_PE": {
+      "name": "봉화 릴레이",
+      "grade": "융합",
+      "subject": "역사 × 체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "9 피해. 기세를 모두 써서 칸당 3 피해 추가. 독이 있는 적이면 방어 6.",
+      "plusText": null
+    },
+    "HO_KO": {
+      "name": "급식표 한 줄 평",
+      "grade": "융합",
+      "subject": "가정 × 국어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 원고를 지워 도시락 한 칸을 채운다. 공격 원고면 7 피해.",
+      "plusText": null
+    },
+    "HO_MA": {
+      "name": "정량 배식",
+      "grade": "융합",
+      "subject": "가정 × 수학",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 8. 도시락 한 칸을 쓰면 이번 턴 다음 카드의 실제 비용을 2 낮춘다.",
+      "plusText": null
+    },
+    "HO_EN": {
+      "name": "테이크아웃",
+      "grade": "융합",
+      "subject": "가정 × 영어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 10. 도시락 한 칸을 쓰면 다음 턴에도 방어 8.",
+      "plusText": null
+    },
+    "HO_SC": {
+      "name": "압력솥 뚜껑",
+      "grade": "융합",
+      "subject": "가정 × 과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 7 피해. 열 1을 식히면 도시락 한 칸을 채우고 4 피해 추가.",
+      "plusText": null
+    },
+    "HO_TE": {
+      "name": "전동 김밥 말이",
+      "grade": "융합",
+      "subject": "가정 × 기술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "5×2 피해. 부품 1개와 도시락 한 칸을 함께 쓰면 5×4 피해.",
+      "plusText": null
+    },
+    "HO_AR": {
+      "name": "도시락 데코",
+      "grade": "융합",
+      "subject": "가정 × 미술",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 빨강 위에선 도시락 한 칸으로 10 피해. 노랑 위에선 한 칸 충전.",
+      "plusText": null
+    },
+    "HO_MU": {
+      "name": "급식실 난타",
+      "grade": "융합",
+      "subject": "가정 × 음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "4×3 피해. 셋째 박자면 도시락 한 칸을 꺼내 두 번 더 친다.",
+      "plusText": null
+    },
+    "HO_PE": {
+      "name": "하프타임 간식",
+      "grade": "융합",
+      "subject": "가정 × 체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "9 피해. 도시락 한 칸을 쓰면 기세 2를 얻고 방어 5.",
+      "plusText": null
+    },
+    "ET_KO": {
+      "name": "반성문 두 장",
+      "grade": "융합",
+      "subject": "도덕 × 국어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 원고를 지우면 신뢰 1. 방어 원고면 방어 5 추가.",
+      "plusText": null
+    },
+    "ET_MA": {
+      "name": "공평하게 반씩",
+      "grade": "융합",
+      "subject": "도덕 × 수학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "결산. 8 피해와 방어 6. 수열 2칸 이상이면 신뢰 1을 써서 둘 다 5 추가.",
+      "plusText": null
+    },
+    "ET_EN": {
+      "name": "신사의 약속",
+      "grade": "융합",
+      "subject": "도덕 × 영어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 11. 신뢰 1을 쓰면 이번 적 턴에 처음 완전히 막은 공격에 10 피해로 반격.",
+      "plusText": null
+    },
+    "ET_SC": {
+      "name": "안전 서약",
+      "grade": "융합",
+      "subject": "도덕 × 과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "10 피해. 열 1을 식히면 방어 7. 내기 직전 약속이 남아 있으면 신뢰 1.",
+      "plusText": null
+    },
+    "ET_TE": {
+      "name": "공구 반납일",
+      "grade": "융합",
+      "subject": "도덕 × 기술",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 신뢰 1을 써서 부품 2를 얻는다. 부품이 이미 가득 차면 방어 7 추가.",
+      "plusText": null
+    },
+    "ET_AR": {
+      "name": "선 넘지 않기",
+      "grade": "융합",
+      "subject": "도덕 × 미술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "9 피해. 파랑 위에선 신뢰 1을 써서 10 피해 추가. 빨강 위에선 방어 7.",
+      "plusText": null
+    },
+    "ET_MU": {
+      "name": "묵음 구간",
+      "grade": "융합",
+      "subject": "도덕 × 음악",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 두 번째 카드로 내고 멈추면 다음 턴 정신력 +1.",
+      "plusText": null
+    },
+    "ET_PE": {
+      "name": "페어플레이",
+      "grade": "융합",
+      "subject": "도덕 × 체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 기세와 신뢰를 한 칸씩 함께 쓰면 8 피해로 한 번 더 치고 한 장 뽑기.",
+      "plusText": null
+    },
+    "SO_KO": {
+      "name": "학생회 성명서",
+      "grade": "융합",
+      "subject": "사회 × 국어",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 교역권 1장을 쓰면 원고 수치만큼 피해 추가, 최대 12. 원고는 남긴다.",
+      "plusText": null
+    },
+    "SO_MA": {
+      "name": "거스름돈 검산",
+      "grade": "융합",
+      "subject": "사회 × 수학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "결산. 10 피해. 수열 두 칸마다 교역권 1장을 쓰고 장당 6 피해 추가.",
+      "plusText": null
+    },
+    "SO_EN": {
+      "name": "환전 창구",
+      "grade": "융합",
+      "subject": "사회 × 영어",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 교역권 1장을 쓰면 쌓인 방어의 절반만큼 피해도 준다. 최대 12.",
+      "plusText": null
+    },
+    "SO_SC": {
+      "name": "에너지 수출",
+      "grade": "융합",
+      "subject": "사회 × 과학",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 7 피해. 열 1과 교역권 1장을 함께 쓰면 모두에게 화상 3을 2턴 건다.",
+      "plusText": null
+    },
+    "SO_TE": {
+      "name": "부품 공동구매",
+      "grade": "융합",
+      "subject": "사회 × 기술",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 10. 교역권 최대 두 장을 쓴다. 장당 부품 1과 카드 한 장을 얻는다.",
+      "plusText": null
+    },
+    "SO_AR": {
+      "name": "공공미술",
+      "grade": "융합",
+      "subject": "사회 × 미술",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "전체 6 피해. 교역권을 최대 두 장 써서 장당 방어 4. 파랑 위라면 한 장 뽑기.",
+      "plusText": null
+    },
+    "SO_MU": {
+      "name": "지역 축제 앙코르",
+      "grade": "융합",
+      "subject": "사회 × 음악",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "5×2 피해. 교역권 1장을 쓰면 한 번 더 친다. 셋째 박자면 쓴 교역권을 돌려받는다.",
+      "plusText": null
+    },
+    "SO_PE": {
+      "name": "선수 이적 시장",
+      "grade": "융합",
+      "subject": "사회 × 체육",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "9 피해. 교역권 1장을 쓰면 다른 적 모두에게 7 피해. 적이 하나면 기세 2를 얻는다.",
+      "plusText": null
+    },
+    "HI_HO": {
+      "name": "백 년 묵은 장독",
+      "grade": "융합",
+      "subject": "역사 × 가정",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 적에게 독 2. 도시락 한 칸을 쓰면 독 2 추가.",
+      "plusText": null
+    },
+    "HI_ET": {
+      "name": "역사의 증인",
+      "grade": "융합",
+      "subject": "역사 × 도덕",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 신뢰 1을 쓰면 최근 독 기록 합만큼 방어, 최대 12.",
+      "plusText": null
+    },
+    "HI_SO": {
+      "name": "교과서 국경선",
+      "grade": "융합",
+      "subject": "역사 × 사회",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "9 피해. 교역권 1장을 쓰면 대상의 최근 독 기록 합만큼 다른 적에게도 피해, 최대 12.",
+      "plusText": null
+    },
+    "HO_ET": {
+      "name": "남기지 않겠습니다",
+      "grade": "융합",
+      "subject": "가정 × 도덕",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 8. 도시락을 전부 꺼내 칸당 5 피해. 두 칸을 비우면 신뢰 1.",
+      "plusText": null
+    },
+    "HO_SO": {
+      "name": "반찬 자유무역",
+      "grade": "융합",
+      "subject": "가정 × 사회",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 교역권을 최대 두 장 써서 장당 도시락 한 칸을 채운다. 이미 가득 차면 한 장 뽑기.",
+      "plusText": null
+    },
+    "ET_SO": {
+      "name": "학급 회의 정족수",
+      "grade": "융합",
+      "subject": "도덕 × 사회",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모두에게 7 피해. 신뢰 1과 교역권 1장을 함께 쓰면 모두에게 7 피해를 한 번 더 준다.",
+      "plusText": null
+    },
+    "HI01": {
+      "name": "사료 발굴",
+      "grade": "일반",
+      "subject": "역사",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "4 피해. 독 2",
+      "plusText": "4 피해. 독 2 · 강화 시 독 3"
+    },
+    "HI02": {
+      "name": "유물 주의",
+      "grade": "일반",
+      "subject": "역사",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 독 2",
+      "plusText": "방어 5. 독 2 · 강화 시 방어 8"
+    },
+    "HI03": {
+      "name": "잉크가 샜다",
+      "grade": "일반",
+      "subject": "역사",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 5 피해와 독 2",
+      "plusText": "모든 적에게 5 피해와 독 2 · 강화 시 기본 7 피해"
+    },
+    "HI04": {
+      "name": "작년에도 나왔어",
+      "grade": "일반",
+      "subject": "역사",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 최근 두 독 기록의 합만큼 추가 피해. 최대 8 추가",
+      "plusText": "6 피해. 최근 두 독 기록의 합만큼 추가 피해. 최대 8 추가 · 강화 시 기본 9 피해"
+    },
+    "HI05": {
+      "name": "역사에 만약은",
+      "grade": "일반",
+      "subject": "역사",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "독을 최대 6 지운다. 지운 양의 2배만큼 피해",
+      "plusText": "독을 최대 6 지운다. 지운 양의 2배만큼 피해 · 강화 시 독 최대 8"
+    },
+    "HI06": {
+      "name": "역사 신문 호외",
+      "grade": "일반",
+      "subject": "역사",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 다른 적 모두에게 대상의 최근 두 독 기록의 합만큼 피해. 최대 12",
+      "plusText": "8 피해. 다른 적 모두에게 대상의 최근 두 독 기록의 합만큼 피해. 최대 12 · 강화 시 기본 11 피해"
+    },
+    "HI07": {
+      "name": "연표 접어 오기",
+      "grade": "일반",
+      "subject": "역사",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 최근 두 칸 모두 독 기록이 있으면 방어 5 추가",
+      "plusText": "방어 6. 최근 두 칸 모두 독 기록이 있으면 방어 5 추가 · 강화 시 기본 방어 9"
+    },
+    "HI08": {
+      "name": "방부 처리",
+      "grade": "고급",
+      "subject": "역사",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "독 3. 이미 독이 있으면 한 장 뽑기",
+      "plusText": "독 3. 이미 독이 있으면 한 장 뽑기 · 강화 시 독 4"
+    },
+    "HI09": {
+      "name": "실록 사본",
+      "grade": "고급",
+      "subject": "역사",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 대상에게 독이 있으면 다른 적 모두에게 독 2",
+      "plusText": "방어 5. 대상에게 독이 있으면 다른 적 모두에게 독 2 · 강화 시 방어 8"
+    },
+    "HI10": {
+      "name": "시대 구분",
+      "grade": "고급",
+      "subject": "역사",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 독을 최대 4 지워 1당 방어 2 추가",
+      "plusText": "방어 5. 독을 최대 4 지워 1당 방어 2 추가 · 강화 시 기본 방어 8"
+    },
+    "HI11": {
+      "name": "구석기 필기구",
+      "grade": "고급",
+      "subject": "역사",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 최근 독 기록이 한 칸이라도 있으면 한 장 뽑고 독 1",
+      "plusText": "5 피해. 최근 독 기록이 한 칸이라도 있으면 한 장 뽑고 독 1 · 강화 시 8 피해"
+    },
+    "HI12": {
+      "name": "안 썩은 타임캡슐",
+      "grade": "희귀",
+      "subject": "역사",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "독을 최대 5 지운다. 5 피해 후 지운 양만큼 3 피해씩 추가 타격",
+      "plusText": "독을 최대 5 지운다. 5 피해 후 지운 양만큼 3 피해씩 추가 타격 · 강화 시 추가 타격당 4 피해"
+    },
+    "HI13": {
+      "name": "봉수대 긴급 점검",
+      "grade": "희귀",
+      "subject": "역사",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 9. 적마다 그 적의 최근 두 독 기록의 합만큼 피해. 적당 최대 10",
+      "plusText": "방어 9. 적마다 그 적의 최근 두 독 기록의 합만큼 피해. 적당 최대 10 · 강화 시 방어 13"
+    },
+    "HI14": {
+      "name": "역사의 수레바퀴",
+      "grade": "전설",
+      "subject": "역사",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "8 피해. 최근 두 독 기록의 합만큼 추가 피해. 최대 12 추가. 기록이 두 칸이면 한 번 더. 소멸",
+      "plusText": "8 피해. 최근 두 독 기록의 합만큼 추가 피해. 최대 12 추가. 기록이 두 칸이면 한 번 더. 소멸 · 강화 시 기본 11 피해"
+    },
+    "HI15": {
+      "name": "빗살무늬 필통",
+      "grade": "일반",
+      "subject": "역사",
+      "kind": "ATTACK",
+      "cost": 0,
+      "baseText": "모든 적에게 독 1. 소멸",
+      "plusText": "모든 적에게 독 1. 소멸 · 강화 시 독 2"
+    },
+    "HI16": {
+      "name": "족보 찾기",
+      "grade": "고급",
+      "subject": "역사",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "두 장 뽑기. 최근 두 칸 모두 독 기록이 있으면 방어 6",
+      "plusText": "두 장 뽑기. 최근 두 칸 모두 독 기록이 있으면 방어 6 · 강화 시 방어 9"
+    },
+    "HI17": {
+      "name": "유적지 출입 금지",
+      "grade": "고급",
+      "subject": "역사",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "독 2. 이미 독이 있으면 빈틈 1",
+      "plusText": "독 2. 이미 독이 있으면 빈틈 1 · 강화 시 독 3"
+    },
+    "HI18": {
+      "name": "속보 정정",
+      "grade": "희귀",
+      "subject": "역사",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "11 피해. 처치하면 다른 적 모두에게 독 4",
+      "plusText": "11 피해. 처치하면 다른 적 모두에게 독 4 · 강화 시 기본 15 피해"
+    },
+    "HI19": {
+      "name": "사라진 한 페이지",
+      "grade": "희귀",
+      "subject": "역사",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 최근 두 독 기록의 합만큼 다음 턴 시작에 방어. 최대 10",
+      "plusText": "방어 6. 최근 두 독 기록의 합만큼 다음 턴 시작에 방어. 최대 10 · 강화 시 지금 방어 9"
+    },
+    "HI20": {
+      "name": "오늘부로 종강",
+      "grade": "전설",
+      "subject": "역사",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "적마다 독을 최대 8 지운다. 모든 적에게 8 피해에 각자 지운 독 1당 3 피해 추가. 소멸",
+      "plusText": "적마다 독을 최대 8 지운다. 모든 적에게 8 피해에 각자 지운 독 1당 3 피해 추가. 소멸 · 강화 시 기본 12 피해"
+    },
+    "HO01": {
+      "name": "급식실 마지막 식판",
+      "grade": "일반",
+      "subject": "가정",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 턴 끝에 남은 정신력 1을 도시락에 담는다",
+      "plusText": "방어 6. 턴 끝에 남은 정신력 1을 도시락에 담는다 · 강화 시 방어 9"
+    },
+    "HO02": {
+      "name": "한 숟갈만",
+      "grade": "일반",
+      "subject": "가정",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 도시락 한 칸 채우기. 채우기는 턴당 한 번",
+      "plusText": "5 피해. 도시락 한 칸 채우기. 채우기는 턴당 한 번 · 강화 시 8 피해"
+    },
+    "HO03": {
+      "name": "젓가락 뽑기",
+      "grade": "일반",
+      "subject": "가정",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 한 장 뽑고 한 장 버리기. 도시락 한 칸을 꺼내 방어 4",
+      "plusText": "5 피해. 한 장 뽑고 한 장 버리기. 도시락 한 칸을 꺼내 방어 4 · 강화 시 8 피해"
+    },
+    "HO04": {
+      "name": "간식 검사 5분 전",
+      "grade": "일반",
+      "subject": "가정",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 도시락 한 칸을 꺼내 정신력 1 회복. 회복은 턴당 한 번",
+      "plusText": "6 피해. 도시락 한 칸을 꺼내 정신력 1 회복. 회복은 턴당 한 번 · 강화 시 9 피해"
+    },
+    "HO05": {
+      "name": "뷔페 접시 탑",
+      "grade": "일반",
+      "subject": "가정",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 8. 도시락을 전부 꺼내 칸당 방어 4 추가. 두 칸이면 8 피해",
+      "plusText": "방어 8. 도시락을 전부 꺼내 칸당 방어 4 추가. 두 칸이면 8 피해 · 강화 시 기본 방어 12"
+    },
+    "HO06": {
+      "name": "반찬 바꾸기",
+      "grade": "일반",
+      "subject": "가정",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 버리고 한 장 뽑기. 도시락 한 칸 채우기. 턴당 한 번",
+      "plusText": "한 장 버리고 한 장 뽑기. 도시락 한 칸 채우기. 턴당 한 번 · 강화 시 방어 4 추가"
+    },
+    "HO07": {
+      "name": "보냉 가방",
+      "grade": "일반",
+      "subject": "가정",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 도시락이 한 칸 이상 차 있으면 한 장 뽑기",
+      "plusText": "방어 5. 도시락이 한 칸 이상 차 있으면 한 장 뽑기 · 강화 시 방어 8"
+    },
+    "HO08": {
+      "name": "사과 깎기 대회",
+      "grade": "고급",
+      "subject": "가정",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 이번 턴 손에서 골라 버린 장당 3 피해 추가. 최대 6 추가",
+      "plusText": "6 피해. 이번 턴 손에서 골라 버린 장당 3 피해 추가. 최대 6 추가 · 강화 시 기본 9 피해"
+    },
+    "HO09": {
+      "name": "제육 남았어요?",
+      "grade": "고급",
+      "subject": "가정",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "10 피해. 도시락을 전부 꺼내 칸당 6 피해 추가",
+      "plusText": "10 피해. 도시락을 전부 꺼내 칸당 6 피해 추가 · 강화 시 기본 13 피해"
+    },
+    "HO10": {
+      "name": "밀폐 용기",
+      "grade": "고급",
+      "subject": "가정",
+      "kind": "SKILL",
+      "cost": 0,
+      "baseText": "한 장 뽑기. 턴 끝에 남은 정신력 1을 도시락에 담는다. 소멸",
+      "plusText": "한 장 뽑기. 턴 끝에 남은 정신력 1을 도시락에 담는다. 소멸 · 강화 시 두 장 뽑기"
+    },
+    "HO11": {
+      "name": "냉장고 털기",
+      "grade": "고급",
+      "subject": "가정",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "두 장 뽑고 한 장 버리기. 버린 카드의 기본 비용이 2 이상이면 방어 6",
+      "plusText": "두 장 뽑고 한 장 버리기. 버린 카드의 기본 비용이 2 이상이면 방어 6 · 강화 시 방어 9"
+    },
+    "HO12": {
+      "name": "급식 당번의 특권",
+      "grade": "희귀",
+      "subject": "가정",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "도시락을 한 칸 채우고 두 장 뽑기. 소멸",
+      "plusText": "도시락을 한 칸 채우고 두 장 뽑기. 소멸 · 강화 시 두 칸 채우기"
+    },
+    "HO13": {
+      "name": "김밥 열 줄",
+      "grade": "희귀",
+      "subject": "가정",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "5×2 피해. 도시락을 전부 꺼내 칸당 1타 추가",
+      "plusText": "5×2 피해. 도시락을 전부 꺼내 칸당 1타 추가 · 강화 시 타격당 6 피해"
+    },
+    "HO14": {
+      "name": "오늘은 잔칫날",
+      "grade": "전설",
+      "subject": "가정",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 9 피해. 도시락을 전부 꺼내 칸당 4 피해 추가와 방어 5. 소멸",
+      "plusText": "모든 적에게 9 피해. 도시락을 전부 꺼내 칸당 4 피해 추가와 방어 5. 소멸 · 강화 시 기본 12 피해"
+    },
+    "HO15": {
+      "name": "뚜껑 좀 열어 줘",
+      "grade": "일반",
+      "subject": "가정",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 도시락 한 칸을 꺼내 정신력 1 회복. 회복은 턴당 한 번",
+      "plusText": "방어 5. 도시락 한 칸을 꺼내 정신력 1 회복. 회복은 턴당 한 번 · 강화 시 방어 8"
+    },
+    "HO16": {
+      "name": "빵 끝은 내 거",
+      "grade": "고급",
+      "subject": "가정",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 이번 턴 손에서 골라 버렸으면 도시락 한 칸 채우기. 채우기는 턴당 한 번",
+      "plusText": "방어 6. 이번 턴 손에서 골라 버렸으면 도시락 한 칸 채우기. 채우기는 턴당 한 번 · 강화 시 방어 9"
+    },
+    "HO17": {
+      "name": "조리 실습",
+      "grade": "고급",
+      "subject": "가정",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 도시락이 두 칸 차 있으면 6 피해 추가. 꺼내지 않는다",
+      "plusText": "5 피해. 도시락이 두 칸 차 있으면 6 피해 추가. 꺼내지 않는다 · 강화 시 기본 8 피해"
+    },
+    "HO18": {
+      "name": "냉동실 유물",
+      "grade": "희귀",
+      "subject": "가정",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 10. 다음 턴 시작에 도시락 두 칸을 채운다",
+      "plusText": "방어 10. 다음 턴 시작에 도시락 두 칸을 채운다 · 강화 시 방어 14"
+    },
+    "HO19": {
+      "name": "도시락 검사",
+      "grade": "희귀",
+      "subject": "가정",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "손의 다른 카드를 두 장까지 버린다. 버린 수만큼 뽑고 장당 방어 5",
+      "plusText": "손의 다른 카드를 두 장까지 버린다. 버린 수만큼 뽑고 장당 방어 5 · 강화 시 장당 방어 7"
+    },
+    "HO20": {
+      "name": "남은 건 볶음밥",
+      "grade": "전설",
+      "subject": "가정",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "손의 다른 카드를 세 장까지 버린다. 모든 적에게 8 피해에 버린 장당 4 피해 추가. 버린 수만큼 뽑고 소멸",
+      "plusText": "손의 다른 카드를 세 장까지 버린다. 모든 적에게 8 피해에 버린 장당 4 피해 추가. 버린 수만큼 뽑고 소멸 · 강화 시 기본 12 피해"
+    },
+    "ET01": {
+      "name": "딱 한 장만 더",
+      "grade": "일반",
+      "subject": "도덕",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 약속을 지키면 다음 턴 한 장 더 뽑기. 이후 한 장 이하로 멈춘다",
+      "plusText": "방어 6. 약속을 지키면 다음 턴 한 장 더 뽑기. 이후 한 장 이하로 멈춘다 · 강화 시 방어 9"
+    },
+    "ET02": {
+      "name": "솔선수범",
+      "grade": "일반",
+      "subject": "도덕",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 약속을 지키면 턴 끝에 방어 5. 이후 체력 지불 없이 방어 카드를 쓴다",
+      "plusText": "6 피해. 약속을 지키면 턴 끝에 방어 5. 이후 체력 지불 없이 방어 카드를 쓴다 · 강화 시 9 피해"
+    },
+    "ET03": {
+      "name": "발표는 제가",
+      "grade": "일반",
+      "subject": "도덕",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 약속을 지키면 다음 턴 정신력 +1. 이후 공격 카드를 쓰지 않는다",
+      "plusText": "5 피해. 약속을 지키면 다음 턴 정신력 +1. 이후 공격 카드를 쓰지 않는다 · 강화 시 8 피해"
+    },
+    "ET04": {
+      "name": "침묵은 금",
+      "grade": "일반",
+      "subject": "도덕",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 이번 턴 두 번째 카드면 5 피해 추가",
+      "plusText": "5 피해. 이번 턴 두 번째 카드면 5 피해 추가 · 강화 시 기본 8 피해"
+    },
+    "ET05": {
+      "name": "입장 바꿔 보기",
+      "grade": "일반",
+      "subject": "도덕",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 신뢰 1을 써서 대상의 이번 첫 타격을 6 낮춘다",
+      "plusText": "방어 5. 신뢰 1을 써서 대상의 이번 첫 타격을 6 낮춘다 · 강화 시 첫 타격 9 감소"
+    },
+    "ET06": {
+      "name": "우리 반 헌법",
+      "grade": "일반",
+      "subject": "도덕",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "신뢰를 전부 쓴다. 모든 적에게 6 피해에 신뢰 1당 3 피해 추가",
+      "plusText": "신뢰를 전부 쓴다. 모든 적에게 6 피해에 신뢰 1당 3 피해 추가 · 강화 시 기본 9 피해"
+    },
+    "ET07": {
+      "name": "양심 우산",
+      "grade": "일반",
+      "subject": "도덕",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 신뢰가 있으면 방어 3 추가. 신뢰를 쓰지 않는다",
+      "plusText": "방어 6. 신뢰가 있으면 방어 3 추가. 신뢰를 쓰지 않는다 · 강화 시 기본 방어 8"
+    },
+    "ET08": {
+      "name": "먼저 들어가",
+      "grade": "고급",
+      "subject": "도덕",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 뽑기. 약속을 지키면 다음 턴 방어 8. 정신력 1 이상을 남긴다",
+      "plusText": "한 장 뽑기. 약속을 지키면 다음 턴 방어 8. 정신력 1 이상을 남긴다 · 강화 시 다음 턴 방어 12"
+    },
+    "ET09": {
+      "name": "거수 표결",
+      "grade": "고급",
+      "subject": "도덕",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 신뢰 1당 2 피해 추가. 신뢰를 쓰지 않는다",
+      "plusText": "5 피해. 신뢰 1당 2 피해 추가. 신뢰를 쓰지 않는다 · 강화 시 기본 8 피해"
+    },
+    "ET10": {
+      "name": "분쟁 조정",
+      "grade": "고급",
+      "subject": "도덕",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 뽑기. 신뢰 1을 써서 대상에게 빈틈 1",
+      "plusText": "한 장 뽑기. 신뢰 1을 써서 대상에게 빈틈 1 · 강화 시 방어 4 추가"
+    },
+    "ET11": {
+      "name": "공약 발표",
+      "grade": "고급",
+      "subject": "도덕",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 10. 약속을 지키면 신뢰 1 추가. 이후 서로 다른 역할의 카드 두 종류를 낸다",
+      "plusText": "방어 10. 약속을 지키면 신뢰 1 추가. 이후 서로 다른 역할의 카드 두 종류를 낸다 · 강화 시 방어 14"
+    },
+    "ET12": {
+      "name": "오늘은 여기까지",
+      "grade": "희귀",
+      "subject": "도덕",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "13 피해. 약속을 지키면 턴 끝에 방어 10. 이후 카드를 내지 않는다",
+      "plusText": "13 피해. 약속을 지키면 턴 끝에 방어 10. 이후 카드를 내지 않는다 · 강화 시 16 피해"
+    },
+    "ET13": {
+      "name": "공정한 판정",
+      "grade": "희귀",
+      "subject": "도덕",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 10. 신뢰 1을 쓰면 이번 적 단계에 대상의 첫 타격을 전부 막았을 때 14 피해로 반격",
+      "plusText": "방어 10. 신뢰 1을 쓰면 이번 적 단계에 대상의 첫 타격을 전부 막았을 때 14 피해로 반격 · 강화 시 반격 20 피해"
+    },
+    "ET14": {
+      "name": "만장일치",
+      "grade": "전설",
+      "subject": "도덕",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "신뢰를 전부 쓴다. 10 피해 후 신뢰 1당 6 피해씩 추가 타격. 신뢰 3을 쓰면 한 장 뽑기. 소멸",
+      "plusText": "신뢰를 전부 쓴다. 10 피해 후 신뢰 1당 6 피해씩 추가 타격. 신뢰 3을 쓰면 한 장 뽑기. 소멸 · 강화 시 추가 타격당 8 피해"
+    },
+    "ET15": {
+      "name": "말을 아낀다",
+      "grade": "일반",
+      "subject": "도덕",
+      "kind": "BLOCK",
+      "cost": 0,
+      "baseText": "방어 3. 이번 턴 첫 카드면 방어 3 추가. 소멸",
+      "plusText": "방어 3. 이번 턴 첫 카드면 방어 3 추가. 소멸 · 강화 시 기본 방어 5"
+    },
+    "ET16": {
+      "name": "반성문 한 줄",
+      "grade": "고급",
+      "subject": "도덕",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 뽑기. 이번 턴 이미 약속을 깼으면 방어 7",
+      "plusText": "한 장 뽑기. 이번 턴 이미 약속을 깼으면 방어 7 · 강화 시 방어 11"
+    },
+    "ET17": {
+      "name": "화해의 악수",
+      "grade": "고급",
+      "subject": "도덕",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 신뢰 1을 쓰면 대상의 방어를 먼저 최대 8 지운다",
+      "plusText": "6 피해. 신뢰 1을 쓰면 대상의 방어를 먼저 최대 8 지운다 · 강화 시 기본 9 피해"
+    },
+    "ET18": {
+      "name": "학급 회의록",
+      "grade": "희귀",
+      "subject": "도덕",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 뽑기. 신뢰 1당 한 장 더 뽑는다. 신뢰를 쓰지 않는다. 소멸",
+      "plusText": "한 장 뽑기. 신뢰 1당 한 장 더 뽑는다. 신뢰를 쓰지 않는다. 소멸 · 강화 시 기본 두 장 뽑기"
+    },
+    "ET19": {
+      "name": "찬반 토론",
+      "grade": "희귀",
+      "subject": "도덕",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 10. 신뢰를 전부 써서 1당 5 피해",
+      "plusText": "방어 10. 신뢰를 전부 써서 1당 5 피해 · 강화 시 방어 14"
+    },
+    "ET20": {
+      "name": "약속 도장",
+      "grade": "전설",
+      "subject": "도덕",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 8. 약속을 지키면 다음 턴 정신력 +2와 한 장 추가 뽑기. 이후 딱 한 장만 낸다. 소멸",
+      "plusText": "방어 8. 약속을 지키면 다음 턴 정신력 +2와 한 장 추가 뽑기. 이후 딱 한 장만 낸다. 소멸 · 강화 시 방어 12"
+    },
+    "SO01": {
+      "name": "반 대항 벼룩시장",
+      "grade": "일반",
+      "subject": "사회",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 교역권 1장 획득. 발급은 턴당 한 번",
+      "plusText": "5 피해. 교역권 1장 획득. 발급은 턴당 한 번 · 강화 시 8 피해"
+    },
+    "SO02": {
+      "name": "통학 버스",
+      "grade": "일반",
+      "subject": "사회",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 직전 단일 과목이 사회 외 과목이면 한 장 뽑기",
+      "plusText": "6 피해. 직전 단일 과목이 사회 외 과목이면 한 장 뽑기 · 강화 시 9 피해"
+    },
+    "SO03": {
+      "name": "당번 구역 재편",
+      "grade": "일반",
+      "subject": "사회",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 6. 대상의 방어를 최대 5 지우고 그만큼 방어 추가",
+      "plusText": "방어 6. 대상의 방어를 최대 5 지우고 그만큼 방어 추가 · 강화 시 옮기는 방어 최대 8"
+    },
+    "SO04": {
+      "name": "지역 축제 예산안",
+      "grade": "일반",
+      "subject": "사회",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "10 피해. 교역권을 전부 써서 장당 방어 5",
+      "plusText": "10 피해. 교역권을 전부 써서 장당 방어 5 · 강화 시 기본 13 피해"
+    },
+    "SO05": {
+      "name": "환승 정류장",
+      "grade": "일반",
+      "subject": "사회",
+      "kind": "BLOCK",
+      "cost": 1,
+      "baseText": "방어 5. 한 장 뽑기. 직전 단일 과목이 사회 외 과목이면 방어 4 추가",
+      "plusText": "방어 5. 한 장 뽑기. 직전 단일 과목이 사회 외 과목이면 방어 4 추가 · 강화 시 기본 방어 8"
+    },
+    "SO06": {
+      "name": "세금 고지서",
+      "grade": "일반",
+      "subject": "사회",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 이번 턴 적의 방어를 내 방어로 옮겼으면 5 피해 추가",
+      "plusText": "6 피해. 이번 턴 적의 방어를 내 방어로 옮겼으면 5 피해 추가 · 강화 시 기본 9 피해"
+    },
+    "SO07": {
+      "name": "중고 거래",
+      "grade": "일반",
+      "subject": "사회",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장을 버리고 두 장 뽑기. 교역권 1장 획득. 턴당 한 번",
+      "plusText": "한 장을 버리고 두 장 뽑기. 교역권 1장 획득. 턴당 한 번 · 강화 시 방어 4 추가"
+    },
+    "SO08": {
+      "name": "조별 발표 분업",
+      "grade": "고급",
+      "subject": "사회",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 뽑기. 교역권 1장을 써서 손의 다른 과목 카드 한 장을 이번 턴 2 할인. 최저 1. 턴당 한 번",
+      "plusText": "한 장 뽑기. 교역권 1장을 써서 손의 다른 과목 카드 한 장을 이번 턴 2 할인. 최저 1. 턴당 한 번 · 강화 시 방어 5 추가"
+    },
+    "SO09": {
+      "name": "무상 급식",
+      "grade": "고급",
+      "subject": "사회",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 8. 적마다 방어를 최대 4 지우고 합계만큼 방어 추가",
+      "plusText": "방어 8. 적마다 방어를 최대 4 지우고 합계만큼 방어 추가 · 강화 시 기본 방어 12"
+    },
+    "SO10": {
+      "name": "경매 시작",
+      "grade": "고급",
+      "subject": "사회",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 교역권 1장을 써서 한 번 더",
+      "plusText": "5 피해. 교역권 1장을 써서 한 번 더 · 강화 시 타격당 7 피해"
+    },
+    "SO11": {
+      "name": "자매 학교",
+      "grade": "고급",
+      "subject": "사회",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "5 피해. 직전 단일 과목이 사회 외 과목이면 다음 턴 한 장 더 뽑기",
+      "plusText": "5 피해. 직전 단일 과목이 사회 외 과목이면 다음 턴 한 장 더 뽑기 · 강화 시 8 피해"
+    },
+    "SO12": {
+      "name": "근로 장학생",
+      "grade": "희귀",
+      "subject": "사회",
+      "kind": "SKILL",
+      "cost": 0,
+      "baseText": "교역권 2장 획득. 한 장 뽑기. 소멸",
+      "plusText": "교역권 2장 획득. 한 장 뽑기. 소멸 · 강화 시 방어 5 추가"
+    },
+    "SO13": {
+      "name": "부의 재분배",
+      "grade": "희귀",
+      "subject": "사회",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "대상의 방어를 최대 10 지우고 그만큼 방어를 얻는다. 그 뒤 12 피해",
+      "plusText": "대상의 방어를 최대 10 지우고 그만큼 방어를 얻는다. 그 뒤 12 피해 · 강화 시 16 피해"
+    },
+    "SO14": {
+      "name": "대송 자유무역항",
+      "grade": "전설",
+      "subject": "사회",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "모든 적에게 9 피해. 교역권을 전부 써서 장당 5 피해 추가. 두 장을 쓰면 한 장 뽑기. 소멸",
+      "plusText": "모든 적에게 9 피해. 교역권을 전부 써서 장당 5 피해 추가. 두 장을 쓰면 한 장 뽑기. 소멸 · 강화 시 기본 13 피해"
+    },
+    "SO15": {
+      "name": "개점 행사",
+      "grade": "일반",
+      "subject": "사회",
+      "kind": "BLOCK",
+      "cost": 0,
+      "baseText": "방어 3. 이번 턴 첫 카드면 교역권 1장 획득. 소멸",
+      "plusText": "방어 3. 이번 턴 첫 카드면 교역권 1장 획득. 소멸 · 강화 시 방어 6"
+    },
+    "SO16": {
+      "name": "합동 체육대회",
+      "grade": "고급",
+      "subject": "사회",
+      "kind": "ATTACK",
+      "cost": 2,
+      "baseText": "11 피해. 이번 턴 과목을 바꿔 교역권을 얻었다면 방어 8",
+      "plusText": "11 피해. 이번 턴 과목을 바꿔 교역권을 얻었다면 방어 8 · 강화 시 기본 15 피해"
+    },
+    "SO17": {
+      "name": "마을 방송",
+      "grade": "고급",
+      "subject": "사회",
+      "kind": "ATTACK",
+      "cost": 1,
+      "baseText": "6 피해. 대상에게 빈틈이 있으면 다른 적 모두에게 빈틈 1",
+      "plusText": "6 피해. 대상에게 빈틈이 있으면 다른 적 모두에게 빈틈 1 · 강화 시 9 피해"
+    },
+    "SO18": {
+      "name": "복지 예산",
+      "grade": "희귀",
+      "subject": "사회",
+      "kind": "BLOCK",
+      "cost": 2,
+      "baseText": "방어 12. 이번 턴 적에게서 옮긴 방어만큼 다음 턴 시작에 방어. 최대 12",
+      "plusText": "방어 12. 이번 턴 적에게서 옮긴 방어만큼 다음 턴 시작에 방어. 최대 12 · 강화 시 지금 방어 16"
+    },
+    "SO19": {
+      "name": "매점 마감 세일",
+      "grade": "희귀",
+      "subject": "사회",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "한 장 뽑기. 교역권을 전부 써서 장당 한 장 더 뽑고 방어 3",
+      "plusText": "한 장 뽑기. 교역권을 전부 써서 장당 한 장 더 뽑고 방어 3 · 강화 시 장당 방어 5"
+    },
+    "SO20": {
+      "name": "국경 없는 교실",
+      "grade": "전설",
+      "subject": "사회",
+      "kind": "SKILL",
+      "cost": 1,
+      "baseText": "이번 턴 이후 과목을 바꿔 교역권을 실제로 얻을 때마다 한 장 뽑고 방어 5. 최대 두 번. 소멸",
+      "plusText": "이번 턴 이후 과목을 바꿔 교역권을 실제로 얻을 때마다 한 장 뽑고 방어 5. 최대 두 번. 소멸 · 강화 시 발동당 방어 8"
+    }
+  },
+  "fusions": [
+    {
+      "id": "TE_EN",
+      "requires": [
+        "TE",
+        "EN"
+      ]
+    },
+    {
+      "id": "SC_PE",
+      "requires": [
+        "SC",
+        "PE"
+      ]
+    },
+    {
+      "id": "TE_SC",
+      "requires": [
+        "TE",
+        "SC"
+      ]
+    },
+    {
+      "id": "EN_SC",
+      "requires": [
+        "EN",
+        "SC"
+      ]
+    },
+    {
+      "id": "TE_PE",
+      "requires": [
+        "TE",
+        "PE"
+      ]
+    },
+    {
+      "id": "EN_PE",
+      "requires": [
+        "EN",
+        "PE"
+      ]
+    },
+    {
+      "id": "KO_EN",
+      "requires": [
+        "KO",
+        "EN"
+      ]
+    },
+    {
+      "id": "KO_SC",
+      "requires": [
+        "KO",
+        "SC"
+      ]
+    },
+    {
+      "id": "KO_TE",
+      "requires": [
+        "KO",
+        "TE"
+      ]
+    },
+    {
+      "id": "KO_PE",
+      "requires": [
+        "KO",
+        "PE"
+      ]
+    },
+    {
+      "id": "EN_MU",
+      "requires": [
+        "EN",
+        "MU"
+      ]
+    },
+    {
+      "id": "SC_MU",
+      "requires": [
+        "SC",
+        "MU"
+      ]
+    },
+    {
+      "id": "TE_MU",
+      "requires": [
+        "TE",
+        "MU"
+      ]
+    },
+    {
+      "id": "PE_MU",
+      "requires": [
+        "PE",
+        "MU"
+      ]
+    },
+    {
+      "id": "KO_MU",
+      "requires": [
+        "KO",
+        "MU"
+      ]
+    },
+    {
+      "id": "MA_KO",
+      "requires": [
+        "MA",
+        "KO"
+      ]
+    },
+    {
+      "id": "MA_EN",
+      "requires": [
+        "MA",
+        "EN"
+      ]
+    },
+    {
+      "id": "MA_SC",
+      "requires": [
+        "MA",
+        "SC"
+      ]
+    },
+    {
+      "id": "MA_TE",
+      "requires": [
+        "MA",
+        "TE"
+      ]
+    },
+    {
+      "id": "MA_PE",
+      "requires": [
+        "MA",
+        "PE"
+      ]
+    },
+    {
+      "id": "MA_MU",
+      "requires": [
+        "MA",
+        "MU"
+      ]
+    },
+    {
+      "id": "AR_KO",
+      "requires": [
+        "AR",
+        "KO"
+      ]
+    },
+    {
+      "id": "AR_EN",
+      "requires": [
+        "AR",
+        "EN"
+      ]
+    },
+    {
+      "id": "AR_SC",
+      "requires": [
+        "AR",
+        "SC"
+      ]
+    },
+    {
+      "id": "AR_TE",
+      "requires": [
+        "AR",
+        "TE"
+      ]
+    },
+    {
+      "id": "AR_PE",
+      "requires": [
+        "AR",
+        "PE"
+      ]
+    },
+    {
+      "id": "AR_MU",
+      "requires": [
+        "AR",
+        "MU"
+      ]
+    },
+    {
+      "id": "MA_AR",
+      "requires": [
+        "MA",
+        "AR"
+      ]
+    },
+    {
+      "id": "HI_KO",
+      "requires": [
+        "HI",
+        "KO"
+      ]
+    },
+    {
+      "id": "HI_MA",
+      "requires": [
+        "HI",
+        "MA"
+      ]
+    },
+    {
+      "id": "HI_EN",
+      "requires": [
+        "HI",
+        "EN"
+      ]
+    },
+    {
+      "id": "HI_SC",
+      "requires": [
+        "HI",
+        "SC"
+      ]
+    },
+    {
+      "id": "HI_TE",
+      "requires": [
+        "HI",
+        "TE"
+      ]
+    },
+    {
+      "id": "HI_AR",
+      "requires": [
+        "HI",
+        "AR"
+      ]
+    },
+    {
+      "id": "HI_MU",
+      "requires": [
+        "HI",
+        "MU"
+      ]
+    },
+    {
+      "id": "HI_PE",
+      "requires": [
+        "HI",
+        "PE"
+      ]
+    },
+    {
+      "id": "HO_KO",
+      "requires": [
+        "HO",
+        "KO"
+      ]
+    },
+    {
+      "id": "HO_MA",
+      "requires": [
+        "HO",
+        "MA"
+      ]
+    },
+    {
+      "id": "HO_EN",
+      "requires": [
+        "HO",
+        "EN"
+      ]
+    },
+    {
+      "id": "HO_SC",
+      "requires": [
+        "HO",
+        "SC"
+      ]
+    },
+    {
+      "id": "HO_TE",
+      "requires": [
+        "HO",
+        "TE"
+      ]
+    },
+    {
+      "id": "HO_AR",
+      "requires": [
+        "HO",
+        "AR"
+      ]
+    },
+    {
+      "id": "HO_MU",
+      "requires": [
+        "HO",
+        "MU"
+      ]
+    },
+    {
+      "id": "HO_PE",
+      "requires": [
+        "HO",
+        "PE"
+      ]
+    },
+    {
+      "id": "ET_KO",
+      "requires": [
+        "ET",
+        "KO"
+      ]
+    },
+    {
+      "id": "ET_MA",
+      "requires": [
+        "ET",
+        "MA"
+      ]
+    },
+    {
+      "id": "ET_EN",
+      "requires": [
+        "ET",
+        "EN"
+      ]
+    },
+    {
+      "id": "ET_SC",
+      "requires": [
+        "ET",
+        "SC"
+      ]
+    },
+    {
+      "id": "ET_TE",
+      "requires": [
+        "ET",
+        "TE"
+      ]
+    },
+    {
+      "id": "ET_AR",
+      "requires": [
+        "ET",
+        "AR"
+      ]
+    },
+    {
+      "id": "ET_MU",
+      "requires": [
+        "ET",
+        "MU"
+      ]
+    },
+    {
+      "id": "ET_PE",
+      "requires": [
+        "ET",
+        "PE"
+      ]
+    },
+    {
+      "id": "SO_KO",
+      "requires": [
+        "SO",
+        "KO"
+      ]
+    },
+    {
+      "id": "SO_MA",
+      "requires": [
+        "SO",
+        "MA"
+      ]
+    },
+    {
+      "id": "SO_EN",
+      "requires": [
+        "SO",
+        "EN"
+      ]
+    },
+    {
+      "id": "SO_SC",
+      "requires": [
+        "SO",
+        "SC"
+      ]
+    },
+    {
+      "id": "SO_TE",
+      "requires": [
+        "SO",
+        "TE"
+      ]
+    },
+    {
+      "id": "SO_AR",
+      "requires": [
+        "SO",
+        "AR"
+      ]
+    },
+    {
+      "id": "SO_MU",
+      "requires": [
+        "SO",
+        "MU"
+      ]
+    },
+    {
+      "id": "SO_PE",
+      "requires": [
+        "SO",
+        "PE"
+      ]
+    },
+    {
+      "id": "HI_HO",
+      "requires": [
+        "HI",
+        "HO"
+      ]
+    },
+    {
+      "id": "HI_ET",
+      "requires": [
+        "HI",
+        "ET"
+      ]
+    },
+    {
+      "id": "HI_SO",
+      "requires": [
+        "HI",
+        "SO"
+      ]
+    },
+    {
+      "id": "HO_ET",
+      "requires": [
+        "HO",
+        "ET"
+      ]
+    },
+    {
+      "id": "HO_SO",
+      "requires": [
+        "HO",
+        "SO"
+      ]
+    },
+    {
+      "id": "ET_SO",
+      "requires": [
+        "ET",
+        "SO"
+      ]
+    }
+  ],
+  "relics": {
+    "R01": {
+      "name": "급식판",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "한 타를 완전히 막으면 다음 턴 방어 3."
+    },
+    "R02": {
+      "name": "얼음주머니",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "체력을 내면 방어 3"
+    },
+    "R03": {
+      "name": "집게",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "열을 쓰면 1장 뽑기"
+    },
+    "R04": {
+      "name": "공구함",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "부품 2개 이상을 한 번에 쓰면 1개 돌려받기"
+    },
+    "R05": {
+      "name": "트랙화",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "매트 착지나 구르기에 기세 2 이상을 쓰면 방어 3"
+    },
+    "R06": {
+      "name": "지각생의 출석 도장",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "서로 다른 과목 카드를 연달아 쓰면 1장 뽑기"
+    },
+    "R07": {
+      "name": "영한사전",
+      "subject": "영어",
+      "source": "regular",
+      "effect": "내 턴에 방어를 써서 공격하면 방어 5 획득"
+    },
+    "R08": {
+      "name": "대송중 마지막 철제 독서대",
+      "subject": "영어",
+      "source": "regular",
+      "effect": "방어 카드를 내면 방어 4 추가"
+    },
+    "R09": {
+      "name": "사라진 4번 듣기 테이프",
+      "subject": "영어",
+      "source": "regular",
+      "effect": "회피하면 공격자에게 8 피해"
+    },
+    "R10": {
+      "name": "손난로",
+      "subject": "과학",
+      "source": "regular",
+      "effect": "전투 시작 시 열 +1"
+    },
+    "R11": {
+      "name": "녹지 않는 매점 얼음",
+      "subject": "과학",
+      "source": "regular",
+      "effect": "열을 쓰면 모든 적에게 4 피해"
+    },
+    "R12": {
+      "name": "불붙은 과학전람회 상장",
+      "subject": "과학",
+      "source": "regular",
+      "effect": "화상을 입히면 방어 6"
+    },
+    "R13": {
+      "name": "너트",
+      "subject": "기술",
+      "source": "regular",
+      "effect": "전투 시작 시 부품 +1"
+    },
+    "R14": {
+      "name": "교장실 만능 열쇠",
+      "subject": "기술",
+      "source": "regular",
+      "effect": "가공한 카드를 쓰면 2장 뽑기"
+    },
+    "R15": {
+      "name": "졸업생의 고물 수레",
+      "subject": "기술",
+      "source": "regular",
+      "effect": "손에서 골라 버리면 2장 뽑기"
+    },
+    "R16": {
+      "name": "먼저 들어온 실내화",
+      "subject": "체육",
+      "source": "regular",
+      "effect": "첫 턴 기세 +1"
+    },
+    "R17": {
+      "name": "0초에 멈춘 전광판",
+      "subject": "체육",
+      "source": "regular",
+      "effect": "역전 중 공격하면 방어 7"
+    },
+    "R18": {
+      "name": "응원북",
+      "subject": "체육",
+      "source": "regular",
+      "effect": "방어 카드 다음에 공격하면 1장 뽑기 · 정신력 +1"
+    },
+    "R19": {
+      "name": "12시 29분의 급식종",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "첫 턴 방어 5"
+    },
+    "R20": {
+      "name": "샤프심",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "기본기를 쓰면 1장 뽑기"
+    },
+    "R21": {
+      "name": "빨간 우산",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "적에게 맞아 체력을 잃으면 다음 턴 방어 8"
+    },
+    "R22": {
+      "name": "필통",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "첫 공격의 첫 타에 4 피해 추가"
+    },
+    "R23": {
+      "name": "떨어지지 않는 농구공",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "내 턴에 정신력을 다 쓰면 1 돌려받기"
+    },
+    "R24": {
+      "name": "새벽 자습실 열쇠",
+      "subject": "공통",
+      "source": "regular",
+      "effect": "둘째 턴에 2장 더 뽑기"
+    },
+    "R25": {
+      "name": "빨간 볼펜",
+      "subject": "국어",
+      "source": "regular",
+      "effect": "원고를 처음 지우면 1장 뽑기."
+    },
+    "R26": {
+      "name": "지우개",
+      "subject": "국어",
+      "source": "regular",
+      "effect": "공격 원고를 지워 방어를 얻으면 방어 5 추가."
+    },
+    "R27": {
+      "name": "끝내 못 낸 백일장 원고",
+      "subject": "국어",
+      "source": "regular",
+      "effect": "턴 끝에 사라질 원고를 한 번 다음 턴에 보관한다. 이미 보관했다면 소모하지 않는다."
+    },
+    "R28": {
+      "name": "메트로놈",
+      "subject": "음악",
+      "source": "regular",
+      "effect": "처음 셋째 박자에 공격 카드를 내면 그 첫 타에 4 피해 추가."
+    },
+    "R29": {
+      "name": "보면대",
+      "subject": "음악",
+      "source": "regular",
+      "effect": "두 장만 내고 턴을 끝내면 다음 턴 방어 6."
+    },
+    "R30": {
+      "name": "방송실에 감춰 둔 B면",
+      "subject": "음악",
+      "source": "regular",
+      "effect": "서로 다른 수강 과목의 정규 카드를 연달아 내면 다음 턴 정신력 +1."
+    },
+    "R31": {
+      "name": "삼각자",
+      "subject": "수학",
+      "source": "regular",
+      "effect": "처음 수열 3칸을 이으면 방어 5."
+    },
+    "R32": {
+      "name": "답안지 뒷면",
+      "subject": "수학",
+      "source": "regular",
+      "effect": "처음 수열이 끊기면 길이를 유지한다. 결산과 턴 종료는 제외."
+    },
+    "R33": {
+      "name": "과정 점수 1점",
+      "subject": "수학",
+      "source": "regular",
+      "effect": "처음 3칸 이상 결산하면 정신력 1 회복."
+    },
+    "R34": {
+      "name": "납작붓",
+      "subject": "미술",
+      "source": "regular",
+      "effect": "처음 방어 카드를 연달아 내면 방어 5 추가."
+    },
+    "R35": {
+      "name": "물통",
+      "subject": "미술",
+      "source": "regular",
+      "effect": "처음 공격 직후 방어 카드를 내면 한 장 뽑기."
+    },
+    "R36": {
+      "name": "끝내 마르지 않은 팔레트",
+      "subject": "미술",
+      "source": "regular",
+      "effect": "첫 턴의 마지막 밑색을 둘째 턴까지 남긴다."
+    },
+    "R37": {
+      "name": "청동 화살촉",
+      "subject": "역사",
+      "source": "regular",
+      "effect": "적에게 처음 독을 걸면 그 적에게 독 1 추가."
+    },
+    "R38": {
+      "name": "죽간",
+      "subject": "역사",
+      "source": "regular",
+      "effect": "한 적의 연표 두 칸에 모두 피해가 기록되면 다음 턴 방어 6."
+    },
+    "R39": {
+      "name": "박물관에서 온 먹물",
+      "subject": "역사",
+      "source": "regular",
+      "effect": "독 3 이상을 한 번에 당겨 쓰면 2장 뽑기."
+    },
+    "R40": {
+      "name": "김발",
+      "subject": "가정",
+      "source": "regular",
+      "effect": "도시락을 처음 채우면 방어 5. 턴 끝에 담아도 발동."
+    },
+    "R41": {
+      "name": "반찬 집게",
+      "subject": "가정",
+      "source": "regular",
+      "effect": "도시락에서 정신력을 돌려받으면 1장 뽑기."
+    },
+    "R42": {
+      "name": "급식실 마지막 국자",
+      "subject": "가정",
+      "source": "regular",
+      "effect": "도시락 두 칸을 한 번에 쓰면 모든 적에게 7 피해."
+    },
+    "R43": {
+      "name": "매듭 팔찌",
+      "subject": "도덕",
+      "source": "regular",
+      "effect": "약속을 처음 지키면 이번 적 턴에 방어 5."
+    },
+    "R44": {
+      "name": "목탁",
+      "subject": "도덕",
+      "source": "regular",
+      "effect": "약속을 처음 깨면 방어 4."
+    },
+    "R45": {
+      "name": "짝이 맞는 거울",
+      "subject": "도덕",
+      "source": "regular",
+      "effect": "신뢰 2 이상을 한 번에 쓰면 신뢰 1을 돌려받는다."
+    },
+    "R46": {
+      "name": "옛날 동전",
+      "subject": "사회",
+      "source": "regular",
+      "effect": "교역권을 처음 얻으면 방어 4."
+    },
+    "R47": {
+      "name": "여권",
+      "subject": "사회",
+      "source": "regular",
+      "effect": "교역권을 쓰면 다음 턴 2장 더 뽑기."
+    },
+    "R48": {
+      "name": "거꾸로 도는 지구본",
+      "subject": "사회",
+      "source": "regular",
+      "effect": "한 턴에 서로 다른 두 과목을 번갈아 세 장 내면 정신력 1 회복. 기본기와 융합은 건너뛴다."
+    },
+    "SP_KO": {
+      "name": "교정지",
+      "subject": "국어",
+      "source": "intern",
+      "effect": "지워 쓴 원고를 같은 종류로 절반만 남긴다. 소수점은 버리고 새로 쓴 원고가 우선.",
+      "requires": "KO"
+    },
+    "SP_MA": {
+      "name": "모눈종이",
+      "subject": "수학",
+      "source": "intern",
+      "effect": "수열 3칸 이상을 결산하면 이번 턴 다음 카드 비용 −2. 최소 0.",
+      "requires": "MA"
+    },
+    "SP_EN": {
+      "name": "덮어 둔 정답지",
+      "subject": "영어",
+      "source": "intern",
+      "effect": "방어 8 이상을 공격으로 바꾸면 다음 턴 방어 최대 8. 다른 환급과 합쳐 쓴 양이 한도.",
+      "requires": "EN"
+    },
+    "SP_SC": {
+      "name": "비상 샤워기",
+      "subject": "과학",
+      "source": "intern",
+      "effect": "열 3을 한 번에 쓰면 이번 전투에서 카드로 지불한 체력을 최대 5 회복.",
+      "requires": "SC"
+    },
+    "SP_TE": {
+      "name": "예비 배터리",
+      "subject": "기술",
+      "source": "intern",
+      "effect": "처음 설치한 장치가 정상적으로 끝날 때 한 턴 더 작동한다.",
+      "requires": "TE"
+    },
+    "SP_AR": {
+      "name": "양면 색종이",
+      "subject": "미술",
+      "source": "intern",
+      "effect": "공격과 방어를 연이어 쓰면 다음 한 장은 빨강과 파랑 중 맞는 밑색 하나를 쓴다.",
+      "requires": "AR"
+    },
+    "SP_MU": {
+      "name": "한쪽 이어폰",
+      "subject": "음악",
+      "source": "intern",
+      "effect": "카드 두 장으로 턴을 끝내면 다음 턴 첫 카드는 셋째 박자로 시작.",
+      "requires": "MU"
+    },
+    "SP_PE": {
+      "name": "체육관 열쇠",
+      "subject": "체육",
+      "source": "intern",
+      "effect": "기세 3을 한 번에 쓰면 다음 턴 정신력 +1, 1장 더 뽑기.",
+      "requires": "PE"
+    },
+    "SP_HI": {
+      "name": "접힌 연표",
+      "subject": "역사",
+      "source": "intern",
+      "effect": "당겨 쓴 독의 절반을 그 적에게 다시 남긴다. 소수점은 버리고 최대 4.",
+      "requires": "HI"
+    },
+    "SP_HO": {
+      "name": "보온 도시락",
+      "subject": "가정",
+      "source": "intern",
+      "effect": "도시락을 비우면 다음 턴 한 칸을 다시 채운다.",
+      "requires": "HO"
+    },
+    "SP_ET": {
+      "name": "손글씨 서약서",
+      "subject": "도덕",
+      "source": "intern",
+      "effect": "약속을 처음 지키면 신뢰 1 추가. 다음 턴 1장 더 뽑기.",
+      "requires": "ET"
+    },
+    "SP_SO": {
+      "name": "환승 카드",
+      "subject": "사회",
+      "source": "intern",
+      "effect": "교역권 두 장을 한 번에 쓰면 다음 턴에 한 장을 돌려받는다.",
+      "requires": "SO"
+    },
+    "R49": {
+      "name": "스스로 움직이는 우유",
+      "subject": "사건",
+      "source": "event",
+      "effect": "첫 턴 방어 8.",
+      "eventId": "E83"
+    },
+    "R50": {
+      "name": "전설의 반티",
+      "subject": "사건",
+      "source": "event",
+      "effect": "전투 시작 후 세 번째 카드를 내면 방어 9.",
+      "eventId": "E86"
+    },
+    "R51": {
+      "name": "구름 위의 콩",
+      "subject": "사건",
+      "source": "event",
+      "effect": "두 번째 턴 정신력 +1.",
+      "eventId": "E89"
+    },
+    "R52": {
+      "name": "고양이 결재 도장",
+      "subject": "사건",
+      "source": "event",
+      "effect": "첫 방어 카드를 내면 1장 뽑기.",
+      "eventId": "E92"
+    },
+    "R53": {
+      "name": "지워지지 않는 B면",
+      "subject": "사건",
+      "source": "event",
+      "effect": "정신력을 쓴 첫 유틸 카드로 정신력 1 회복.",
+      "eventId": "E94"
+    },
+    "R54": {
+      "name": "멈춘 초침",
+      "subject": "사건",
+      "source": "event",
+      "effect": "방어 뒤에도 피해가 남는 첫 적 공격을 최대 7 줄인다.",
+      "eventId": "E96"
+    }
+  },
+  "relicBase": [
+    "R01",
+    "R19",
+    "R20",
+    "R22"
+  ],
+  "relicPacks": [
+    {
+      "key": "GENERAL_1",
+      "name": "등교 준비",
+      "ids": [
+        "R02",
+        "R05",
+        "R06",
+        "R21"
+      ]
+    },
+    {
+      "key": "GENERAL_2",
+      "name": "방과 후 준비",
+      "ids": [
+        "R03",
+        "R04",
+        "R23",
+        "R24"
+      ]
+    },
+    {
+      "key": "KO",
+      "name": "국어 준비물",
+      "ids": [
+        "R25",
+        "R26",
+        "R27"
+      ]
+    },
+    {
+      "key": "MA",
+      "name": "수학 준비물",
+      "ids": [
+        "R31",
+        "R32",
+        "R33"
+      ]
+    },
+    {
+      "key": "EN",
+      "name": "영어 준비물",
+      "ids": [
+        "R07",
+        "R08",
+        "R09"
+      ]
+    },
+    {
+      "key": "SC",
+      "name": "과학 준비물",
+      "ids": [
+        "R10",
+        "R11",
+        "R12"
+      ]
+    },
+    {
+      "key": "TE",
+      "name": "기술 준비물",
+      "ids": [
+        "R13",
+        "R14",
+        "R15"
+      ]
+    },
+    {
+      "key": "AR",
+      "name": "미술 준비물",
+      "ids": [
+        "R34",
+        "R35",
+        "R36"
+      ]
+    },
+    {
+      "key": "MU",
+      "name": "음악 준비물",
+      "ids": [
+        "R28",
+        "R29",
+        "R30"
+      ]
+    },
+    {
+      "key": "PE",
+      "name": "체육 준비물",
+      "ids": [
+        "R16",
+        "R17",
+        "R18"
+      ]
+    },
+    {
+      "key": "HI",
+      "name": "역사 준비물",
+      "ids": [
+        "R37",
+        "R38",
+        "R39"
+      ]
+    },
+    {
+      "key": "HO",
+      "name": "가정 준비물",
+      "ids": [
+        "R40",
+        "R41",
+        "R42"
+      ]
+    },
+    {
+      "key": "ET",
+      "name": "도덕 준비물",
+      "ids": [
+        "R43",
+        "R44",
+        "R45"
+      ]
+    },
+    {
+      "key": "SO",
+      "name": "사회 준비물",
+      "ids": [
+        "R46",
+        "R47",
+        "R48"
+      ]
+    }
+  ],
+  "specialRelics": [
+    "SP_KO",
+    "SP_MA",
+    "SP_EN",
+    "SP_SC",
+    "SP_TE",
+    "SP_AR",
+    "SP_MU",
+    "SP_PE",
+    "SP_HI",
+    "SP_HO",
+    "SP_ET",
+    "SP_SO"
+  ],
+  "eventRelics": [
+    "R49",
+    "R50",
+    "R51",
+    "R52",
+    "R53",
+    "R54"
+  ]
+}

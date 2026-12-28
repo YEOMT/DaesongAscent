@@ -118,7 +118,7 @@ async function screens() {
       }
       if (type !== chromium) continue
       await p.setViewportSize({ width: 1366, height: 768 })
-      await p.goto(root)
+      await p.goto(root + '/?classic')
       await p.getByTestId('new-run').click()
       await p.getByTestId('create-run').click()
       await p.getByTestId('course-SC').waitFor()

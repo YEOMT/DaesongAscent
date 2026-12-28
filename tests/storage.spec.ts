@@ -20,7 +20,7 @@ async function resume(page: Page) {
 }
 
 test('B04 / A09 턴 종료 직후와 두 번의 페이지 넘기기 도중 새로고침', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?classic')
   await page.getByTestId('start').click()
   const end = page.getByTestId('end')
   await end.click()
@@ -59,7 +59,7 @@ test('B04 / A09 턴 종료 직후와 두 번의 페이지 넘기기 도중 새�
 })
 
 test('B04 체력 46 실험, 체력 지불 직후 재개, 패배 직후 재개와 같은 설정 재시도', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?classic')
   await page.getByTestId('experiments').click()
   await page.getByTestId('hp46').click()
   await page.getByTestId('THRESHOLD').click()
@@ -88,7 +88,7 @@ test('B04 체력 46 실험, 체력 지불 직후 재개, 패배 직후 재개와
 test('A10 손상 JSON, 미지원 규칙, 중복 실물은 원본 내보내기와 명시적 덮어쓰기를 제공한다', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/?classic')
   await page.getByTestId('start').click()
   const original = await saved(page)
   const otherRules = JSON.stringify({ ...original, ruleset: 'lab-future' })
@@ -128,7 +128,7 @@ for (const blocked of [true, false]) {
         }
       }
     }, blocked)
-    await page.goto('/')
+    await page.goto('/?classic')
     await page.getByTestId('start').click()
     await expect(page.getByTestId('storage-off')).toBeVisible()
     await page.getByTestId('end').click()

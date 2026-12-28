@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "key": "discovery-v1",
+  "unit": "RP",
+  "firstDiscovery": 1,
+  "capacity": 375,
+  "defaultCover": {"id":"original", "name":"민트 카세트", "main":"#b6e6d2", "accent":"#f6ae83", "ink":"#24334d"},
+  "milestones": [
+    {"at":5,"id":"apricot","name":"살구빛 등굣길","main":"#ffd7b8","accent":"#f59673","ink":"#543d44"},
+    {"at":15,"id":"blue","name":"여름 방학","main":"#b5def8","accent":"#5394be","ink":"#233c60"},
+    {"at":35,"id":"cherry","name":"벚꽃 교정","main":"#f6c9d8","accent":"#dd6e92","ink":"#522e49"},
+    {"at":75,"id":"lemon","name":"레몬 소다","main":"#fbe9a0","accent":"#88caac","ink":"#333b50"},
+    {"at":125,"id":"violet","name":"보랏빛 자습실","main":"#d7cef7","accent":"#9682d8","ink":"#373155"},
+    {"at":200,"id":"sea","name":"바다 유리","main":"#a8e9e8","accent":"#51beb9","ink":"#154452"},
+    {"at":275,"id":"rose","name":"노을진 운동장","main":"#ffc1b0","accent":"#e5786c","ink":"#592e3f"},
+    {"at":325,"id":"silver","name":"달빛 도서관","main":"#d2e1ed","accent":"#8396c6","ink":"#25375a"},
+    {"at":375,"id":"gold","name":"졸업 기념판","main":"#ffdf8e","accent":"#e7a731","ink":"#45342e"}
+  ]
+}

@@ -131,7 +131,7 @@ test('U02 · 손패 대상 가공·분해, 보류와 추가 지불', async ({ pa
   await expect(page.locator('.player .life')).toHaveText('78/80')
 })
 test('L02 L03 A03 · 이전 A 저장 재개, 연습 격리, 설정 보존', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?classic')
   for (const stage of ['battle', 'reward', 'lunch', 'exam', 'result']) {
     const raw = readFileSync('tests/fixtures/run-a/' + stage + '.json', 'utf8')
     await page.evaluate(([key, text]) => localStorage.setItem(key, text), [run, raw])
@@ -185,7 +185,7 @@ for (const [subject, choices] of Object.entries(openingChoices)) {
     }
     const buttons = page.locator('[data-testid^="starter-"]')
     for (const id of choices) {
-      await page.goto('/')
+      await page.goto('/?classic')
       await legacyTerm(page)
       await page.getByTestId('course-' + subject).click()
       await expect(buttons).toHaveCount(0)

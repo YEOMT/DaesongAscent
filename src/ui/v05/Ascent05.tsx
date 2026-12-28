@@ -1,3 +1,8 @@
+import teachers08 from '../../data08/teachers.json'
+import { due08 } from '../../run/study08'
+import type { Exposure08 } from '../../run/device'
+import { is08 } from '../../run'
+import './ascent08.css'
 import { actionName, enemies } from '../../core'
 import { lastBlow } from '../Details'
 import { Graduation, Major07, BellReserve } from './Graduation'
@@ -57,13 +62,15 @@ const stages = ['등교', '이동 수업', '방과 후', '축제 전야', '졸�
 
 function Register({ s, send }: Actions05) {
   const [after, setAfter] = useState(false)
-  const available: readonly Subject07[] = after
-    ? original
-    : is07(s)
-      ? subjects07
-      : is06(s)
-        ? subjects06
-        : subjects05
+  const available: readonly Subject07[] = is08(s)
+    ? s.candidates
+    : after
+      ? original
+      : is07(s)
+        ? subjects07
+        : is06(s)
+          ? subjects06
+          : subjects05
   return (
     <>
       <h1>{after ? '방과 후 연습' : '수강 신청'}</h1>
@@ -91,7 +98,7 @@ function Register({ s, send }: Actions05) {
             </button>
           ))}
       </div>
-      {s.stage === 1 && (
+      {s.stage === 1 && !is08(s) && (
         <div className="row wrap">
           <HeroChoice />
           <button data-testid="enroll-after" onClick={() => setAfter(!after)}>
@@ -128,21 +135,42 @@ function Draft({ s, send }: Actions05) {
   }
   return (
     <>
-      <h1>
-        {starter ? (
-          <>
-            <Portrait actor={staff[course]} />
-            {subjects[course]} · 시작 카드
-          </>
-        ) : (
-          <>
-            카드 보상{' '}
-            <small>
-              +{s.cashGain}원 {!!xp && ' · 연구점 +' + xp}
-            </small>
-          </>
-        )}
-      </h1>
+      {starter && is08(s) ? (
+        <div className="teacher08">
+          <Portrait actor={staff[course]} />
+          <div>
+            <b>
+              {subjects[course]} · {teachers08[course][1]}
+            </b>
+            <h2>{teachers08[course][2]}</h2>
+            <p>{teachers08[course][3]}</p>
+          </div>
+          <button
+            data-testid="back-course"
+            aria-label="다른 수업 보기"
+            onClick={() => send({ kind: 'BACK_COURSE' })}
+          >
+            <Icon name="left" />
+            돌아가기
+          </button>
+        </div>
+      ) : (
+        <h1>
+          {starter ? (
+            <>
+              <Portrait actor={staff[course]} />
+              {subjects[course]} · 시작 카드
+            </>
+          ) : (
+            <>
+              카드 보상{' '}
+              <small>
+                +{s.cashGain}원 {!!xp && ' · 연구점 +' + xp}
+              </small>
+            </>
+          )}
+        </h1>
+      )}
       {starter && s.stage > 1 && (
         <>
           {!!basics.length && (
@@ -195,7 +223,10 @@ function Reward({ s, send }: Actions05) {
   const choose = (id: string | null) => send({ kind: 'RELIC', id, visitId: s.visitId })
   return (
     <>
-      <h1>유물 선택 {s.local === 20 && <small>+{s.cashGain}원</small>}</h1>
+      <h1>
+        {is08(s) && s.startRelic08 ? '시작 유물 선택' : '유물 선택'}{' '}
+        {s.local === 20 && <small>+{s.cashGain}원</small>}
+      </h1>
       <div className="relics05">
         {s.relicOffer.map((id) => (
           <button key={id} data-testid={'relic-' + id} onClick={() => choose(id)}>
@@ -203,12 +234,14 @@ function Reward({ s, send }: Actions05) {
           </button>
         ))}
       </div>
-      <button onClick={() => choose(null)}>건너뛰기</button>
+      {!(is08(s) && s.startRelic08) && <button onClick={() => choose(null)}>건너뛰기</button>}
     </>
   )
 }
 
 type Props = {
+  learn: () => void
+  expose: (a: Exposure08) => void
   run: PageRun
   revealTab?: () => void
   profile: Profile
@@ -221,6 +254,8 @@ type Props = {
 }
 export function Ascent05({
   run: s,
+  learn,
+  expose,
   profile,
   preferences,
   gear,
@@ -234,7 +269,15 @@ export function Ascent05({
   const [detail, inspect] = useState<PageRun['deck'][number]>()
   const [selection, review] = useState<[string, string?]>()
   const { phase, stage, floor } = s
-  const map = phase === 'MAP'
+  const first = is08(s) && stage === 1 && (phase === 'ENROLL' || phase === 'STARTER')
+  const map = phase === 'MAP' || first
+  const learning =
+    is08(s) && s.mode === 'regular' && s.phase === 'RESULT' ? (
+      <div className="payout08">
+        <b>이번 판 학습 포인트 {due08(s.ledger).total}점 · 한 번만 정산</b>
+        <button onClick={learn}>학습</button>
+      </div>
+    ) : null
   const reduced = preferences.prefs.reduced
   if (selection)
     return <Review run={s} preferences={preferences} selection={selection} back={() => review(undefined)} />
@@ -246,7 +289,7 @@ export function Ascent05({
       case 'BELL_RESERVE':
         return is07(s) && <BellReserve s={s} send={send} />
       case 'DUAL_SELECT':
-        return isFestivalRun(s) && <DualSelect s={s} send={send} revealTab={revealTab} />
+        return isFestivalRun(s) && <DualSelect expose={expose} s={s} send={send} revealTab={revealTab} />
       case 'REWARD_61':
         return isFestivalRun(s) && <DualReward s={s} send={send} />
       case 'ENROLL':
@@ -258,17 +301,18 @@ export function Ascent05({
       case 'RELIC':
         return <Reward s={s} send={send} />
       case 'SCHOOL':
-        return <Campus05 s={s} send={send} />
+        return <Campus05 expose={expose} s={s} send={send} />
       case 'VOUCHER':
       case 'PROJECT':
       case 'MAINTENANCE':
       case 'RESELECT':
-        return <Workshop05 key={phase} s={s} send={send} />
+        return <Workshop05 expose={expose} key={phase} s={s} send={send} />
       case 'RESULT':
         if (is07(s) && s.floor === 99 && s.result && !s.result.won)
           return (
             <>
               <h1>99층 · 등반 종료</h1>
+              {learning}
               <p>
                 {enemies[s.result.source].name} · {actionName(s.ruleset, s.result.move)}
                 {lastBlow(s.events)}
@@ -304,7 +348,7 @@ export function Ascent05({
                 유물 {s.relics.length + Number(is07(s) && !!s.majorRelic)}개
               </button>
             </div>
-            <TermReport s={s} profile={profile} opened={runOpened(s)} />
+            {is08(s) ? learning : <TermReport s={s} profile={profile} opened={runOpened(s)} />}
             <div className="row wrap">
               <button data-testid="retry-run" className="primary" onClick={retry}>
                 새 등반
@@ -322,6 +366,7 @@ export function Ascent05({
     <main className="ascent05" data-phase={phase} style={colors041} data-stage={stage} data-reduced={reduced}>
       {is07(s) && s.graduated ? (
         <Graduation
+          learning={learning}
           s={s}
           profile={profile}
           retry={retry}
@@ -372,11 +417,26 @@ export function Ascent05({
               {gear}
             </header>
             {map ? (
-              <Map05
-                page={publicMap05(s)}
-                reduced={reduced}
-                enter={(nodeId) => send({ kind: 'ENTER', nodeId })}
-              />
+              <>
+                <div style={{ display: 'contents' }} inert={first && phase === 'STARTER'}>
+                  <Map05
+                    modern={is08(s)}
+                    page={publicMap05(s)}
+                    reduced={reduced}
+                    enter={(nodeId) => {
+                      const course = first ? s.graph[0].find((n) => n.id === nodeId)?.subject : undefined
+                      send(course ? { kind: 'CHOOSE_SUBJECT', subject: course } : { kind: 'ENTER', nodeId })
+                    }}
+                  />
+                </div>
+                {first && phase === 'STARTER' && (
+                  <div className="admission08 content05">
+                    <div>
+                      <Draft s={s} send={send} />
+                    </div>
+                  </div>
+                )}
+              </>
             ) : (
               <div key={phase} className="content05">
                 <div>{view()}</div>

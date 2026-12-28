@@ -1,3 +1,10 @@
+import { Home08 } from '../ui/v08/Home08'
+import { Learning08, Research08 } from '../ui/v08/Study08'
+import { start08 } from '../run/engine'
+import { is08 } from '../run/types'
+import { editStudy08, selectSlot, type Exposure08, type Seat } from '../run/device'
+import type { StudyAction08 } from '../run/study08'
+import { readChallenge } from './challenge'
 import { useStoryInput } from '../ui/v072/useStoryInput'
 import { useRunCards073 } from '../ui/v073/runCards'
 import { playStory071 } from '../ui/v071/Story071'
@@ -83,7 +90,18 @@ function Practice({
     />
   )
 }
+const classic = import.meta.env.DEV && new URLSearchParams(location.search).has('classic')
+function seat08(): Seat {
+  try {
+    return sessionStorage.getItem('daesongAscent.slot') === '2' ? 2 : 1
+  } catch {
+    return 1
+  }
+}
 export function App() {
+  const [book, openBook] = useState<'learning' | 'research'>()
+  const [busy, lockBook] = useState(false)
+  const [invite, hideInvite] = useState(() => !!readChallenge(location.search))
   useEffect(watchHelpPointer, [])
   const [stored, setStored] = useState(loadRecord)
   const [slot, refresh] = useState<RunSlot>({ raw: null, state: null, error: null, unavailable: false })
@@ -125,7 +143,9 @@ export function App() {
     go('lab')
   }
   function home() {
-    refresh(latest.current)
+    hideInvite(false)
+    if (!classic && disk.current) install(disk.current)
+    else refresh(latest.current)
     go('lobby')
     warn('')
   }
@@ -138,7 +158,7 @@ export function App() {
   }
   useEffect(() => {
     let alive = true
-    void loadDevice().then((d) => {
+    void loadDevice(seat08()).then((d) => {
       if (alive) install(d)
     })
     return () => {
@@ -151,7 +171,7 @@ export function App() {
       if (!disk.current) return
       if (!sessionOnly && (inRun || setup !== undefined || gallery || pending.current)) halt(true)
       else
-        void loadDevice().then((d) => {
+        void loadDevice(disk.current?.seat).then((d) => {
           if (!alive) return
           if (sessionOnly) {
             disk.current = d
@@ -181,7 +201,7 @@ export function App() {
     return () => window.clearTimeout(timer)
   }, [notice])
   async function reload() {
-    const now = await loadDevice()
+    const now = await loadDevice(disk.current?.seat)
     install(now)
     halt(false)
     setSetup(undefined)
@@ -191,6 +211,7 @@ export function App() {
     warn('')
     configure(false)
     browse(false)
+    openBook(undefined)
     setSession((n) => n + 1)
     go(now.slot.state ? 'run' : 'lobby')
   }
@@ -210,6 +231,34 @@ export function App() {
       warn('도감 읽음 표시를 저장하지 못했어요.')
     } finally {
       pending.current = false
+    }
+  }
+  async function editProgress(action: StudyAction08 | Exposure08 | { kind: 'NOTICE' }) {
+    const d = disk.current
+    if (!d || pending.current || stale) return
+    pending.current = true
+    lockBook(true)
+    warn('')
+    try {
+      const next = await editStudy08(d, action)
+      if (next) {
+        disk.current = next
+        show(next)
+      } else halt(true)
+    } catch (e) {
+      warn(e instanceof Error ? e.message : '기록을 저장하지 못했습니다. 다시 시도하세요.')
+    } finally {
+      pending.current = false
+      lockBook(false)
+    }
+  }
+  function seat(n: Seat) {
+    if (!disk.current || pending.current || stale) return
+    install(selectSlot(disk.current, n))
+    try {
+      sessionStorage.setItem('daesongAscent.slot', String(n))
+    } catch {
+      /* Tab preference only. */
     }
   }
   function memory(next: RunState, unavailable = false) {
@@ -247,6 +296,15 @@ export function App() {
         temporary(false)
         show(saved)
         refresh(latest.current)
+        if (
+          run &&
+          is08(run) &&
+          is08(next) &&
+          run.runId === next.runId &&
+          ((run.phase === 'REWARD' && next.won - run.won === 300) ||
+            (run.local === 20 && run.phase === 'BATTLE' && next.won - run.won === 800))
+        )
+          notify('남은 유물이 없어 300원을 더 받았어요.')
         if (
           run &&
           isProfileRun(run) &&
@@ -290,21 +348,34 @@ export function App() {
   }
   function startAgain() {
     if (sessionOnly && existing) {
-      go('lobby')
+      home()
       setSetup({})
     } else void start()
   }
   async function start(guest = false) {
-    if (!profile || stale || pending.current || latest.current !== slot || !disk.current) return
+    if (
+      !profile ||
+      stale ||
+      pending.current ||
+      latest.current !== slot ||
+      !disk.current ||
+      (!classic && disk.current.unavailable)
+    )
+      return
     const n = setup?.recoveredSeed ?? freshSeed(run?.seed)
     const done = await persist(
-      start071(n, newRunId(), guest ? blankProfile(newRunId()) : profile, guest ? 'guest' : 'regular'),
+      (classic ? start071 : start08)(
+        n,
+        newRunId(),
+        guest ? blankProfile(newRunId()) : profile,
+        guest ? 'guest' : 'regular',
+      ),
     )
     if (done) enterRun(done)
   }
   async function retrySave(next: RunState) {
     if (disk.current?.unavailable) {
-      const fresh = await loadDevice()
+      const fresh = await loadDevice(disk.current?.seat)
       if (fresh.unavailable) return
       install(fresh)
       setFailedSave(undefined)
@@ -505,7 +576,7 @@ export function App() {
   )
   return (
     <HeroProvider {...prefs}>
-      <div hidden={rehearse}>
+      <div hidden={rehearse || !!book}>
         {view === 'lab' && record ? (
           <Battle
             key={session}
@@ -552,6 +623,11 @@ export function App() {
                     : run.rev)
               }
               {...{ run, gear, home }}
+              learn={() => {
+                home()
+                openBook('learning')
+              }}
+              expose={(a) => void editProgress(a)}
               revealTab={() => cards073.tab(run, prefs.prefs)}
               profile={profile!}
               preferences={prefs}
@@ -587,11 +663,54 @@ export function App() {
               retry={startAgain}
             />
           )
+        ) : !classic && !invite ? (
+          <div className="lobby">
+            <Home08
+              gear={gear}
+              device={device}
+              choose={seat}
+              retry={() => void reload()}
+              start={() => {
+                if (device?.slot.error || (run && run.phase !== 'RESULT')) setSetup({})
+                else void start()
+              }}
+              resume={() => go('run')}
+              learn={() => openBook('learning')}
+              research={() => openBook('research')}
+            />
+            {device?.profile.studyNotice && (
+              <aside role="status" className="migration08">
+                <p>
+                  이전 등반과 연구점은 그대로 남아요. 새 등반의 과목과 카드는 학습으로 열고, 만난 카드와
+                  유물은 연구 도감에 모아요.
+                </p>
+                <button className="primary" onClick={() => void editProgress({ kind: 'NOTICE' })}>
+                  확인
+                </button>
+              </aside>
+            )}
+            {setup && (
+              <Modal title="새로 시작할까요?" close={() => setSetup(undefined)}>
+                <p>
+                  저장 {device?.seat}의 진행만 사라집니다.{' '}
+                  {device?.slot.error
+                    ? '복구할 수 없는 원본이 교체됩니다.'
+                    : '아직 정산하지 않은 학습 포인트도 사라집니다.'}
+                </p>
+                <div className="row">
+                  <button onClick={() => setSetup(undefined)}>취소</button>
+                  <button className="primary" data-testid="create-run" onClick={() => void start()}>
+                    새 등반
+                  </button>
+                </div>
+              </Modal>
+            )}
+          </div>
         ) : (
           <div className="lobby">
             <Lobby
               gear={gear}
-              ascent={actions}
+              ascent={classic ? actions : <button onClick={home}>등반으로 돌아가기</button>}
               start={(config) =>
                 stored.error || record?.state.phase === 'PLAYER' ? ask(config) : enter(config)
               }
@@ -651,6 +770,24 @@ export function App() {
           </div>
         )}
       </div>
+      {book &&
+        profile?.study &&
+        (() => {
+          const Page = book === 'learning' ? Learning08 : Research08
+          return (
+            <Page
+              issue={issue}
+              study={profile.study}
+              close={() => {
+                openBook(undefined)
+                warn('')
+              }}
+              send={editProgress}
+              busy={busy}
+              reduced={prefs.prefs.reduced}
+            />
+          )
+        })()}
       {rehearse && <Practice modern current preferences={prefs} finish={() => practice(false)} />}
       {gallery && profile && (
         <Gallery profile={profile} markSeen={(id: string) => void seen(id)} close={() => browse(false)} />
@@ -693,7 +830,8 @@ export function App() {
       )}
       {(inRun
         ? slot.unavailable
-        : stored.unavailable || (view === 'lobby' && (slot.unavailable || device?.unavailable))) && (
+        : classic &&
+          (stored.unavailable || (view === 'lobby' && (slot.unavailable || device?.unavailable)))) && (
         <div role="status" data-testid="storage-off" className="warning">
           저장 불가 · 창을 닫으면 진행이 사라져요
         </div>
@@ -711,16 +849,15 @@ export function App() {
       )}
       {failedSave && (
         <Modal title="저장 안 됨" close={() => setFailedSave(undefined)}>
-          <p>
-            저장 권한이나 공간을 확인한 뒤 다시 시도하세요. 마지막 저장 기록은 유지됩니다. 연습은 진행과
-            연구점을 저장하지 않습니다.
-          </p>
+          <p>저장 권한이나 공간을 확인한 뒤 다시 시도하세요. 마지막 저장 기록은 유지됩니다.</p>
           {slot.raw && <Export run data={slot.raw} />}
           <div className="row">
             <button onClick={() => setFailedSave(undefined)}>돌아가기</button>
-            <button data-testid="memory-run" onClick={() => enterRun(memory(failedSave, true))}>
-              저장 없이 연습
-            </button>
+            {(!is08(failedSave) || classic) && (
+              <button data-testid="memory-run" onClick={() => enterRun(memory(failedSave, true))}>
+                저장 없이 연습
+              </button>
+            )}
             <button className="primary" data-testid="retry-save" onClick={() => void retrySave(failedSave)}>
               다시 저장
             </button>

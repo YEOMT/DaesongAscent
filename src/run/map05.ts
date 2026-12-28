@@ -1,3 +1,4 @@
+import { is08 } from './types'
 import type { MapKind, Node05, PageRun } from './types'
 // Data-only 20-floor reference. Do not consume combat, event, or loot RNG.
 export const roomName: Record<string, MapKind> = {
@@ -187,6 +188,8 @@ export function sample05<T>(s: PageRun, stream: string, values: readonly T[], co
   return result
 }
 export function nextNodes05(s: PageRun): Node05[] {
+  if (is08(s) && s.phase === 'ENROLL' && s.stage === 1 && !s.path.length && !s.currentNode)
+    return s.graph[0].filter((n) => n.subject && s.candidates.includes(n.subject))
   if (
     !s.roomComplete ||
     s.phase !== 'MAP' ||
@@ -213,7 +216,15 @@ export function publicMap05(s: PageRun) {
           ? ('past' as const)
           : ('later' as const)
   return s.graph.map((row) =>
-    row.map(({ id, floor, x, kind, next }) => ({ id, floor, x, kind, next: [...next], access: access(id) })),
+    row.map(({ id, floor, x, kind, next, subject }) => ({
+      id,
+      floor,
+      x,
+      kind,
+      next: [...next],
+      access: access(id),
+      ...(subject ? { subject } : {}),
+    })),
   )
 }
 export function reachable05(s: PageRun, kind: MapKind) {

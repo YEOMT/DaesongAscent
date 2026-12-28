@@ -3,6 +3,7 @@ import { fusionByPair, pairId06 } from '../content/catalog06'
 import type { EncounterId, RunCard } from '../core'
 import encounters from '../data06/encounters06.json'
 import { cardTable, starterOptions07, starterOptions06, expose } from './profile'
+import { starters08 } from './unlock08'
 import { validDeck } from './term'
 import { pool05, partner05, refreshLink05, linkOptions05 } from './pool05'
 import { roll05, sample05 } from './map05'
@@ -10,6 +11,7 @@ import {
   subjects06,
   type FestivalRun,
   is07,
+  is08,
   subjects07,
   type Subject07,
   type RunCommand,
@@ -71,9 +73,14 @@ function issue(s: FestivalRun, subject: Subject07, id: string, source: string | 
     upgrade: 0,
   }
 }
-const roster = (s: FestivalRun): readonly Subject07[] => (is07(s) ? subjects07 : subjects06)
+const roster = (s: FestivalRun): readonly Subject07[] =>
+  is08(s) ? s.candidates.filter((k) => s.unlock08.subjects.includes(k)) : is07(s) ? subjects07 : subjects06
 const starterIds = (s: FestivalRun, k: Subject07) =>
-  is07(s) ? starterOptions07(k) : starterOptions06(k as Subject06)
+  is08(s)
+    ? starters08(k).filter((id) => s.unlockedCardIds.includes(id))
+    : is07(s)
+      ? starterOptions07(k)
+      : starterOptions06(k as Subject06)
 export function beginDual(s: FestivalRun) {
   const offers = Object.fromEntries(
     roster(s)
@@ -91,6 +98,7 @@ function allowed(s: FestivalRun, k: Subject07, pick: DualPick) {
   if (
     !dual ||
     !dual.subjects.includes(k) ||
+    !roster(s).includes(k) ||
     s.enrolled.some((v) => v === k) ||
     !pick ||
     typeof pick !== 'object' ||
@@ -223,7 +231,9 @@ export function offer61(s: FestivalRun) {
         )
       return Number(id.slice(2)) <= 14 && id !== 'MA12'
     })
-    const id = valid.includes(partner) ? partner : sample05(s, '61/' + k, options, 1)[0]
+    const id = valid.includes(partner)
+      ? partner
+      : sample05(s, '61/' + k, is08(s) && !options.length ? valid : options, 1)[0]
     if (!id) throw Error('새 과목 보상 후보 누락')
     return issue(s, k, id, 61)
   })
@@ -278,6 +288,8 @@ export function formation06(
 ): EncounterId {
   if (kind === 'intro') return 'FEST_INTRO'
   if (kind === 'elite') {
+    if (is08(s) && s.floor === 70) return 'FEST_PARADE'
+
     const first = roll05({ ...s, currentNode: 'elite' }, 'order', 0, 2)
     return (s.local <= 7 ? first : 1 - first) ? 'FEST_ECHO' : 'FEST_SWEEP'
   }

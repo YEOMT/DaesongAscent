@@ -1,3 +1,7 @@
+import icons from '../../data08/subject-icons.json'
+import palette from '../../data08/palette.json'
+import { subjects } from '../common'
+import { HeroChoice } from '../mintCassette/Hero'
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import type { publicMap05 } from '../../run'
 import { MintIcon } from '../mintCassette/MintIcon'
@@ -21,9 +25,11 @@ type Page = ReturnType<typeof publicMap05>
 // coordinate space as the buttons, including when the phone changes orientation.
 export function Map05({
   page,
+  modern = false,
   enter,
   reduced,
 }: {
+  modern?: boolean
   page: Page
   enter: (id: string) => void
   reduced: boolean
@@ -31,7 +37,8 @@ export function Map05({
   const viewport = useRef<HTMLDivElement>(null)
   const pointer = useRef<{ id: number; x: number; y: number; top: number; moved: boolean } | null>(null)
   const nodes = page.flat()
-  const current = nodes.find((n) => n.access === 'current')!
+  const current = nodes.find((n) => n.access === 'current') ?? nodes[0]
+  const enrolling = nodes.some((n) => n.subject && n.access === 'next')
   const start = page[0][0].floor
   const height = pitch * (page.length - 1) + 128
   const y = (floor: number) => 64 + pitch * (page.length - 1 + start - floor)
@@ -128,7 +135,7 @@ export function Map05({
             {nodes.flatMap((n) =>
               n.next.map((id) => {
                 const dest = nodes.find((t) => t.id === id)!
-                const active = n.access === 'current'
+                const active = n.access === 'current' || (enrolling && n.access === 'next')
                 const past = n.access === 'past' && (dest.access === 'past' || dest.access === 'current')
                 const cy = y(n.floor) - pitch / 2
                 return (
@@ -158,19 +165,67 @@ export function Map05({
               key={n.id}
               data-node={n.id}
               className="pin05"
+              data-testid={n.subject ? 'course-' + n.subject : undefined}
+              data-course={n.subject}
+              data-risk={(modern && n.kind === 'elite') || undefined}
               data-state={n.access}
               data-dim={n.floor < current.floor && n.access === 'later'}
               data-boss={n.kind === 'exam'}
-              style={{ top: y(n.floor), left: n.x + '%' }}
+              style={{
+                top: y(n.floor),
+                left: n.x + '%',
+                ...(n.subject ? { background: palette[n.subject], color: '#212e48' } : {}),
+              }}
               aria-current={n.access === 'current' ? 'step' : undefined}
-              aria-label={n.floor + '층, ' + rooms[n.kind]}
+              aria-label={
+                n.subject
+                  ? subjects[n.subject] + (n.access === 'next' ? ' 수업 미리보기' : ' 수업')
+                  : n.floor + '층, ' + (modern && n.kind === 'elite' ? '위험 전투' : rooms[n.kind])
+              }
               disabled={n.access !== 'next'}
               onClick={() => enter(n.id)}
             >
-              <MintIcon
-                name={n.kind === 'intro' ? 'Room.battle' : `Room.${n.kind}`}
-                size={n.kind === 'exam' ? 28 : 24}
-              />
+              {n.subject ? (
+                <>
+                  <svg
+                    width="24"
+                    height="24"
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.8}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  >
+                    <path d={icons[n.subject]} />
+                  </svg>
+                  <b className="subject08">{subjects[n.subject]}</b>
+                </>
+              ) : modern && n.kind === 'elite' ? (
+                <>
+                  <MintIcon name="Room.battle" size={24} />
+                  <svg className="risk08" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M8 20V17C0 13 4 3 12 3S24 13 16 17V20Z"
+                      fill="#ff9573"
+                      stroke="#212e48"
+                      strokeWidth="2"
+                    />
+                    <path
+                      d="M8 11h1M15 11h1M12 19v-2"
+                      stroke="#212e48"
+                      strokeLinecap="round"
+                      strokeWidth="3"
+                    />
+                  </svg>
+                </>
+              ) : (
+                <MintIcon
+                  name={n.kind === 'intro' ? 'Room.battle' : `Room.${n.kind}`}
+                  size={n.kind === 'exam' ? 28 : 24}
+                />
+              )}
               {n.access === 'past' && (
                 <span className="visited072" aria-hidden="true">
                   <MintIcon name="Preview.check" size={15} />
@@ -180,19 +235,26 @@ export function Map05({
           ))}
         </div>
       </div>
-      <footer className="legend072">
-        <span>
-          {start}~{start + page.length - 1}층
-        </span>
-        <span>
-          <MintIcon name="Room.unknown" size={17} />
-          {rooms.unknown}
-        </span>
-        <button className="locate05" aria-label="현재 위치" onClick={() => locate(true)}>
-          <MintIcon name="Icon.target" />
-          {current.floor}층
-        </button>
-      </footer>
+      {enrolling ? (
+        <footer className="register08">
+          <b>첫 수업</b>
+          <HeroChoice />
+        </footer>
+      ) : (
+        <footer className="legend072">
+          <span>
+            {start}~{start + page.length - 1}층
+          </span>
+          <span>
+            <MintIcon name="Room.unknown" size={17} />
+            {rooms.unknown}
+          </span>
+          <button className="locate05" aria-label="현재 위치" onClick={() => locate(true)}>
+            <MintIcon name="Icon.target" />
+            {current.floor}층
+          </button>
+        </footer>
+      )}
     </section>
   )
 }

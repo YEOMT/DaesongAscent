@@ -1,7 +1,14 @@
 import { createRoot } from 'react-dom/client'
 import { useLayoutEffect, useRef } from 'react'
 import type { Prefs } from '../../app/preferences'
-import { is071, isPageRun, type RunState, type RunAction, type PageRun, type Room05 } from '../../run/types'
+import {
+  isStoryRun,
+  isPageRun,
+  type RunState,
+  type RunAction,
+  type PageRun,
+  type Room05,
+} from '../../run/types'
 import { playSfx } from '../../audio/sound'
 import { Prop071, Picture071, Changes071, hasProp, type Side, type SceneId } from './Note071'
 import { mintURL } from '../mintCassette/integration/assets'
@@ -232,7 +239,7 @@ export function playStory071(before: RunState, after: RunState, action: RunActio
       ? action.action
       : undefined
   const id = side && hasProp(r?.eventId) ? r.eventId : undefined
-  const arrival = is071(before) && before.phase !== 'BATTLE' && after.phase === 'BATTLE'
+  const arrival = isStoryRun(before) && before.phase !== 'BATTLE' && after.phase === 'BATTLE'
   const award = after.phase === 'SCHOOL' && after.room?.step === 'award'
   const victory = before.phase === 'BATTLE' && award && after.room?.eventId === 'E83'
   // A saved receipt accumulates all rewards. Animate only new changes, so
@@ -264,7 +271,7 @@ export function playStory071(before: RunState, after: RunState, action: RunActio
     seq: 'story/' + before.runId + '/' + before.visitId + '/' + before.rev,
     delivery,
     gain:
-      delivery && is071(before)
+      delivery && isStoryRun(before)
         ? {
             hand: before.pendingEffects.hand,
             block: before.pendingEffects.block,

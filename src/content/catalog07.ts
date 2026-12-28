@@ -202,9 +202,13 @@ if (
 export const roster07 = Object.fromEntries(
   [encounters.intro, ...encounters.common, ...encounters.elites, ...encounters.final].map((c) => [c.id, c]),
 ) as unknown as Record<
-  DawnEncounter,
+  Exclude<DawnEncounter, 'DAWN_RALLY'>,
   { actors: EnemyId[]; hp: number[]; floor?: number; from?: number; through?: number; place: string }
 >
+export const dawnTeams: Record<DawnEncounter, (typeof roster07)['DAWN_PAPER']> = {
+  ...roster07,
+  DAWN_RALLY: { actors: ['broom', 'sign'], hp: [74, 64], floor: 90, place: 'field' },
+}
 export function dawnEncounter(id: string): id is DawnEncounter {
-  return Object.hasOwn(roster07, id)
+  return Object.hasOwn(dawnTeams, id)
 }

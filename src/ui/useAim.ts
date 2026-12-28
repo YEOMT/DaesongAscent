@@ -68,7 +68,7 @@ export function useAim(
   submit: (command: Command) => void,
   practice?: string,
   help?: { close: () => void; pin: (el: HTMLElement) => void },
-  prefs: InputPrefs = { speed: 1, reduced: false },
+  prefs: InputPrefs = { speed: 2, reduced: false },
 ) {
   const [lift] = useState(createLift074)
   const [motion, setMotion] = useState(() => motionSpeed(prefs))

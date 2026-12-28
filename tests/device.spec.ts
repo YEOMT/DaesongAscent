@@ -217,7 +217,7 @@ for (const [width, height] of sizes) {
       const target = (id: string) => page.getByTestId(id)
       const tap = (id: string) => (width === 1366 ? target(id).click() : target(id).tap())
       const name = browserName + '-' + width
-      await page.goto('/')
+      await page.goto('/?classic')
       await checkLayout(page)
       if (width === 1366 || width === 390) await capture(page, name + '-lobby')
       await tap('experiments')
@@ -280,7 +280,7 @@ for (const path of ['/', '/DaesongAscent/']) {
       if (r.status() >= 400 || !r.url().startsWith('http://127.0.0.1:12574' + path)) bad.push(r.url())
     })
     page.on('pageerror', (e) => bad.push(e.message))
-    await page.goto('http://127.0.0.1:12574' + path)
+    await page.goto('http://127.0.0.1:12574' + path + '?deck=EN&enemy=BOOK&seed=1')
     await page.getByTestId('start').click()
     await page.getByTestId('end').click()
     await page.reload()

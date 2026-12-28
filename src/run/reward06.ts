@@ -5,7 +5,7 @@ import festival from '../data06/cards06.json'
 import { pool05 } from './pool05'
 import { sample05, roll05 } from './map05'
 import { expose } from './profile'
-import { is071, type FestivalRun, type Subject07 } from './types'
+import { isStoryRun, type FestivalRun, type Subject07 } from './types'
 
 // Frozen 04 grades. Those cards predate the numeric catalogue; the UI
 // mappings are not imported into saved gameplay.
@@ -120,7 +120,7 @@ export function reroll06(s: FestivalRun, offerId: string) {
     id: old.id + '-again',
     period: s.period,
     cards,
-    ...(is071(s) ? { key: old.key, tiers: cards.map(strictRarity) } : {}),
+    ...(isStoryRun(s) ? { key: old.key, tiers: cards.map(strictRarity) } : {}),
   }
   delete s.reroll
   expose(s, cards)

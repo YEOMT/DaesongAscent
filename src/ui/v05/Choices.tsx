@@ -1,3 +1,4 @@
+import { is08 } from '../../run'
 import { useRef, useState, useEffect, useId, type ReactNode, type PointerEvent } from 'react'
 import { type RunCard } from '../../core'
 import {
@@ -21,7 +22,11 @@ import { copyLabel } from '../Review'
 import { Modal, subjects } from '../common'
 import { MintIcon } from '../mintCassette/MintIcon'
 
-export type Actions05 = { s: PageRun; send: (a: RunAction) => void }
+export type Actions05 = {
+  expose?: (a: import('../../run/device').Exposure08) => void
+  s: PageRun
+  send: (a: RunAction) => void
+}
 export function Relic05({ id }: { id: string }) {
   const relic = relicUI[id]
   return (
@@ -222,17 +227,24 @@ export function swapLabel(s: PageRun, c: RunCard) {
 
 export function CardList05({
   s,
+  highlight,
   list = s.deck,
   select,
 }: {
   s: PageRun
+  highlight?: (card: RunCard) => boolean
   list?: RunCard[]
   select: (c: RunCard) => void
 }) {
   return (
     <div className="list05">
       {list.map((c) => (
-        <button key={c.uid} data-testid={'pick-' + c.uid} onClick={() => select(c)}>
+        <button
+          key={c.uid}
+          aria-pressed={highlight?.(c)}
+          data-testid={'pick-' + c.uid}
+          onClick={() => select(c)}
+        >
           <span>
             {cardUI[c.id] ? <Card041 {...c} ruleset={s.ruleset} size="mini" /> : <CardPicture id={c.id} />}
           </span>
@@ -270,7 +282,40 @@ export function Pick05({
   confirmLabel?: (c: RunCard) => string
 }) {
   const [chosen, pick] = useState<RunCard>()
-  const content = chosen ? (
+  const simple = is08(s) && confirm && (title.includes('제거') || s.room?.task === 'REMOVE')
+  const clearAll = s.phase === 'MAINTENANCE' && chosen?.type === 'pollution'
+  useEffect(() => {
+    if (!simple || !chosen) return
+    const url = location.href
+    const token = { remove08: chosen.uid }
+    history.pushState(token, '', url)
+    const back = () => pick(undefined)
+    window.addEventListener('popstate', back, { once: true })
+    return () => {
+      window.removeEventListener('popstate', back)
+      if (history.state?.remove08 === chosen.uid) history.back()
+    }
+  }, [simple, chosen])
+  const content = simple ? (
+    <>
+      <CardList05
+        s={s}
+        list={list}
+        highlight={chosen ? (c) => c.uid === chosen.uid || (!!clearAll && c.type === 'pollution') : undefined}
+        select={pick}
+      />
+      {chosen && (
+        <Modal title="제거하시겠습니까?" close={() => pick(undefined)}>
+          <div className="row wrap">
+            <button data-testid="confirm-edit" className="primary" onClick={() => accept(chosen)}>
+              예
+            </button>
+            <button onClick={() => pick(undefined)}>아니오</button>
+          </div>
+        </Modal>
+      )}
+    </>
+  ) : chosen ? (
     <>
       <CardInfo {...chosen} ruleset={s.ruleset} />
       <div className="row wrap">

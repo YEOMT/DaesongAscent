@@ -26,7 +26,7 @@ test(
   { tag: '@smoke' },
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
-    await page.goto('/?seed=17')
+    await page.goto('/?classic&seed=17')
     const click = (name: string) => id(page, name).click()
     const draws = await seedDraws(page, 0, 55)
     await click('new-run')
@@ -82,7 +82,7 @@ test(
 
 test('자유 전투는 확정할 때 새 시드를 뽑고 최댓값이 연속되면 0부터 이어진다', async ({ page }) => {
   const click = (name: string) => id(page, name).click()
-  await page.goto('/')
+  await page.goto('/?classic')
   const draws = await seedDraws(page, 0xffffffff, 0xffffffff)
   await click('open-lab')
   await expect(page.getByLabel(/시드/)).toHaveCount(0)
@@ -146,7 +146,7 @@ test('저장 권한 복구 후 재시도는 첫 추첨값 0을 유지한다', as
       get: () => (sessionStorage.getItem('allow-db') ? db : undefined),
     })
   })
-  await page.goto('/')
+  await page.goto('/?classic')
   const draws = await seedDraws(page, 0)
   const click = (name: string) => id(page, name).click()
   await click('new-run')

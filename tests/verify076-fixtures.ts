@@ -3,12 +3,14 @@ import {
   applyCommand,
   createRunBattle,
   runRuleset071,
+  runRuleset08,
   playOptions,
   validate,
   type CombatState,
 } from '../src/core'
 
 export type Case076 = {
+  tempo08?: boolean
   id: string
   up?: 0 | 1
   hero?: 'boy' | 'girl'
@@ -56,7 +58,7 @@ export function prepare076(spec: Case076) {
       applyCommand,
       playOptions,
       createRunBattle(config) {
-        s = createRunBattle(config)
+        s = createRunBattle(spec.tempo08 ? { ...config, ruleset: runRuleset08 } : config)
         return s
       },
     },

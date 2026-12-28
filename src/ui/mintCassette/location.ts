@@ -1,4 +1,11 @@
-import { runRuleset071, runRuleset07, runRuleset05, runRuleset06, type CombatState } from '../../core'
+import {
+  runRuleset08,
+  runRuleset071,
+  runRuleset07,
+  runRuleset05,
+  runRuleset06,
+  type CombatState,
+} from '../../core'
 import { is07, is06, isPageRun, isTermRun, type RunState } from '../../run/types'
 import visual from '../../data07/visual07.json'
 import { room, type ActorID } from './integration/mint'
@@ -10,7 +17,10 @@ export function locationFor(state?: CombatState, run?: RunState) {
   const config = combat?.runConfig
   const modern = run && isPageRun(run) ? run : undefined
   const source =
-    (run && is07(run)) || combat?.ruleset === runRuleset07 || combat?.ruleset === runRuleset071
+    (run && is07(run)) ||
+    combat?.ruleset === runRuleset07 ||
+    combat?.ruleset === runRuleset071 ||
+    combat?.ruleset === runRuleset08
       ? 'graduation'
       : (run && is06(run)) || combat?.ruleset === runRuleset06
         ? 'festival'
