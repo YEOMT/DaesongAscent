@@ -51,7 +51,9 @@ it('0.7.3 · 두 학생의 실제 발사 프레임과 접점, 시트 검증', ()
         }
       }
       if (style === 'guard' || style === 'special') {
-        expect(advance(105).pose).toBe(style === 'guard' && actor === 'girl' ? 'guard' : 'idle')
+        // Both sheets now include a dedicated brace, including the boy's bag.
+        expect(advance(105).pose).toBe(style === 'guard' ? 'guard' : 'idle')
+        if (style === 'guard') expect(sheet(actor, 'guard').src).not.toEqual(sheet(actor, 'idle').src)
         expect(render(flight(id, style, 0))).toEqual([])
         continue
       }

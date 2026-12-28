@@ -68,14 +68,33 @@ function packagedImages(htmlFile: string) {
     relics: 66,
     frames: 5,
     spots: 21,
-    actors: 23,
+    actors: 25,
     vfx: 24,
     rooms: 17,
   }
   const originals = Object.entries(inventory).flatMap(([dir, count]) => {
-    const files = readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }).filter((f) =>
+    const sourceFiles = readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }).filter((f) =>
       /\.(png|svg)$/.test(f),
     )
+    const files =
+      dir === 'actors'
+        ? sourceFiles.filter((file) => {
+            const archived = [
+              'staff.png',
+              'principalR4.png',
+              'technologyR4.png',
+              'ethicsHome07.png',
+              'socialHistory07.png',
+            ].includes(file)
+            if (archived) {
+              const key = readFileSync(join(root, dir, file), 'base64')
+              expect(web.has(key), file).toBe(false)
+              expect(embedded.has(key), file).toBe(false)
+            }
+            return !archived
+          })
+        : sourceFiles
+    if (dir === 'actors') expect(sourceFiles).toHaveLength(30)
     expect(files, dir).toHaveLength(count)
     return files.map((f) => {
       const name = join(dir, f)
@@ -92,7 +111,7 @@ function packagedImages(htmlFile: string) {
       return { name, path, index, size }
     })
   })
-  expect(originals).toHaveLength(471)
+  expect(originals).toHaveLength(473)
   const overlays = ['portrait', 'compact'].flatMap((ratio) =>
     ['common', 'advanced', 'rare', 'legend'].map((grade) => {
       const name = join('src/ui/v074/frames', ratio, grade + '.svg')
@@ -171,7 +190,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('0.7.3 · 웹·오프라인 원화 471개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
+test('0.7.6 · 웹·오프라인 원화 473개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
@@ -205,7 +224,7 @@ test('0.7.3 · 웹·오프라인 원화 471개', { tag: '@smoke' }, async ({ pag
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
   const registry = packagedImages(join(isolated, file))
-  expect(registry).toHaveLength(471 + 8)
+  expect(registry).toHaveLength(473 + 8)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {

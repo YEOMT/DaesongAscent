@@ -44,7 +44,7 @@ export function cast073(
   const support = style === 'special' || style === 'status'
   const recover = smooth((ms - impact) / Math.max(1, rest - impact))
   if (guard) {
-    if (actor === 'girl') f.pose = 'guard'
+    f.pose = 'guard'
     if (reduced) return f
     const brace = smooth(ms / impact) * (1 - recover)
     f.sy -= 0.03 * brace
@@ -65,12 +65,10 @@ export function cast073(
   const snap = Math.sin(Math.PI * clamp((ms - release) / Math.max(1, impact - release + 24)))
   f.pose =
     ms < release
-      ? actor === 'girl'
-        ? 'windup'
-        : 'idle'
-      : recover < 0.67
+      ? 'windup'
+      : recover < (actor === 'girl' ? 0.67 : 0.56)
         ? 'attack'
-        : actor === 'girl' && recover < 0.91
+        : recover < 0.91
           ? 'follow'
           : 'idle'
   f.rotate = -(lob ? 6 : 2.6) * wind + (lob ? -5 : 2) * extend - 2.1 * (snap + pulse)

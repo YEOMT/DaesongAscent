@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>대송 등반 · 전투 배우 검증</title>
+    <style>
+      body {
+        margin: 0;
+        background: #fcf8e8;
+        font-family: system-ui, sans-serif;
+        color: #172740;
+      }
+      main {
+        display: grid;
+        width: max-content;
+        background: #e1f5f2;
+        align-items: center;
+        text-align: center;
+      }
+      section {
+        display: contents;
+      }
+      section:nth-child(even) > div {
+        background: #fff9ec;
+      }
+      section:nth-child(3n) > div {
+        background: #91b4c4;
+      }
+      [data-shot] {
+        position: relative;
+      }
+      svg[data-actor] {
+        aspect-ratio: 1;
+      }
+      header {
+        background: #263a55;
+        color: white;
+        padding: 10px 0;
+      }
+      strong {
+        padding: 0 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./actors076.tsx"></script>
+  </body>
+</html>

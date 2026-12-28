@@ -1,3 +1,5 @@
+import { resolution, sparkTrail } from './v076/aftermath'
+import { prepare076 } from './v076/stage'
 import { attackPace } from './attackPace'
 import { beat073, contacts073, style073, camera073, pulse073 } from './contact073'
 import { haptics073 } from './haptics073'
@@ -44,6 +46,7 @@ export function scene(
     events,
     committed,
   )
+  const promise = resolution(before, events)
   const actors: Record<string, Rig> = {}
   for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[data-actor]'))
     actors[svg.dataset.actor!] = rig(svg)
@@ -69,12 +72,17 @@ export function scene(
           (h) => c.start + c.impact + (beat073(c, h) - c.firstHit) * c.spacing === group.at,
         ),
       }))
+      const flight = flightMs073(c.id, actor, style, c.impact, groups.length > 1 ? c.spacing : 0)
       return [
         c,
         {
           style,
           contacts,
-          flight: flightMs073(c.id, actor, style, c.impact, groups.length > 1 ? c.spacing : 0),
+          flight,
+          drawCard:
+            c.id === 'SC08' && !isBuildRuleset(before.ruleset)
+              ? undefined
+              : prepare076(c, before, contacts, flight),
         },
       ] as const
     }),
@@ -138,6 +146,14 @@ export function scene(
     }
   }
   function drawReactions(ms: number, reduced: boolean) {
+    const token = promise?.(ms, reduced)
+    if (token)
+      paint.illustration(
+        actors.student.guard(),
+        actors.student.unit(),
+        { 'data-promise': before.dawn!.promise!.id },
+        token,
+      )
     for (const { kind, sheet, target, start } of reactions) {
       if (ms < start) continue
       const pos = sheet
@@ -189,7 +205,7 @@ export function scene(
     const source = actors[action.source],
       t = ms - cut.start,
       age = t - impact
-    const { style, contacts, flight } = motion.get(cut)!
+    const { style, contacts, flight, drawCard } = motion.get(cut)!
     const material = materialOf(cut, source)
     const group = contacts.findLast((g) => g.at <= ms)
     const { x: dx, y: dy } = group
@@ -210,7 +226,9 @@ export function scene(
     // attacker's extended arm chases the knockback and cancels the separation.
     const active = hits.findLast((h) => elapsedOf(h) >= -45) ?? first
     const contactPoint =
-      active && style === 'melee' && !active.dodged && active.damage > 0 ? targetOf(active) : undefined
+      active && style === 'melee' && !active.dodged && active.damage > 0
+        ? actors[active.target].receiver()
+        : undefined
     // Choose one local pose per receiver. Earlier contacts keep their own
     // numbers and marks, but never compound transforms with a later one.
     const posed = new Set<string>()
@@ -249,6 +267,17 @@ export function scene(
         const palm = actors[active.target].guard()
         reach.x += (palm.x - reach.x) * 0.64
       }
+      // The whip runs from the handles to the receiver. Closing the whole
+      // distance with the wrist collapses the loop inside the enemy sprite.
+      if (
+        reach &&
+        drawCard &&
+        style === 'melee' &&
+        !['BA01', 'BA03', 'SC08', 'TE15', 'PE05', 'PE15', 'PE04'].includes(id)
+      ) {
+        const gap = (id === 'PE09' ? 154 : id === 'PE01' || id === 'PE17' ? 98 : 58) * source.unit()
+        reach.x -= Math.min(gap, Math.max(0, reach.x - source.emit().x) * 0.68)
+      }
       if (reach && active.dodged) reach.y -= stage.clientHeight * 0.15
       // Hold a single advancing pose through a burst, and restart recovery
       // only after the final contact in the current (possibly interrupted) cut.
@@ -271,14 +300,17 @@ export function scene(
       }
       // A skipped RAF or a direct seek into a flight still launches from
       // the pose at release. Keep that origin in unshaken screen coordinates.
-      if (!reduced && (style === 'shot' || style === 'arc' || style === 'wave')) {
+      if (
+        !reduced &&
+        ((drawCard && style !== 'melee') || style === 'shot' || style === 'arc' || style === 'wave')
+      ) {
         for (const g of contacts) {
-          if (ms < g.at - flight || ms > g.at + 85 || launches.has(g.at)) continue
+          if (ms < g.at - flight || launches.has(g.at)) continue
           pose(g.at - cut.start - flight)
           const pos =
             id === 'EN03' || id === 'EN06'
               ? source.guard()
-              : source.emit(g.strikes[0].hit === 2 || id === 'follow')
+              : source.emit(!drawCard && (g.strikes[0].hit === 2 || id === 'follow'))
           launches.set(g.at, shift(pos, -dx, -dy))
         }
       }
@@ -311,7 +343,7 @@ export function scene(
             actors.student.guard()
           paint.preset('neutral', pos, out, t / impact, 'BA')
         }
-      if (action.type === 'CARD_PLAYED') {
+      if (action.type === 'CARD_PLAYED' && !drawCard) {
         if (!single && styles.length) {
           const rule = styles[0]
           const pos = floor(rule) ? foot : guard
@@ -391,10 +423,10 @@ export function scene(
           'data-effect': 'heal',
           'data-tone': 'heal',
         })
-      if (id === 'TE_EN') paint.fusion('roof', pad, target, progress, reduced)
+      if (!drawCard && id === 'TE_EN') paint.fusion('roof', pad, target, progress, reduced)
       if (id === 'nextBlock' && before.played.some((uid) => before.cards[uid]?.id === 'TE_EN'))
         paint.fusion('restore', pad, pad, progress, reduced)
-      if (action.type === 'CARD_PLAYED') {
+      if (!drawCard && action.type === 'CARD_PLAYED') {
         if (id === 'SC_PE' && action.mode === 'heal') paint.fusion('heal', target, heart, age / 100, reduced)
         if (id === 'SC_PE' && action.mode === 'boost') paint.fusion('boost', hand, target, progress, reduced)
         if (id === 'EN_SC' && cost > 0) paint.fusion('tube', heart, pad, progress, reduced)
@@ -456,8 +488,8 @@ export function scene(
         paint.prop(id, shift(hand, 0, -31 * ratio), age, reduced)
       if (id === 'SC07' || (id === 'SC03' && action.spend))
         paint.prop('steam', shift(hand, 0, -40 * ratio), age, reduced)
-      if (id === 'PE08') paint.prop(id, device, age, reduced)
-      if (['PE04', 'PE07', 'PE08'].includes(id) && age < 55 && before.student.momentum)
+      if (!drawCard && id === 'PE08') paint.prop(id, device, age, reduced)
+      if (!drawCard && ['PE04', 'PE07', 'PE08'].includes(id) && age < 55 && before.student.momentum)
         paint.prop('steps', foot, age, reduced, before.student.momentum)
     }
     if (cut.stand?.after && !actors[cut.stand.target]) {
@@ -472,7 +504,7 @@ export function scene(
         if (cut.stand.after && !reduced) paint.thread(source.emit(), stand.emit(), clamp(age / 90), '#f9b831')
       }
     }
-    if (!first && cut.stroke && !(action.type === 'ENEMY_ACTED' && action.cancelled)) {
+    if (!drawCard && !first && cut.stroke && !(action.type === 'ENEMY_ACTED' && action.cancelled)) {
       const pos =
         source.kind === 'principal' && actors.e1
           ? midpoint(actors.e1.hurt(), hand)
@@ -483,11 +515,54 @@ export function scene(
     }
     if (!first && id === 'return') paint.mark(source.note(), 'hook', age, reduced)
     if (id === 'chair' || id === 'launcher' || id === 'nextBlock') paint.prop(id, device, age, reduced)
+    if (drawCard) {
+      const start = action.type === 'TRIGGERED' ? (scrapOrigins.get(action.uid ?? '') ?? device) : hand
+      const unit = Math.max(0.44, Math.min(1, source.unit()))
+      drawCard(
+        ms,
+        skin === 'girl',
+        cheap,
+        reduced,
+        unit,
+        start,
+        guard,
+        (at) => {
+          const pos = launches.get(at)
+          return pos ? shift(pos, dx, dy) : undefined
+        },
+        (name, h) => (h ? targetOf(h) : actors[name].hurt()),
+        (name) => actors[name].foot(),
+        paint.illustration,
+      )
+    }
+    if (!reduced && first && age >= 0 && age < 115 && (id === 'HI18' || id === 'SO17')) {
+      const from = actors[first.target].hurt()
+      const p = clamp(age / 115)
+      for (const entry of cut.entries) {
+        if (entry.target === first.target || !actors[entry.target]) continue
+        if (
+          id === 'HI18'
+            ? entry.type !== 'ADVANCED' || entry.effect !== 'POISON'
+            : entry.type !== 'OPENING_CHANGED' || entry.after <= entry.before
+        )
+          continue
+        const dest = actors[entry.target].note()
+        paint.illustration(
+          new DOMPoint(
+            from.x + (dest.x - from.x) * p,
+            from.y + (dest.y - from.y) * p - 22 * Math.sin(p * Math.PI),
+          ),
+          ratio,
+          { 'data-transfer076': entry.target },
+          sparkTrail(id, p),
+        )
+      }
+    }
     for (const hit of hits) {
       const actor = actors[hit.target]
       const target = targetOf(hit)
       const elapsed = elapsedOf(hit)
-      if (action.type === 'TRIGGERED') {
+      if (!drawCard && action.type === 'TRIGGERED') {
         const cause = action.cause
         if (cause === 'poison' || cause === 'resonance') {
           // These contacts originate inside the receiving actor.
@@ -496,6 +571,13 @@ export function scene(
         } else if (main === 'reel') {
           if (!reduced) paint.preset('reel', source.guard(), target, 1 + elapsed / impact, material)
         } else if (cause === 'burn') {
+          if (!reduced && action.cardId === 'SC20' && elapsed >= 0 && elapsed < 90)
+            paint.illustration(
+              actor.hurt(),
+              actor.unit(),
+              { 'data-settle076': hit.target },
+              sparkTrail('SC20', elapsed / 90),
+            )
           paint.scorch(actor.foot(), hit.target, elapsed, reduced)
         } else if (cause === 'machine' || cause === 'scrap' || cause === 'relic') {
           const home =
@@ -516,7 +598,7 @@ export function scene(
           if (main === 'land' && !reduced) paint.preset('land', foot, foot, t / impact, 'PE')
           paint.rebound(pos, target, elapsed, hit.raw, cause, reduced)
         }
-      } else if (!reduced && hit.raw > hit.disrupted) {
+      } else if (!drawCard && !reduced && hit.raw > hit.disrupted) {
         const row = contacts.find((g) => g.at === atOf(hit))
         if (row && row.strikes.find((h) => h.raw > h.disrupted) === hit && elapsed >= -flight) {
           const move =
@@ -568,10 +650,10 @@ export function scene(
       if (hit.damage && hit.cause !== 'burn') {
         const hurt = actor.hurt()
         if (cut.stroke === 'resonance07' && !reduced) paint.rings(hurt, elapsed / 390, false)
-        if (cut.stroke) paint.festival(cut.stroke, hurt, elapsed, reduced)
-        if (action.type === 'CARD_PLAYED' && feedback && hit.raw > hit.disrupted) {
+        if (!drawCard && cut.stroke) paint.festival(cut.stroke, hurt, elapsed, reduced)
+        if (!drawCard && action.type === 'CARD_PLAYED' && feedback && hit.raw > hit.disrupted) {
           paint.strike(id, hit.target, style, material, hurt, elapsed, feedback, skin === 'girl')
-        } else if (!cut.stroke)
+        } else if (!drawCard && !cut.stroke)
           paint.splash(
             hurt,
             material,
@@ -584,9 +666,10 @@ export function scene(
           )
         if (feedback && row?.final && feedback.level >= 3)
           paint.wake(actor.foot(), elapsed, feedback, hit.target === 'student', actor.unit())
-        if (id === 'TE04') paint.prop(id, hurt, elapsed, reduced)
+        if (!drawCard && id === 'TE04') paint.prop(id, hurt, elapsed, reduced)
       }
-      if (id === 'EN05' && block && !reduced) paint.thread(target, guard, clamp(elapsed / 100), '#298cd9')
+      if (!drawCard && id === 'EN05' && block && !reduced)
+        paint.thread(target, guard, clamp(elapsed / 100), '#298cd9')
       if (hit.opening || opening === hit.target) {
         const dest = marker(`[data-opening="${hit.target}"]`, shift(actor.hurt(), 0, 25))
         if (opening === hit.target && !reduced) {

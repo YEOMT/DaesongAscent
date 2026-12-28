@@ -2,6 +2,10 @@
 // The 3 extra frames change the drawing. They never create new contacts, timers or sounds.
 export function hasTeacherPoses(id: string) {
   return (
+    id === 'ethics' ||
+    id === 'science' ||
+    id === 'social' ||
+    id === 'vice' ||
     id === 'teacher' ||
     id === 'homeEc' ||
     id === 'pe' ||
