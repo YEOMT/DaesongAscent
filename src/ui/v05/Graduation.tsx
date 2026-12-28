@@ -1,3 +1,4 @@
+import { is08 } from '../../run'
 import { useState } from 'react'
 import {
   canReserve,
@@ -76,25 +77,27 @@ export function Major07({ s, send }: Props) {
           })}
         </section>
         <section aria-label="심화 방법">
-          {(Object.keys(methods) as MajorMethod[]).map((k) => (
-            <button
-              key={k}
-              data-testid={'method-' + k}
-              disabled={!options?.[k]}
-              aria-pressed={method === k}
-              onClick={() => choose(method === k ? undefined : k)}
-            >
-              <MintIcon name={`${k}07`} size={40} />
-              <span>
-                <b>{methods[k][0]}</b>
-                <small>
-                  {k === 'edit' && options
-                    ? '이 과목의 미강화 카드 ' + options.editable.length + '장 강화'
-                    : methods[k][1]}
-                </small>
-              </span>
-            </button>
-          ))}
+          {(Object.keys(methods) as MajorMethod[])
+            .filter((k) => !is08(s) || k !== 'contest' || (options && options.contest))
+            .map((k) => (
+              <button
+                key={k}
+                data-testid={'method-' + k}
+                disabled={!options?.[k]}
+                aria-pressed={method === k}
+                onClick={() => choose(method === k ? undefined : k)}
+              >
+                <MintIcon name={`${k}07`} size={40} />
+                <span>
+                  <b>{methods[k][0]}</b>
+                  <small>
+                    {k === 'edit' && options
+                      ? '이 과목의 미강화 카드 ' + options.editable.length + '장 강화'
+                      : methods[k][1]}
+                  </small>
+                </span>
+              </button>
+            ))}
         </section>
       </div>
       <div className="row wrap">
@@ -134,6 +137,7 @@ export function BellReserve({ s, send }: Props) {
 
 type DiplomaProps = {
   s: Run07
+  learning?: import('react').ReactNode
   profile: Profile
   retry: () => void
   practice: () => void
@@ -146,6 +150,7 @@ type DiplomaProps = {
 export function Graduation({
   s,
   profile,
+  learning,
   retry,
   practice,
   deck,
@@ -186,6 +191,7 @@ export function Graduation({
             덱 보기 · {s.deck.length}장
           </button>
           <button onClick={relics}>유물 {s.relics.length + Number(!!s.majorRelic)}개</button>
+          {learning}
           <button onClick={history}>기록</button>
           <button data-testid="home" onClick={home}>
             로비

@@ -1,0 +1,206 @@
+[
+  {
+    "id": "BA01",
+    "speed": 1,
+    "ms": 2576,
+    "clean": true,
+    "hits": [
+      {
+        "from": "student",
+        "id": "BA01",
+        "to": "e1",
+        "raw": 7,
+        "damage": 7,
+        "block": 0,
+        "dodge": false,
+        "disrupt": 0,
+        "kill": false
+      }
+    ],
+    "marks": {
+      "BA01": [
+        {
+          "phase": "prepare",
+          "shapes": 2,
+          "width": 8,
+          "height": 13,
+          "ms": 147
+        },
+        {
+          "phase": "travel",
+          "shapes": 2,
+          "width": 8,
+          "height": 14,
+          "ms": 953
+        },
+        {
+          "phase": "contact",
+          "shapes": 6,
+          "width": 42,
+          "height": 53,
+          "ms": 1330
+        },
+        {
+          "phase": "finish",
+          "shapes": 6,
+          "width": 27,
+          "height": 47,
+          "ms": 1851
+        }
+      ]
+    }
+  },
+  {
+    "id": "SC12",
+    "speed": 1,
+    "ms": 2631,
+    "clean": true,
+    "hits": [
+      {
+        "from": "student",
+        "id": "SC12",
+        "to": "e1",
+        "raw": 25,
+        "damage": 25,
+        "block": 0,
+        "dodge": false,
+        "disrupt": 0,
+        "kill": false
+      }
+    ],
+    "marks": {
+      "SC12": [
+        {
+          "phase": "prepare",
+          "shapes": 24,
+          "width": 0,
+          "height": 19,
+          "ms": 166
+        },
+        {
+          "phase": "travel",
+          "shapes": 24,
+          "width": 47,
+          "height": 78,
+          "ms": 1018
+        },
+        {
+          "phase": "contact",
+          "shapes": 46,
+          "width": 563,
+          "height": 71,
+          "ms": 1371
+        },
+        {
+          "phase": "finish",
+          "shapes": 46,
+          "width": 704,
+          "height": 107,
+          "ms": 1829
+        }
+      ]
+    }
+  },
+  {
+    "id": "BA01",
+    "speed": 2,
+    "ms": 1335,
+    "clean": true,
+    "hits": [
+      {
+        "from": "student",
+        "id": "BA01",
+        "to": "e1",
+        "raw": 7,
+        "damage": 7,
+        "block": 0,
+        "dodge": false,
+        "disrupt": 0,
+        "kill": false
+      }
+    ],
+    "marks": {
+      "BA01": [
+        {
+          "phase": "prepare",
+          "shapes": 2,
+          "width": 8,
+          "height": 13,
+          "ms": 91
+        },
+        {
+          "phase": "travel",
+          "shapes": 2,
+          "width": 8,
+          "height": 14,
+          "ms": 506
+        },
+        {
+          "phase": "contact",
+          "shapes": 6,
+          "width": 42,
+          "height": 53,
+          "ms": 666
+        },
+        {
+          "phase": "finish",
+          "shapes": 6,
+          "width": 27,
+          "height": 47,
+          "ms": 951
+        }
+      ]
+    }
+  },
+  {
+    "id": "SC12",
+    "speed": 2,
+    "ms": 1406,
+    "clean": true,
+    "hits": [
+      {
+        "from": "student",
+        "id": "SC12",
+        "to": "e1",
+        "raw": 25,
+        "damage": 25,
+        "block": 0,
+        "dodge": false,
+        "disrupt": 0,
+        "kill": false
+      }
+    ],
+    "marks": {
+      "SC12": [
+        {
+          "phase": "prepare",
+          "shapes": 24,
+          "width": 1,
+          "height": 19,
+          "ms": 151
+        },
+        {
+          "phase": "travel",
+          "shapes": 24,
+          "width": 47,
+          "height": 79,
+          "ms": 568
+        },
+        {
+          "phase": "contact",
+          "shapes": 46,
+          "width": 563,
+          "height": 71,
+          "ms": 740
+        },
+        {
+          "phase": "finish",
+          "shapes": 46,
+          "width": 665,
+          "height": 101,
+          "ms": 1034
+        }
+      ]
+    }
+  }
+]

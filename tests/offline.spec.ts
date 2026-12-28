@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process'
+import { install } from './device-checkpoint'
 import { test, expect } from '@playwright/test'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -11,7 +13,9 @@ test('단일 HTML · 네트워크 없이 열고, 전투 후 새로고침해 이�
   page.on('request', (r) => {
     if (!r.isNavigationRequest() && !r.url().startsWith('data:')) errors.push(r.url())
   })
-  await page.goto(pathToFileURL(resolve('dist/DaesongAscent-v' + version + '.html')).href)
+  await page.goto(
+    pathToFileURL(resolve('dist/DaesongAscent-v' + version + '.html')).href + '?deck=EN&enemy=BOOK&seed=1',
+  )
   await page.getByTestId('start').click()
   await page.getByTestId('end').click()
   await page.reload()
@@ -30,7 +34,25 @@ test('0.5 단일 HTML · 오프라인 수강, 선택한 첫 손과 설정 재실
   })
   await page.goto(pathToFileURL(resolve('dist/DaesongAscent-v' + version + '.html')).href)
   const click = (id: string) => page.getByTestId(id).click()
-  for (const id of ['new-run', 'create-run', 'course-TE', 'starter-TE02']) await click(id)
+  // Resume an actual legacy enrolment offline. Technology is learned later in new games.
+  const original = execFileSync(
+    process.execPath,
+    [
+      '--import',
+      'tsx',
+      '--input-type=module',
+      '-e',
+      `
+  import {blankProfile,start05,exportRun} from './src/run/index.ts'
+  const profile=blankProfile('portable'),state=start05(11,'old',profile)
+  console.log(JSON.stringify({profile,active:{raw:exportRun(state),runId:state.runId,rev:0},milestones:[]}))
+  `,
+    ],
+    { encoding: 'utf8' },
+  )
+  await expect(page.getByTestId('gallery')).toBeEnabled()
+  await install(page, JSON.parse(original))
+  for (const id of ['course-TE', 'starter-TE02']) await click(id)
   await expect(page.locator('.card[data-id=TE02]')).toHaveCount(1)
   await expect(page.locator('[data-resource=parts]')).toContainText('1')
   await click('settings')

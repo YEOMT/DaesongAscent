@@ -983,6 +983,7 @@ export function painter(stage: HTMLElement) {
     age: number,
     reduced: boolean,
     impact?: Impact,
+    immediate = false,
   ) {
     const tags = {
       'data-source': hit.source,
@@ -1018,7 +1019,7 @@ export function painter(stage: HTMLElement) {
           loss,
           `−${hit.damage}`,
           hit.cause === 'burn' || hit.cause === 'poison' ? '#69E798' : '#FF8582',
-          age - (hit.blocked ? 26 : 0),
+          age - (hit.blocked && !immediate ? 26 : 0),
           0,
           false,
           reduced,
@@ -1416,6 +1417,94 @@ export function painter(stage: HTMLElement) {
     splash,
     // A pair of inked skid marks ties the largest knockbacks to the floor.
     // Its lifetime follows the contact clock, including skips and reduced mode.
+    dash08(foot: DOMPoint, t: number, unit: number) {
+      const rush = clamp((t - 0.35) / 0.65)
+      if (!rush) return
+      const { x, y } = point(foot),
+        m = Math.sin(Math.PI * rush)
+      for (let i = 0; i < 3; i++)
+        shape('path', {
+          'data-dash08': i,
+          d: 'M0 0h' + -unit * m * (49 + 22 * i),
+          transform: 'translate(' + (x - 37 * unit) + ' ' + (y - (16 + 22 * i) * unit) + ')',
+          stroke: i === 1 ? ink : paper,
+          'stroke-width': 2 + i * 0.4,
+          opacity: 0.66 * m,
+        })
+    },
+    punch08(contact: DOMPoint, foot: DOMPoint, t: number, level: number, grounded: boolean) {
+      if (level >= 3 && grounded && t >= 0.73) {
+        const { x, y } = point(foot),
+          progress = (t - 0.73) / 0.27
+        shape('ellipse', {
+          'data-landing08': level,
+          cx: x,
+          cy: y,
+          rx: (26 + progress * 36) * scale,
+          ry: (5 + progress * 3) * scale,
+          fill: 'none',
+          stroke: paper,
+          'stroke-width': (4 - 3 * progress) * scale,
+          opacity: 1 - progress,
+        })
+      }
+      if (t > 0.57) return
+      const { x, y } = point(contact),
+        p = t / 0.57
+      const count = [0, 3, 5, 11, 17][level]
+      const radius = scale * (18 + level * 7) * (1 + p * 0.96)
+      if (p < 0.46)
+        shape('ellipse', {
+          'data-contact08': level,
+          cx: x,
+          cy: y,
+          rx: scale * (3 + level * 1.8),
+          ry: scale * (4 + level * 2.5),
+          fill: '#ffefc5',
+          opacity: 1 - p / 0.46,
+        })
+      if (level === 4)
+        for (const sign of [-1, 1])
+          shape('path', {
+            'data-line08': sign,
+            d: 'M-5 -32Q17 0 -5 32M-11 -22Q3 0 -11 22',
+            transform:
+              'translate(' +
+              (x + radius * sign * 0.78) +
+              ' ' +
+              y +
+              ') scale(' +
+              sign * scale +
+              ' ' +
+              scale +
+              ')',
+            stroke: '#fff2c5',
+            fill: 'none',
+            'stroke-width': 3,
+            opacity: 1 - p,
+          })
+      for (let i = 0; i < count; i++) {
+        const theta = (i * Math.PI * 2) / count + 0.19,
+          rad = radius * (i % 2 ? 0.86 : 1.14)
+        shape('path', {
+          'data-chip08': level,
+          transform:
+            'translate(' +
+            (x + rad * Math.cos(theta)) +
+            ' ' +
+            (y + rad * 0.72 * Math.sin(theta) + p * p * 13) +
+            ') rotate(' +
+            ((theta * 180) / Math.PI + 31 * p) +
+            ') scale(' +
+            scale * (1 - p) * (level > 2 ? 1.25 : 0.83) +
+            ')',
+          d: i % 2 ? 'M-6 -1L3 -3L6 1L-5 2Z' : 'M-5 -2L4 0L-4 2Z',
+          fill: i % 3 === 2 ? '#ff9076' : '#fff0c7',
+          stroke: ink,
+          'stroke-width': 1.3,
+        })
+      }
+    },
     wake(foot: DOMPoint, age: number, impact: Impact, player: boolean, unit: number) {
       const t = (age - impact.stop) / (132 - impact.stop)
       if (t < 0 || t >= 1) return

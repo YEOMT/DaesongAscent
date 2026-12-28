@@ -25,7 +25,7 @@ test('정규 기술 · 첫 짝꿍과 직접 버리기, 연구점 보존', { tag:
     await idle()
   }
   await page.setViewportSize({ width: 1280, height: 720 })
-  await page.goto('/')
+  await page.goto('/?classic')
   await expect(page.locator('img.mint-title-art')).toBeInViewport()
   // New climbs use 07. Resume a real, unmodified four-subject enrollment.
   const snapshot = JSON.parse(
@@ -186,7 +186,7 @@ process.stdout.write(JSON.stringify({profile:p,active:{raw:exportRun(s),runId:s.
       { encoding: 'utf8' },
     ),
   ) as { profile: Profile; active: { raw: string; runId: string; rev: number } }
-  await page.goto('/')
+  await page.goto('/?classic')
   const click = (id: string) => page.getByTestId(id).click({ timeout: 6000 })
   await expect(page.getByTestId('gallery')).toBeEnabled()
   await page.evaluate(

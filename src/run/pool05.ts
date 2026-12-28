@@ -1,19 +1,22 @@
 import dawn from '../data07/cards07.json'
 import { dawnRelic, poisonSource } from './capabilities07'
 import { pairs05, pairs06, pairs07 } from '../content/advanced'
-import { base } from '../content'
+import { partner08 } from './unlock08'
 import { manuscriptSources, usable05 } from './capabilities05'
-import { effectiveCard, type RunCard } from '../core'
+import { effectiveCard } from '../core'
 import course from '../data05/cards05.json'
 import { roll05, sample05 } from './map05'
 import { cardTable } from './profile'
 import { partner04, pool04, relicReady } from './pool04'
 import { qualified, normal } from './term'
-import { isFestivalRun, is07, type PageRun, type Subject07 } from './types'
+import { isFestivalRun, is07, is08, type PageRun, type Subject07 } from './types'
 import additions from '../data06/cards06.json'
-import { festivalRelic, hasExpensive } from './capabilities06'
+import { festivalRelic, hasExpensive, payable } from './capabilities06'
 
-const allPairs = (s: PageRun) => Object.values(is07(s) ? pairs07 : isFestivalRun(s) ? pairs06 : pairs05)
+const allPairs = (s: PageRun) =>
+  Object.values(is07(s) ? pairs07 : isFestivalRun(s) ? pairs06 : pairs05).filter(
+    (p) => !is08(s) || s.unlock08.fusions.includes(p.id),
+  )
 function inPair(id: string) {
   return pairs07[id].subjects as Subject07[]
 }
@@ -56,6 +59,7 @@ export function refreshLink05(s: PageRun) {
   s.activeLink = s.selectedLink && linkOptions05(s).includes(s.selectedLink) ? s.selectedLink : false
 }
 export function partner05(s: PageRun) {
+  if (is08(s) && s.starterId && s.starterId !== 'TE05') return partner08(s.starterId) ?? ''
   return (
     dawn.find((c) => c.id === s.starterId)?.openingCandidate ??
     additions.find((c) => c.id === s.starterId)?.openingCandidate ??
@@ -65,6 +69,7 @@ export function partner05(s: PageRun) {
 }
 
 export function pool05(s: PageRun, k: Subject07, deck = s.deck) {
+  if (is08(s) && (!s.enrolled.includes(k) || !s.unlock08.subjects.includes(k))) return []
   if (k === 'HI' || k === 'HO' || k === 'SO' || k === 'ET')
     return is07(s)
       ? s.unlockedCardIds.filter((id) => id.startsWith(k) && (id !== 'HI05' || poisonSource(deck)))
@@ -108,13 +113,16 @@ export function relicReady05(s: PageRun, id: string) {
     c,
     card: effectiveCard(c.id, c.upgrade, undefined, s.ruleset),
   }))
-  const affordable = (n: number, except?: RunCard) =>
-    legal
-      .filter((x) => x.c !== except)
-      .map((x) => x.card.cost)
-      .sort((a, b) => a - b)
+  function combination(n: number, last?: (typeof legal)[number]) {
+    const cheapest = legal
+      .filter((x) => x !== last)
+      .sort((a, b) => a.card.cost - b.card.cost)
       .slice(0, n)
-      .reduce((a, b) => a + b, 0)
+    return payable(
+      s,
+      [...cheapest, ...(last ? [last] : [])].map((x) => x.card),
+    )
+  }
   switch (id) {
     case 'R25':
       return (
@@ -133,14 +141,10 @@ export function relicReady05(s: PageRun, id: string) {
       return (
         mu &&
         legal.length >= 3 &&
-        legal.some(
-          ({ card, c }) =>
-            (card.kind === 'ATTACK' || card.kind === 'BY_MODE') &&
-            card.cost + affordable(2, c) <= base.energy,
-        )
+        legal.some((x) => (x.card.kind === 'ATTACK' || x.card.kind === 'BY_MODE') && combination(2, x))
       )
     case 'R29':
-      return mu && legal.length >= 2 && affordable(2) <= base.energy
+      return mu && legal.length >= 2 && combination(2)
     case 'R30':
       return (
         mu &&
@@ -153,7 +157,7 @@ export function relicReady05(s: PageRun, id: string) {
                 x.c.subject &&
                 x.c.subject !== c.subject &&
                 s.enrolled.some((k) => k === x.c.subject) &&
-                card.cost + x.card.cost <= base.energy,
+                payable(s, [card, x.card]),
             ),
         )
       )

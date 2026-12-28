@@ -39,7 +39,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   page.on('response', (response) => {
     if (response.status() >= 400) problems.push(response.status() + ' ' + response.url())
   })
-  await page.goto('/')
+  await page.goto('/?classic')
 })
 
 test.afterEach(async ({ page }) => {

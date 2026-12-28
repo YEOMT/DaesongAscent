@@ -1,3 +1,5 @@
+import { is08 } from '../../run'
+import teachers08 from '../../data08/teachers.json'
 import { useState } from 'react'
 import {
   subjects06,
@@ -30,7 +32,7 @@ export const staff = {
   SO: 'social',
 } as const
 type Props = Actions05 & { s: FestivalRun }
-export function DualSelect({ s, send, revealTab }: Props & { revealTab?: () => void }) {
+export function DualSelect({ s, send, revealTab, expose }: Props & { revealTab?: () => void }) {
   const dual: DualChoice = s.dual!
   const [tab, focus] = useState<Subject07>()
   const [editing, edit] = useState(false)
@@ -48,7 +50,7 @@ export function DualSelect({ s, send, revealTab }: Props & { revealTab?: () => v
           두 과목 수강 신청 <small>{pair.length} / 2</small>
         </h1>
         <div className="courses05 dual-teachers" data-dawn={is07(s)}>
-          {(is07(s) ? subjects07 : subjects06)
+          {(is08(s) ? s.candidates : is07(s) ? subjects07 : subjects06)
             .filter((k) => !s.enrolled.some((old) => old === k))
             .map((k) => (
               <button
@@ -84,7 +86,7 @@ export function DualSelect({ s, send, revealTab }: Props & { revealTab?: () => v
     (!picks[pair[0]]?.replace || picks[pair[0]]?.replace !== picks[pair[1]]?.replace)
   const currentLink = link ?? s.selectedLink
   return (
-    <div className="dual06">
+    <div className="dual06" data-study={is08(s) || undefined}>
       <div className="dual-head">
         <button
           aria-label="과목 다시 선택"
@@ -109,6 +111,7 @@ export function DualSelect({ s, send, revealTab }: Props & { revealTab?: () => v
             data-course={k}
             onClick={() => {
               if (k !== active) revealTab?.()
+              if (is08(s)) expose?.({ kind: 'DUAL', id: k })
               focus(k)
             }}
           >
@@ -134,6 +137,11 @@ export function DualSelect({ s, send, revealTab }: Props & { revealTab?: () => v
             data-active={k === active}
             aria-label={subjects[k] + ' 시작 카드'}
           >
+            {is08(s) && (
+              <div className="greeting08">
+                <b>{teachers08[k][2]}</b> · {teachers08[k][3]}
+              </div>
+            )}
             <div className="dual-summary" data-course={k}>
               <Portrait actor={staff[k]} />
               <b>{subjects[k]}</b>

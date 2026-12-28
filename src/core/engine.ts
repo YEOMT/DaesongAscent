@@ -7,6 +7,7 @@ import { isVisitorMove } from '../content/visitors'
 import {
   base,
   primeFactor,
+  runRuleset08,
   isCourseRuleset,
   isRegularEncounter,
   isAscentRuleset,
@@ -1677,7 +1678,9 @@ class Resolution {
         e.recordedKind = kind
         this.marker('GRADE', 1, e.instanceId)
       } else if (position === 1 && e.intent === 'edit') {
-        e.edited = kind !== e.recordedKind
+        e.edited =
+          kind !== e.recordedKind &&
+          (this.s.ruleset !== runRuleset08 || this.s.runConfig?.period !== 20 || !!e.recordedKind)
         this.marker('GRADE', e.edited ? 1 : 0, e.instanceId)
       } else if (position === 3 && e.intent === 'ensemble') {
         e.thirdKind = kind

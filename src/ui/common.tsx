@@ -28,6 +28,11 @@ export const deckNames = {
 }
 export const subjects: Record<string, string> = { ...deckNames, BA: '기본' }
 export const encounterNames = {
+  CAMPUS_TEAM: '복도 당번',
+  FIELD_TEAM: '운동장 순찰',
+  STREET_TEAM: '하굣길 소동',
+  FEST_PARADE: '전야제 행진',
+  DAWN_RALLY: '새벽 집합',
   BOOK: '뒤틀린 교과서',
   RUSH: '지옥의 킥보드',
   NOISE: '고장난 스피커',

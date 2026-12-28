@@ -3,7 +3,7 @@ import { roll05, sample05 } from './map05'
 import { build05, older05, partner05, pool05, relicPool05 } from './pool05'
 import { expose } from './profile'
 import { olderFourth, strictRarity } from './reward06'
-import type { Offer, Room05, Run071, Subject07 } from './types'
+import type { Offer, Room05, RunStory, Subject07 } from './types'
 type Source = keyof typeof rules071.weights
 type Slot = string | string[] | { fixed: string }
 type Candidate = {
@@ -198,7 +198,7 @@ export function offer071({
   }
 }
 
-function draw(s: Run071, source: Source, slots: Slot[], key: string) {
+function draw(s: RunStory, source: Source, slots: Slot[], key: string) {
   const roll = (stream: string, i: number) => roll05(s, '071/' + key + '/' + stream, i, 10000)
   const pool = s.enrolled.flatMap((subject) =>
     pool05(s, subject).map((id) => ({
@@ -227,7 +227,7 @@ function draw(s: Run071, source: Source, slots: Slot[], key: string) {
   return proposal
 }
 
-function combatSlots(s: Run071): Slot[] {
+function combatSlots(s: RunStory): Slot[] {
   if (s.stage === 5) {
     const rest = s.enrolled.filter((k) => k !== s.major)
     const secondary = rest[s.primaryCursor]
@@ -251,7 +251,7 @@ function combatSlots(s: Run071): Slot[] {
   return slots
 }
 
-export function reward071(s: Run071, elite: boolean): Offer {
+export function reward071(s: RunStory, elite: boolean): Offer {
   const source = elite ? 'elite' : 'normal'
   const key = s.visitId + '-' + source
   if (s.offer?.key === key) return s.offer
@@ -266,7 +266,7 @@ export function reward071(s: Run071, elite: boolean): Offer {
   }
 }
 
-export function shop071(s: Run071, r: Room05) {
+export function shop071(s: RunStory, r: Room05) {
   const key = s.visitId + '-shop'
   if (r.key === key) return
   const first = s.stage === 5 ? s.major! : s.stage === 4 ? s.teachers : s.currentTeacher!
@@ -310,7 +310,7 @@ export function eliteRelics071(pool: Relic[], previous: string[], held: string[]
   }
   return picked.map((row) => row.id)
 }
-export function elite071(s: Run071) {
+export function elite071(s: RunStory) {
   const rows = relicPool05(s).map((id) => {
     const subject = relicSubject(id)
     return { id, subject, relevant: !!subject && (subject === s.major || s.enrolled.includes(subject)) }

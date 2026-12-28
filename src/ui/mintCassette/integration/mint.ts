@@ -42,7 +42,7 @@ export function room(
     const match = [dawn.intro, ...dawn.common, ...dawn.elites, ...dawn.final].find(
       (row) => row.id === encounter,
     )
-    const place = (match?.place ?? 'indoor') as Place
+    const place = (encounter === 'DAWN_RALLY' ? 'field' : (match?.place ?? 'indoor')) as Place
     return { zone, place, curtain: place === 'indoor', path: graduation.dawn[place] }
   }
   if ((source === 'festival' || source === 'graduation') && zone === 3) {
@@ -50,15 +50,16 @@ export function room(
     const match =
       encounters.elites.find((e) => e.id === encounter) ??
       encounters.common.find((_, i) => encounter === 'FEST_' + (i + 1))
-    const place = (match?.place ?? 'indoor') as Place
+    const place = (encounter === 'FEST_PARADE' ? 'field' : (match?.place ?? 'indoor')) as Place
     return { zone, place, curtain: place === 'indoor', path: visual.festival[place] }
   }
   const field =
-    ['RUSH', 'BROADCAST', 'CLEAT', 'SIGN'].includes(encounter) || (encounter === 'EXAM' && teacher === 'pe')
+    ['FIELD_TEAM', 'RUSH', 'BROADCAST', 'CLEAT', 'SIGN'].includes(encounter) ||
+    (encounter === 'EXAM' && teacher === 'pe')
   const place: Place =
     source === 'preview' && previewPlace
       ? previewPlace
-      : ['SENIOR', 'TAXI', 'HUSTLER'].includes(encounter)
+      : ['STREET_TEAM', 'SENIOR', 'TAXI', 'HUSTLER'].includes(encounter)
         ? 'alley'
         : field
           ? 'field'

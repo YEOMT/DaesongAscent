@@ -1,0 +1,167 @@
+.ascent05 .book05 {
+  position: relative;
+}
+.ascent05 .book05 .admission08 {
+  position: absolute;
+  inset: clamp(56px, 9vh, 78px) 8px 8px;
+  z-index: 4;
+  overflow: auto;
+  border: 2px solid #212e48;
+  border-radius: 12px;
+  background: #fffdf5;
+  box-shadow:
+    0 8px 0 #212e4826,
+    0 0 0 500px #20344821;
+  overscroll-behavior: contain;
+}
+.ascent05 .teacher08 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  max-width: 94%;
+  margin: auto;
+}
+.ascent05 .teacher08 [data-portrait] {
+  flex: none;
+  width: clamp(100px, 17vh, 168px);
+  height: clamp(100px, 17vh, 168px);
+}
+.teacher08 h2 {
+  font-size: clamp(18px, 2.5vw, 24px);
+  line-height: 1.43;
+  word-break: keep-all;
+}
+.teacher08 b,
+.greeting08 b {
+  color: #326b68;
+}
+.teacher08 button {
+  flex: none;
+  font-size: 14px;
+}
+.teacher08 button svg {
+  width: 18px;
+  height: 18px;
+}
+.ascent05 .pin05[data-risk] {
+  border: 3px solid #212e48;
+}
+.risk08 {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+}
+.subject08 {
+  font-size: 14px;
+  position: absolute;
+  top: calc(100% + 7px);
+  line-height: 1.25;
+  background: #f2f7ef;
+  white-space: nowrap;
+  color: #212e48;
+}
+.register08,
+.payout08 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 6px;
+  border-top: 1px solid #accbc4;
+  background: #fffdf6;
+}
+.register08 b {
+  font-size: 15px;
+}
+.payout08 {
+  border-radius: 10px;
+  background: #d8f4e7;
+}
+.list05 button[aria-pressed='true'] {
+  outline: 4px solid #ef8c6a;
+  outline-offset: -4px;
+  background: #fff2c5;
+}
+.mint-game .event05[data-risk] .caption072 {
+  display: block;
+  white-space: normal;
+  line-height: 1.5;
+  font-size: 16px;
+  word-break: keep-all;
+  overflow: visible;
+  height: auto;
+}
+.mint-game .event05[data-risk] .choices071 button {
+  height: auto;
+  min-width: 0;
+  max-width: 300px;
+  padding: 14px;
+}
+@media (max-width: 625px) {
+  .ascent05 .teacher08 {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    width: 100%;
+    max-width: none;
+  }
+  .ascent05 .teacher08 [data-portrait] {
+    width: 80px;
+    height: 90px;
+  }
+  .ascent05 .teacher08 button {
+    grid-column: 1/-1;
+    justify-self: center;
+    min-height: 39px;
+  }
+  .teacher08 p {
+    font-size: 14px;
+  }
+  .register08 .hero-choice button {
+    font-size: 14px;
+    padding: 2px 6px;
+  }
+  .ascent05 .book05 .admission08 {
+    inset: 58px 3px 3px;
+    padding-inline: 8px;
+  }
+  .register08 {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+}
+
+/* The discovery transaction initially reveals only the first course. Keep
+   the second course behind its own tab at desktop widths too. */
+.ascent05 .dual06[data-study] .dual-tabs {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.dual06[data-study] .dual-row[data-active='false'] {
+  display: none;
+}
+.dual06[data-study] .dual-row .greeting08 {
+  grid-column: 1/-1;
+}
+@media (min-width: 681px) {
+  .dual06[data-study] .dual-tabs button {
+    min-width: 175px;
+  }
+  .dual06[data-study] .dual-tabs svg {
+    width: 66px;
+    height: 66px;
+  }
+  .dual06[data-study] .dual-tabs small {
+    display: block;
+  }
+  .dual06[data-study] .dual-row .offer05 {
+    max-width: 210px;
+  }
+}
+.ascent05 .picks05 .offer05 .sample-art {
+  height: 100%;
+}
+.ascent05 .picks05 .offer05 .sample-art > b {
+  margin-top: auto;
+}

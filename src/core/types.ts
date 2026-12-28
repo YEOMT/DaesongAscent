@@ -9,6 +9,7 @@ export const subjects07 = [...subjects06, 'HI', 'HO', 'ET', 'SO'] as const
 export type Subject07 = (typeof subjects07)[number]
 export type DawnEncounter =
   | 'DAWN_PAPER'
+  | 'DAWN_RALLY'
   | 'DAWN_PHOTO'
   | 'DAWN_HALL'
   | `DAWN_${1 | 2 | 3 | 4 | 5 | 6}`
@@ -62,6 +63,10 @@ export interface DawnState {
 }
 
 export type FestivalEncounter =
+  | 'CAMPUS_TEAM'
+  | 'FIELD_TEAM'
+  | 'STREET_TEAM'
+  | 'FEST_PARADE'
   | 'FEST_INTRO'
   | 'FEST_ECHO'
   | 'FEST_SWEEP'
@@ -250,6 +255,8 @@ export interface RunCard {
   baseId?: string
 }
 export interface RunBattleConfig {
+  openingEnergy?: number
+  riskBlock?: boolean
   deck: RunCard[]
   encounter: EncounterId | 'EXAM'
   hp: number
@@ -428,6 +435,7 @@ export interface AdvancedState {
 }
 export type Pile = 'hand' | 'draw' | 'discard' | 'exhaust' | 'resolving' | 'confiscated'
 export interface CombatState {
+  openingLoan?: number
   ruleset: string
   schemaVersion: 1
   config:

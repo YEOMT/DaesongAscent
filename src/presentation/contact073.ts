@@ -1,5 +1,5 @@
 // Pure adapter for timeline.Cut. Never advances combat, rolls RNG or owns a timer.
-import { impactOf } from './impactFeedback.ts'
+import { impactOf, impact08, tier08 } from './impactFeedback.ts'
 import { actors073, cards073, moves073, type Style073 } from './profiles073.ts'
 
 type Hit = {
@@ -24,6 +24,7 @@ type Cut = {
   shakeAt: number
   // expose lastPart: !later in cutOf. When missing, only an existing eligible shake can fire.
   lastPart?: boolean
+  timing08?: boolean
 }
 type Options = {
   shake: boolean
@@ -96,7 +97,14 @@ export function contacts073(c: Cut, actor: string) {
     const localOnly = style === 'status' || style === 'special' || c.action.cause === 'resonance'
     // The strongest simultaneous loss controls one camera movement and
     // one physical pulse. Every receiver keeps its own damage level.
-    const strongest = localOnly ? undefined : impactOf(hp)
+    const modern =
+      c.timing08 &&
+      (!localOnly ||
+        ['counter', 'machine', 'scrap', 'relic', 'chair', 'launcher', 'reserve', 'stand', 'return'].includes(
+          c.action.cause ?? '',
+        ))
+    const realtime = modern ? tier08(hp) : undefined
+    const strongest = modern ? impact08(hp) : localOnly ? undefined : impactOf(hp)
     const level = strongest?.level ?? 0
     const authoredFinish = c.heavy && c.action.type === 'ENEMY_ACTED' && chain
     const hold = strongest
@@ -118,14 +126,28 @@ export function contacts073(c: Cut, actor: string) {
               : (style === 'melee' ? 2.35 : 1.35) + (hp - 7) * 0.16
     const vibration = final && strongest ? strongest.buzz : 0
     const targets = batch.map(({ h, response }) => {
-      const impact = localOnly ? undefined : impactOf(h.damage)
+      const impact = modern ? impact08(h.damage) : localOnly ? undefined : impactOf(h.damage)
       return {
         target: h.target,
         response,
         impact,
         // Quiet the lead-in to a combo. Never generate a flash on a miss.
-        inkMs: impact ? (final ? impact.flash : 20) : response === 'guard' ? 28 : 0,
-        hitPauseMs: h.hpAfter && impact ? (final ? Math.max(impact.stop, authoredFinish ? 56 : 0) : 12) : 0,
+        inkMs: modern
+          ? (impact?.flash ?? 0)
+          : impact
+            ? final
+              ? impact.flash
+              : 20
+            : response === 'guard'
+              ? 28
+              : 0,
+        hitPauseMs: modern
+          ? (impact?.stop ?? 0)
+          : h.hpAfter && impact
+            ? final
+              ? Math.max(impact.stop, authoredFinish ? 56 : 0)
+              : 12
+            : 0,
         recoilScale: localOnly ? 0.32 : impact ? 0.4 + impact.light * 0.73 : 1,
       }
     })
@@ -135,10 +157,11 @@ export function contacts073(c: Cut, actor: string) {
       last,
       final,
       targets,
-      hold,
-      amp,
-      vibration,
-      duration: level === 4 ? 128 : level === 3 ? 105 : 78,
+      realtime,
+      hold: modern ? 0 : hold,
+      amp: realtime?.shake ?? amp,
+      vibration: realtime?.vibrationMs[0] ?? vibration,
+      duration: realtime?.decayMs ?? (level === 4 ? 128 : level === 3 ? 105 : 78),
       sign: c.action.source === 'student' ? 1 : -1,
     }
   })
@@ -153,7 +176,7 @@ export function camera073(g: Group073, ms: number, options: Options) {
   if (!options.shake || options.reduced || !options.speed || age < 0 || age >= g.duration || !g.amp)
     return { x: 0, y: 0 }
   const t = Math.max(0, age - 14) / (g.duration - 14)
-  const force = g.amp * (options.compact ? 0.5 : 1) * (1 - t) ** 1.65
+  const force = g.amp * (!g.realtime && options.compact ? 0.5 : 1) * (1 - t) ** 1.65
   const drop = g.style === 'arc' || g.style === 'area'
   return {
     x: g.sign * Math.cos(2 * Math.PI * 1.32 * t) * force,
@@ -171,6 +194,7 @@ export function pulse073(groups: readonly Group073[], previous: number, ms: numb
   if (!options.haptics || options.reduced || !options.speed || previous >= ms) return 0
   const g = groups.findLast((q) => q.at <= ms && q.at > previous)
   if (!g || ms - g.at > 50 * options.speed || !g.vibration) return 0
+  if (g.realtime) return g.realtime.vibrationMs.length > 1 ? g.realtime.vibrationMs : g.vibration
   return Math.max(6, Math.round(g.vibration / options.speed))
 }
 

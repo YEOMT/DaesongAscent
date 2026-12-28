@@ -1,3 +1,4 @@
+import { isRiskEvent08, riskCandidates08, riskStep08 } from './events08'
 import { cards, type RunCard } from '../core'
 import rules071 from '../data071/event-rules.json'
 import { addCard, validDeck } from './term'
@@ -8,7 +9,7 @@ import { pool05, availableCards05 } from './pool05'
 import { mayRemove, mayUpgrade } from './project'
 import { expose } from './profile'
 import { choose05, settleEvent, candidates05 } from './events05'
-import { is071, type PageRun, type Room05, type UnknownKind } from './types'
+import { is08, isStoryRun, type PageRun, type Room05, type UnknownKind } from './types'
 import { arrive071, isStory071, prospective071, storyStep071 } from './events071'
 import { shop071 } from './loot071'
 export { publicEvent05 } from './events05'
@@ -39,21 +40,29 @@ function services(s: PageRun) {
 const questionBattle = (s: PageRun) =>
   s.lastUnknown !== 'battle' && allowQuestionFight(s.graph, s.currentNode, s.resolvedPath, s.questionFight)
 export function unknownWeights05(s: PageRun) {
-  const weights: Partial<Record<UnknownKind, number>> = is071(s)
-    ? { ...rules071.unknown }
-    : { event: 55, battle: 25, help: 15, shop: 5 }
+  const weights: Partial<Record<UnknownKind, number>> = is08(s)
+    ? { event: 75, battle: 25 }
+    : isStoryRun(s)
+      ? { ...rules071.unknown }
+      : { event: 55, battle: 25, help: 15, shop: 5 }
+  if (is08(s) && s.resolvedPath.at(-1) === 'event') delete weights.event
   if (s.lastUnknown && s.lastUnknown !== 'event') delete weights[s.lastUnknown]
   if (!questionBattle(s)) delete weights.battle
   if (
-    is071(s)
-      ? s.floor >= 97 || !prospective071(s, !!weights.battle, candidates05(s))
+    isStoryRun(s)
+      ? s.floor >= 97 ||
+        !prospective071(
+          s,
+          !!weights.battle,
+          is08(s) ? [...candidates05(s), ...riskCandidates08(s)] : candidates05(s),
+        )
       : !candidates05(s).length
   )
     delete weights.event
-  if (!services(s).length) delete weights.help
+  if (weights.help && !services(s).length) delete weights.help
   if (s.won < 700 && (s.won < 600 || s.hp === 80)) delete weights.shop
   if (!Object.keys(weights).length) {
-    if (s.stage === 5 && !is071(s)) weights.help = 1
+    if (s.stage === 5 && !isStoryRun(s)) weights.help = 1
     else weights.empty = 1
   }
   return weights
@@ -87,12 +96,16 @@ export function openSchool05(s: PageRun, kind: Room05['kind']) {
   }
   switch (kind) {
     case 'event': {
-      const canFight = is071(s) && questionBattle(s)
-      const id = is071(s)
-        ? prospective071(s, canFight, candidates05(s))
+      const canFight = isStoryRun(s) && questionBattle(s)
+      const id = isStoryRun(s)
+        ? prospective071(
+            s,
+            canFight,
+            is08(s) ? [...candidates05(s), ...riskCandidates08(s)] : candidates05(s),
+          )
         : sample05(s, 'scene', candidates05(s), 1)[0]
       if (!id) throw Error('유효한 사건이 없습니다.')
-      if (is071(s) && isStory071(id)) {
+      if (isStoryRun(s) && isStory071(id)) {
         arrive071(s, r, id, canFight)
         break
       }
@@ -109,7 +122,7 @@ export function openSchool05(s: PageRun, kind: Room05['kind']) {
         }
       break
     case 'shop': {
-      if (is071(s)) {
+      if (isStoryRun(s)) {
         shop071(s, r)
         break
       }
@@ -143,7 +156,9 @@ export function openSchool05(s: PageRun, kind: Room05['kind']) {
 export function schoolStep05(s: PageRun, a: SchoolAction): 'done' | 'stay' | 'fight' | false {
   const r = s.room
   if (!r || s.phase !== 'SCHOOL' || r.visitId !== a.visitId || s.visitId !== a.visitId) return false
-  if (is071(s) && r.kind === 'event' && r.eventId && isStory071(r.eventId))
+  if (is08(s) && r.kind === 'event' && r.eventId && isRiskEvent08(r.eventId))
+    return riskStep08(s, r, r.eventId, a)
+  if (isStoryRun(s) && r.kind === 'event' && r.eventId && isStory071(r.eventId))
     return storyStep071(s, r, r.eventId, a)
   const only = (...args: string[]) =>
     Object.keys(a).every((k) => ['action', 'kind', 'phase', 'runId', 'rev', 'visitId', ...args].includes(k))
@@ -155,6 +170,22 @@ export function schoolStep05(s: PageRun, a: SchoolAction): 'done' | 'stay' | 'fi
   }
   if (a.action === 'LEAVE' && only() && (r.step === 'choose' || r.step === 'receipt')) return 'done'
   if (r.step === 'receipt') return false
+  if (is08(s)) {
+    if (r.kind === 'empty' || (r.kind === 'help' && !r.services.length)) return false
+    if (
+      r.kind === 'infirmary' &&
+      r.step === 'choose' &&
+      a.action === 'UPGRADE' &&
+      only('uid') &&
+      card &&
+      mayUpgrade(s, card.uid)
+    ) {
+      card.upgrade = 1
+      r.targetUid = card.uid
+      return finish(cards[card.id].name + ' 강화')
+    }
+    if (a.action === 'CLEAN' || a.action === 'BLOCK' || a.action === 'EXTRA') return false
+  }
   if (r.step === 'target')
     return a.action === 'TARGET' && only('uid') && !!card && settleEvent(s, r, card.uid) ? 'stay' : false
   if (r.step === 'award')
@@ -258,7 +289,8 @@ export function schoolStep05(s: PageRun, a: SchoolAction): 'done' | 'stay' | 'fi
     s.deck = s.deck.filter((c) => c.uid !== card.uid)
     return finish(cards[card.id].name + ' 제거')
   }
-  if (a.action === 'HEAL' && only() && s.hp < 80) return finish(heal(medical ? 12 : 4))
+  if (a.action === 'HEAL' && (medical || !is08(s)) && only() && s.hp < 80)
+    return finish(heal(medical ? 12 : 4))
   if (a.action === 'BLOCK' && only() && !medical) {
     s.pendingEffects.block = (s.pendingEffects.block ?? 0) + 5
     return finish('방어 +5')

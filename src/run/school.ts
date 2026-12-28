@@ -45,6 +45,8 @@ export type SchoolAction = {
     | 'AWARD'
     | 'EXTRA'
     | 'TARGET'
+    | 'UPGRADE'
+    | 'CANCEL'
   uid?: string
   id?: string
 }

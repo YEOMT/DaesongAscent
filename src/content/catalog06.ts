@@ -138,13 +138,20 @@ export const roster06 = Object.fromEntries([
   ['FEST_INTRO', encounters.intro],
   ...encounters.common.map((c, i) => ['FEST_' + (i + 1), c]),
   ...encounters.elites.map((c) => [c.id, c]),
-]) as Record<
-  FestivalEncounter,
-  { actors: EnemyId[]; hp: number[]; from?: number; through?: number; place: string }
->
+]) as Record<Exclude<FestivalEncounter, keyof typeof teams08>, Formation>
+type Formation = { actors: EnemyId[]; hp: number[]; from?: number; through?: number; place: string }
+// Keep the legacy festival catalog
+// independent of the 0.8 route-only teams.
+const teams08 = {
+  CAMPUS_TEAM: { actors: ['broom', 'cleat'], hp: [40, 40], place: 'indoor', from: 10, through: 10 },
+  FIELD_TEAM: { actors: ['broom', 'hornet'], hp: [46, 46], place: 'field', from: 30, through: 30 },
+  STREET_TEAM: { actors: ['senior', 'broom'], hp: [65, 38], place: 'alley', from: 50, through: 50 },
+  FEST_PARADE: { actors: ['hornet', 'cleat'], hp: [58, 54], place: 'field', from: 70, through: 70 },
+} satisfies Record<string, Formation>
+export const festivalTeams: Record<FestivalEncounter, Formation> = { ...roster06, ...teams08 }
 export const slots06 = Object.fromEntries(
-  Object.entries(roster06).map(([id, c]) => [id, c.actors]),
+  Object.entries(festivalTeams).map(([id, c]) => [id, c.actors]),
 ) as Record<FestivalEncounter, EnemyId[]>
 export function festivalEncounter(id: string): id is FestivalEncounter {
-  return Object.hasOwn(roster06, id)
+  return Object.hasOwn(festivalTeams, id)
 }

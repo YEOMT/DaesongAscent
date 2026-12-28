@@ -3,10 +3,11 @@ import data from '../data07/encounters07.json'
 import { roll05, sample05 } from './map05'
 import { pool05 } from './pool05'
 import { rarity06 } from './reward06'
-import type { Run07 } from './types'
+import { is08, type Run07 } from './types'
 
 export function formation07(s: Run07, kind: 'intro' | 'battle' | 'exam' | 'elite'): EncounterId {
   if (kind === 'intro') return 'DAWN_PAPER'
+  if (is08(s) && kind === 'elite' && s.floor === 90) return 'DAWN_RALLY'
   if (kind === 'exam' || kind === 'elite') {
     const row = (kind === 'exam' ? data.final : data.elites).find((e) => e.floor === s.floor)
     if (!row) throw Error('졸업일 편성 오류')

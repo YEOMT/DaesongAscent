@@ -1,4 +1,4 @@
-import { base } from '../content'
+import { payable } from './capabilities06'
 import { effectiveCard, type RunCard } from '../core'
 import { manuscriptSources, usable05 } from './capabilities05'
 import { rules07, type Run07 } from './types'
@@ -40,9 +40,7 @@ export function dawnRelic(s: Run07, id: string) {
   const singles = all.filter((c) => c.type === 'subject' && c.subject && s.enrolled.includes(c.subject))
   const trade =
     has('SO01', 'SO07', 'SO12', 'SO15') ||
-    singles.some((a) =>
-      singles.some((b) => a.subject !== b.subject && a.card.cost + b.card.cost <= base.energy),
-    )
+    singles.some((a) => singles.some((b) => a.subject !== b.subject && payable(s, [a.card, b.card])))
   if (subject === 'HO') {
     const fill =
       has('HO01', 'HO02', 'HO06', 'HO10', 'HO12', 'HO18') ||
@@ -105,10 +103,7 @@ export function dawnRelic(s: Run07, id: string) {
       (y) =>
         y.subject !== x.subject &&
         singles.some(
-          (z) =>
-            z.uid !== x.uid &&
-            z.subject === x.subject &&
-            x.card.cost + y.card.cost + z.card.cost <= base.energy,
+          (z) => z.uid !== x.uid && z.subject === x.subject && payable(s, [x.card, y.card, z.card]),
         ),
     ),
   )

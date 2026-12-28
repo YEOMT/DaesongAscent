@@ -238,7 +238,7 @@ body.mint-game {
 .mint-game .entry-copy .start-run .primary[data-testid='resume-run'] svg {
   display: block;
 }
-.mint-game .entry-copy :is(.lab-open, button[data-testid='gallery']) {
+.mint-game .mint-home:not(.home08) .entry-copy :is(.lab-open, button[data-testid='gallery']) {
   color: var(--ink);
   box-shadow: none;
   background: none;
@@ -253,7 +253,7 @@ body.mint-game {
 .mint-game .entry-copy .lab-open span {
   margin-left: 5px;
 }
-.mint-game .entry-copy :is(.lab-open, button[data-testid='gallery']):hover {
+.mint-game .mint-home:not(.home08) .entry-copy :is(.lab-open, button[data-testid='gallery']):hover {
   background: #fff9;
 }
 .mint-game .mint-lab {

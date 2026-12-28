@@ -11,7 +11,8 @@ import { mayRemove, mayUpgrade } from './project'
 import { strictRarity } from './reward06'
 import { addCard } from './term'
 import type { SchoolAction } from './school'
-import type { EventId071, SceneId, Room05, Run071 } from './types'
+import { is08 } from './types'
+import type { EventId071, SceneId, Room05, RunStory } from './types'
 
 type Choice = 'A' | 'B'
 type Op = (string | number)[]
@@ -19,24 +20,24 @@ type Row = { weight: number; when?: string; ops: Op[]; after: string }
 type Groups = Record<'due' | 'hidden' | 'start' | 'plain', SceneId[]>
 const ids = Object.keys(scenes) as EventId071[]
 export const isStory071 = (id: string): id is EventId071 => Object.hasOwn(scenes, id)
-export function publicScene071(s: Run071) {
+export function publicScene071(s: RunStory) {
   const id = s.room?.eventId
   if (!id || !isStory071(id) || s.phase !== 'SCHOOL' || s.room?.kind !== 'event' || s.room.step !== 'choose')
     return null
   const { title, line, options } = scenes[id]
   return { id, title, line, options: structuredClone(options) }
 }
-const roll = (s: Run071, stream: string, index = 0, max = 100) =>
+const roll = (s: RunStory, stream: string, index = 0, max = 100) =>
   roll05(s, '071/' + s.visitId + '/' + stream, index, max)
 const rows = (id: EventId071, choice: Choice): Row[] => outcomes[id][choice]
-function matches(row: Row, s: Run071, canFight: boolean) {
+function matches(row: Row, s: RunStory, canFight: boolean) {
   if (!row.when) return true
   const key = row.when.replace(/^!/, '')
   const on = key === 'canFight' ? canFight : !!s.thread?.flags.includes(key)
   return on !== row.when.startsWith('!')
 }
 
-function targets(s: Run071, [op, scope]: Op) {
+function targets(s: RunStory, [op, scope]: Op) {
   return s.deck.filter((c) => {
     if (scope === 'basic' && c.type !== 'basic') return false
     if (
@@ -51,7 +52,7 @@ function targets(s: Run071, [op, scope]: Op) {
         : op === 'copy' && scope === 'subject'
   })
 }
-function openingFits(s: Run071, change: number) {
+function openingFits(s: RunStory, change: number) {
   const slots = 5 + (s.pendingEffects.hand ?? 0) + change
   const forced = new Set([s.reservedUid, s.companionUid, s.eventUid, ...s.reservedUids].filter(Boolean))
   const pollution = Number(s.deck.some((c) => ['MED', 'CRAMP'].includes(c.id)))
@@ -59,12 +60,12 @@ function openingFits(s: Run071, change: number) {
 }
 // Legacy scenes can follow a new scene before another fight. Check their
 // largest possible reservation as well, without changing older rulesets.
-function legacyFits071(s: Run071, id: SceneId) {
+function legacyFits071(s: RunStory, id: SceneId) {
   const block = ({ E06: 8, E10: 5, E36: 6, E56: 8 } as Record<string, number>)[id] ?? 0
   const focus = ({ E14: 1, E36: 1, E37: 2 } as Record<string, number>)[id] ?? 0
   if (
     (block && (s.pendingEffects.block ?? 0) + block > 24) ||
-    (focus && (s.pendingEffects.energy ?? 0) + focus > 3)
+    (focus && (s.pendingEffects.energy ?? 0) + focus > (is08(s) ? Math.min(3, 8 - s.unlock08.energy) : 3))
   )
     return false
   if (['E01', 'E14', 'E32'].includes(id) && !s.deck.some((c) => c.id === 'MED' || c.id === 'CRAMP')) {
@@ -79,10 +80,10 @@ function legacyFits071(s: Run071, id: SceneId) {
     return false
   return true
 }
-function cardPool(s: Run071, grade: string) {
+function cardPool(s: RunStory, grade: string) {
   return availableCards05(s).filter((id) => strictRarity(id) === grade)
 }
-function award(s: Run071, grade: string) {
+function award(s: RunStory, grade: string) {
   const pool = cardPool(s, grade).sort()
   if (!pool.length) return []
   const firstSubject = s.major ?? s.currentTeacher
@@ -93,7 +94,7 @@ function award(s: Run071, grade: string) {
   const other = pool.filter((id) => id.slice(0, 2) !== first.slice(0, 2))
   return [first, pick(other.length ? other : pool.filter((id) => id !== first), 1)]
 }
-function possible(s: Run071, [op, v]: Op, canFight: boolean) {
+function possible(s: RunStory, [op, v]: Op, canFight: boolean) {
   const n = Number(v)
   switch (op) {
     case 'hp':
@@ -101,7 +102,7 @@ function possible(s: Run071, [op, v]: Op, canFight: boolean) {
     case 'won':
       return n < 0 ? s.won + n >= 0 : reachable05(s, 'shop')
     case 'focus':
-      return (s.pendingEffects.energy ?? 0) + n <= 3
+      return (s.pendingEffects.energy ?? 0) + n <= (is08(s) ? Math.min(3, 8 - s.unlock08.energy) : 3)
     case 'block':
       return (s.pendingEffects.block ?? 0) + n <= 24
     case 'hand':
@@ -127,7 +128,7 @@ function possible(s: Run071, [op, v]: Op, canFight: boolean) {
   }
 }
 
-export function candidates071(s: Run071, canFight: boolean, legacy: SceneId[] = []): Groups {
+export function candidates071(s: RunStory, canFight: boolean, legacy: SceneId[] = []): Groups {
   const g: Groups = { due: [], hidden: [], start: [], plain: [] }
   if (s.floor >= 97 || s.room) return g
   g.plain = [
@@ -141,6 +142,7 @@ export function candidates071(s: Run071, canFight: boolean, legacy: SceneId[] = 
   }
   for (const id of ids) {
     const rule = rules.stories[id]
+    if (is08(s) && id === 'E83' && !cardPool(s, '희귀').length) continue
     if (s.seenEvents.includes(id) || !rule.stages.includes(s.stage)) continue
     if ('gate' in rule && (s.hidden || !gates[rule.gate])) continue
     if (rule.kind === 'start' && s.started) continue
@@ -185,7 +187,7 @@ export function choose071(g: Groups, hidden: number, start: number, index: numbe
   if (!Number.isInteger(index) || index < 0 || index >= 10000) throw Error('사건 후보 범위 오류')
   return list[Math.floor((index * list.length) / 10000)]
 }
-export function prospective071(s: Run071, canFight: boolean, legacy: SceneId[]) {
+export function prospective071(s: RunStory, canFight: boolean, legacy: SceneId[]) {
   return choose071(
     candidates071(s, canFight, legacy),
     roll(s, 'hidden'),
@@ -193,10 +195,10 @@ export function prospective071(s: Run071, canFight: boolean, legacy: SceneId[]) 
     roll(s, 'scene', 0, 10000),
   )
 }
-export function expire071(s: Run071) {
+export function expire071(s: RunStory) {
   if (!s.room && s.thread && s.stage > Math.max(...rules.stories[s.thread.next].stages)) s.thread = null
 }
-export function arrive071(s: Run071, r: Room05, id: EventId071, canFight: boolean) {
+export function arrive071(s: RunStory, r: Room05, id: EventId071, canFight: boolean) {
   if (
     !s.visitId ||
     s.visitId !== r.visitId ||
@@ -212,7 +214,7 @@ export function arrive071(s: Run071, r: Room05, id: EventId071, canFight: boolea
   if (rule.kind === 'start') s.started = true
   if (rule.kind === 'hidden') s.hidden = true
 }
-function remember(s: Run071, r: Room05, id: EventId071, ops: Op[]) {
+function remember(s: RunStory, r: Room05, id: EventId071, ops: Op[]) {
   const rule = rules.stories[id]
   if (!('chain' in rule)) return
   const next = ops.find(([k]) => k === 'next')?.[1]
@@ -222,7 +224,7 @@ function remember(s: Run071, r: Room05, id: EventId071, ops: Op[]) {
     typeof next === 'string' && isStory071(next) ? { chain: rule.chain, stage: s.stage, next, flags } : null
 }
 const delta = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n)
-function issueRelic(s: Run071, r: Room05, id: string) {
+function issueRelic(s: RunStory, r: Room05, id: string) {
   if (s.relics.includes(id)) throw Error('이미 받은 사건 유물입니다.')
   s.relics = [...s.relics, id]
   expose(s, [id])
@@ -231,12 +233,12 @@ function issueRelic(s: Run071, r: Room05, id: string) {
   r.gain.relic = id
   return special.find((x) => x.id === id)?.displayName ?? relics07[id].name
 }
-function receipt(s: Run071, r: Room05, id: EventId071, step: string) {
+function receipt(s: RunStory, r: Room05, id: EventId071, step: string) {
   const key = [s.runId, r.visitId, id, step].join('/')
   if (r.receipts.includes(key)) throw Error('이미 처리한 사건입니다.')
   r.receipts.push(key)
 }
-function history(s: Run071, r: Room05, id: EventId071) {
+function history(s: RunStory, r: Room05, id: EventId071) {
   const row = {
     id,
     choice: r.choice!,
@@ -251,7 +253,7 @@ function history(s: Run071, r: Room05, id: EventId071) {
     : [...entries, row]
 }
 
-function settle(s: Run071, r: Room05, id: EventId071, row: Row, uid?: string): 'stay' | 'fight' | false {
+function settle(s: RunStory, r: Room05, id: EventId071, row: Row, uid?: string): 'stay' | 'fight' | false {
   if (r.paid !== false || !row.ops.every((op) => possible(s, op, !!r.canFight))) return false
   const items: string[] = []
   const gain: NonNullable<Room05['gain']> = {}
@@ -334,7 +336,7 @@ function settle(s: Run071, r: Room05, id: EventId071, row: Row, uid?: string): '
   return fight ? 'fight' : 'stay'
 }
 
-export function milkVictory071(s: Run071) {
+export function milkVictory071(s: RunStory) {
   // Combat transitions copy the run shallowly. Keep the submitted state immutable.
   const r = structuredClone(s.room)
   const origin = s.battle?.runConfig
@@ -362,7 +364,7 @@ export function milkVictory071(s: Run071) {
 }
 
 export function storyStep071(
-  s: Run071,
+  s: RunStory,
   r: Room05,
   id: EventId071,
   a: SchoolAction,

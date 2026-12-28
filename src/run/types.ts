@@ -20,8 +20,11 @@ export const subjects07 = [...subjects06, 'HI', 'HO', 'ET', 'SO'] as const
 export type Subject07 = (typeof subjects07)[number]
 export const rules07 = 'run-0.7.0'
 export const rules071 = 'run-0.7.1'
+export const rules08 = 'run-0.8.0'
+export const is08 = (s: RunState): s is Run08 => s.ruleset === rules08
 export const is071 = (s: RunState): s is Run071 => s.ruleset === rules071
-export const is07 = (s: RunState): s is Run07 => s.ruleset === rules07 || is071(s)
+export const isStoryRun = (s: RunState): s is RunStory => is071(s) || is08(s)
+export const is07 = (s: RunState): s is Run07 => s.ruleset === rules07 || isStoryRun(s)
 export type FestivalRun = Run06 | Run07
 export const isFestivalRun = (s: RunState): s is FestivalRun => is06(s) || is07(s)
 export type PageRun = Run05 | FestivalRun
@@ -45,7 +48,8 @@ export const isCourseRun = (state: { ruleset: string }) =>
   state.ruleset === rules05 ||
   state.ruleset === rules06 ||
   state.ruleset === rules07 ||
-  state.ruleset === rules071
+  state.ruleset === rules071 ||
+  state.ruleset === rules08
 export type RunRuleset =
   | typeof rulesA
   | typeof rulesB
@@ -56,6 +60,7 @@ export type RunRuleset =
   | typeof rules06
   | typeof rules07
   | typeof rules071
+  | typeof rules08
 export type Period = (typeof periods)[number] | 21 | 24 | 27 | 30 | 33 | 37 | 40
 export type Route = 'NOISE' | 'BROADCAST' | 'GRADING' | 'CAMPUS' | 'STREET'
 export type RegularEncounters = { four: 'RUSH' | 'M02' | 'M05' | 'M07'; elite: 'BROADCAST' | 'GRADING' }
@@ -103,6 +108,7 @@ export type MajorOffer = {
   cards: Omit<RunCard, 'uid'>[]
 }
 export type RunAction =
+  | { kind: 'BACK_COURSE' }
   | { kind: 'MAJOR'; visitId: string; subject: Subject07; method: MajorMethod }
   | { kind: 'PRIZE'; visitId: string; offerId: string; id: string }
   | { kind: 'TOGGLE_SUBJECT'; subject: Subject07 }
@@ -231,6 +237,8 @@ export type XP07 = Record<Subject07, number>
 export type XP06 = Record<Subject06, number>
 export type XP05 = Record<Subject05, number>
 export type Profile = {
+  study?: import('./study08').Study08
+  studyNotice?: boolean
   schema: 1
   profileId: string
   rev: number
@@ -256,12 +264,20 @@ export type Run04 = Run03 & {
   companionUid?: string
   milestones: Milestone[]
 }
-export type Node05 = { id: string; floor: number; x: number; kind: MapKind; next: string[] }
+export type Node05 = {
+  subject?: Subject07
+  id: string
+  floor: number
+  x: number
+  kind: MapKind
+  next: string[]
+}
 export type EventId05 = keyof typeof import('../data05/event-scenes.json')
 export type EventId06 = keyof typeof import('../data06/event-scenes.json')
 export type EventId07 = keyof typeof import('../data07/event-scenes.json')
 export type EventId071 = keyof typeof import('../data071/event-scenes.json')
-export type SceneId = EventId05 | EventId06 | EventId07 | EventId071
+export type EventId08 = 'E97' | 'E98' | 'E99' | 'E100'
+export type SceneId = EventId05 | EventId06 | EventId07 | EventId071 | EventId08
 export type Room05 = Omit<SchoolRoom, 'step' | 'eventId'> & {
   step: SchoolRoom['step'] | 'target'
   eventId?: SceneId
@@ -407,4 +423,18 @@ export type Run071 = DawnBase & {
   thread: { chain: string; stage: number; next: EventId071; flags: string[] } | null
   lastWinTurn: number
 }
-export type Run07 = Run070 | Run071
+export type Ledger08 = { floor: number; type: 'clear' | 'elite' | 'riskPaid' | 'boss'; eventId?: EventId08 }
+export type Run08 = Omit<Run071, 'ruleset' | 'catalogVersion' | 'graphVersion'> & {
+  ruleset: typeof rules08
+  catalogVersion: '08.1'
+  graphVersion: 5
+  learned: string[]
+  unlock08: import('./unlock08').Snapshot08
+  ledger: Ledger08[]
+  candidates: Subject07[]
+  startRelic08?: true
+  risk08?: { eventId: Exclude<EventId08, 'E99'>; floor: number }
+  extraReward08?: true
+}
+export type RunStory = Run071 | Run08
+export type Run07 = Run070 | RunStory

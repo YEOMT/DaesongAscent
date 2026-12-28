@@ -26,7 +26,7 @@ test(
   { tag: '@smoke' },
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
-    await page.goto('/?seed=17')
+    await page.goto('/?classic&seed=17')
     const click = (name: string) => id(page, name).click()
     const draws = await seedDraws(page, 0, 55)
     await click('new-run')
@@ -82,7 +82,7 @@ test(
 
 test('자유 전투는 확정할 때 새 시드를 뽑고 최댓값이 연속되면 0부터 이어진다', async ({ page }) => {
   const click = (name: string) => id(page, name).click()
-  await page.goto('/')
+  await page.goto('/?classic')
   const draws = await seedDraws(page, 0xffffffff, 0xffffffff)
   await click('open-lab')
   await expect(page.getByLabel(/시드/)).toHaveCount(0)
@@ -136,6 +136,11 @@ test('저장된 도전에서 적만 바꾸면 덮어쓰기 확정 후에만 새�
   await expect(id(page, 'end')).toBeVisible()
   expect((await lab(page)).config).toEqual({ deck: 'TE', encounter: 'BOOK', seed: 123 })
   expect(await draws()).toBe(1)
+  await click('home')
+  await click('exit-challenge')
+  await expect(id(page, 'new-run')).toHaveText('수강신청')
+  expect(new URL(page.url()).search).toBe('')
+  expect(await draws()).toBe(1)
 })
 
 test('저장 권한 복구 후 재시도는 첫 추첨값 0을 유지한다', async ({ page }) => {
@@ -146,7 +151,7 @@ test('저장 권한 복구 후 재시도는 첫 추첨값 0을 유지한다', as
       get: () => (sessionStorage.getItem('allow-db') ? db : undefined),
     })
   })
-  await page.goto('/')
+  await page.goto('/?classic')
   const draws = await seedDraws(page, 0)
   const click = (name: string) => id(page, name).click()
   await click('new-run')

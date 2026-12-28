@@ -1,0 +1,79 @@
+[
+  {
+    "width": 320,
+    "height": 700,
+    "cards": 1104,
+    "minBody": 16,
+    "minHand": 15,
+    "lowestLeading": 1.5,
+    "highestLeading": 1.5,
+    "overflow": 0,
+    "failures": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "cards": 1104,
+    "minBody": 16,
+    "minHand": 15,
+    "lowestLeading": 1.5,
+    "highestLeading": 1.5,
+    "overflow": 0,
+    "failures": []
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "cards": 1104,
+    "minBody": 18,
+    "minHand": 15,
+    "lowestLeading": 1.5,
+    "highestLeading": 1.5,
+    "overflow": 0,
+    "failures": []
+  },
+  {
+    "width": 1024,
+    "height": 768,
+    "cards": 1104,
+    "minBody": 18,
+    "minHand": 15,
+    "lowestLeading": 1.5,
+    "highestLeading": 1.5,
+    "overflow": 0,
+    "failures": []
+  },
+  {
+    "width": 1366,
+    "height": 860,
+    "cards": 1104,
+    "minBody": 18,
+    "minHand": 15,
+    "lowestLeading": 1.5,
+    "highestLeading": 1.5,
+    "overflow": 0,
+    "failures": []
+  },
+  {
+    "width": 1180,
+    "height": 820,
+    "cards": 1104,
+    "minBody": 18,
+    "minHand": 15,
+    "lowestLeading": 1.5,
+    "highestLeading": 1.5,
+    "overflow": 0,
+    "failures": []
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "cards": 1104,
+    "minBody": 18,
+    "minHand": 15,
+    "lowestLeading": 1.5,
+    "highestLeading": 1.5,
+    "overflow": 0,
+    "failures": []
+  }
+]

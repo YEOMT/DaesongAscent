@@ -1,3 +1,4 @@
+import { seedDraws } from './seedDraws'
 import { expect, test } from '@playwright/test'
 
 test(
@@ -35,8 +36,10 @@ test(
     const press = async (id: string) => page.getByTestId(id).click()
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.goto(project)
+    const draws = await seedDraws(page, 1)
     await press('new-run')
-    await press('create-run')
+    await expect(page.locator('.pin05[data-course]')).toHaveCount(3)
+    expect(await draws()).toBe(1)
     await press('course-SC')
     await expect(page.locator('[data-offer]')).toHaveCount(3)
     await expect.poll(() => count('offer073')).toBe(3)

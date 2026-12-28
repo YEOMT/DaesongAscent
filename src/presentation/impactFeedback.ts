@@ -1,3 +1,4 @@
+import data from '../data08/impact.json'
 import type { FrameState } from '../ui/mintCassette/integration/mint'
 import type { Style073 } from './profiles073'
 
@@ -9,7 +10,25 @@ const tiers = [
   { level: 3, push: 35, flash: 56, light: 0.74, stop: 56, buzz: 25, size: 1.17, pop: 0.28 },
   { level: 4, push: 50, flash: 64, light: 0.92, stop: 64, buzz: 38, size: 1.31, pop: 0.43 },
 ] as const
-export type Impact = (typeof tiers)[number]
+export type Tier08 = (typeof data.tiers)[number]
+export const tier08 = (loss: number) => data.tiers.findLast((t) => loss >= t.minLoss) ?? data.tiers[0]
+export type Impact = {
+  level: 1 | 2 | 3 | 4
+  push: number
+  flash: number
+  light: number
+  stop: number
+  buzz: number
+  size: number
+  pop: number
+}
+export function impact08(loss: number): Impact | undefined {
+  const tier = tier08(loss),
+    shape = impactOf(loss)
+  return shape
+    ? { ...shape, push: tier.push, flash: tier.flashMs, stop: tier.stopMs, buzz: tier.vibrationMs[0] ?? 0 }
+    : undefined
+}
 export function impactOf(loss: number): Impact | undefined {
   return loss > 0 ? tiers[loss >= 25 ? 3 : loss >= 15 ? 2 : loss >= 7 ? 1 : 0] : undefined
 }

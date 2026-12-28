@@ -4,7 +4,7 @@ import { actorOrder06, attack06, scripted06 } from './exam06'
 import { isVisitorMove, moveNames, shell, visitorRules } from '../content/visitors'
 import { regularMoves } from '../content/regular'
 import { visitorPlan, type IntentCounts } from './visitors'
-import { base, disruption, enemyData, isCourseRuleset } from '../content'
+import { base, disruption, enemyData, isCourseRuleset, runRuleset08 } from '../content'
 import { standHP, standHit } from '../content/advanced'
 import type { CombatState, Enemy, Move } from './types'
 
@@ -134,7 +134,21 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
   }
   const floor = s.runConfig?.period
   if (move === 'recital')
-    base = [floor === 60 ? (e.edited ? 12 : 26) : floor === 40 ? (e.edited ? 10 : 20) : e.edited ? 8 : 16]
+    base = [
+      floor === 60
+        ? e.edited
+          ? 12
+          : 26
+        : floor === 40
+          ? e.edited
+            ? 10
+            : 20
+          : e.edited
+            ? 8
+            : s.ruleset === runRuleset08 && floor === 20
+              ? 22
+              : 16,
+    ]
   if (move === 'lead' && e.application) base = [5, 5]
   if (move === 'ensemble')
     base = Array<number>(!e.thirdKind ? 3 : e.thirdKind === 'BLOCK' ? 2 : 4).fill(
@@ -316,6 +330,66 @@ export function plan(s: CombatState, e: Enemy, counts?: IntentCounts) {
       if (action.reason === 'poison' || action.reason === 'burn' || action.reason === 'machine') return []
       return candidates(s, e)
     },
+  }
+}
+
+export function examHint08(s: CombatState): string {
+  if (s.ruleset !== runRuleset08) return ''
+  if (s.openingLoan && s.turn === 1)
+    return (
+      '수학 문항 · 이번 턴만 정신력 +' + s.openingLoan + ' 대여 · 실제 지불 ' + (s.festival?.paid ?? 0) + '/4'
+    )
+  if (s.runConfig?.period !== 20 || s.config.encounter !== 'EXAM') return ''
+  const e = s.enemies[0]
+  if (!e?.hp) return ''
+  const next = (n: number) => pressured(n, s.turn + 1)
+  switch (e.intent) {
+    case 'dictation':
+      return '첫 카드의 역할을 기억합니다. 다음 턴 첫 카드는 다른 역할로 내세요.'
+    case 'edit':
+      return (
+        (e.recordedKind
+          ? '지난 첫 카드 ' +
+            ({ ATTACK: '공격', BLOCK: '방어', SKILL: '기술' } as const)[e.recordedKind] +
+            '와 다른 역할로 시작'
+          : '지난 첫 카드 없음') +
+        ' · 성공 낭독 ' +
+        next(8) +
+        ' · 실패 방어 8과 낭독 ' +
+        next(22)
+      )
+    case 'return':
+      return (
+        '두 번째 카드를 공격으로 · 성공 영작 ' +
+        next(writing(e.note ?? 0, true)) +
+        ' · 실패 ' +
+        next(writing(e.note ?? 0, false))
+      )
+    case 'measure': {
+      if (e.subject !== 'MA') return ''
+      const n = s.festival!.paid
+      return (
+        '실제 지불 ' +
+        n +
+        '/4 · ' +
+        (n > 4 ? n - 4 + ' 초과' : n === 4 ? '정확히 제출' : 4 - n + ' 더 지불') +
+        ' · 다음 턴 성공 ' +
+        next(8) +
+        ' · 실패 ' +
+        next(22)
+      )
+    }
+    case 'switch':
+      return (
+        '서로 다른 공격 두 종류로 비커 줄이기 · 남은 ' +
+        (e.beaker ?? 0) +
+        '칸 · 폭발 ' +
+        next(explosion(e.beaker ?? 0))
+      )
+    case 'spike':
+      return '이번 체력 손실 → 착지 피해 · 0 → 0 · 1~4 → ' + next(6) + ' · 5 이상 → ' + next(18)
+    default:
+      return ''
   }
 }
 

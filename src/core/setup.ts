@@ -4,7 +4,7 @@ import { preparePaper } from './regular'
 import { emptyRelics071, relicStep071 } from './relics071'
 import { initDawn07 } from './exam07'
 import {
-  roster07,
+  dawnTeams,
   dawnEncounter,
   cards07,
   upgrades07,
@@ -12,11 +12,11 @@ import {
   relics07,
   specialRelics07,
 } from '../content/catalog07'
-import { initFestival06, teacherMove06, scripted06 } from './exam06'
+import { initFestival06, teacherMove06, scripted06, question06 } from './exam06'
 import {
   festivalEncounter,
   slots06,
-  roster06,
+  festivalTeams,
   cards06,
   upgrades06,
   fusion06,
@@ -39,6 +39,7 @@ import {
   runRuleset05,
   runRuleset06,
   runRuleset071,
+  runRuleset08,
   isDawnRuleset,
   eventRelics071,
   isFestivalRuleset,
@@ -168,7 +169,7 @@ function blank(config: CombatState['config'], entryHp: number): CombatState {
       : encounter === 'MILK071'
         ? ['milk071' as const]
         : dawnEncounter(encounter)
-          ? roster07[encounter].actors
+          ? dawnTeams[encounter].actors
           : festivalEncounter(encounter)
             ? slots06[encounter]
             : encounters[encounter]
@@ -303,12 +304,18 @@ function validateCourse(input: RunBattleConfig, subject: Subject07) {
     throw new RangeError('수강 이력과 담당 교사가 일치하지 않습니다.')
   if (modern) {
     const floor = input.period
+    const study = input.ruleset === runRuleset08
+    if (
+      !study &&
+      ['CAMPUS_TEAM', 'FIELD_TEAM', 'STREET_TEAM', 'FEST_PARADE', 'DAWN_RALLY'].includes(input.encounter)
+    )
+      throw new RangeError('이 규칙판에는 없는 위험 전투입니다.')
     if (input.encounter === 'MILK071') {
-      if (input.ruleset !== runRuleset071 || !floor || floor < 81 || floor >= 97)
+      if ((!study && input.ruleset !== runRuleset071) || !floor || floor < 81 || floor >= 97)
         throw new RangeError('김우유 편성 오류')
     } else if (dawnEncounter(input.encounter) || (floor ?? 0) > 80) {
       if (!dawn || !dawnEncounter(input.encounter) || !floor) throw new RangeError('졸업 편성 오류')
-      const entry = roster07[input.encounter]
+      const entry = dawnTeams[input.encounter]
       if (
         (entry.floor && entry.floor !== floor) ||
         (entry.from && floor < entry.from) ||
@@ -317,11 +324,11 @@ function validateCourse(input: RunBattleConfig, subject: Subject07) {
         throw new RangeError('졸업 층 오류')
     } else if (festival && floor) {
       const id = input.encounter
-      const entry = festivalEncounter(id) ? roster06[id] : undefined
+      const entry = festivalEncounter(id) ? festivalTeams[id] : undefined
       if (
         (floor >= 61 && enrolled.length < 2) ||
         (floor === 61) !== (id === 'FEST_INTRO') ||
-        (floor < 61 && entry) ||
+        (floor < 61 && entry && !(study && id.endsWith('_TEAM'))) ||
         (floor > 61 && floor < 80 && !entry) ||
         (entry?.from && floor < entry.from) ||
         (entry?.through && floor > entry.through)
@@ -427,7 +434,16 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     (dawnEncounter(encounter) || input.major || input.majorRelic || input.bellSubjects || input.effects?.hand)
   )
     throw new RangeError('졸업 전용 편성')
-  const stories = input.ruleset === runRuleset071
+  const study = input.ruleset === runRuleset08
+  const stories = study || input.ruleset === runRuleset071
+  if (input.riskBlock !== undefined && (!study || typeof input.riskBlock !== 'boolean'))
+    throw new RangeError('사건 위험 전투 규칙 오류')
+  const focus = input.openingEnergy ?? 3
+  if (
+    (!study && input.openingEnergy !== undefined) ||
+    (study && (!Number.isInteger(focus) || focus < 3 || focus > 6))
+  )
+    throw new RangeError('전투 첫 턴 정신력 오류')
   if (encounter === 'MILK071' && !stories) throw new RangeError('사건 전용 편성 오류')
   if ((input.sourceEvent !== undefined || input.rewardIds !== undefined) && encounter !== 'MILK071')
     throw new RangeError('사건 전투 출처 오류')
@@ -461,6 +477,11 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     Object.assign(s.runConfig, { ruleset: s.ruleset, period: input.period, subject })
     if (latest) {
       s.runConfig.enrolled = validateCourse(input, subject)
+      if (study) {
+        s.runConfig.openingEnergy = focus
+        if (input.riskBlock) s.runConfig.riskBlock = true
+        s.student.energy = focus
+      }
       if (stories) {
         if (input.visitId !== undefined) {
           if (typeof input.visitId !== 'string' || !input.visitId) throw new RangeError('전투 방문 ID 오류')
@@ -531,7 +552,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       if (effects) {
         s.student.energy = Math.max(
           0,
-          Math.min(stories ? 8 : festival ? 7 : 6, base.energy + (effects.energy ?? 0)),
+          Math.min(stories ? 8 : festival ? 7 : 6, s.student.energy + (effects.energy ?? 0)),
         )
         s.student.block = effects.block ?? 0
         if (effects.dodge) {
@@ -548,7 +569,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
         : encounter === 'MILK071'
           ? ['milk071' as const]
           : dawnEncounter(encounter)
-            ? roster07[encounter].actors
+            ? dawnTeams[encounter].actors
             : festivalEncounter(encounter)
               ? slots06[encounter]
               : encounters[encounter]
@@ -565,17 +586,28 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
             delete e.stamps
           }
         } else if (dawnEncounter(encounter)) {
-          e.hp = e.maxHp = roster07[encounter].hp[i]
+          e.hp = e.maxHp = dawnTeams[encounter].hp[i]
           if (scripted06(s)) e.intent = 'dawn'
         } else if (festivalEncounter(encounter)) {
-          e.hp = e.maxHp = roster06[encounter].hp[i]
+          e.hp = e.maxHp = festivalTeams[encounter].hp[i]
           if (scripted06(s)) e.intent = 'festival'
         }
+        if (input.riskBlock) e.block += 5
         if (i === 0 && input.effects?.enemyBlock) e.block += input.effects.enemyBlock
       }
       return e
     })
     if (dawn) initDawn07(s)
+    // Exact payment is otherwise impossible on a three-energy opening.
+    // This is a turn-local top-up, never a change to the learned base.
+    if (
+      study &&
+      s.student.energy < 4 &&
+      ((s.festival?.exam && question06(s.festival.exam) === 'MA') || s.dawn?.question === 'MA')
+    ) {
+      s.openingLoan = 4 - s.student.energy
+      s.student.energy = 4
+    }
     Object.assign(s.student, {
       plays: 0,
       attacks: 0,
@@ -753,7 +785,10 @@ export function createReview(
   deck: readonly RunCard[],
   primaryUid: string,
   partnerUid?: string,
-  options?: Pick<RunBattleConfig, 'enrolled' | 'link' | 'relics' | 'ruleset' | 'major' | 'majorRelic'>,
+  options?: Pick<
+    RunBattleConfig,
+    'enrolled' | 'link' | 'relics' | 'ruleset' | 'openingEnergy' | 'major' | 'majorRelic'
+  >,
 ): CombatState {
   const chosen = partnerUid === undefined ? [primaryUid] : [primaryUid, partnerUid]
   if (new Set(chosen).size !== chosen.length || chosen.some((uid) => !deck.some((c) => c.uid === uid)))

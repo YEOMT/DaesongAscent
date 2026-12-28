@@ -14,7 +14,7 @@ export function Event05({
   const id = 'id' in scene && typeof scene.id === 'string' ? scene.id : scene.options.A.icon.split('-')[0]
   const copy = Object.hasOwn(eventCopy, id) ? eventCopy[id as keyof typeof eventCopy] : scene
   return (
-    <section className="event05 note071">
+    <section className="event05 note071" data-risk={['E97', 'E98', 'E99', 'E100'].includes(id) || undefined}>
       <h1>{copy.title}</h1>
       {hasProp(id) && <Prop071 id={id} flags={flags} />}
       <p className="line071">{copy.line}</p>

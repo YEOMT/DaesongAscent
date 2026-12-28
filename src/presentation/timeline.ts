@@ -3,6 +3,7 @@ import visual from '../data06/visual06.json'
 import type { RelicCue } from './relics'
 import {
   currentIntent,
+  runRuleset08,
   isAscentRuleset,
   subjects06,
   subjects07,
@@ -324,6 +325,7 @@ function cutOf(
     hits,
     firstHit,
     lastPart: !later,
+    timing08: before.ruleset === runRuleset08,
     spentParts,
     shakeAt: shake ? delay : -Infinity,
     heat: heat?.type === 'RESOURCE_CHANGED' ? Number(heat.after) - Number(heat.before) : 0,
@@ -403,7 +405,10 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
       else if (cut.id === 'SC05' || cut.id === 'AR04') timbre = 'shoot'
     }
     if (cut && (key === 'hit.hp' || key === 'guard.partial') && event.type === 'DAMAGE') {
-      if (cut.heavy || simultaneous(event).some((h) => h.damage && (!h.hpAfter || h.damage >= 15)))
+      if (cut.timing08) {
+        const loss = event.damage
+        timbre = loss >= 25 ? 'crush' : loss >= 15 ? 'heavy08' : 'pencil'
+      } else if (cut.heavy || simultaneous(event).some((h) => h.damage && (!h.hpAfter || h.damage >= 15)))
         timbre = 'heavy'
       else if (cut.id === 'SC05' || cut.id === 'AR04') timbre = 'spark'
     }
@@ -714,7 +719,14 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
         const scale = group.some((h) => h.target !== event.target) ? 0.62 : cut?.heavy ? 1 : 0.85
         const combined =
           (key === 'guard.full' || key === 'hit.hp') && group.some((h) => verdict(h) === 'guard.partial')
-        if (key && !combined) cue(event, key, at, scale, !event.blockAfter)
+        if (cut?.timing08) {
+          const strongest = group.reduce(
+            (a, b) => (b.damage > a.damage || (!a.damage && !verdict(a)) ? b : a),
+            group[0],
+          )
+          if (key && event === strongest)
+            cue(event, key, at, Math.min(1, 0.65 + event.damage * 0.015), !event.blockAfter)
+        } else if (key && !combined) cue(event, key, at, scale, !event.blockAfter)
         if (!event.hpAfter && event.damage && enemy?.id !== 'candy') cue(event, 'ko', at + 45, scale)
         break
       }

@@ -1,3 +1,4 @@
+import { recoil08, type Response08 } from './tempo08'
 import { hitFlash, knockback, type Impact } from './impactFeedback'
 import { cast073, flightMs073, recoil073 } from './choreography073'
 import type { Style073 } from './profiles073'
@@ -261,6 +262,8 @@ export function rig(svg: SVGSVGElement) {
       delete svg.dataset.tool
     }
     svg.style.removeProperty('translate')
+    svg.style.removeProperty('scale')
+    svg.style.removeProperty('transform-origin')
     svg.style.removeProperty('opacity')
   }
   function dispose() {
@@ -302,6 +305,7 @@ export function rig(svg: SVGSVGElement) {
     reach?: DOMPoint,
     pulse = 0,
     style: Style073 = move === 'BA02' ? 'guard' : reach ? 'melee' : 'special',
+    modern = false,
   ) {
     svg.dataset.style = style
     pointing = (id === 'principal' || id === 'vice') && !reach && style !== 'guard'
@@ -338,13 +342,20 @@ export function rig(svg: SVGSVGElement) {
       return
     }
     const age = ms - impact
-    const sampleTime = age <= 0 ? ms : impact + Math.max(0, age - pause)
+    let sampleTime = age <= 0 ? ms : impact + Math.max(0, age - pause)
     // A KO extends the receiving animation only. Do not stretch the attacker.
     const timing = id === 'math' ? teacher06.MA : id === 'art' ? teacher06.AR : undefined
     const rest = Math.max(
       impact + 1,
       Math.min(end, timing?.returnMs ?? (impact === 190 ? 520 : 240)) - (reduced ? 0 : pause),
     )
+    // Preserve the extended tool through the impact follow-through. Only the last
+    // 30% of this track is the return, independent of wall-clock hit stop.
+    if (modern && student && melee && !reduced && age > 0) {
+      const span = rest - impact
+      const t = age / span
+      sampleTime = impact + span * (t <= 0.7 ? t * 0.3 : 0.21 + ((t - 0.7) * 0.79) / 0.3)
+    }
     const release = impact - flightMs073(move, id, style, impact)
     if (student && !melee) {
       const c = cast073(girl ? 'girl' : 'boy', style, sampleTime, release, impact, rest, pulse, reduced)
@@ -358,7 +369,7 @@ export function rig(svg: SVGSVGElement) {
     const p = reduced
       ? 0
       : ease((ms / impact - 0.35) / 0.65) *
-        (1 - ease((Math.max(0, age - pause) / (rest - impact) - 0.21) / 0.76))
+        (1 - ease((Math.max(0, sampleTime - impact) / (rest - impact) - 0.21) / 0.76))
     const w = reduced ? 0 : Math.sin(Math.PI * clamp(ms / (impact === 190 ? 90 : 55)))
     if (ms === 0) f.pose = 'idle'
     if (reduced && age >= 0 && age < 70) f.pose = 'attack'
@@ -425,6 +436,13 @@ export function rig(svg: SVGSVGElement) {
       f.rotate += (student ? -2 : 2) * pulse
       if (physical) {
         f.x = (student ? -6 : 6) * w
+        if (modern && student && ms < impact) {
+          const bend = ease((ms / impact - 0.16) / 0.19) * (1 - ease((ms / impact - 0.35) / 0.18))
+          f.x -= 5 * bend
+          f.sy -= 0.055 * bend
+          f.sx += 0.024 * bend
+          f.rotate += (girl ? -3 : 3) * bend
+        }
         f.sy -= 0.038 * w
         if (student) {
           const jump = land ? 44 : kick ? 32 : girl && move === 'BA01' ? 22 : hammer ? 13 : 4
@@ -518,13 +536,13 @@ export function rig(svg: SVGSVGElement) {
       const x = coming ? (kick ? 210 : land ? 180 : targetX) : a.x
       const y = coming ? (kick ? 143 : land ? 222 : targetY) : a.y
       const weight = p * (1 - (land ? 0.04 : 0.22) * pulse)
-      const nib = student && move === 'BA01'
+      const nib = !modern && student && move === 'BA01'
       // The school desk and the smallest enemies sit below a straight pen
       // thrust. Keep the feet on the floor; the ink carries the last few pixels.
       const dx = b.x - x
       const dy = b.y - y
       f.x += (nib ? dx - Math.sign(dx) * Math.min(24, Math.abs(dx) * 0.13) : dx) * weight
-      f.y += (student ? Math.min(0, dy) : dy) * weight
+      f.y += (student && !(modern && move === 'BA01') ? Math.min(0, dy) : dy) * weight
       // The first landing descends from above the actual contact height.
       if (land) f.y -= 52 * Math.sin(Math.PI * clamp((ms / impact - 0.52) / 0.48)) ** 2 + pulse * 40
       sample(f, 'attack', 'focus', held)
@@ -549,12 +567,15 @@ export function rig(svg: SVGSVGElement) {
       style: Style073
       final: boolean
       windowMs: number
+      realtime?: Response08
     },
   ) {
     const { recoilScale = 1, inkMs = 0, impact, style, final = true, windowMs = 135 } = response ?? {}
-    if (impact && !reduced && age >= 0 && age < inkMs) {
+    const realtime = response?.realtime,
+      flashAge = realtime?.age ?? age
+    if (impact && !reduced && flashAge >= 0 && flashAge < inkMs) {
       svg.dataset.ink = 'hurt'
-      art.style.filter = hitFlash(impact, age / inkMs, final)
+      art.style.filter = hitFlash(impact, flashAge / inkMs, !!realtime || final)
     } else {
       delete svg.dataset.ink
       art.style.removeProperty('filter')
@@ -564,7 +585,8 @@ export function rig(svg: SVGSVGElement) {
     const active = !reduced && impact
     const localAge = active && !fatal ? 140 * clamp((age - pause) / Math.max(1, windowMs - pause)) : age
     function receive(f: FrameState) {
-      if (active) knockback(f, active, student, style, age, pause, windowMs, fatal, final)
+      if (active && realtime) recoil08(f, realtime, student, clamp(age / windowMs), fatal)
+      else if (active) knockback(f, active, student, style, age, pause, windowMs, fatal, final)
       sample(f, fatal ? 'death' : 'hit', fatal ? 'defeat' : 'hurtFace')
     }
     // The milk carton lands on both feet before the drawer closes.
@@ -607,7 +629,12 @@ export function rig(svg: SVGSVGElement) {
     kind,
     id,
     exit: actorData[id].exit,
-    shake(dx: number, dy: number) {
+    shake(dx: number, dy: number, zoom = 1, pivot?: DOMPoint) {
+      if (pivot && zoom !== 1) {
+        const rect = svg.getBoundingClientRect()
+        svg.style.transformOrigin = pivot.x - rect.left + 'px ' + (pivot.y - rect.top) + 'px'
+        svg.style.scale = String(zoom)
+      }
       svg.style.translate = dx + 'px ' + dy + 'px'
     },
     resonate() {

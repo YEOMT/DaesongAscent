@@ -56,7 +56,7 @@ async function click(page: Page, id: string) {
 }
 
 async function open(page: Page) {
-  await page.goto('/')
+  await page.goto('/?classic')
   // A fixture recorded before choosing a representative.
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(legacy)])
   await page.reload()
@@ -239,7 +239,7 @@ test('R05 패인과 결과 복구, 새 시드·새 등반 ID로 재도전', asyn
 test('R05 다른 탭에서 앞선 명령을 감지하고 최근 등반으로 재개한다', async ({ page, context }) => {
   await open(page)
   const other = await context.newPage()
-  await other.goto('/')
+  await other.goto('/?classic')
   await button(other, 'resume-run').click()
   await expect(button(other, 'end')).toBeVisible()
   await page.bringToFront()
@@ -256,7 +256,7 @@ test('R05 다른 탭에서 앞선 명령을 감지하고 최근 등반으로 재
 })
 
 test('R05 손상 저장은 새 등반을 확정하기 전까지 보존한다', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?classic')
   await page.evaluate((k) => localStorage.setItem(k, '{'), key)
   await page.reload()
   await expect(button(page, 'run-error')).toBeVisible()
@@ -280,7 +280,7 @@ test('R05 등반 저장 실패를 알리고 메모리에서 계속한다', async
       return write.call(this, value, key)
     }
   })
-  await page.goto('/')
+  await page.goto('/?classic')
   await button(page, 'new-run').click()
   await button(page, 'create-run').click()
   await button(page, 'memory-run').click()

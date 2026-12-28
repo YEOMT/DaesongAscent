@@ -1,3 +1,4 @@
+import { runRuleset08 } from '../content/course'
 import config from '../data06/encounters06.json'
 import { pairId07 } from '../content/catalog07'
 import { scripted07 } from './exam07'
@@ -127,7 +128,14 @@ export function attack06(s: CombatState, e: Enemy, move: Move | null, turn: numb
     const data = config.single[e.subject]
     if (move === 'prepare') return [data.introHit[stage]]
     if (move === 'measure') return ['chalkHit' in data ? data.chalkHit[stage] : data.paintHit[stage]]
-    if (move === 'submit') return [f.answered ? data.passHit[stage] : data.failHit[stage]]
+    if (move === 'submit')
+      return [
+        f.answered
+          ? data.passHit[stage]
+          : s.ruleset === runRuleset08 && stage === 0 && e.subject === 'MA'
+            ? 22
+            : data.failHit[stage],
+      ]
   }
   if (id === 'FEST_INTRO') return [config.intro.turns[(turn - 1) % 3]]
   if (id !== 'FEST_ECHO' && id !== 'FEST_SWEEP') return

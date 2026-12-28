@@ -1,3 +1,4 @@
+import { isRiskEvent08, riskScene08 } from './events08'
 import scenes07 from '../data07/event-scenes.json'
 import { isStory071, publicScene071 } from './events071'
 import { graduationEvent, choose07, settle07, eligible07 } from './events07'
@@ -16,7 +17,8 @@ import { addCard } from './term'
 import {
   isFestivalRun,
   is07,
-  is071,
+  isStoryRun,
+  is08,
   type EventId07,
   type PageRun,
   type Room05,
@@ -27,7 +29,8 @@ import {
 export function publicEvent05(s: PageRun) {
   const room = s.room
   if (s.phase !== 'SCHOOL' || room?.kind !== 'event' || room.step !== 'choose' || !room.eventId) return null
-  if (isStory071(room.eventId)) return is071(s) ? publicScene071(s) : null
+  if (isRiskEvent08(room.eventId)) return is08(s) ? riskScene08(s, room.eventId) : null
+  if (isStory071(room.eventId)) return isStoryRun(s) ? publicScene071(s) : null
   return structuredClone(
     graduationEvent(room.eventId)
       ? scenes07[room.eventId]
@@ -52,6 +55,13 @@ const hasReservation = (s: PageRun) =>
   )
 const thirdEvents = new Set(['E31', 'E32', 'E33', 'E34', 'E35', 'E36'])
 function eligible(s: PageRun, id: EventId05, spending: boolean) {
+  if (
+    is08(s) &&
+    (id === 'E01' ||
+      (id === 'E08' && s.risk08?.eventId === 'E100') ||
+      (['E14', 'E36'].includes(id) && s.unlock08.energy + (s.pendingEffects.energy ?? 0) >= 8))
+  )
+    return false
   if (thirdEvents.has(id) && s.stage < 3) return false
   const upgrades = () => s.deck.some((c) => mayUpgrade(s, c.uid))
   switch (id) {
@@ -110,10 +120,10 @@ export function candidates05(s: PageRun) {
     const extra = (Object.keys(scenes06) as EventId06[]).filter(
       (id) => !s.seenEvents.includes(id) && eligible06(s, id, spending),
     )
-    if (!is071(s) && extra.length && !s.seenEvents.some(festivalEvent)) return extra
+    if (!isStoryRun(s) && extra.length && !s.seenEvents.some(festivalEvent)) return extra
     return [...valid, ...extra, ...additional]
   }
-  if (!is071(s) && s.stage === 3 && !s.seenEvents.some((k) => thirdEvents.has(k))) {
+  if (!isStoryRun(s) && s.stage === 3 && !s.seenEvents.some((k) => thirdEvents.has(k))) {
     const fresh = valid.filter((id) => thirdEvents.has(id))
     if (fresh.length) return fresh
   }
@@ -144,7 +154,7 @@ function legalTargets(s: PageRun, room: Room05) {
 }
 export function choose05(s: PageRun, room: Room05, choice: 'A' | 'B') {
   const id = room.eventId
-  if (id && isStory071(id)) return false
+  if (id && (isStory071(id) || isRiskEvent08(id))) return false
   if (id && graduationEvent(id)) return is07(s) && choose07(s, room, id, choice)
   if (id && festivalEvent(id)) return isFestivalRun(s) && choose06(s, room, id, choice)
   if (!id || room.step !== 'choose' || room.choice || !eligible(s, id, reachable05(s, 'shop'))) return false
@@ -175,7 +185,7 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
   const id = r.eventId,
     choice = r.choice,
     branch = r.outcomeId
-  if (id && isStory071(id)) return false
+  if (id && (isStory071(id) || isRiskEvent08(id))) return false
   if (id && graduationEvent(id)) return is07(s) && !award && settle07(s, r, id, targetUid)
   if (id && festivalEvent(id)) return isFestivalRun(s) && settle06(s, r, id, targetUid, award)
   if (!id || r.paid !== false || branch === undefined || (choice !== 'A' && choice !== 'B')) return false

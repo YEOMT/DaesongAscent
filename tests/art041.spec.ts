@@ -239,7 +239,9 @@ test('0.7.6 · 웹·오프라인 원화 473개', { tag: '@smoke' }, async ({ pag
     )
     await picture(page.locator('img.mint-title-art'), offline, 1672, 941)
     await decodeAll(page, offline, registry)
-    await page.getByTestId('start').click()
+    await page.getByTestId('new-run').click()
+    await page.locator('.pin05[data-course]').first().click()
+    await page.locator('[data-testid^=starter-]').first().click()
     await picture(page.locator('.room image.mint-plate').first(), offline, 2001, 786)
     await picture(
       page.locator('svg[data-actor="student"] [data-sprite="boy"] image').first(),

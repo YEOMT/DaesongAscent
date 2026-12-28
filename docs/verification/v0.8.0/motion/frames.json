@@ -1,0 +1,56 @@
+[
+  {
+    "hz": 30,
+    "speed": 1,
+    "contact": 1133.3333333333335,
+    "count": 1,
+    "chips": 5,
+    "elapsed": 2366.666666666666,
+    "clean": true
+  },
+  {
+    "hz": 60,
+    "speed": 1,
+    "contact": 1116.666666666666,
+    "count": 1,
+    "chips": 5,
+    "elapsed": 2350.000000000001,
+    "clean": true
+  },
+  {
+    "hz": 120,
+    "speed": 1,
+    "contact": 1116.6666666666677,
+    "count": 1,
+    "chips": 5,
+    "elapsed": 2341.6666666666647,
+    "clean": true
+  },
+  {
+    "hz": 30,
+    "speed": 2,
+    "contact": 566.6666666666666,
+    "count": 1,
+    "chips": 5,
+    "elapsed": 1200,
+    "clean": true
+  },
+  {
+    "hz": 60,
+    "speed": 2,
+    "contact": 566.6666666666667,
+    "count": 1,
+    "chips": 5,
+    "elapsed": 1183.333333333333,
+    "clean": true
+  },
+  {
+    "hz": 120,
+    "speed": 2,
+    "contact": 558.333333333333,
+    "count": 1,
+    "chips": 5,
+    "elapsed": 1175.0000000000005,
+    "clean": true
+  }
+]
