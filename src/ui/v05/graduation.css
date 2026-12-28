@@ -1,5 +1,5 @@
 [data-course='HI'] {
-  --course: var(--mint-hi, #e9c197);
+  --course: var(--mint-hi, #cca78f);
 }
 [data-course='HO'] {
   --course: var(--mint-ho, #ffc0c8);

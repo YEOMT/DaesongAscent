@@ -118,7 +118,7 @@ export function drawPreset(
     path(hex, gold, ink, 2.6, ` translate(${x} ${y}) rotate(${rot}) scale(.48)`)
   switch (name) {
     case 'ruler':
-      path('M-24-19L22 17H-24ZM-14-2L-2 8H-14Z', '#BECBF2')
+      path('M-24-19L22 17H-24ZM-14-2L-2 8H-14Z', '#F8E9A8')
       path('M-18 17V11M-12 17V13M-6 17V13M0 17V11M6 17V13')
       lines('M-29 23H' + (51 * p - 29), paper, 3)
       break

@@ -13,11 +13,11 @@ import { mintURL } from '../ui/mintCassette/integration/assets'
 const ink = '#212e48',
   paper = '#fffef9'
 const palette: Record<string, string> = {
-  HI: '#ffdd96',
+  HI: '#CCA78F',
   HO: '#ffb8b1',
   ET: '#b5e4be',
   SO: '#f9cb6c',
-  history: '#ffdd96',
+  history: '#CCA78F',
   homeEc: '#ffb8b1',
   ethics: '#b5e4be',
   social: '#f9cb6c',

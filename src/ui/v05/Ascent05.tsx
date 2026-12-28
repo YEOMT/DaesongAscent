@@ -1,3 +1,4 @@
+import palette from '../../data08/palette.json'
 import teachers08 from '../../data08/teachers.json'
 import { due08 } from '../../run/study08'
 import type { Exposure08 } from '../../run/device'
@@ -136,10 +137,10 @@ function Draft({ s, send }: Actions05) {
   return (
     <>
       {starter && is08(s) ? (
-        <div className="teacher08">
+        <div className="teacher08" data-course={course}>
           <Portrait actor={staff[course]} />
           <div>
-            <b>
+            <b style={{ backgroundColor: palette[course] }}>
               {subjects[course]} · {teachers08[course][1]}
             </b>
             <h2>{teachers08[course][2]}</h2>
