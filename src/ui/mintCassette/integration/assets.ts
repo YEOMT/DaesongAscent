@@ -6,7 +6,7 @@ const files = import.meta.glob<string>(
     '../mint/{cards,frames,relics,spots,vfx}/**/*.svg',
     // The source archives stay in the project. No active sprite selects
     // these old sheets, so don't embed a second copy of replaced artwork.
-    '!../mint/actors/{staff,principalR4,technologyR4,ethicsHome07,socialHistory07}.png',
+    '!../mint/actors/{staff,principalR4,technologyR4,ethicsHome07,socialHistory07,social076,gradeVice07}.png',
   ],
   {
     eager: true,

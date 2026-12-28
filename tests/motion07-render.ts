@@ -15,6 +15,10 @@ const six = [
   'boy',
   'science',
   'social',
+  'gradeHead',
+  'senior',
+  'hustler',
+  'math',
   'ethics',
   'vice',
 ] as const
@@ -104,9 +108,8 @@ export async function verifyPoses07(page: Page, offline: boolean, registry: read
     },
     { frames, offline },
   )
-  // Eight original actors retain three frames. Eleven actors, including
-  // all seven 0.7.6 replacements, supply six each.
-  expect(samples).toHaveLength(8 * 3 + 11 * 6)
+  // gradeHead moved from three frames to six. Math and both alley actors now join this check.
+  expect(samples).toHaveLength(7 * 3 + 15 * 6)
   for (const sample of samples) {
     const key = sample.id + '/' + sample.pose
     expect(sample.edge, key).toBe(false)
@@ -122,5 +125,5 @@ export async function verifyPoses07(page: Page, offline: boolean, registry: read
         key,
       ).toBeLessThan(5)
   }
-  expect(new Set(samples.map((f) => f.checksum)).size).toBe(90)
+  expect(new Set(samples.map((f) => f.checksum)).size).toBe(111)
 }

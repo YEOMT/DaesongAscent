@@ -75,12 +75,18 @@ test('81층과 98·99층 실제 의도, 중첩, 지시 취소', async ({ page })
   await expect(page.locator('[data-question07]')).toHaveAttribute('data-question07', 'AR')
   await open(page, 'HEAD_98')
   const first = page.getByTestId('intent-e1')
+  await expect(page.getByTestId('e1')).toHaveAccessibleName(/^학생부장, 체력 155 중 155/)
+  await expect(page.locator('[data-sprite="gradeHead"]')).toHaveCount(1)
   await expect(first).toHaveAccessibleName(/, 12 피해$/)
   await capture(page, '98')
   await end(page)
   await expect(first).toHaveAccessibleName(/, 방어 10$/)
   await end(page)
   await expect(first).toHaveAccessibleName(/, 22 피해$/)
+  await end(page)
+  await end(page)
+  await end(page)
+  await expect(first).toHaveAccessibleName(/, 26 피해$/)
   for (const [loss, label] of [
     [11, /, 12 피해, 이어서 6 피해$/],
     [12, /, 6 피해씩 2회$/],

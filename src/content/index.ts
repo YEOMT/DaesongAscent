@@ -349,7 +349,7 @@ export const enemies: Record<EnemyId, EnemyData> = {
   lateSheets: { id: 'lateSheets', name: '아직 안 걷은 시험지', hp: 72, loop: ['dawn'], moves: {} },
   gradCamera: { id: 'gradCamera', name: '삼각대 사진기', hp: 74, loop: ['dawn'], moves: {} },
   gradBanner: { id: 'gradBanner', name: '현수막', hp: 58, loop: ['dawn'], moves: {} },
-  gradeHead: { id: 'gradeHead', name: '학년부장', hp: 155, loop: ['dawn'], moves: {} },
+  gradeHead: { id: 'gradeHead', name: '학생부장', hp: 155, loop: ['dawn'], moves: {} },
   vice: { id: 'vice', name: '교감', hp: 100, loop: ['dawn'], moves: {} },
   principal: { id: 'principal', name: '교장', hp: 125, loop: ['dawn'], moves: {} },
   lastBell: { id: 'lastBell', name: '마지막 종', hp: 280, loop: ['dawn'], moves: {} },

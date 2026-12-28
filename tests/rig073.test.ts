@@ -97,6 +97,11 @@ it('0.7.3 · 발사·낙하·사격·국소 궤적의 경계를 구분한다', (
 })
 
 it('0.7.3 · 교사 고유 준비와 접촉 간격을 지키고, 연타 투사체를 겹치지 않는다', () => {
+  expect(flightMs073('dawn', 'social', 'shot', 189)).toBe(189 - 104)
+  expect(flightMs073('measure', 'math', 'shot', 195)).toBe(195 - 125)
+  expect(flightMs073('question', 'gradeHead', 'area', 293)).toBe(293 - 172)
+  expect(flightMs073('cushion', 'hustler', 'arc', 105)).toBe(105 - 55)
+  expect(flightMs073('rush', 'senior', 'melee', 190)).toBe(190 - 90)
   expect(flightMs073('dawn', 'history', 'shot', 235)).toBe(235 - 146)
   expect(flightMs073('dawn', 'principal', 'wave', 254)).toBe(254 - 154)
   expect(flightMs073('drop', 'technology', 'arc', 190)).toBe(100)

@@ -345,7 +345,7 @@ export const actors073: Readonly<Partial<Record<string, Style073>>> = {
   homeEc: 'arc', // 가정 선생님
   social: 'shot', // 사회 선생님
   history: 'shot', // 역사 선생님
-  gradeHead: 'area', // 학년부장
+  gradeHead: 'area', // 학생부장
   vice: 'wave', // 교감
   principal: 'wave', // 교장
   lastBell: 'wave', // 마지막 종

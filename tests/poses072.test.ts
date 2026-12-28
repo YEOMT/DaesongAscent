@@ -1,16 +1,21 @@
 import { expect, it } from 'vitest'
 import actors from '../src/ui/mintCassette/mint/actors.json'
 import { hasTeacherPoses, teacherPose072 } from '../src/presentation/poses072'
+import { subjects } from '../src/data06/visual06.json'
 import visual from '../src/data07/visual07.json'
 
-it('교직원 열 명이 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에 손을 내린다', () => {
+it('교직원과 손님 열네 명이 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에 손을 내린다', () => {
   expect(Object.keys(actors).filter(hasTeacherPoses).sort()).toEqual([
     'ethics',
+    'gradeHead',
     'history',
     'homeEc',
+    'hustler',
+    'math',
     'pe',
     'principal',
     'science',
+    'senior',
     'social',
     'teacher',
     'technology',
@@ -18,6 +23,10 @@ it('교직원 열 명이 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에
   ])
   for (const id of [
     'teacher',
+    'gradeHead',
+    'senior',
+    'hustler',
+    'math',
     'homeEc',
     'pe',
     'history',
@@ -44,6 +53,9 @@ it('교직원 열 명이 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에
     [90, 190, 520, undefined],
     [h.windupEndMs, h.contactMs, h.recoverMs, h],
     [55, 105, 240, h],
+    [125, 195, 385, subjects.MA],
+    [104, 189, 393, visual.motions.social],
+    [172, 293, 541, visual.motions.gradeHead],
     [146, 235, 479, visual.motions.history],
     [154, 254, 496, visual.motions.principal],
   ] as const) {

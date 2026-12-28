@@ -375,7 +375,11 @@ export function scene(
       // the pose at release. Keep that origin in unshaken screen coordinates.
       if (
         !reduced &&
-        ((drawCard && style !== 'melee') || style === 'shot' || style === 'arc' || style === 'wave')
+        ((drawCard && style !== 'melee') ||
+          style === 'shot' ||
+          style === 'arc' ||
+          style === 'wave' ||
+          (source.kind === 'gradeHead' && style === 'area'))
       ) {
         for (const g of contacts) {
           if (ms < g.at - flight || launches.has(g.at)) continue
