@@ -12,7 +12,7 @@ dialog:has(> section > .gallery) {
 .gallery [data-course='MA'],
 .research[data-course='MA'] {
   --edge: #3f5695;
-  --wash: #becbf2;
+  --wash: var(--mint-ma, #f8e9a8);
 }
 .gallery [data-course='AR'],
 .research[data-course='AR'] {

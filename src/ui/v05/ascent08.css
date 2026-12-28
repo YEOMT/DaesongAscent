@@ -34,7 +34,9 @@
 }
 .teacher08 b,
 .greeting08 b {
-  color: #326b68;
+  color: #212e48;
+  border-radius: 4px;
+  padding-inline: 0.3em;
 }
 .teacher08 button {
   flex: none;

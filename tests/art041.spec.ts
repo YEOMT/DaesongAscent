@@ -46,7 +46,9 @@ function packagedImages(htmlFile: string) {
   const root = 'src/ui/mintCassette/mint'
   const web = new Map<string, string>()
   for (const name of readdirSync('dist/assets').filter((f) => /\.(png|svg)$/.test(f))) {
-    web.set(readFileSync(join('dist/assets', name), 'base64'), 'assets/' + name)
+    const bytes = readFileSync(join('dist/assets', name), 'base64')
+    if (name.endsWith('.png') && web.has(bytes)) throw Error('웹 PNG 중복 ' + name)
+    web.set(bytes, 'assets/' + name)
   }
   const html = readFileSync(htmlFile, 'utf8')
   const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1] ?? ''
@@ -54,6 +56,7 @@ function packagedImages(htmlFile: string) {
   for (const [i, m] of Array.from(
     script.matchAll(/data:image\/(?:png|svg\+xml);base64,([A-Za-z0-9+/=]+)/g),
   ).entries()) {
+    if (m[0].startsWith('data:image/png;') && embedded.has(m[1])) throw Error('내장 PNG 중복 ' + i)
     embedded.set(m[1], i)
   }
   const dimensions: Record<string, number[]> = {
@@ -68,7 +71,7 @@ function packagedImages(htmlFile: string) {
     relics: 66,
     frames: 5,
     spots: 21,
-    actors: 25,
+    actors: 28,
     vfx: 24,
     rooms: 17,
   }
@@ -85,6 +88,8 @@ function packagedImages(htmlFile: string) {
               'technologyR4.png',
               'ethicsHome07.png',
               'socialHistory07.png',
+              'social076.png',
+              'gradeVice07.png',
             ].includes(file)
             if (archived) {
               const key = readFileSync(join(root, dir, file), 'base64')
@@ -94,7 +99,7 @@ function packagedImages(htmlFile: string) {
             return !archived
           })
         : sourceFiles
-    if (dir === 'actors') expect(sourceFiles).toHaveLength(30)
+    if (dir === 'actors') expect(sourceFiles).toHaveLength(35)
     expect(files, dir).toHaveLength(count)
     return files.map((f) => {
       const name = join(dir, f)
@@ -111,7 +116,7 @@ function packagedImages(htmlFile: string) {
       return { name, path, index, size }
     })
   })
-  expect(originals).toHaveLength(473)
+  expect(originals).toHaveLength(476)
   const overlays = ['portrait', 'compact'].flatMap((ratio) =>
     ['common', 'advanced', 'rare', 'legend'].map((grade) => {
       const name = join('src/ui/v074/frames', ratio, grade + '.svg')
@@ -190,7 +195,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('0.7.6 · 웹·오프라인 원화 473개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
+test('민트 카세트 · 웹·오프라인 원화 476개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
@@ -224,7 +229,7 @@ test('0.7.6 · 웹·오프라인 원화 473개', { tag: '@smoke' }, async ({ pag
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
   const registry = packagedImages(join(isolated, file))
-  expect(registry).toHaveLength(473 + 8)
+  expect(registry).toHaveLength(476 + 8)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {

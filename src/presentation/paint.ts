@@ -13,11 +13,11 @@ import { mintURL } from '../ui/mintCassette/integration/assets'
 const ink = '#212e48',
   paper = '#fffef9'
 const palette: Record<string, string> = {
-  HI: '#ffdd96',
+  HI: '#CCA78F',
   HO: '#ffb8b1',
   ET: '#b5e4be',
   SO: '#f9cb6c',
-  history: '#ffdd96',
+  history: '#CCA78F',
   homeEc: '#ffb8b1',
   ethics: '#b5e4be',
   social: '#f9cb6c',
@@ -298,7 +298,8 @@ export function painter(stage: HTMLElement) {
           roll = material === 'history',
           ledger = material === 'gradeHead',
           balance = material === 'social'
-        const turn = box ? 0 : balance ? -32 : roll ? -12 : ledger ? 18 : 4
+        // The trajectory points left. Keep the weight and attendance mark upright.
+        const turn = box ? 0 : balance ? -12 - angle : roll ? -12 : ledger ? 8 - angle : 4
         const transform = base.transform + ` translate(${end} 0) scale(${scale}) rotate(${turn})`
         const line = (d: string, fill: string, width = 2.3) =>
           shape('path', { ...base, d, fill, transform, 'stroke-width': width })
@@ -308,10 +309,21 @@ export function painter(stage: HTMLElement) {
           line('M-25 ' + (h - 4) + ' q0-5 6-5 h34q6 0 6 5v5h-46Z', '#c8eed3')
           line('M-2 -8V13', 'none', 5)
         } else if (balance) {
-          line('M-21 1H21Q19 15 0 15Q-19 15-21 1M-18 1L0 -21L18 1Z', '#f9cb6c')
+          // The pans stay on the scale. Only the brass weight leaves the hand.
+          line('M-4-8a5 5 0 1 1 8 0H9L15 12H-15L-9-8Z', '#f9cb6c')
+          line('M-8-3H8L9 0H-9Z', paper, 1.5)
         } else if (ledger) {
-          line('M-22-17H20V15H-22Z', '#568e78')
-          line('M-15-17V15M-8-7H13M-8 2H7', 'none')
+          // A stamped attendance mark from the ledger corner. The book is in the sprite.
+          line('M-14-14H14V14H-14Z', '#fff4db')
+          line('M-8 0L-2 6L11-9', 'none', 5)
+          shape('path', {
+            ...base,
+            d: 'M-8 0L-2 6L11-9',
+            transform,
+            fill: 'none',
+            stroke: '#a33d57',
+            'stroke-width': 3,
+          })
         } else if (roll) {
           line('M-26-11H18V11H-26Z', '#fff2cf')
           line('M-22-14H-16V14H-22ZM11-14H18V14H11Z', '#e7aa73')

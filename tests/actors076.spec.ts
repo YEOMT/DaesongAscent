@@ -6,8 +6,8 @@ import type actors from '../src/ui/mintCassette/mint/actors.json'
 
 const atlas: typeof actors = JSON.parse(readFileSync('src/ui/mintCassette/mint/actors.json', 'utf8'))
 
-test('0.7.6 · 전투 배우 7명 42자세의 잘림, 접지와 도구·몸통 접점을 실측한다', async ({ page }, info) => {
-  await page.setViewportSize({ width: 1536, height: 1760 })
+test('전투 배우 11명 66자세의 잘림, 접지와 도구·몸통 접점을 실측한다', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1536, height: 2700 })
   await page.goto('/tests/actors076.html')
   const grid = page.locator('main[data-ready]')
   const cells = await grid.evaluate(async (root) => {
@@ -45,6 +45,8 @@ test('0.7.6 · 전투 배우 7명 42자세의 잘림, 접지와 도구·몸통 �
       }
       const { source, second, receiver, torso, floor, point } = el.dataset
       samples.push({
+        shield: el.dataset.shield,
+        grip: el.dataset.grip,
         source,
         second,
         receiver,
@@ -62,8 +64,8 @@ test('0.7.6 · 전투 배우 7명 42자세의 잘림, 접지와 도구·몸통 �
     }
     return samples
   })
-  expect(cells).toHaveLength(42)
-  expect(new Set(cells.map((s) => s.actor + '/' + s.frame)).size).toBe(42)
+  expect(cells).toHaveLength(66)
+  expect(new Set(cells.map((s) => s.actor + '/' + s.frame)).size).toBe(66)
   for (const s of cells) {
     const k = s.actor + '/' + s.frame
     expect(s.frame, k).toBe(s.requested)
@@ -77,6 +79,8 @@ test('0.7.6 · 전투 배우 7명 42자세의 잘림, 접지와 도구·몸통 �
     const marks = anchor076(s.actor, s.frame)!
     expect(s.receiver, k).toBe(actors076[s.actor].hurt.hurt.join(','))
     expect(s.torso, k).toBe(marks.hurt.join(','))
+    expect(s.shield, k).toBe(marks.guard.join(','))
+    expect(s.grip, k).toBe((marks.grip ?? marks.emit).join(','))
     const primary = s.actor === 'boy' && s.frame === 'guard' ? marks.guard : marks.emit
     expect(s.source, k).toBe(primary.join(','))
     expect(s.second, k).toBe((s.actor === 'social' && marks.second ? marks.second : primary).join(','))
@@ -85,7 +89,7 @@ test('0.7.6 · 전투 배우 7명 42자세의 잘림, 접지와 도구·몸통 �
       expect(s.point, k).not.toBe(s.source)
     }
   }
-  if (process.env.STORY_SCREEN) await grid.screenshot({ path: info.outputPath('actors42.png') })
+  if (process.env.STORY_SCREEN) await grid.screenshot({ path: info.outputPath('actors66.png') })
 })
 
 test('0.7.6 · 남학생의 도구를 바꾼 뒤 펜 가림과 소품을 해제한다', async ({ page }, info) => {

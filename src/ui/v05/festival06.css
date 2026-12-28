@@ -1,5 +1,5 @@
 [data-course='MA'] {
-  --course: #becbf2;
+  --course: var(--mint-ma, #f8e9a8);
 }
 [data-course='AR'] {
   --course: #ffd1ae;

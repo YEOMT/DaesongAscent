@@ -515,7 +515,7 @@ export function rig(svg: SVGSVGElement) {
       }
     }
     if (hasTeacherPoses(id)) {
-      f.pose = teacherPose072(ms, impact, end, reduced)
+      f.pose = teacherPose072(ms, impact, end, reduced, timing)
       // Jumping or bracing without a live target must not leave a ball in midair.
       if (id === 'pe' && !reach && f.pose !== 'idle') f.pose = reduced ? 'idle' : 'windup'
     }
@@ -527,7 +527,12 @@ export function rig(svg: SVGSVGElement) {
     sample(f, 'attack', 'focus', held)
     if (physical && reach && p) {
       const inverse = svg.getScreenCTM()!.inverse()
-      const a = at('emit').matrixTransform(inverse)
+      // Approach and return along the same line even as the senior lowers his arm.
+      const a = (
+        id === 'senior' && f.pose !== 'attack'
+          ? origin(...actors076.senior.attack.emit).matrixTransform(host.getScreenCTM()!)
+          : at('emit')
+      ).matrixTransform(inverse)
       const b = reach.matrixTransform(inverse)
       // Use the extended tool for approach as well, so the body does not teleport
       // when a lifted arm switches to its striking drawing.

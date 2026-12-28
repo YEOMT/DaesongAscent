@@ -49,7 +49,7 @@ export const encounterNames = {
   DAWN_6: '축구화와 킥보드',
   DAWN_PHOTO: '졸업사진 다시 찍겠습니다',
   DAWN_HALL: '아무도 안 치운 강당',
-  HEAD_98: '학년부장',
+  HEAD_98: '학생부장',
   ADMIN_99: '교감과 교장',
   BELL_100: '마지막 종',
   FEST_INTRO: '축제 전야 · 교과서',
