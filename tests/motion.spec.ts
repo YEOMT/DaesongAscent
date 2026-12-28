@@ -8,32 +8,39 @@ const evidence = process.env.EVIDENCE_DIR || 'docs/verification'
 const out = evidence + '/v0.2-b/motion'
 const record = process.env.MOTION_EVIDENCE === '1'
 
-test('B06 · 체력의 경계에서 핵분열로 오른쪽 적을 공격한다', async ({ page }, info) => {
-  await page.setViewportSize({ width: 1366, height: 768 })
-  await page.goto('/?classic')
-  const press = (id: string) => page.getByTestId(id).click()
-  await press('experiments')
-  await press('THRESHOLD')
-  await page.evaluate(() => document.fonts.ready)
-  await page.clock.install({ time: new Date('2026-12-26T01:00:00Z') })
-  await page.clock.pauseAt(new Date('2026-12-26T01:00:01Z'))
-  await press('card-0')
-  await press('e2')
-  await page.clock.runFor(224)
-  const effects = page.locator('svg[data-effects]')
-  await expect(effects.locator('[data-effect="cost"][data-source="student"]')).toHaveText('−5')
-  await expect(effects.locator('[data-icon="cost"]').first()).toBeVisible()
-  await expect(
-    effects.locator('[data-effect="damage"][data-target="e2"][data-source="student"][data-hit="1"]'),
-  ).toHaveText('−24')
-  await expect(effects.locator('[data-contact="e1"]')).toHaveCount(0)
-  await expect(effects.locator('[data-contact="e2"]').first()).toBeVisible()
-  if (record) await mkdir(out, { recursive: true })
-  await page.screenshot({ path: record ? out + '/battle.png' : info.outputPath('battle.png') })
-  await page.clock.runFor(500)
-  await expect(page.getByTestId('e2')).toBeHidden()
-  await expect(page.getByTestId('e1')).toBeVisible()
-})
+for (const speed of [1, 2])
+  test('B06 · 체력의 경계에서 핵분열로 오른쪽 적을 공격한다 · ' + speed + '배', async ({ page }, info) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    if (speed === 1)
+      await page.addInitScript(() =>
+        localStorage.setItem('daesongAscent.prefs.v1', JSON.stringify({ speed: 1 })),
+      )
+    await page.goto('/?classic')
+    const press = (id: string) => page.getByTestId(id).click()
+    await press('experiments')
+    await press('THRESHOLD')
+    await page.evaluate(() => document.fonts.ready)
+    await page.clock.install({ time: new Date('2026-12-26T01:00:00Z') })
+    await page.clock.pauseAt(new Date('2026-12-26T01:00:01Z'))
+    await press('card-0')
+    await press('e2')
+    await page.clock.runFor(224 / speed)
+    const effects = page.locator('svg[data-effects]')
+    await expect(effects.locator('[data-effect="cost"][data-source="student"]')).toHaveText('−5')
+    await expect(effects.locator('[data-icon="cost"]').first()).toBeVisible()
+    await expect(
+      effects.locator('[data-effect="damage"][data-target="e2"][data-source="student"][data-hit="1"]'),
+    ).toHaveText('−24')
+    await expect(effects.locator('[data-contact="e1"]')).toHaveCount(0)
+    await expect(effects.locator('[data-contact="e2"]').first()).toBeVisible()
+    if (record) await mkdir(out, { recursive: true })
+    await page.screenshot({
+      path: record ? out + (speed === 1 ? '/battle.png' : '/battle-2x.png') : info.outputPath('battle.png'),
+    })
+    await page.clock.runFor(500 / speed)
+    await expect(page.getByTestId('e2')).toBeHidden()
+    await expect(page.getByTestId('e1')).toBeVisible()
+  })
 
 const sprites = JSON.parse(readFileSync('src/ui/mintCassette/mint/actors.json', 'utf8'))
 async function expectFrame(svg: Locator, id: ActorID, pose: Pose) {

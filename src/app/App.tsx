@@ -142,8 +142,14 @@ export function App() {
     setSession((n) => n + 1)
     go('lab')
   }
-  function home() {
+  function exitChallenge() {
+    // Only an explicit departure clears the invitation. Returning from a
+    // challenge must preserve its deck, seed and legacy resume actions.
+    history.replaceState(history.state, '', location.pathname + location.hash)
     hideInvite(false)
+    home()
+  }
+  function home() {
     if (!classic && disk.current) install(disk.current)
     else refresh(latest.current)
     go('lobby')
@@ -514,24 +520,17 @@ export function App() {
       <Icon name="settings" size={23} />
     </button>
   )
+  const resumeButton = run && (
+    <button data-testid="resume-run" data-mint-button="primary" className="primary" onClick={() => go('run')}>
+      <Icon name="play" fill="currentColor" />
+      {run.phase === 'RESULT' ? '결과 보기' : run.phase === 'STARTER' ? '시작 카드 선택' : '이어하기'} ·{' '}
+      {run.period}
+      {isPageRun(run) ? '층' : '교시'}
+    </button>
+  )
   const actions = (
     <section className="start-run">
-      {run && (
-        <button
-          data-testid="resume-run"
-          data-mint-button="primary"
-          className="primary"
-          onClick={() => go('run')}
-        >
-          <Icon name="play" fill="currentColor" />
-          {run.phase === 'RESULT'
-            ? '결과 보기'
-            : run.phase === 'STARTER'
-              ? '시작 카드 선택'
-              : '이어하기'} · {run.period}
-          {isPageRun(run) ? '층' : '교시'}
-        </button>
-      )}
+      {resumeButton}
       {sessionOnly && device?.slot.state && (
         <button
           data-testid="return-regular"
@@ -710,7 +709,18 @@ export function App() {
           <div className="lobby">
             <Lobby
               gear={gear}
-              ascent={classic ? actions : <button onClick={home}>등반으로 돌아가기</button>}
+              ascent={
+                classic ? (
+                  actions
+                ) : (
+                  <section className="start-run">
+                    {resumeButton}
+                    <button data-testid="exit-challenge" onClick={exitChallenge}>
+                      등반으로 돌아가기
+                    </button>
+                  </section>
+                )
+              }
               start={(config) =>
                 stored.error || record?.state.phase === 'PLAYER' ? ask(config) : enter(config)
               }

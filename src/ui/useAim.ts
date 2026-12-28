@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -419,7 +418,9 @@ export function useAim(
       reset()
     }
   }, [reset, release, set, lift, page, s.rev, busy])
-  useEffect(() => {
+  // The first number key may arrive as soon as a restored lesson is visible.
+  // Attach for that render before paint, alongside the focus hand-off.
+  useLayoutEffect(() => {
     function key(e: KeyboardEvent) {
       if (
         blocked() ||

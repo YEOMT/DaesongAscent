@@ -136,6 +136,11 @@ test('저장된 도전에서 적만 바꾸면 덮어쓰기 확정 후에만 새�
   await expect(id(page, 'end')).toBeVisible()
   expect((await lab(page)).config).toEqual({ deck: 'TE', encounter: 'BOOK', seed: 123 })
   expect(await draws()).toBe(1)
+  await click('home')
+  await click('exit-challenge')
+  await expect(id(page, 'new-run')).toHaveText('수강신청')
+  expect(new URL(page.url()).search).toBe('')
+  expect(await draws()).toBe(1)
 })
 
 test('저장 권한 복구 후 재시도는 첫 추첨값 0을 유지한다', async ({ page }) => {
