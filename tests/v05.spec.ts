@@ -1,3 +1,4 @@
+import { seedDraws } from './seedDraws'
 import { expect, test } from '@playwright/test'
 
 test('국어 첫 전투 · 원고와 방어, 저장된 보상, 세로 지도와 상담', { tag: '@smoke' }, async ({ page }) => {
@@ -23,11 +24,9 @@ test('국어 첫 전투 · 원고와 방어, 저장된 보상, 세로 지도와 
   }
   await page.goto('/')
   await click('new-run')
-  await page.getByTestId('advanced-seed').click()
-  await page.fill('#run-seed', '4294967296')
-  await expect(page.getByTestId('create-run')).toBeDisabled()
-  await expect(page.locator('#seed-range')).toHaveAttribute('role', 'alert')
-  await page.fill('#run-seed', '3')
+  await expect(page.locator('#run-seed, #seed-range, [data-testid="advanced-seed"]')).toHaveCount(0)
+  await expect(page.getByTestId('create-run')).toBeEnabled()
+  await seedDraws(page, 3)
   await click('create-run')
   await expect(page.locator('.courses05 button')).toHaveCount(12)
   await click('course-KO')

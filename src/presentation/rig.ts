@@ -1,3 +1,4 @@
+import { hitFlash, knockback, type Impact } from './impactFeedback'
 import { cast073, flightMs073, recoil073 } from './choreography073'
 import type { Style073 } from './profiles073'
 export { flightMs073 } from './choreography073'
@@ -297,6 +298,16 @@ export function rig(svg: SVGSVGElement) {
     const hammer = move === 'TE15'
     const shoulder = move === 'PE01' || move === 'PE17' || move === 'SO16'
     const carry = move === 'BA03' || move === 'SC08' || hammer
+    if (student && physical && !carry && !shoulder) {
+      // Shift weight before changing the drawing. Keep the arm extended
+      // during the first part of the retreat, especially on the three-pose boy.
+      const recovery = (sampleTime - impact) / (rest - impact)
+      if (ms >= impact * 0.68 && (girl ? recovery <= 0 : recovery < 0.73)) f.pose = 'attack'
+      if (move === 'BA01') {
+        f.rotate += (girl ? 5 : 10) * p - (girl ? 1.4 : 6) * w
+        f.sy -= (girl ? 0.018 : 0.05) * w + (girl ? 0 : 0.06) * p
+      }
+    }
     const lowered = reduced ? age < 0 || age >= 70 : sampleTime >= rest - 12 || ms <= 0
     if (student && carry && !lowered) {
       const striking = ms >= impact * 0.72 && sampleTime < impact + 0.67 * (rest - impact)
@@ -423,8 +434,13 @@ export function rig(svg: SVGSVGElement) {
       const x = coming ? (kick ? 210 : land ? 180 : girl ? 212 : 229) : a.x
       const y = coming ? (kick ? 143 : land ? 222 : girl ? 197 : 102) : a.y
       const weight = p * (1 - (land ? 0.04 : 0.22) * pulse)
-      f.x += (b.x - x) * weight
-      f.y += (b.y - y) * weight
+      const nib = student && move === 'BA01'
+      // The school desk and the smallest enemies sit below a straight pen
+      // thrust. Keep the feet on the floor; the ink carries the last few pixels.
+      const dx = b.x - x
+      const dy = b.y - y
+      f.x += (nib ? dx - Math.sign(dx) * Math.min(24, Math.abs(dx) * 0.13) : dx) * weight
+      f.y += (student ? Math.min(0, dy) : dy) * weight
       // The first landing descends from above the actual contact height.
       if (land) f.y -= 52 * Math.sin(Math.PI * clamp((ms / impact - 0.52) / 0.48)) ** 2 + pulse * 40
       sample(f, 'attack', 'focus', held)
@@ -442,30 +458,44 @@ export function rig(svg: SVGSVGElement) {
     fatal: boolean,
     reduced: boolean,
     pause: number,
-    recoilScale = 1,
-    inkMs = 0,
-    style?: Style073,
+    response?: {
+      recoilScale: number
+      inkMs: number
+      impact?: Impact
+      style: Style073
+      final: boolean
+      windowMs: number
+    },
   ) {
-    if (!reduced && age >= 0 && age < inkMs) {
+    const { recoilScale = 1, inkMs = 0, impact, style, final = true, windowMs = 135 } = response ?? {}
+    if (impact && !reduced && age >= 0 && age < inkMs) {
       svg.dataset.ink = 'hurt'
-      art.style.filter = 'brightness(1.13) saturate(1.3) drop-shadow(0 0 2px #ffbc89)'
+      art.style.filter = hitFlash(impact, age / inkMs, final)
     } else {
       delete svg.dataset.ink
       art.style.removeProperty('filter')
     }
+    // Fit the full response between contacts. Never let a short cut drop
+    // the receiver halfway through its return, or delay a scripted defeat.
+    const active = !reduced && impact
+    const localAge = active && !fatal ? 140 * clamp((age - pause) / Math.max(1, windowMs - pause)) : age
+    function receive(f: FrameState) {
+      if (active) knockback(f, active, student, style, age, pause, windowMs, fatal, final)
+      sample(f, fatal ? 'death' : 'hit', fatal ? 'defeat' : 'hurtFace')
+    }
     // The milk carton lands on both feet before the drawer closes.
     if (motion) {
-      if (id === 'milk071' && !fatal && age >= milkMs.hurt) return
+      if (id === 'milk071' && !fatal && localAge >= milkMs.hurt) return
       if (drawer && fatal && !reduced) {
         const t = clamp((age - milkMs.hurt) / milkMs.exit)
         drawer.style.opacity = String(ease(t / 0.25) * (1 - ease((t - 0.85) / 0.15)))
       }
       if (id === 'lastBell' && fatal) svg.dataset.resonating = ''
-      sample(hit07(id, motion, age, fatal, reduced), fatal ? 'death' : 'hit', fatal ? 'defeat' : 'hurtFace')
+      receive(hit07(id, motion, localAge, fatal, reduced))
       return
     }
-    const elapsed = fatal ? age : Math.max(0, age - pause)
-    const f = recoil073(id, age, fatal, reduced, EXIT, pause, recoilScale, style)
+    const elapsed = fatal ? age : Math.max(0, localAge - (active ? 0 : pause))
+    const f = recoil073(id, localAge, fatal, reduced, EXIT, active ? 0 : pause, recoilScale, style)
     if (reduced) f.pose = 'hurt'
     else if (id === 'music' || id === 'korean' || id === 'math' || id === 'art') {
       const path = clamp((elapsed - 45) / EXIT)
@@ -479,7 +509,7 @@ export function rig(svg: SVGSVGElement) {
         f.y = -4 * Math.sin(Math.PI * step)
       }
     }
-    sample(f, fatal ? 'death' : 'hit', fatal ? 'defeat' : 'hurtFace')
+    receive(f)
   }
   return {
     attack,
@@ -493,8 +523,8 @@ export function rig(svg: SVGSVGElement) {
     kind,
     id,
     exit: actorData[id].exit,
-    shake(dx: number) {
-      svg.style.translate = dx + 'px 0'
+    shake(dx: number, dy: number) {
+      svg.style.translate = dx + 'px ' + dy + 'px'
     },
     resonate() {
       svg.dataset.resonating = ''

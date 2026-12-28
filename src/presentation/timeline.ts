@@ -12,6 +12,7 @@ import {
   type Strike,
 } from '../core'
 import { cards073 } from './profiles073'
+import { beat073 } from './contact073'
 import type { Timbre } from '../audio/impact073'
 import type { SoundKey } from '../audio/sound'
 import { EXIT } from './rig'
@@ -262,7 +263,15 @@ function cutOf(
       )
     : 0
   const spacing = id === 'milkKick' ? milkMs.secondKick : gap
-  const delay = spacing * Math.max(0, ...hits.map((h) => h.hit - firstHit))
+  const offset = (h: Hit) => (beat073({ id, hits }, h) - firstHit) * spacing
+  const delay = Math.max(0, ...hits.map(offset))
+  // Effects granted after a combo (e.g. R05) cannot play on its first beat.
+  const preceding = block && entries.slice(0, entries.indexOf(block)).findLast((e) => e.type === 'DAMAGE')
+  const guardAt = preceding
+    ? impact + offset(preceding)
+    : action.type === 'CARD_PLAYED' && action.mode === 'convert'
+      ? 20
+      : impact
   const duration =
     action.type === 'ENEMY_ACTED' && action.cancelled
       ? actor && actor.id === 'lastBell'
@@ -276,7 +285,7 @@ function cutOf(
             .map(
               (h) =>
                 impact +
-                (h.hit - firstHit) * spacing +
+                offset(h) +
                 (before.enemies.find((e) => e.instanceId === h.target)?.id === 'milk071' ? milkMs.hurt : 45) +
                 (motion07(before.enemies.find((e) => e.instanceId === h.target)?.id ?? '')?.exitMs ?? EXIT),
             ),
@@ -292,7 +301,7 @@ function cutOf(
     id !== 'burn' &&
     !later &&
     hits.some((h) => h.damage >= 15) &&
-    hits.some((h) => h.damage > 0 && (h.hit - firstHit) * spacing === delay)
+    hits.some((h) => h.damage > 0 && offset(h) === delay)
   return {
     action,
     scrap,
@@ -323,7 +332,7 @@ function cutOf(
     beaker: beaker?.target,
     stand: stand?.type === 'STAND_CHANGED' ? stand : undefined,
     block,
-    guardAt: action.type === 'CARD_PLAYED' && action.mode === 'convert' ? 20 : impact,
+    guardAt,
   }
 }
 export type Cut = ReturnType<typeof cutOf>
@@ -371,12 +380,18 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
   let cut: Cut | undefined
   let duration = 0,
     at = 0,
-    rosterAt = 0,
+    earliestFrame = 0,
     nextHit = 1
   // A partial strike already contains both a shield and an HP layer.
   // Simultaneous targets may need distinct visual responses, not stacked
   // copies of those same two sounds.
   const played = new Set<string>()
+  const simultaneous = (event: Hit) => {
+    const c = cut
+    if (!c) return []
+    const beat = beat073(c, event)
+    return c.hits.filter((h) => beat073(c, h) === beat)
+  }
   const cue = (event: CombatEvent, key: SoundKey, at: number, scale = 0.85, breakGuard = false) => {
     const signature = [event.source, at, key].join('/')
     if (played.has(signature)) return
@@ -387,10 +402,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
       else if (cut.id === 'SC05' || cut.id === 'AR04') timbre = 'shoot'
     }
     if (cut && (key === 'hit.hp' || key === 'guard.partial') && event.type === 'DAMAGE') {
-      if (
-        cut.heavy ||
-        cut.hits.some((h) => h.hit === event.hit && h.damage && (!h.hpAfter || h.damage >= 15))
-      )
+      if (cut.heavy || simultaneous(event).some((h) => h.damage && (!h.hpAfter || h.damage >= 15)))
         timbre = 'heavy'
       else if (cut.id === 'SC05' || cut.id === 'AR04') timbre = 'spark'
     }
@@ -429,11 +441,12 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
       ) {
         cue(cut.hits[0] ?? event, key, at + cut.anticipation)
         const repeats = new Set<number>([cut.firstHit])
-        for (const hit of cut.hits)
-          if (!repeats.has(hit.hit)) {
-            repeats.add(hit.hit)
-            cue(hit, key, at + cut.impact + (hit.hit - cut.firstHit) * cut.spacing - 36)
-          }
+        for (const hit of cut.hits) {
+          const beat = beat073(cut, hit)
+          if (repeats.has(beat)) continue
+          repeats.add(beat)
+          cue(hit, key, at + cut.impact + (beat - cut.firstHit) * cut.spacing - 36)
+        }
       }
       if (event.type === 'CARD_PLAYED' && event !== resume) {
         display.played.push(event.uid)
@@ -537,7 +550,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
         // Carry is part of the original hit and never gets a second contact.
         cue(event, 'split.pop', at + 145)
         at = duration
-        rosterAt = at
+        earliestFrame = at
         display.enemies = display.enemies.flatMap((e) =>
           e.instanceId === event.target ? structuredClone(event.pieces) : [e],
         )
@@ -646,13 +659,15 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
         if (actor) Object.assign(actor, { [event.resource]: event.after })
         break
       case 'BLOCK_GAINED':
-        if (cut) at = cut.start + cut.guardAt
+        if (cut) at = Math.max(earliestFrame, cut.start + cut.guardAt)
         if (event.amount > 0) cue(event, 'guard.gain', at)
         if (actor) actor.block = event.after
         break
       case 'DAMAGE': {
-        if (cut) at = impact + (event.hit - cut.firstHit) * cut.spacing
-        nextHit = event.hit + 1
+        const beat = cut ? beat073(cut, event) : event.hit
+        if (cut) at = impact + (beat - cut.firstHit) * cut.spacing
+        earliestFrame = Math.max(earliestFrame, at)
+        nextHit = beat + 1
         if (actor) {
           actor.hp = event.hpAfter
           actor.block = event.blockAfter
@@ -693,10 +708,10 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
         if (event.direct && sparks.delete('R22'))
           activations.push({ at, id: 'R22', icon: false, target: event.target })
         const key = verdict(event)
-        const scale = cut?.hits.some((h) => h.target !== event.target) ? 0.62 : cut?.heavy ? 1 : 0.85
+        const group = simultaneous(event)
+        const scale = group.some((h) => h.target !== event.target) ? 0.62 : cut?.heavy ? 1 : 0.85
         const combined =
-          (key === 'guard.full' || key === 'hit.hp') &&
-          cut?.hits.some((h) => h.hit === event.hit && verdict(h) === 'guard.partial')
+          (key === 'guard.full' || key === 'hit.hp') && group.some((h) => verdict(h) === 'guard.partial')
         if (key && !combined) cue(event, key, at, scale, !event.blockAfter)
         if (!event.hpAfter && event.damage && enemy?.id !== 'candy') cue(event, 'ko', at + 45, scale)
         break
@@ -739,9 +754,9 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
       default:
         continue
     }
-    // Cleanup and resource events can share an earlier impact timestamp.
-    // Never unmount a fatal target retroactively when that happens.
-    frames.set(Math.max(rosterAt, at), structuredClone(display))
+    // A cumulative snapshot already includes every previous HP change.
+    // Never write that state over an earlier contact or a pre-split roster.
+    frames.set(Math.max(earliestFrame, at), structuredClone(display))
   }
   return {
     cuts,

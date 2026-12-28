@@ -19,10 +19,10 @@
   --ih074: 57.78cqw;
   --iy074: 13.89cqw;
   --grade074: var(--portrait074);
-  --titleFs074: 11.7cqw;
-  --main074: 12cqw;
-  --minor074: 8.58cqw;
-  --gap074: 3cqw;
+  --titleFs074: max(14px, 11.7cqw);
+  --main074: max(15px, 12cqw);
+  --minor074: max(13px, 9.3cqw);
+  --gap074: 1.8cqw;
   --price074: 18.33cqw;
   --flagY074: 21cqw;
   aspect-ratio: var(--ratio074);
@@ -33,6 +33,16 @@
 .mint-game .card041[data-size][data-mint074='frame'] .frame::after {
   background: var(--grade074) center / 100% 100% no-repeat;
   pointer-events: none;
+}
+/* The divider follows the art when a long effect wraps onto a third line. */
+.mint-game .card041[data-size='hand'][data-mint074='frame'] .frame::after {
+  mask:
+    linear-gradient(
+      #000 calc(var(--art074) - 1%),
+      transparent calc(var(--art074) - 1%) calc(var(--art074) + 1%),
+      #000 calc(var(--art074) + 1%)
+    ),
+    linear-gradient(90deg, #000 3%, transparent 3% 97%, #000 97%);
 }
 .mint-game .card041[data-size][data-mint074='frame'] .frame .grade {
   position: absolute;
@@ -46,7 +56,7 @@
   border: 0;
   box-shadow: none;
   color: #212e48;
-  font-size: 7.22cqw;
+  font-size: max(10px, 7.22cqw);
   font-weight: 760;
   z-index: 4;
   white-space: nowrap;
@@ -80,7 +90,7 @@
   border: 0;
   border-radius: 5cqw;
   grid-template-columns: 100%;
-  grid-template-rows: var(--art074) var(--title074) minmax(0, 1fr);
+  grid-template-rows: minmax(0, var(--art074)) minmax(min-content, var(--title074)) minmax(min-content, 1fr);
   justify-items: center;
   background: #fffef9;
 }
@@ -93,13 +103,14 @@
   grid-area: 1/1;
   overflow: hidden;
   border: 0;
+  box-shadow: inset 0 -1px #212e48;
   padding: 0; /* Preserve subject or partner background */
 }
 .mint-game .card041[data-size='hand'][data-mint074] .frame .sheet041 .ill > :is(img, svg) {
   display: block;
   margin: var(--iy074) auto 0;
   height: var(--ih074);
-  max-height: var(--ih074);
+  max-height: calc(100% - var(--iy074));
   width: 94%;
   object-fit: contain;
   pointer-events: none;
@@ -117,10 +128,10 @@
   text-wrap: balance;
 }
 .mint-game .card041[data-mint074][data-size='hand'] .frame .sheet041 .cname.small {
-  font-size: 9.28cqw;
+  font-size: max(13px, 9.8cqw);
 }
 .mint-game .card041[data-mint074][data-size='hand'] .frame .sheet041 .cname.small[data-long] {
-  font-size: 8.35cqw;
+  font-size: max(13px, 9.4cqw);
 }
 .mint-game .card041[data-mint074][data-size='hand'] .frame .sheet041 .cname i {
   font-size: 1em;
@@ -155,10 +166,10 @@
   white-space: normal;
 }
 .mint-game .card041[data-mint074][data-size='hand'] .frame .result041 .mainline.med {
-  font-size: 9.7cqw;
+  font-size: max(14px, 10cqw);
 }
 .mint-game .card041[data-mint074][data-size='hand'] .frame .result041 .mainline.lng {
-  font-size: 8.2cqw;
+  font-size: max(13px, 9.4cqw);
 }
 .mint-game .card041[data-mint074][data-size='hand'] .frame .result041 .minor {
   font-size: var(--minor074);
@@ -208,7 +219,7 @@
   background: #fffef9;
   color: #803a11;
   font-weight: 750;
-  font-size: 8cqw;
+  font-size: max(12px, 8.6cqw);
   max-width: 85%;
   line-height: 1.12;
 }
@@ -232,17 +243,40 @@
     --ih074: 41.07cqw;
     --iy074: 8.93cqw;
     --grade074: var(--compact074);
-    --titleFs074: 10.95cqw;
-    --main074: 11.5cqw;
-    --minor074: 8.66cqw;
-    --gap074: 1.6cqw;
+    --titleFs074: max(13px, 11.6cqw);
+    --main074: max(14px, 11.8cqw);
+    --minor074: max(12px, 9.4cqw);
+    --gap074: 1cqw;
     --price074: 18.27cqw;
     --flagY074: 19.5cqw;
   }
+  /* Reserve a little space after names that wrap, including the + mark. */
+  .mint-game .card041[data-mint074][data-size='hand'] .frame .sheet041 .cname.small[data-long] {
+    margin-block: 0.9cqw;
+    line-height: 1.05;
+  }
+  .mint-game .card041[data-mint074][data-size='hand'] .frame .sheet041 .result041 {
+    width: 94%;
+    padding-bottom: 3.2cqw;
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+  }
+  /* Keep compound results together above long conditions, leaving room
+     for the illustration even on the short five-card tray. */
+  .mint-game .card041[data-mint074][data-size='hand'] .frame .result041 .mainline:is(.med, .lng) {
+    font-size: max(13px, 10.25cqw);
+    word-spacing: -0.05em;
+  }
+  .mint-game .card041[data-mint074][data-size='hand'] .frame .sheet041 .minor {
+    word-spacing: -0.055em;
+    line-height: 1.04;
+  }
   /* Reserve two lines for a long condition without changing the art box. */
-  .mint-game .card041[data-mint074][data-size='hand'] .frame:has(.minor.lng, .mainline.lng + .minor) {
+  .mint-game
+    .card041[data-mint074][data-size='hand']
+    .frame:has(.minor.lng, .mainline:is(.med, .lng) + .minor) {
     --title074: 17%;
-    --main074: 10.25cqw;
+    --main074: max(13px, 10.25cqw);
     --gap074: 0.25cqw;
   }
   .mint-game .card041[data-mint074][data-size='hand'] .frame .result041 .minor.lng {
@@ -273,9 +307,85 @@
     display: flex;
     background: Canvas;
     color: CanvasText;
-    font-size: 8cqw;
+    font-size: max(12px, 8.6cqw);
     padding: 0;
     width: 28cqw;
     height: 11cqw;
   }
+}
+
+/* The comparison belongs to a scrollable detail panel. Keep both versions
+   legible at phone widths without shrinking either card to half a phone. */
+.mint-game .info041 .compare041 {
+  flex-wrap: wrap;
+  row-gap: 20px;
+}
+.mint-game .info041 .compare041 > div {
+  flex: 1 1 min(185px, 100%);
+  max-width: 255px;
+}
+.mint-game .info041 > p,
+.mint-game .info041 :is(.rule072, [data-live-card]),
+.mint-game .peek05 [data-card-summary] {
+  font-size: max(16px, 1em);
+}
+.mint-game .info041 > p [data-tone] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* A long offer can use another line. Let its frame grow with the actual
+   text instead of squeezing three lines into an absolutely positioned box. */
+.mint-game .card041:is([data-size='tile'], [data-size='full']) .frame {
+  padding: 2.4cqw;
+  aspect-ratio: auto;
+}
+.mint-game .card041:is([data-size='tile'], [data-size='full']) .frame .sheet041 {
+  position: relative;
+  inset: auto;
+  min-height: 135.2cqw;
+  grid-template-rows: 59cqw minmax(18cqw, auto) auto minmax(min-content, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) auto minmax(0, 1fr);
+}
+.mint-game .card041:is([data-size='tile'], [data-size='full'])[data-dense] .frame .sheet041 {
+  grid-template-rows: 47cqw minmax(17cqw, auto) auto minmax(min-content, 1fr);
+}
+.mint-game .card041:is([data-size='tile'], [data-size='full']) .frame .sheet041 .cname {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 96%;
+  text-wrap: balance;
+  font-size: max(15px, 10.5cqw);
+  margin-block: 2cqw 1cqw;
+}
+.mint-game .card041:is([data-size='tile'], [data-size='full']) .frame .sheet041 .cname.small {
+  font-size: max(14px, 8.9cqw);
+}
+.mint-game
+  .card041:is([data-size='tile'], [data-size='full'])
+  .frame
+  .sheet041
+  :is(.sub041, .role[data-role]) {
+  font-size: max(12px, 6.6cqw);
+  overflow-wrap: anywhere;
+}
+.mint-game .card041:is([data-size='tile'], [data-size='full']) .frame .sheet041 .result041 {
+  min-height: min-content;
+  padding: 2cqw 0 3cqw;
+  gap: 2px;
+  word-spacing: normal;
+}
+.mint-game .card041:is([data-size='tile'], [data-size='full']) .frame .result041 .mainline {
+  font-size: max(15px, 9.6cqw);
+}
+.mint-game .card041:is([data-size='tile'], [data-size='full']) .frame .result041 .mainline:is(.med, .lng) {
+  font-size: max(14px, 7.7cqw);
+}
+.mint-game .card041:is([data-size='tile'], [data-size='full']) .frame .result041 .minor {
+  font-size: max(13px, 7.4cqw);
+}
+.mint-game .battle .quick-help:has(.condition) {
+  width: min(322px, 92vw);
+  font-size: max(16px, 1rem);
+  line-height: 1.42;
+  overflow-wrap: anywhere;
 }

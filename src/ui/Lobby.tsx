@@ -1,8 +1,9 @@
 import { mintURL } from './mintCassette/integration/assets'
 import { MintIcon } from './mintCassette/MintIcon'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { encounters, labConfig, type BattleConfig, type DeckId, type EncounterId } from '../core'
+import { encounters, labConfig, type DeckId, type EncounterId } from '../core'
 import { visitorGroups } from '../content/visitors'
+import type { BattleStart } from '../app/freshSeed'
 import { readChallenge } from '../app/challenge'
 import { Actor } from '../presentation'
 import { deckNames, encounterNames, DeckList, Patterns, label, Icon, Modal } from './common'
@@ -28,7 +29,7 @@ export function Lobby({
   ascent: ReactNode
   children: ReactNode
   gear: ReactNode
-  start: (config: BattleConfig) => void
+  start: (config: BattleStart) => void
 }) {
   const [invite] = useState(() => readChallenge(window.location.search))
   const bench = useRef<HTMLElement>(null)
@@ -38,18 +39,12 @@ export function Lobby({
   }, [invite])
   const [deck, setDeck] = useState<DeckId>(invite?.deck ?? 'EN')
   const [encounter, setEnemy] = useState<EncounterId>(invite?.encounter ?? 'BOOK')
-  const [seed, setSeed] = useState(String(invite?.seed ?? 20261226))
   const [lab, setLab] = useState(!!invite?.lab)
   const [hp, setHp] = useState(invite?.hp ?? 45)
   const [info, show] = useState<'deck' | 'enemy'>()
   const invitedLab = invite?.lab === 'THRESHOLD' && hp !== invite.hp ? undefined : invite?.lab
   const invitedBattle =
-    invite &&
-    !invite.lab &&
-    deck === invite.deck &&
-    encounter === invite.encounter &&
-    seed === String(invite.seed)
-  const valid = /^\d+$/.test(seed) && Number(seed) <= 4294967295
+    invite && !invite.lab && deck === invite.deck && encounter === invite.encounter ? invite : undefined
   return (
     <>
       <main className="mint-home">
@@ -159,7 +154,7 @@ export function Lobby({
                   <form
                     onSubmit={(e) => {
                       e.preventDefault()
-                      if (valid) start({ deck, encounter, seed: Number(seed) })
+                      start(invitedBattle ?? { deck, encounter })
                     }}
                   >
                     <div className="formlabel">
@@ -210,36 +205,7 @@ export function Lobby({
                         </optgroup>
                       ))}
                     </select>
-                    <div className="seed">
-                      <label htmlFor="seed">시드</label>
-                      <input
-                        id="seed"
-                        value={seed}
-                        autoComplete="off"
-                        inputMode="numeric"
-                        aria-invalid={!valid}
-                        onChange={(e) => setSeed(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        aria-label="무작위 시드"
-                        className="square"
-                        onClick={() => setSeed(String(crypto.getRandomValues(new Uint32Array(1))[0]))}
-                      >
-                        <Icon name="dice" />
-                      </button>
-                    </div>
-                    {!valid && (
-                      <p role="alert" className="bad">
-                        시드는 0~4294967295 사이의 정수를 입력하세요.
-                      </p>
-                    )}
-                    <button
-                      disabled={!valid}
-                      data-testid="start"
-                      className="primary start"
-                      data-mint-button="primary"
-                    >
+                    <button data-testid="start" className="primary start" data-mint-button="primary">
                       {invitedBattle ? '도전 시작' : '전투 시작'}
                       <Icon name="next" size={26} />
                     </button>

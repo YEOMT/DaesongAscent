@@ -1,3 +1,4 @@
+import { attackPace } from '../src/presentation/attackPace'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   applyCommand,
@@ -174,4 +175,30 @@ it('0.7.3 · 진동은 활성 입력과 포커스가 필요하며 이전 장면�
   expect(vibrate.mock.calls).toEqual([[13], [24], [0]])
   vi.stubGlobal('navigator', {})
   expect(() => a.send(24)).not.toThrow()
+})
+
+it('공격 속도를 바꾸어도 첫 명중과 연타, 광역, 방어의 원래 시계가 유지된다', () => {
+  for (const [id, first] of [
+    ['BA01', 250],
+    ['SC05', 280],
+    ['PE04', 250],
+    ['SC02', 300],
+    ['TE02', 320],
+  ] as const) {
+    const { film, cut, groups } = play(id, id === 'SC02')
+    const before = structuredClone(film)
+    const pace = attackPace(film.cuts, film.duration)
+    expect(pace.frameAt(0)).toBe(0)
+    expect(pace.frameAt(first - 1)).toBeLessThan(groups[0].at)
+    expect(pace.frameAt(first)).toBe(groups[0].at)
+    if (id === 'PE04') expect(pace.frameAt(first + 155)).toBe(groups[1].at)
+    if (id === 'BA01') expect(pace.duration).toBe(500)
+    expect(pace.frameAt(pace.duration)).toBe(film.duration)
+    expect(pace.frameAt(pace.duration + 80)).toBe(film.duration)
+    for (let t = 1; t < pace.duration; t += 7) expect(pace.frameAt(t)).toBeGreaterThan(pace.frameAt(t - 1))
+    expect(cut.start).toBe(0)
+    expect(film).toEqual(before)
+  }
+  const { film } = play('BA02')
+  expect(attackPace(film.cuts, film.duration).duration).toBe(film.duration)
 })

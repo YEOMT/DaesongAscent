@@ -1,3 +1,4 @@
+import { seedDraws } from './seedDraws'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { BattleRecord } from '../src/persistence'
 
@@ -7,6 +8,18 @@ const busy = (page: Page) => page.locator('[data-busy=true]')
 const idle = (page: Page) => expect(busy(page)).toHaveCount(0)
 const saved = (page: Page): Promise<Omit<BattleRecord, 'events'>> =>
   page.evaluate(() => JSON.parse(localStorage.getItem('daesongAscent.lab.v1')!))
+
+async function expectFreshBattle(page: Page, previous: BattleRecord['config']) {
+  const fresh = await saved(page)
+  expect(fresh.config).toEqual({ ...previous, seed: 81 })
+  expect(fresh.commands).toHaveLength(0)
+  expect(fresh.state).toMatchObject({ phase: 'PLAYER', turn: 1, rev: 0 })
+  // A challenge for that exact seed must reproduce the entire fresh record.
+  await page.goto('/?deck=' + previous.deck + '&enemy=' + previous.encounter + '&seed=81')
+  await button(page, 'start').click()
+  await button(page, 'overwrite').click()
+  expect(await saved(page)).toEqual(fresh)
+}
 
 test.beforeEach(async ({ page, baseURL }) => {
   const problems: string[] = []
@@ -63,6 +76,7 @@ async function tabTo(page: Page, id: string) {
 }
 
 test('B01 키보드만으로 새 전투, 취소, 공격, 턴 종료, 승리 후 재도전', async ({ page }) => {
+  await seedDraws(page, 20261226, 81)
   await tabTo(page, 'start')
   await page.keyboard.press('Enter')
   await expect(button(page, 'card-0')).toBeVisible()
@@ -87,13 +101,14 @@ test('B01 키보드만으로 새 전투, 취소, 공격, 턴 종료, 승리 후 
   await tabTo(page, 'retry')
   await page.keyboard.press('Enter')
   await expect(button(page, 'end')).toBeVisible()
-  expect(await saved(page)).toEqual(original)
+  await expectFreshBattle(page, original.config)
 })
 
 test.describe('터치', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
   test('B01 탭 선택·재탭·취소, 두 턴 승리와 다시 하기', async ({ page }) => {
     const tap = (id: string) => button(page, id).tap()
+    await seedDraws(page, 20261226, 81)
     await tap('start')
     const original = await saved(page)
     await tap('card-0')
@@ -114,7 +129,7 @@ test.describe('터치', () => {
     }
     await expect(button(page, 'result')).toContainText('승리')
     await tap('retry')
-    expect(await saved(page)).toEqual(original)
+    await expectFreshBattle(page, original.config)
   })
 
   test('B03 두 번 빠르게 탭해도 오른쪽 적 한 번만 공격', async ({ page }) => {
@@ -134,7 +149,7 @@ test.describe('터치', () => {
 test('B02 과학 덱의 전체 공격, 자기 방어와 열 0 사용', async ({ page }) => {
   await page.getByLabel('연습 덱').selectOption('SC')
   await page.getByLabel('적 편성').selectOption('BROADCAST')
-  await page.getByLabel('시드', { exact: true }).fill('1')
+  await seedDraws(page, 1)
   await button(page, 'start').click()
   await play(page, 0, 'e1')
   const after = await saved(page)

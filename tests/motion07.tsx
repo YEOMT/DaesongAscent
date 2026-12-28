@@ -81,6 +81,9 @@ function prepareHand074(scene: string) {
   state.draw = deck.slice(ids.length).map((c) => c.uid)
   state.student.heat = scene === 'chain' || scene === 'discard' ? 0 : 2
   state.student.energy = 8
+  // Same card, opponent and seed. Only the initial heat or guard changes.
+  if (scene === 'guarded' || scene === 'blocked') state.enemies[0].block = scene === 'blocked' ? 20 : 16
+  if (scene === 'cold' || scene === 'power') state.student.heat = scene === 'power' ? 3 : 0
   return { ...createRecord({ deck: 'EN', encounter: 'BOOK', seed: 11 }), state, ruleset: state.ruleset }
 }
 
