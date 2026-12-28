@@ -298,7 +298,8 @@ export function painter(stage: HTMLElement) {
           roll = material === 'history',
           ledger = material === 'gradeHead',
           balance = material === 'social'
-        const turn = box ? 0 : balance ? -22 : roll ? -12 : ledger ? 18 : 4
+        // The trajectory points left. Keep the weight and attendance mark upright.
+        const turn = box ? 0 : balance ? -12 - angle : roll ? -12 : ledger ? 8 - angle : 4
         const transform = base.transform + ` translate(${end} 0) scale(${scale}) rotate(${turn})`
         const line = (d: string, fill: string, width = 2.3) =>
           shape('path', { ...base, d, fill, transform, 'stroke-width': width })
