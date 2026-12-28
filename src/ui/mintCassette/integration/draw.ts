@@ -1,6 +1,7 @@
 import visual from '../../../data07/visual07.json'
 import { sheet, type ActorID, type FrameState } from './mint'
 import actorData from '../mint/actors.json'
+import { anchor076 } from './anchors076'
 // The React host owns a <g data-body="">. Reserve ONE empty child <g> for this helper.
 // Call on mount, retain the returned writer for rig, and call destroy on unmount.
 export function mountSprite(host: SVGGElement, id: ActorID, url: (path: string) => string) {
@@ -41,15 +42,19 @@ export function mountSprite(host: SVGGElement, id: ActorID, url: (path: string) 
 // Tune against the rendered pose in a single and dual encounter. Keep one named circle per anchor.
 // foot and top already exist on Actor.tsx. Only add missing anchors, hidden via r=0.
 export function anchors(id: ActorID) {
-  const { emit, hurt } = actorData[id]
+  const pose = anchor076(id, 'idle')
+  const { emit, hurt } = pose ?? actorData[id]
   const player = id === 'girl' || id === 'boy'
   return {
     emit,
     hurt,
-    guard: [player ? 179 : 75, hurt[1]],
+    guard: pose?.guard ?? [player ? 179 : 75, hurt[1]],
+    grip: pose?.grip ?? emit,
+    point: pose?.second ?? emit,
     note: [player ? 168 : 153, hurt[1] - 19],
-    second:
-      id === 'milk071' || id === 'music' || id === 'korean' || id in visual.motions
+    second: pose
+      ? (pose.second ?? emit)
+      : id === 'milk071' || id === 'music' || id === 'korean' || id in visual.motions
         ? emit
         : [emit[0], emit[1] - 14],
     case: [178, 138],

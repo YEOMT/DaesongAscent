@@ -3,7 +3,7 @@ import { motion07 } from './dawn'
 import './bell.css'
 import { useId } from 'react'
 import inkR4 from './inkR4.json'
-import nextInk073 from './ink073.json'
+import { history as historyInk } from './ink073.json'
 import { Faculty, Elite } from './Faculty'
 import { currentIntent, isAscentRuleset, plan, type CombatState, type EnemyId } from '../core'
 import { useHero } from '../ui/mintCassette/Hero'
@@ -18,11 +18,6 @@ export type ActorKind = 'student' | EnemyId
 function Frame({ actor }: { actor: ActorID }) {
   const { src, dst, size, path } = sheet(actor)
   const inkId = useId()
-  const art073 =
-    (actor === 'history' || actor === 'principal' || actor === 'technology') &&
-    path === 'actors/' + actor + 'R4.png'
-      ? nextInk073[actor]
-      : undefined
   const ink =
     actor === 'teacher' && path === 'actors/englishR4.png'
       ? inkR4.teacher
@@ -30,7 +25,9 @@ function Frame({ actor }: { actor: ActorID }) {
         ? inkR4.homeEc
         : actor === 'pe' && path === 'actors/peR4.png'
           ? inkR4.pe
-          : art073
+          : actor === 'history' && path === 'actors/historyR4.png'
+            ? historyInk
+            : undefined
   return (
     <svg
       data-crop=""
@@ -85,7 +82,7 @@ export function Portrait({ actor, className }: { actor: ActorID; className?: str
 // protruding tip, leaving the original hand in front of its sleeve.
 function Props({ girl }: { girl: boolean }) {
   return (
-    <g stroke="#212e48" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
+    <g data-props="" stroke="#212e48" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
       <g data-prop="case" display="none">
         <path d="M-17-14Q-24-12-22 4L-19 13 38 13Q49 8 44-10L40-14Z" fill="#f98c70" />
         <path d="M-22 3H39L41-10H-21" strokeWidth="2" fill="#ffb6a5" />
@@ -157,7 +154,6 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
     top: [128, 10],
     foot: [128, motion07(actor)?.anchorY ?? 227],
   }
-  if (actor === 'principal') points.point = [8.218, 66.996]
   return (
     <svg
       data-actor={id}
@@ -196,8 +192,13 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
           {(kind === 'student' || kind === 'pe') && (
             <defs>
               <clipPath id={clip} data-grip="">
-                <path d="M0 0H256V256H0Z" />
+                <path clipRule="evenodd" d="M0 0H256V256H0Z" />
               </clipPath>
+              {actor === 'boy' && (
+                <clipPath id={clip + '-palm'} data-palm="">
+                  <path clipRule="evenodd" d="M0 0H256V256H0Z" />
+                </clipPath>
+              )}
             </defs>
           )}
           {faculty && (
@@ -212,6 +213,40 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
                 />
               </clipPath>
             </defs>
+          )}
+          {actor === 'boy' && (
+            <g
+              data-repair=""
+              stroke="#181c30"
+              strokeWidth="1.65"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              {/* The pen crosses the waist during preparation and the knee
+                  during recovery. These repairs sit behind the fingers. */}
+              <g display="none" data-under="windup">
+                <path d="M60 116L72 119L74 132L60 133Z" fill="#bc976f" />
+                <path d="M83 121L114 124L117 130L117 138L97 138L76 144L75 137Z" fill="#f7ead0" />
+                <path d="M97 138L110 134L116 128L116 141L95 142Z" fill="#293550" stroke="none" />
+              </g>
+              <g display="none" data-under="follow">
+                <path
+                  d="M113 154L118 146L134 155L129 168Z M136 170L146 162Q152 166 158 181L168 199L158 204L140 187Z"
+                  fill="#303b58"
+                />
+                <path
+                  d="M117 155L131 168L129 161L120 152Z M145 174L158 190L166 195L156 194L143 184Z"
+                  stroke="none"
+                  fill="#242e48"
+                />
+              </g>
+              <path
+                display="none"
+                data-under="kick"
+                d="M97 163L107 145L119 146L130 155L120 172L111 169L105 168Z"
+                fill="#2c3856"
+              />
+            </g>
           )}
           <g data-art="" clipPath={faculty ? 'url(#' + clip + ')' : undefined}>
             <Frame actor={actor} />
@@ -241,10 +276,13 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
               ) : (
                 enemy?.intent === 'charge' && <path d="M190 177l36-13-8 13 16 7-42 13Z" fill="#f98c70" />
               ))}
-            {kind === 'science' &&
-              Array.from({ length: enemy?.beaker ?? 0 }, (_, i) => (
-                <circle key={i} cx={46 + (i % 2) * 14} cy={101 - i * 13} r={5 + i} fill="#a6e1c7" />
-              ))}
+            {kind === 'science' && !!enemy?.beaker && (
+              <g data-reagent="" transform={'translate(' + points.emit.join(' ') + ')'}>
+                {Array.from({ length: enemy.beaker }, (_, i) => (
+                  <circle key={i} cx={-9 - (i % 2) * 9} cy={-7 - i * 11} r={4 + i} fill="#a6e1c7" />
+                ))}
+              </g>
+            )}
             {kind === 'stand' && enemy && enemy.hp < enemy.maxHp && (
               <path d="M97 132l18 13-9 8 32 15-18-15 7-8Z" fill="#ffe261" />
             )}

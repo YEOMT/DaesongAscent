@@ -304,6 +304,7 @@ function cutOf(
     hits.some((h) => h.damage > 0 && offset(h) === delay)
   return {
     action,
+    entries,
     scrap,
     processed,
     brokenLink,
@@ -482,7 +483,8 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
           if (event.effect === 'POISON' && enemy) {
             at = time
             enemy.poison = event.amount
-            if (cut?.id !== 'poison' && event.amount) reaction('poison07', event.target, at)
+            if (cut?.id !== 'poison' && cut?.id !== 'HI15' && event.amount)
+              reaction('poison07', event.target, at)
           }
         }
         if (display.festival && committed?.festival) {

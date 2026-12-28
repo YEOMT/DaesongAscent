@@ -367,13 +367,20 @@ for (const sheet of ['basics', 'vitals', 'links', 'exams', 'answers', 'stand', '
     }
     if (sheet === 'basics') {
       const stages = page.locator('section')
-      for (const [index, tool] of ['case', 'pen', 'book', 'book'].entries()) {
+      for (const [index, tool] of ['case', 'pen', 'book', 'bag'].entries()) {
         const student = stages.nth(index * 4 + 1).locator('[data-actor=student]')
         await expect(student).toHaveAttribute('data-tool', tool)
         if (tool === 'pen') {
           await expectFrame(student, 'boy', 'attack')
           await expect(student.locator('[data-prop]:not([display=none])')).toHaveCount(0)
           await expect(student.locator('[data-art][clip-path]')).toHaveCount(0)
+        } else if (tool === 'bag' || tool === 'book') {
+          await expectFrame(student, 'boy', 'guard')
+          await expect(student.locator('[data-art][clip-path]')).toHaveCount(0)
+          await expect(student.locator('[data-prop]:not([display=none])')).toHaveCount(
+            tool === 'book' ? 1 : 0,
+          )
+          if (tool === 'book') await expect(student.locator('[data-prop=book]')).toBeVisible()
         } else {
           await expect(student.locator('[data-prop="' + tool + '"]')).toBeVisible()
           await expect(student.locator('[data-prop]:not([display=none])')).toHaveCount(1)

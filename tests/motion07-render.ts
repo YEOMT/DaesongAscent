@@ -5,10 +5,22 @@ import type actorsType from '../src/ui/mintCassette/mint/actors.json'
 const visual: typeof visualType = JSON.parse(readFileSync('src/data07/visual07.json', 'utf-8'))
 const actors: typeof actorsType = JSON.parse(readFileSync('src/ui/mintCassette/mint/actors.json', 'utf-8'))
 const visitors = ['milk071', 'cat071', 'clock071'] as const
-const r4 = ['homeEc', 'teacher', 'pe', 'history', 'principal', 'technology'] as const
+const six = [
+  'homeEc',
+  'teacher',
+  'pe',
+  'history',
+  'principal',
+  'technology',
+  'boy',
+  'science',
+  'social',
+  'ethics',
+  'vice',
+] as const
 const ink: Record<string, string> = {
   ...JSON.parse(readFileSync('src/presentation/inkR4.json', 'utf8')),
-  ...JSON.parse(readFileSync('src/presentation/ink073.json', 'utf8')),
+  history: JSON.parse(readFileSync('src/presentation/ink073.json', 'utf8')).history,
 }
 type Actor = keyof typeof visual.motions | (typeof visitors)[number]
 export function entry07(id: Actor, pose: 'idle' | 'attack' | 'hurt' = 'idle') {
@@ -17,22 +29,22 @@ export function entry07(id: Actor, pose: 'idle' | 'attack' | 'hurt' = 'idle') {
 
 type Asset = { name: string; path: string; index: number }
 export const cast07 = Object.keys(visual.motions) as (keyof typeof visual.motions)[]
-export const castSheets = [...new Set([...cast07, ...visitors, ...r4].map((id) => actors[id].sheet))]
+export const castSheets = [...new Set([...cast07, ...visitors, ...six].map((id) => actors[id].sheet))]
 const poses = ['idle', 'attack', 'hurt'] as const
 
 /** Sample the actual decoded pixels in each build, with the same uneven
  * crops/offsets as Actor. Never inject assets or flags into the running game. */
 export async function verifyPoses07(page: Page, offline: boolean, registry: readonly Asset[]) {
-  const original = [...cast07, ...visitors].filter((id) => !(id in ink))
+  const original = [...cast07, ...visitors].filter((id) => !six.some((actor) => actor === id))
   const cuts = [
     ...original.flatMap((id) => poses.map((pose) => ({ id, pose, ...entry07(id, pose), mask: '' }))),
-    ...r4.flatMap((id) =>
+    ...six.flatMap((id) =>
       Object.entries(actors[id].frames).map(([pose, frame]) => ({
         id,
         pose,
         ...frame,
         path: actors[id].sheet,
-        mask: ink[id],
+        mask: ink[id] ?? '',
       })),
     ),
   ]
@@ -92,19 +104,23 @@ export async function verifyPoses07(page: Page, offline: boolean, registry: read
     },
     { frames, offline },
   )
-  expect(samples).toHaveLength(69)
+  // Eight original actors retain three frames. Eleven actors, including
+  // all seven 0.7.6 replacements, supply six each.
+  expect(samples).toHaveLength(8 * 3 + 11 * 6)
   for (const sample of samples) {
     const key = sample.id + '/' + sample.pose
     expect(sample.edge, key).toBe(false)
     expect(sample.count, key).toBeGreaterThan(1800)
-    if (sample.id in visual.motions || sample.id in ink)
+    if (sample.id in visual.motions || six.some((actor) => actor === sample.id))
       expect(
         Math.abs(
           sample.low -
-            (sample.id in ink ? 227 : visual.motions[sample.id as keyof typeof visual.motions].anchorY),
+            (six.some((actor) => actor === sample.id)
+              ? 227
+              : visual.motions[sample.id as keyof typeof visual.motions].anchorY),
         ),
         key,
       ).toBeLessThan(5)
   }
-  expect(new Set(samples.map((f) => f.checksum)).size).toBe(69)
+  expect(new Set(samples.map((f) => f.checksum)).size).toBe(90)
 }

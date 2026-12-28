@@ -124,17 +124,25 @@ export function swing(
   const lean = smooth((a - 0.35) / 0.65) * (1 - smooth((b - 0.21) / 0.76))
   const wind = Math.sin(Math.PI * clamp01(a / 0.78))
   state.pose =
-    a < 0.77
-      ? id === 'girl'
+    id === 'boy'
+      ? a < 0.68
         ? 'windup'
-        : 'idle'
-      : b < 0.29
-        ? 'attack'
-        : id === 'girl' && b < 0.63
-          ? 'follow'
-          : id === 'girl' && b < 0.82
-            ? 'guard'
+        : b < 0.56
+          ? 'attack'
+          : b < 0.91
+            ? 'follow'
             : 'idle'
+      : a < 0.77
+        ? id === 'girl'
+          ? 'windup'
+          : 'idle'
+        : b < 0.29
+          ? 'attack'
+          : id === 'girl' && b < 0.63
+            ? 'follow'
+            : id === 'girl' && b < 0.82
+              ? 'guard'
+              : 'idle'
   state.x = dx * lean - Math.sign(dx) * 6 * wind
   state.y = -Math.sin(lean * Math.PI) * 3
   state.rotate = (id === 'girl' ? -4 : 2) * wind

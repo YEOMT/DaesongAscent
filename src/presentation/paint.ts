@@ -1,3 +1,4 @@
+import { updateSVG } from './v076/stage'
 import type { Impact } from './impactFeedback'
 import { cardImpact, cardTrail } from './cardStrikes'
 import { durations, type Stroke } from './dawn'
@@ -1404,6 +1405,14 @@ export function painter(stage: HTMLElement) {
     dust,
     split,
     travel,
+    illustration(at: { x: number; y: number }, unit: number, attrs: Attrs, body: string) {
+      const p = point(new DOMPoint(at.x, at.y))
+      const element = shape('g', {
+        ...attrs,
+        transform: 'translate(' + p.x + ' ' + p.y + ') scale(' + unit + ')',
+      })
+      updateSVG(element, body)
+    },
     splash,
     // A pair of inked skid marks ties the largest knockbacks to the floor.
     // Its lifetime follows the contact clock, including skips and reduced mode.

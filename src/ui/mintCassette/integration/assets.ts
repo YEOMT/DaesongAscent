@@ -1,7 +1,13 @@
 // Place next to mint.ts. ?no-inline is essential for scripts/portable.ts.
 // Store only URL strings, let the browser download live images on demand.
 const files = import.meta.glob<string>(
-  ['../mint/**/*.png', '../mint/{cards,frames,relics,spots,vfx}/**/*.svg'],
+  [
+    '../mint/**/*.png',
+    '../mint/{cards,frames,relics,spots,vfx}/**/*.svg',
+    // The source archives stay in the project. No active sprite selects
+    // these old sheets, so don't embed a second copy of replaced artwork.
+    '!../mint/actors/{staff,principalR4,technologyR4,ethicsHome07,socialHistory07}.png',
+  ],
   {
     eager: true,
     query: '?url&no-inline',

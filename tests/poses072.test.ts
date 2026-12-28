@@ -3,16 +3,31 @@ import actors from '../src/ui/mintCassette/mint/actors.json'
 import { hasTeacherPoses, teacherPose072 } from '../src/presentation/poses072'
 import visual from '../src/data07/visual07.json'
 
-it('여섯 선생님이 새 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에 손을 내린다', () => {
+it('교직원 열 명이 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에 손을 내린다', () => {
   expect(Object.keys(actors).filter(hasTeacherPoses).sort()).toEqual([
+    'ethics',
     'history',
     'homeEc',
     'pe',
     'principal',
+    'science',
+    'social',
     'teacher',
     'technology',
+    'vice',
   ])
-  for (const id of ['teacher', 'homeEc', 'pe', 'history', 'principal', 'technology'] as const) {
+  for (const id of [
+    'teacher',
+    'homeEc',
+    'pe',
+    'history',
+    'principal',
+    'technology',
+    'ethics',
+    'science',
+    'social',
+    'vice',
+  ] as const) {
     expect(Object.keys(actors[id].frames).sort()).toEqual([
       'attack',
       'follow',
@@ -47,13 +62,13 @@ it('여섯 선생님이 새 여섯 자세를 쓰고, 공의 비행이 끝난 뒤
 })
 
 it('두루마리·마이크·스패너의 발사점과 피격점을 구분한다', () => {
-  for (const [id, x, y, hurtY] of [
-    ['history', 8.636, 69.51, 112],
-    ['principal', 90.872, 68.322, 111],
-    ['technology', 6.717, 71.752, 115],
+  for (const [id, x, y, hurtX, hurtY] of [
+    ['history', 8.636, 69.51, 128, 112],
+    ['principal', 107.3, 61.9, 126.6, 116.4],
+    ['technology', 35.33, 204.01, 130.81, 112.39],
   ] as const) {
     expect(actors[id].emit).toEqual([x, y])
-    expect(actors[id].hurt).toEqual([128, hurtY])
+    expect(actors[id].hurt).toEqual([hurtX, hurtY])
     for (const { src, dst } of Object.values(actors[id].frames))
       expect(dst[1] + dst[3] * (1 - 5 / src[3])).toBeCloseTo(227, 1)
   }
