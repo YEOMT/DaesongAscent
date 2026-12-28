@@ -283,7 +283,7 @@ export function Pick05({
 }) {
   const [chosen, pick] = useState<RunCard>()
   const simple = is08(s) && confirm && (title.includes('제거') || s.room?.task === 'REMOVE')
-  const clearAll = s.phase === 'MAINTENANCE' && chosen?.type === 'pollution'
+  const group = s.phase === 'MAINTENANCE' && chosen?.id === 'BLANK' ? chosen.groupId : undefined
   useEffect(() => {
     if (!simple || !chosen) return
     const url = location.href
@@ -301,7 +301,11 @@ export function Pick05({
       <CardList05
         s={s}
         list={list}
-        highlight={chosen ? (c) => c.uid === chosen.uid || (!!clearAll && c.type === 'pollution') : undefined}
+        highlight={
+          chosen
+            ? (c) => c.uid === chosen.uid || (!!group && c.id === 'BLANK' && c.groupId === group)
+            : undefined
+        }
         select={pick}
       />
       {chosen && (

@@ -373,7 +373,7 @@ export function examHint08(s: CombatState): string {
         n +
         '/4 · ' +
         (n > 4 ? n - 4 + ' 초과' : n === 4 ? '정확히 제출' : 4 - n + ' 더 지불') +
-        ' · 성공 ' +
+        ' · 다음 턴 성공 ' +
         next(8) +
         ' · 실패 ' +
         next(22)

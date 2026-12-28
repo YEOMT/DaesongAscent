@@ -27,7 +27,7 @@ test(
     const save = milkSave()
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.goto('/')
+    await page.goto('/?classic')
     await page.getByTestId('gallery').click()
     await page.getByTestId('story-gallery').click()
     await expect(page.getByLabel('미발견 유물')).toHaveCount(6)
@@ -121,3 +121,30 @@ test('0.7.2 E3 · 사건 저장 오류 후 재시도로 실제 회복량을 한 
   expect(errors).toEqual([])
 })
 test.use({ hasTouch: true })
+
+test('08 · 사건 유물은 발견 기록이 있는 구판에서만 이관하고 검색으로 공개한다', async ({ page }) => {
+  const openEvents = async () => {
+    await page.getByTestId('gallery').click()
+    await page.getByTestId('research-relics').click()
+    await page.getByRole('button', { name: '사건', exact: true }).click()
+  }
+  const entries = page.getByTestId('research-list')
+  await page.goto('/')
+  await openEvents()
+  await expect(entries.getByLabel('미발견')).toHaveCount(6)
+  await expect(entries.locator('[data-relic-art]')).toHaveCount(0)
+  expect(await entries.innerHTML()).not.toMatch(/R49|움직이는 우유/)
+  await page.getByTestId('research-search').fill('움직이는 우유')
+  await expect(entries.getByRole('button')).toHaveCount(0)
+
+  // In 0.7.1 an event relic is added to gallerySeen by the acquisition transaction.
+  const save = milkSave()
+  save.profile.gallerySeen = ['R49']
+  await install(page, save)
+  await page.goto('/')
+  await openEvents()
+  await expect(entries.getByLabel('미발견')).toHaveCount(5)
+  await page.getByTestId('research-search').fill('움직이는 우유')
+  await expect(entries.getByRole('button')).toHaveCount(1)
+  await expect(entries).toContainText('스스로 움직이는 우유')
+})

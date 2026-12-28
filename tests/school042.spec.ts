@@ -31,7 +31,7 @@ process.stdout.write(JSON.stringify({profile:p,active:{raw:exportRun(s),runId:s.
 }
 
 async function setup(page: Page) {
-  await page.goto('/')
+  await page.goto('/?classic')
   await expect(page.getByTestId('gallery')).toBeEnabled()
   await page.evaluate(
     ({ profile, active }) =>
