@@ -884,7 +884,13 @@ export const regular = {
       box(-15, -21, 30, 43, c, 9) +
       box(-15, -10, 30, 9, shadow, 1) +
       g(-15, -16, box(-2, -4, 34, 9, mint), i ? -116 : -107 * k) +
-      (n > i ? p(row(n - i, (j) => 'M' + (-12 + 5 * j) + ' -6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z'), gold, 'none') : '')
+      (n > i
+        ? p(
+            row(n - i, (j) => 'M' + (-12 + 5 * j) + ' -6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z'),
+            gold,
+            'none',
+          )
+        : '')
     return i
       ? (first ? g(dx - 18, dy - 26, can, -68, 0.82) : '') +
           g(dx, dy - 40 * (1 - f), e(0, 0, 10, 10, mint) + dot(-3, -4, paper), 0, 1, 1 - 0.3 * k)
@@ -1010,6 +1016,8 @@ export const regular = {
         f * 188 + i * 72,
         1 + 0.2 * k,
         1 - 0.3 * k,
+        0,
+        -(i % 2 ? 29 : 48) * wave(f),
       ),
   ),
   HO17: card(
@@ -1179,6 +1187,11 @@ export const regular = {
           -85 + 85 * f + i * 180,
         ) +
         box(0, 16, 32, 6, gold),
+      0,
+      1,
+      1,
+      0,
+      -(i % 2 ? 38 : 56) * wave(f),
     ),
   ),
   SO11: card(({ at, q, x, y, dx, dy, k, f, c, ok }) => {

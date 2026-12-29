@@ -48,6 +48,7 @@ export function layers(key: SoundKey, breakGuard = true): [Cue, number, number][
 }
 export function render(key: Cue, rate: number, timbre?: Timbre) {
   const ms = lengths[key]
+  if (key === 'hit.hp' && timbre === 'stampD') return transient('stampD', rate, 144)
   if (timbre === 'heavy08') timbre = 'heavy'
   if (key === 'hit.hp' && (timbre === 'crush' || timbre === 'pencil'))
     return transient(timbre, rate, timbre === 'crush' ? 245 : 68)

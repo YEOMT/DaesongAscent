@@ -32,15 +32,15 @@ function trial(spec: Case076) {
   const groups = script.cuts.flatMap((c) => contacts073(c, ''))
   return { ...script, groups, pace }
 }
-test('학생의 준비·돌진·접촉·복귀는 재생기에서 한 번만 배속을 반영한다', () => {
-  const { pace, groups } = trial({ id: 'BA01', hero: 'girl', fixture: 'empty' })
-  expect(pace.duration).toBe(2335)
+test.each(['boy', 'girl'] as const)('%s 준비·돌진·접촉·복귀에 배속을 한 번만 반영한다', (hero) => {
+  const { pace, groups } = trial({ id: 'BA01', hero, fixture: 'empty' })
+  expect(pace.duration).toBe(1060)
   expect(groups).toHaveLength(1)
   const at = groups[0].at
   for (const speed of [1, 2]) {
-    expect(pace.frameAt(1000)).toBeCloseTo(at * 0.35)
-    expect(pace.frameAt(1115)).toBe(at)
-    expect(pace.frameAt(2115)).toBeCloseTo(at + 135 * 0.7)
+    expect(pace.frameAt(330)).toBeCloseTo(at * 0.35)
+    expect(pace.frameAt(420)).toBe(at)
+    expect(pace.frameAt(880)).toBeCloseTo(at + 135 * 0.7)
     for (const hz of [30, 60, 120]) {
       let hits = 0,
         frame = 0,
@@ -60,9 +60,9 @@ test('학생의 준비·돌진·접촉·복귀는 재생기에서 한 번만 배
         last = logical
       }
       expect(hits).toBe(1)
-      expect(hitAt - 1115 / speed).toBeGreaterThanOrEqual(0)
-      expect(hitAt - 1115 / speed).toBeLessThanOrEqual(1000 / hz)
-      expect(now - 2335 / speed).toBeLessThanOrEqual(1000 / hz)
+      expect(hitAt - 420 / speed).toBeGreaterThanOrEqual(0)
+      expect(hitAt - 420 / speed).toBeLessThanOrEqual(1000 / hz)
+      expect(now - 1060 / speed).toBeLessThanOrEqual(1000 / hz)
     }
   }
 })

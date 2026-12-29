@@ -25,6 +25,7 @@ type Cut = {
   // expose lastPart: !later in cutOf. When missing, only an existing eligible shake can fire.
   lastPart?: boolean
   timing08?: boolean
+  actingKind?: string
 }
 type Options = {
   shake: boolean
@@ -56,8 +57,11 @@ export function style073(c: Cut, actor: string): Style073 {
     return k && k !== 'guard' && k !== 'special' ? k : 'shot'
   }
   if (a.type === 'ENEMY_ACTED') {
+    // The same move name describes a charging test paper and the teachers' joint exam.
+    const kind = actor || c.actingKind || ''
+    if (c.timing08 && c.id === 'grade' && kind && kind !== 'paper') return read(actors073, kind) ?? 'shot'
     const k = read(moves073, c.id)
-    return k && k !== 'actor' && k !== 'special' ? k : (read(actors073, actor) ?? 'shot')
+    return k && k !== 'actor' && k !== 'special' ? k : (read(actors073, kind) ?? 'shot')
   }
   return 'special'
 }
@@ -103,7 +107,19 @@ export function contacts073(c: Cut, actor: string) {
         ['counter', 'machine', 'scrap', 'relic', 'chair', 'launcher', 'reserve', 'stand', 'return'].includes(
           c.action.cause ?? '',
         ))
-    const realtime = modern ? tier08(hp) : undefined
+    const full = modern ? tier08(hp) : undefined
+    // Reserve long hit stops for the finisher. Never mutate the shared tier.
+    const realtime =
+      full && !final && (chain || c.lastPart === false)
+        ? {
+            ...full,
+            stopMs: Math.min(18, full.stopMs),
+            shake: Math.min(2.2, full.shake * 0.46),
+            zoom: 1 + (full.zoom - 1) * 0.2,
+            decayMs: Math.min(76, full.decayMs),
+            vibrationMs: [],
+          }
+        : full
     const strongest = modern ? impact08(hp) : localOnly ? undefined : impactOf(hp)
     const level = strongest?.level ?? 0
     const authoredFinish = c.heavy && c.action.type === 'ENEMY_ACTED' && chain

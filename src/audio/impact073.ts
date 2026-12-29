@@ -1,6 +1,6 @@
 // Render the supplied impact envelopes into one cached mono SFX buffer.
 // The game's mixer owns playback, muting, cancellation, polyphony and ducking.
-export type Timbre = 'swing' | 'shoot' | 'spark' | 'heavy' | 'pencil' | 'crush' | 'heavy08'
+export type Timbre = 'swing' | 'shoot' | 'spark' | 'heavy' | 'pencil' | 'crush' | 'heavy08' | 'stampD'
 type Voice = 'sine' | 'triangle' | 'wood' | 'paper'
 type Layer = [ms: number, gain: number, from: number, to: number, wave?: Voice, delay?: number]
 const tones = {
@@ -48,6 +48,12 @@ const tones = {
     [51, 0.4, 3270, 460, 'wood'],
     [42, 0.18, 1180, 560, 'triangle'],
     [64, 0.17, 410, 175],
+  ],
+  stampD: [
+    [144, 0.33, 167, 54],
+    [96, 0.24, 610, 104, 'triangle'],
+    [62, 0.37, 2590, 370, 'wood'],
+    [67, 0.16, 3500, 810, 'paper', 7],
   ],
   crush: [
     [245, 0.58, 142, 41],
