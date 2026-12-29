@@ -1,3 +1,4 @@
+import { facultyD } from './teacherD'
 import { durations, milkMs, motion07, subjectStroke, type Stroke } from './dawn'
 import visual from '../data06/visual06.json'
 import type { RelicCue } from './relics'
@@ -326,6 +327,7 @@ function cutOf(
     firstHit,
     lastPart: !later,
     timing08: before.ruleset === runRuleset08,
+    ...(actor ? { actingKind: actor.id } : {}),
     spentParts,
     shakeAt: shake ? delay : -Infinity,
     heat: heat?.type === 'RESOURCE_CHANGED' ? Number(heat.after) - Number(heat.before) : 0,
@@ -407,7 +409,14 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
     if (cut && (key === 'hit.hp' || key === 'guard.partial') && event.type === 'DAMAGE') {
       if (cut.timing08) {
         const loss = event.damage
-        timbre = loss >= 25 ? 'crush' : loss >= 15 ? 'heavy08' : 'pencil'
+        const last =
+          cut.lastPart && beat073(cut, event) === Math.max(...cut.hits.map((h) => beat073(cut!, h)))
+        const seal =
+          facultyD(cut.actingKind ?? '') &&
+          last &&
+          loss > 0 &&
+          (cut.heavy || cut.hits.length > 1 || loss >= 9)
+        timbre = loss >= 25 ? 'crush' : loss >= 15 ? 'heavy08' : seal ? 'stampD' : 'pencil'
       } else if (cut.heavy || simultaneous(event).some((h) => h.damage && (!h.hpAfter || h.damage >= 15)))
         timbre = 'heavy'
       else if (cut.id === 'SC05' || cut.id === 'AR04') timbre = 'spark'

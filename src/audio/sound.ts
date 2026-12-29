@@ -66,7 +66,7 @@ export function playSfx(key: SoundKey, id: string, scale = 1, breakGuard = true,
       duck.gain.linearRampToValueAtTime(1, start + 0.18)
     }
     for (const [cue, offset, weight] of key === 'guard.partial' &&
-    (timbre === 'crush' || timbre === 'pencil' || timbre === 'heavy08')
+    (timbre === 'crush' || timbre === 'pencil' || timbre === 'heavy08' || timbre === 'stampD')
       ? layers('hit.hp')
       : layers(key, breakGuard)) {
       const flavor = cue === 'hit.hp' || cue.startsWith('launch.') ? timbre : undefined

@@ -37,7 +37,20 @@
 }
 .mint-game main.battle .field .stage .fighter.foe,
 .mint-game main.battle .field .stage .fighter.player {
-  width: min(var(--fig), max(65px, calc(100cqh - var(--baseline) - var(--intent-room))));
+  --actor-width: min(var(--fig), max(65px, calc(100cqh - var(--baseline) - var(--intent-room))));
+  width: var(--actor-width);
+}
+/* A transform on the fighter traps its status controls behind the effects SVG.
+   Centre the same box by its width so the controls can sit above the ground stroke. */
+.mint-game main.battle[data-tempo08] .field .stage .fighter {
+  transform: none;
+  margin-left: calc(var(--actor-width) / -2);
+}
+.mint-game main.battle[data-tempo08] .field .fighter .target {
+  z-index: auto;
+}
+.mint-game main.battle[data-tempo08] .field .fighter :is(.intent, .resources, .enemy-status, .guard-zone, .vital) {
+  z-index: 9;
 }
 .mint-game .battle .fighter .target {
   overflow: visible;
@@ -758,7 +771,7 @@
   }
   .mint-game main.battle .field .stage .fighter.foe,
   .mint-game main.battle .field .stage .fighter.player {
-    width: min(23vw, calc(100cqh - 120px));
+    --actor-width: min(23vw, calc(100cqh - 120px));
   }
   .mint-game main.battle .field .fighter .intent {
     flex-direction: row;

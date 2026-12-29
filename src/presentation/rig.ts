@@ -1,4 +1,6 @@
-import { recoil08, type Response08 } from './tempo08'
+import { castD, enemyD, meleeD } from './motionD'
+import { pen081, plant081 } from './ground081'
+import { phase081, recoil08, type Response08 } from './tempo08'
 import { hitFlash, knockback, type Impact } from './impactFeedback'
 import { cast073, flightMs073, recoil073 } from './choreography073'
 import type { Style073 } from './profiles073'
@@ -328,6 +330,7 @@ export function rig(svg: SVGSVGElement) {
           f.sx = 1 + 0.16 * t
         }
       }
+      if (modern && !reduced && reach) enemyD(f, id, style, ms, impact, motion.recoverMs, pulse)
       sample(f, fold ? 'brace' : 'attack', fold ? 'brace' : 'focus')
       if (physical && reach && f.pose === 'attack') {
         const inverse = svg.getScreenCTM()!.inverse()
@@ -349,6 +352,13 @@ export function rig(svg: SVGSVGElement) {
       impact + 1,
       Math.min(end, timing?.returnMs ?? (impact === 190 ? 520 : 240)) - (reduced ? 0 : pause),
     )
+    if (modern && student && physical && reach && move === 'BA01') {
+      const target = reach.matrixTransform(svg.getScreenCTM()!.inverse())
+      const nib = girl ? tip.attack! : actors076.boy.attack.emit
+      const penFrame = pen081(girl, ms, impact, rest, target.x, nib)
+      sample(penFrame, 'attack', 'focus')
+      return
+    }
     // Preserve the extended tool through the impact follow-through. Only the last
     // 30% of this track is the return, independent of wall-clock hit stop.
     if (modern && student && melee && !reduced && age > 0) {
@@ -359,6 +369,7 @@ export function rig(svg: SVGSVGElement) {
     const release = impact - flightMs073(move, id, style, impact)
     if (student && !melee) {
       const c = cast073(girl ? 'girl' : 'boy', style, sampleTime, release, impact, rest, pulse, reduced)
+      if (modern && !reduced) castD(c, girl, style, sampleTime, release, impact, rest, pulse)
       const book = guard && ms > 0 && sampleTime < rest
       spread = reduced ? 1 : ease(ms / impact) * (1 - ease((sampleTime - impact) / (rest - impact)))
       const thrown = c.pose === 'attack' || (!girl && (c.pose === 'windup' || c.pose === 'follow'))
@@ -414,7 +425,10 @@ export function rig(svg: SVGSVGElement) {
               : 35
     }
     let held: Tool =
-      !girl && student && f.pose !== 'idle' && !['BA01', 'KO01', 'KO09', 'HI_KO', 'HI11'].includes(move)
+      (!girl || (modern && physical)) &&
+      student &&
+      f.pose !== 'idle' &&
+      !['BA01', 'KO01', 'KO09', 'HI_KO', 'HI11'].includes(move)
         ? 'hand'
         : pen
     if (student && !lowered) {
@@ -524,6 +538,26 @@ export function rig(svg: SVGSVGElement) {
       f.pose = reduced ? 'idle' : sampleTime <= impact ? 'windup' : 'follow'
     if (!reduced && style === 'shot')
       f.rotate += 2 * Math.sin(Math.PI * clamp((ms - release) / Math.max(1, impact - release + 24)))
+    const planted = modern && student && physical
+    const rolling =
+      modern &&
+      !student &&
+      ['taxi', 'scooter', 'cleat', 'broom', 'senior', 'hustler', 'gradBanner'].includes(id)
+    if (modern && physical && student) meleeD(f, move, girl, ms, impact, rest, pulse)
+    if (modern && !student && !reduced && reach) enemyD(f, id, style, ms, impact, rest, pulse)
+    if (planted) {
+      plant081(f, girl)
+      // A jump needs a take-off and a landing tied to the lane, not enemy height.
+      // The mat touches down on the hit. Only the kick retains air time past contact.
+      const rise = Math.sin(Math.PI * clamp((ms / impact - 0.43) / 0.57)) ** 2
+      if (land) f.y -= rise * 51 + 8 * pulse
+      if (kick)
+        f.y -=
+          25 *
+          ease((ms / impact - 0.47) / 0.44) *
+          (1 - ease((sampleTime - impact) / Math.max(1, (rest - impact) * 0.56)))
+    }
+    if (rolling) f.y = 0
     sample(f, 'attack', 'focus', held)
     if (physical && reach && p) {
       const inverse = svg.getScreenCTM()!.inverse()
@@ -544,12 +578,29 @@ export function rig(svg: SVGSVGElement) {
       const nib = !modern && student && move === 'BA01'
       // The school desk and the smallest enemies sit below a straight pen
       // thrust. Keep the feet on the floor; the ink carries the last few pixels.
-      const dx = b.x - x
+      // A second contact retracts the hand by a fixed local amount, not
+      // a percentage of the entire lane. Switching the pose cannot drag the feet.
+      const groundedReach = planted && !carry && !kick
+      const extension = land
+        ? 211
+        : shoulder
+          ? girl
+            ? 151
+            : 143
+          : held === 'hand'
+            ? girl
+              ? 164
+              : 186
+            : targetX
+      const dx = b.x - (groundedReach ? extension : x)
       const dy = b.y - y
-      f.x += (nib ? dx - Math.sign(dx) * Math.min(24, Math.abs(dx) * 0.13) : dx) * weight
-      f.y += (student && !(modern && move === 'BA01') ? Math.min(0, dy) : dy) * weight
+      if (modern && (groundedReach || (student && carry) || !student)) {
+        f.x += dx * p - Math.sign(dx) * Math.min(18, Math.abs(dx) * 0.12) * pulse
+      } else f.x += (nib ? dx - Math.sign(dx) * Math.min(24, Math.abs(dx) * 0.13) : dx) * weight
+      if (!planted && !rolling) f.y += (student ? Math.min(0, dy) : dy) * weight
       // The first landing descends from above the actual contact height.
-      if (land) f.y -= 52 * Math.sin(Math.PI * clamp((ms / impact - 0.52) / 0.48)) ** 2 + pulse * 40
+      if (!modern && land)
+        f.y -= 52 * Math.sin(Math.PI * clamp((ms / impact - 0.52) / 0.48)) ** 2 + pulse * 40
       sample(f, 'attack', 'focus', held)
     }
   }
@@ -588,9 +639,19 @@ export function rig(svg: SVGSVGElement) {
     // Fit the full response between contacts. Never let a short cut drop
     // the receiver halfway through its return, or delay a scripted defeat.
     const active = !reduced && impact
-    const localAge = active && !fatal ? 140 * clamp((age - pause) / Math.max(1, windowMs - pause)) : age
+    const phase =
+      active && realtime
+        ? phase081(
+            realtime.tier,
+            realtime.age,
+            realtime.stopMs ?? realtime.tier.stopMs,
+            age / Math.max(1, windowMs),
+          )
+        : clamp((age - pause) / Math.max(1, windowMs - pause))
+    if (active && realtime && !fatal && phase >= 1) return
+    const localAge = active && !fatal ? 140 * phase : age
     function receive(f: FrameState) {
-      if (active && realtime) recoil08(f, realtime, student, clamp(age / windowMs), fatal)
+      if (active && realtime) recoil08(f, realtime, student, phase, fatal)
       else if (active) knockback(f, active, student, style, age, pause, windowMs, fatal, final)
       sample(f, fatal ? 'death' : 'hit', fatal ? 'defeat' : 'hurtFace')
     }
@@ -661,10 +722,11 @@ export function rig(svg: SVGSVGElement) {
     guard: () => at('guard'),
     note: () => at('note'),
     foot: () => at('foot'),
-    label: (index: number) =>
-      origin(student ? 16 : 225, (kind === 'stand' ? 127 : 103) + (index % 2 ? 0 : 53)).matrixTransform(
-        svg.getScreenCTM()!,
-      ),
+    label: (index: number, inward = false) =>
+      origin(
+        student ? (inward ? 216 : 16) : 225,
+        (kind === 'stand' ? 127 : 103) + (index % 2 ? 0 : 53),
+      ).matrixTransform(svg.getScreenCTM()!),
   }
 }
 export type Rig = ReturnType<typeof rig>

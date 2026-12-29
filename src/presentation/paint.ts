@@ -1444,6 +1444,34 @@ export function painter(stage: HTMLElement) {
           opacity: 0.66 * m,
         })
     },
+    // Let ink complete a high/low contact. The planted body never follows the victim.
+    pen081(nib: DOMPoint, mark: DOMPoint, girl: boolean, phase: number, unit: number) {
+      const a = point(nib),
+        b = point(mark)
+      const fade = 1 - clamp(phase / 0.44)
+      const u = unit * fade
+      const d = girl
+        ? `M${b.x - 61 * unit} ${b.y - 62 * unit} C${b.x + 43 * unit} ${b.y - 33 * unit} ${b.x + 26 * unit} ${a.y - 4 * unit} ${a.x} ${a.y} Q${b.x - 9 * u} ${a.y - 15 * unit} ${b.x - 6 * u} ${b.y} Q${b.x - 6 * u} ${b.y - 31 * unit} ${b.x - 61 * unit} ${b.y - 62 * unit}Z`
+        : `M${a.x - 12 * unit} ${a.y} L${a.x} ${a.y - 4 * u} L${b.x + 22 * unit} ${b.y} L${a.x} ${a.y + 4 * u}Z`
+      shape('path', {
+        'data-pen081': girl ? 'sweep' : 'thrust',
+        d,
+        fill: girl ? '#ffcc62' : '#88eedc',
+        stroke: ink,
+        'stroke-width': 1.7 * u,
+        opacity: fade,
+      })
+      if (!girl) {
+        for (const side of [-1, 1])
+          shape('path', {
+            d: `M${a.x - 47 * unit} ${a.y + 11 * side * unit}l${39 * unit} ${-3 * side * unit}`,
+            fill: 'none',
+            stroke: paper,
+            'stroke-width': 2.5 * u,
+            opacity: fade,
+          })
+      }
+    },
     punch08(contact: DOMPoint, foot: DOMPoint, t: number, level: number, grounded: boolean) {
       if (level >= 3 && grounded && t >= 0.73) {
         const { x, y } = point(foot),

@@ -1,4 +1,6 @@
-import { camera08, impactClock08, tempo08 } from './tempo08'
+import { approachD, contactD } from './kineticD'
+import { facultyD } from './teacherD'
+import { phase081, camera08, impactClock08, tempo08 } from './tempo08'
 import { tier08 } from './impactFeedback'
 import { runRuleset08 } from '../core'
 import { resolution, sparkTrail } from './v076/aftermath'
@@ -180,7 +182,8 @@ export function scene(
   function roomFor(actor: Rig, target: string, field: DOMRect) {
     const centre = actor.foot().x,
       unit = Math.max(0.01, actor.unit())
-    let distance = (target === 'student' ? centre - field.left : field.right - centre) - unit * 68
+    // The student's tilted hurt pose extends past the standing foot on the left.
+    let distance = target === 'student' ? centre - field.left - unit * 96 : field.right - centre - unit * 68
     if (target !== 'student')
       for (const [id, next] of Object.entries(actors)) {
         if (id === target || id === 'student') continue
@@ -241,7 +244,10 @@ export function scene(
     const material = materialOf(cut, source)
     const group = contacts.findLast((g) => g.at <= ms)
     const stageBox = modern ? stage.getBoundingClientRect() : undefined
-    const fixedLabels = modern ? hits.map((hit) => actors[hit.target].label(hit.hit)) : []
+    // Keep strong incoming numbers over the vacant shoulder, out of the recoil path.
+    const inward = (hit: (typeof hits)[number]) =>
+      modern && !reduced && hit.target === 'student' && hit.damage >= 15
+    const fixedLabels = modern ? hits.map((hit) => actors[hit.target].label(hit.hit, inward(hit))) : []
     const focus = group?.realtime
       ? actors[group.strikes.reduce((a, b) => (a.damage >= b.damage ? a : b)).target].receiver()
       : undefined
@@ -271,6 +277,16 @@ export function scene(
     const targetOf = (hit: typeof first) => {
       const actor = actors[hit.target]
       return hit.blocked || hit.dodged || (hit.reduced && !hit.damage) ? actor.guard() : actor.hurt()
+    }
+    // Freeze class-specific effects in the stage plane before a hit deforms
+    // the receiver. No additional camera motion and no read of future turn data.
+    const plane = new Map<string, { centre: DOMPoint; guard: DOMPoint; foot: DOMPoint }>()
+    if (modern && !reduced) {
+      for (const h of hits)
+        if (!plane.has(h.target)) {
+          const r = actors[h.target]
+          plane.set(h.target, { centre: r.receiver(), guard: r.guard(), foot: r.foot() })
+        }
     }
     // Measure the original contact before moving the receiver. Otherwise the
     // attacker's extended arm chases the knockback and cancels the separation.
@@ -303,6 +319,9 @@ export function scene(
               ? {
                   tier: tier08(hit.damage),
                   age: watch.age(contact.at, now),
+                  stopMs: contact.realtime?.stopMs,
+                  style,
+                  final: contact.final,
                   width: stageBox.width,
                   unit: actor.unit(),
                   fixed: ['stand', 'speaker', 'lastBell', 'gradCamera', 'gradBanner'].includes(actor.kind),
@@ -315,7 +334,8 @@ export function scene(
         })
       } else if (hit.blocked && elapsed < 134) actor.brace(elapsed, reduced, reduced ? 0 : contact.hold, ink)
     }
-    if (modern && contactPoint && elapsedOf(active) === 0) contactPoint = actors[active.target].hurt()
+    if (modern && id !== 'BA01' && contactPoint && elapsedOf(active) === 0)
+      contactPoint = actors[active.target].hurt()
     if (
       action.type === 'CARD_PLAYED' ||
       (action.type === 'ENEMY_ACTED' && !action.cancelled && id !== 'fall')
@@ -594,6 +614,52 @@ export function scene(
     if (id === 'chair' || id === 'launcher' || id === 'nextBlock') paint.prop(id, device, age, reduced)
     if (modern && style === 'melee' && source.kind === 'student' && age < 0 && !reduced)
       paint.dash08(source.foot(), t / impact, source.unit())
+    if (modern && !reduced && action.type === 'ENEMY_ACTED' && !action.cancelled) {
+      for (const [i, row] of contacts.entries()) {
+        const hit = row.strikes.find(
+          (h) => h.raw > h.disrupted && !h.dodged && (h.damage > 0 || h.blocked > 0),
+        )
+        if (!hit) continue
+        const dt = ms - row.at
+        const length = i ? Math.min(gap * 0.52, flight) : impact
+        if (dt < -length || (i + 1 < contacts.length && ms >= contacts[i + 1].at)) continue
+        const receiver = row.targets.find((q) => q.target === hit.target)!
+        const age = watch.age(row.at, now)
+        const tier = tier08(hit.damage)
+        const phase =
+          dt < 0
+            ? dt / Math.max(1, length)
+            : phase081(tier, age, row.realtime?.stopMs ?? tier.stopMs, dt / Math.max(1, receiver.windowMs))
+        if (phase >= 1 || (phase >= 0 && !facultyD(source.id))) continue
+        // An early guard can break before a later beat of the same action.
+        const anchor = plane.get(hit.target)!
+        const to = hit.damage ? anchor.centre : anchor.guard
+        const unit = Math.max(0.38, Math.min(1.28, source.unit()))
+        const body = approachD(
+          source.id,
+          id,
+          style,
+          phase,
+          receiver.impact?.level ?? 0,
+          (to.x - hand.x) / unit,
+          (to.y - hand.y) / unit,
+          i,
+          clamp((-dt - flight) / Math.max(1, length * 0.12)),
+        )
+        if (body)
+          paint.illustration(
+            hand,
+            unit,
+            {
+              'data-actor-d': source.id,
+              'data-move-d': id,
+              'data-beat-d': i,
+              'data-stage-d': phase < 0 ? 'tell' : hit.damage ? 'impact' : 'guard',
+            },
+            body,
+          )
+      }
+    }
     if (drawCard && (!modern || !reduced)) {
       const start = action.type === 'TRIGGERED' ? (scrapOrigins.get(action.uid ?? '') ?? device) : hand
       const unit = Math.max(0.44, Math.min(1, source.unit()))
@@ -736,7 +802,11 @@ export function scene(
         if (!drawCard && cut.stroke) paint.festival(cut.stroke, hurt, elapsed, reduced)
         if (!drawCard && action.type === 'CARD_PLAYED' && feedback && hit.raw > hit.disrupted) {
           paint.strike(id, hit.target, style, material, hurt, elapsed, feedback, skin === 'girl')
-        } else if (!drawCard && !cut.stroke)
+        } else if (
+          !drawCard &&
+          !cut.stroke &&
+          !(modern && action.type === 'ENEMY_ACTED' && facultyD(source.id))
+        )
           paint.splash(
             hurt,
             material,
@@ -748,8 +818,47 @@ export function scene(
             id,
           )
         if (modern && feedback && row) {
-          const phase = clamp(elapsed / (row.targets.find((q) => q.target === hit.target)?.windowMs ?? 135))
-          paint.punch08(hurt, actor.foot(), phase, feedback.level, !!hit.hpAfter)
+          const tier = tier08(hit.damage)
+          const impactAge = watch.age(row.at, now)
+          const span = row.targets.find((q) => q.target === hit.target)?.windowMs ?? 135
+          const phase = phase081(
+            tier,
+            impactAge,
+            row.realtime?.stopMs ?? tier.stopMs,
+            elapsed / Math.max(1, span),
+          )
+          if (phase < 1) {
+            const origin = plane.get(hit.target)!
+            const unit = Math.max(0.38, Math.min(1.24, actor.unit()))
+            const isBoss = action.type === 'ENEMY_ACTED' && facultyD(source.id)
+            const marks = isBoss
+              ? ''
+              : contactD(style, id, phase, feedback.level, hit.hit - 1, row.final, hit.target === 'student')
+            if (marks)
+              paint.illustration(
+                style === 'area' || style === 'arc' ? origin.foot : origin.centre,
+                unit,
+                {
+                  'data-force-d': style,
+                  'data-receiver-d': hit.target,
+                  'data-finisher-d': Number(row.final),
+                },
+                marks,
+              )
+            const pen = id === 'BA01' && hit === active && contactPoint
+            if (pen && phase < 0.44) paint.pen081(hand, pen, skin === 'girl', phase, source.unit())
+            paint.punch08(
+              pen || origin.centre,
+              actor.foot(),
+              phase,
+              !row.final
+                ? Math.min(2, feedback.level)
+                : isBoss
+                  ? Math.min(3, feedback.level)
+                  : feedback.level,
+              !!hit.hpAfter,
+            )
+          }
         } else if (feedback && row?.final && feedback.level >= 3)
           paint.wake(actor.foot(), elapsed, feedback, hit.target === 'student', actor.unit())
         if (!drawCard && id === 'TE04') paint.prop(id, hurt, elapsed, reduced)
@@ -774,7 +883,7 @@ export function scene(
       if (hit.dodged) paint.number(shift(actor.foot(), -25, -12), actor.label(hit.hit), hit, elapsed, reduced)
       else {
         const label = fixedLabels[hits.indexOf(hit)] ?? actor.label(hit.hit)
-        if (feedback && hit.hpAfter > 0) {
+        if (feedback && hit.hpAfter > 0 && !inward(hit)) {
           const side = hit.target === 'student' ? -1 : 1
           label.x +=
             side *
@@ -783,6 +892,8 @@ export function scene(
               stage.clientWidth * 0.06,
             )
         }
+        if (modern && feedback && feedback.level >= 3)
+          label.y -= Math.min(stage.clientHeight * 0.23, actor.unit() * 70)
         if (cut.split) label.x -= stage.clientWidth * 0.12
         paint.number(target, label, hit, elapsed, reduced, feedback, modern)
       }

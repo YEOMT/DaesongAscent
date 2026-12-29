@@ -347,8 +347,12 @@ test('A14 / B07 마지막 퇴장 건너뛰기와 즉시 재시도 후 이전 세
   const original = await saved(page)
   await button(page, 'card-0').click()
   await button(page, 'spend-2').click()
+  // Keep the exit playing until the skip click, even on a busy browser worker.
+  await page.clock.pauseAt(new Date(Date.now() + 1000))
   await button(page, 'e1').click()
+  await page.clock.runFor(32)
   await expect(busy(page)).toBeVisible()
+  await expect(button(page, 'result')).toHaveCount(0)
   await button(page, 'skip').click()
   await expect(button(page, 'result')).toHaveCount(1)
   await expect(button(page, 'result')).toContainText('승리')
