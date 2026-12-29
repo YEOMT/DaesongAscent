@@ -32,7 +32,7 @@ export function Opponents({ battle }: { battle: CombatState }) {
           return (
             <span className="scout" key={e.instanceId}>
               <span className="opponent">
-                <Portrait actor={e.id} />
+                <Portrait actor={e.id} encounter={battle.config.encounter} />
               </span>
               <span>
                 <strong>

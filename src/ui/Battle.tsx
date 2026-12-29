@@ -641,7 +641,7 @@ export function Battle(props: Props) {
                         </span>
                       )}
                       <span className="figure">
-                        <Actor state={s} id={id} kind={e.id} />
+                        <Actor key={s.config.encounter + ':' + id} state={s} id={id} kind={e.id} />
                       </span>
                       {estimate && (
                         <span className="estimate072" data-surface="light" aria-hidden="true">

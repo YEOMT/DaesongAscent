@@ -1,6 +1,7 @@
 // Local coordinates in the actor's 256-unit frame. The live projectile belongs
 // to travel073. This layer only cues the release and punctuates its landing.
 import { box, clamp, coral, e, g, gold, ink, mint, p, paper } from './v076/ink'
+import type { FrameState } from '../ui/mintCassette/integration/mint'
 
 const blue = '#8DD8F1'
 const red = '#F75D56'
@@ -89,6 +90,38 @@ const cues = {
 
 type Faculty = keyof typeof cues
 
+// The three new tools already travel across the full drawing. Keep the
+// timeline's pose and the shared horizontal recoil, but pivot at the sole.
+export function teacherMotionE(
+  f: FrameState,
+  actor: string,
+  ms: number,
+  release: number,
+  impact: number,
+  rest: number,
+  pulse: number,
+) {
+  if (actor !== 'technology' && actor !== 'music' && actor !== 'math') return
+  if (f.pose === 'idle' || f.pose === 'guard') return
+  const gather = Math.sin(Math.PI * clamp(ms / Math.max(1, release)))
+  const flick = Math.sin(Math.PI * clamp((ms - release) / Math.max(1, impact - release)))
+  const recover = clamp((ms - impact) / Math.max(1, rest - impact))
+  const returnArc = Math.sin(Math.PI * recover)
+  f.sx = f.sy = 1
+  f.x *= actor === 'music' ? 0.25 : 0.4
+  if (actor === 'math') {
+    // The ruler and kneeling leg have to stay level for the entire construction.
+    f.rotate = f.pose === 'attack' ? 0 : 1.5 * gather + 1.2 * returnArc
+    if (f.pose === 'attack') f.x = -4
+  } else if (actor === 'music') {
+    // On subsequent beats the clock holds the downstroke; only the tip rebounds.
+    f.rotate = 1.8 * gather - 2.4 * flick + 1.6 * pulse
+  } else {
+    f.rotate = -1.8 * gather + 3.6 * flick + 1.2 * returnArc
+  }
+  f.y = -Math.abs(Math.sin((f.rotate * Math.PI) / 180)) * 58
+}
+
 function warning(
   id: Faculty,
   t: number,
@@ -105,11 +138,15 @@ function warning(
   const pull = (1 - draw) ** 2
   const scale = (0.6 + 0.42 * draw + 0.25 * snap) * charge
   const angle = (Math.atan2(-dy, -dx) * 180) / Math.PI
-  // Fade the hand mark before the ball or the bell wave crosses it.
+  // Fade the hand mark before the tool changes height or the missile crosses it.
   // The target brackets keep closing until the contact, even on later beats.
-  const cue = id === 'pe' || id === 'lastBell' ? Math.min(beforeLaunch, 1 - snap) : 1 - snap
+  const tool = id === 'technology' || id === 'music' || id === 'math'
+  const cue = id === 'pe' || id === 'lastBell' || tool ? Math.min(beforeLaunch, 1 - snap) : 1 - snap
+  // The raised baton is only seven units below the top of the music frame.
+  const ox = tool ? -57 : -32
+  const oy = id === 'music' ? 28 : id === 'math' ? -10 : -34
   const sigil = cue
-    ? g(-32 - 17 * pull, -34 - 9 * pull, emblem, side * 14 * pull, scale, scale, clamp(t * 6) * cue)
+    ? g(ox - 17 * pull, oy - 9 * pull, emblem, side * 14 * pull, scale, scale, clamp(t * 6) * cue)
     : ''
   const squeeze = edge('M-27 -15L-12 -9M-35 0H-18M-27 15L-12 9', color, 2.5)
   const pulse = cue
@@ -165,7 +202,8 @@ function strike(id: Faculty, move: string, t: number, side: number, strong: bool
       )
     }
     case 'math': {
-      const ruler = edge('M-48 24H41L-22 -30V13', chalk, 3.5) + g(-6, 23, p(ticks, 'none', ink, 2))
+      // Leave the hypotenuse to the returning ruler in paint.travel.
+      const ruler = edge('M-48 24H41V-22', chalk, 3.5) + g(-6, 23, p(ticks, 'none', ink, 2))
       return (
         turn(0, 4, ruler, side * 13 * t, s) +
         turn(25 + 16 * v, -27 - 16 * v, edge('M-8 0H8M0 -8V8', chalk, 3), 45 + 90 * t) +

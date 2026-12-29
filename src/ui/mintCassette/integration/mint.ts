@@ -1,20 +1,38 @@
 // Pure selectors. Copy integration/ and mint/ as siblings under src/ui/mintCassette/.
 // The game supplies the absolute period and the encounter locked at battle start.
-import dawn from '../../../data07/encounters07.json'
-import graduation from '../../../data07/visual07.json'
-import encounters from '../../../data06/encounters06.json'
-import visual from '../../../data06/visual06.json'
-import actorData from '../mint/actors.json'
+import dawn from '../../../data07/encounters07.json' with { type: 'json' }
+import graduation from '../../../data07/visual07.json' with { type: 'json' }
+import encounters from '../../../data06/encounters06.json' with { type: 'json' }
+import visual from '../../../data06/visual06.json' with { type: 'json' }
+import actorData from '../mint/actors.json' with { type: 'json' }
+import variants from './rework7-elites.json' with { type: 'json' }
 export type Hero = 'boy' | 'girl'
 export type ActorID = keyof typeof actorData
 export type Place = 'indoor' | 'field' | 'alley'
 export type Pose = 'idle' | 'windup' | 'attack' | 'follow' | 'guard' | 'hurt'
 export type Source = 'graduation' | 'festival' | 'ascent' | 'regular' | 'afterSchool' | 'preview' | 'lab'
 type Rect = { src: number[]; dst: number[] }
-export function sheet(id: ActorID, pose: Pose = 'idle') {
+type Variant = (typeof variants)['DAWN_PHOTO']['gradCamera']
+const elites: Record<string, Partial<Record<ActorID, Variant>>> = variants
+function elite(id: ActorID, encounter?: string) {
+  return encounter && Object.hasOwn(elites, encounter) ? elites[encounter][id] : undefined
+}
+export function isEliteVisual(id: ActorID, encounter?: string) {
+  return !!elite(id, encounter)
+}
+export function actorVisual(id: ActorID, encounter?: string) {
   const actor = actorData[id]
   if (!actor) throw new RangeError('Missing actor ' + id)
-  const frame = (actor.frames as Partial<Record<Pose, Rect>>)[pose]
+  const variant = elite(id, encounter)
+  return variant ? { ...actor, ...variant } : actor
+}
+export function elitePose(pose: Pose) {
+  return pose === 'attack' || pose === 'hurt' ? pose : 'idle'
+}
+export function sheet(id: ActorID, pose: Pose = 'idle', encounter?: string) {
+  const actor = actorVisual(id, encounter)
+  const key = isEliteVisual(id, encounter) ? elitePose(pose) : pose
+  const frame = (actor.frames as Partial<Record<Pose, Rect>>)[key]
   if (!frame) throw new RangeError('Missing pose ' + id + '/' + pose)
   return { ...frame, size: actor.size, path: actor.sheet }
 }

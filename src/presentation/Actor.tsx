@@ -1,6 +1,8 @@
 import visual from '../data07/visual07.json'
+import { DawnFlash, dawnAttributes } from './rework7Dawn'
 import { motion07 } from './dawn'
 import './bell.css'
+import './rework7Dawn.css'
 import { useId } from 'react'
 import inkR4 from './inkR4.json'
 import { history as historyInk } from './ink073.json'
@@ -15,8 +17,8 @@ export type ActorKind = 'student' | EnemyId
 
 /** The atlas is shared. Each instance clips its own tightly packed rectangle.
  * Only the viewport (never the image URL) is changed by the rig. */
-function Frame({ actor }: { actor: ActorID }) {
-  const { src, dst, size, path } = sheet(actor)
+function Frame({ actor, encounter }: { actor: ActorID; encounter?: string }) {
+  const { src, dst, size, path } = sheet(actor, 'idle', encounter)
   const inkId = useId()
   const ink =
     actor === 'teacher' && path === 'actors/englishR4.png'
@@ -57,10 +59,18 @@ function Frame({ actor }: { actor: ActorID }) {
   )
 }
 
-export function Portrait({ actor, className }: { actor: ActorID; className?: string }) {
+export function Portrait({
+  actor,
+  className,
+  encounter,
+}: {
+  actor: ActorID
+  className?: string
+  encounter?: string
+}) {
   const {
     dst: [x, y, w, h],
-  } = sheet(actor)
+  } = sheet(actor, 'idle', encounter)
   const human = actor === 'boy' || actor === 'girl'
   const side = Math.max(w, h) * (human ? 0.64 : 1.06)
   return (
@@ -73,7 +83,7 @@ export function Portrait({ actor, className }: { actor: ActorID; className?: str
       height="100%"
       style={{ overflow: 'hidden' }}
     >
-      <Frame actor={actor} />
+      <Frame actor={actor} encounter={encounter} />
     </svg>
   )
 }
@@ -134,6 +144,7 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
   const skin = useHero()
   const clip = useId()
   const actor = heroKey(kind, skin)
+  const encounter = state?.config.encounter
   const enemy = state?.enemies.find((e) => e.instanceId === id)
   const ascent = isAscentRuleset(state?.ruleset)
   const current = ascent && state && enemy?.intent && enemy.hp ? currentIntent(state, enemy) : undefined
@@ -143,14 +154,14 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
     (!!action &&
       !action.cancelled &&
       (action.hits.some((n) => n >= 20) || ['spike', 'rush', 'echo'].includes(action.move ?? '')))
-  const faculty = enemy && (kind === 'music' || kind === 'korean')
+  const faculty = enemy && kind === 'korean'
   const weak = enemy?.intent === 'weakRush' || (enemy?.intent === 'charge' && action?.next === 10)
   const linked = enemy?.intent === 'echo' && ready
   const fallen = enemy?.intent === 'fall'
-  const base = sheet(actor)
+  const base = sheet(actor, 'idle', encounter)
   const radius = kind === 'piece' ? 40 : Math.min(84, base.dst[2] * 0.49)
   const points: Record<string, number[]> = {
-    ...anchors(actor),
+    ...anchors(actor, encounter),
     top: [128, 10],
     foot: [128, motion07(actor)?.anchorY ?? 227],
   }
@@ -184,8 +195,10 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
       )}
       <g data-body="">
         <g
-          key={actor}
+          key={base.path + ':' + actor}
           data-sprite={actor}
+          data-encounter={encounter}
+          {...dawnAttributes(state, actor)}
           data-frame="idle"
           data-bell-slots={kind === 'lastBell' ? (state?.dawn?.slots ?? 0) : undefined}
         >
@@ -204,13 +217,7 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
           {faculty && (
             <defs>
               <clipPath id={clip}>
-                <path
-                  d={
-                    kind === 'music'
-                      ? 'M0 0H256V256H0V82H86L90 78 67 42 0 42Z'
-                      : 'M0 0H256V256H0V75H95L92 50 0 50Z'
-                  }
-                />
+                <path d="M0 0H256V256H0V75H95L92 50 0 50Z" />
               </clipPath>
             </defs>
           )}
@@ -249,8 +256,9 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
             </g>
           )}
           <g data-art="" clipPath={faculty ? 'url(#' + clip + ')' : undefined}>
-            <Frame actor={actor} />
+            <Frame actor={actor} encounter={encounter} />
           </g>
+          <DawnFlash state={state} actor={actor} />
           {kind === 'student' && <Props girl={actor === 'girl'} />}
           <g stroke="#212e48" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" fill="none">
             {kind === 'lastBell' &&

@@ -4,7 +4,7 @@ import { hasTeacherPoses, teacherPose072 } from '../src/presentation/poses072'
 import { subjects } from '../src/data06/visual06.json'
 import visual from '../src/data07/visual07.json'
 
-it('교직원과 손님 열네 명이 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에 손을 내린다', () => {
+it('교직원과 손님 열다섯 명이 여섯 자세를 쓰고, 공의 비행이 끝난 뒤에 손을 내린다', () => {
   expect(Object.keys(actors).filter(hasTeacherPoses).sort()).toEqual([
     'ethics',
     'gradeHead',
@@ -12,6 +12,7 @@ it('교직원과 손님 열네 명이 여섯 자세를 쓰고, 공의 비행이 
     'homeEc',
     'hustler',
     'math',
+    'music',
     'pe',
     'principal',
     'science',
@@ -27,6 +28,7 @@ it('교직원과 손님 열네 명이 여섯 자세를 쓰고, 공의 비행이 
     'senior',
     'hustler',
     'math',
+    'music',
     'homeEc',
     'pe',
     'history',
@@ -77,11 +79,14 @@ it('두루마리·마이크·스패너의 발사점과 피격점을 구분한다
   for (const [id, x, y, hurtX, hurtY] of [
     ['history', 8.636, 69.51, 128, 112],
     ['principal', 107.3, 61.9, 126.6, 116.4],
-    ['technology', 35.33, 204.01, 130.81, 112.39],
+    ['technology', 39, 51, 130, 109],
   ] as const) {
     expect(actors[id].emit).toEqual([x, y])
     expect(actors[id].hurt).toEqual([hurtX, hurtY])
-    for (const { src, dst } of Object.values(actors[id].frames))
-      expect(dst[1] + dst[3] * (1 - 5 / src[3])).toBeCloseTo(227, 1)
+    for (const { src, dst } of Object.values(actors[id].frames)) {
+      // Rework 7 uses the 619th row of a 640px cell as the ground plane.
+      const baseline = id === 'technology' ? 619 - (src[1] % 640) : src[3] - 5
+      expect(dst[1] + (baseline * dst[3]) / src[3]).toBeCloseTo(227, 1)
+    }
   }
 })

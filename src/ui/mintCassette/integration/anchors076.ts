@@ -1,4 +1,5 @@
-import type { ActorID, Pose } from './mint'
+import { elitePose, isEliteVisual, type ActorID, type Pose } from './mint'
+import marks from './rework7-anchors.json' with { type: 'json' }
 
 // 256-unit actor coordinates, before the pivot and camera transforms.
 // Preserve the common foot plane. Grip is the palm; second is an alternate
@@ -44,14 +45,6 @@ export const actors076 = {
     guard: { emit: [124, 103], hurt: [145, 96], guard: [83, 76], grip: [140, 102], second: [158, 98] },
     hurt: { emit: [97, 105], hurt: [132, 98], guard: [93, 115], grip: [116, 102], second: [138, 104] },
   },
-  math: {
-    idle: { emit: [94, 79], hurt: [121, 100], guard: [95, 104], grip: [97, 106] },
-    windup: { emit: [75, 44], hurt: [122, 99], guard: [79, 90], grip: [82, 80] },
-    attack: { emit: [30.737, 69.611], hurt: [146, 99], guard: [108, 84], grip: [73, 80] },
-    follow: { emit: [46, 181], hurt: [124, 113], guard: [91, 129], grip: [79, 148] },
-    guard: { emit: [82, 72], hurt: [130, 103], guard: [87, 105], grip: [93, 107] },
-    hurt: { emit: [146, 65], hurt: [128, 96], guard: [106, 102], grip: [143, 91] },
-  },
   gradeHead: {
     idle: { emit: [110, 72], hurt: [125, 100], guard: [82, 96], grip: [97, 98] },
     windup: { emit: [64, 7], hurt: [125, 99], guard: [50, 62], grip: [68, 44] },
@@ -76,14 +69,6 @@ export const actors076 = {
     guard: { emit: [49, 46], hurt: [133, 102], guard: [92, 85], grip: [149, 128] },
     hurt: { emit: [56, 69], hurt: [121, 104], guard: [99, 100], grip: [116, 146] },
   },
-  technology: {
-    idle: { emit: [98.51, 64.65], hurt: [130.81, 112.39], guard: [92, 112.39] },
-    windup: { emit: [143.44, 32.36], hurt: [119.58, 106.78], guard: [78, 106.78] },
-    attack: { emit: [35.33, 204.01], hurt: [126.6, 119.76], guard: [76, 119.76] },
-    follow: { emit: [56.39, 205.32], hurt: [133.62, 125.29], guard: [78, 125.29] },
-    guard: { emit: [74.64, 67.72], hurt: [129.4, 121.08], guard: [70, 121.08] },
-    hurt: { emit: [158.89, 167.06], hurt: [116.77, 113.71], guard: [90, 113.71] },
-  },
   vice: {
     idle: { emit: [121, 107], hurt: [132.22, 117.85], guard: [100, 117.85] },
     windup: { emit: [102.67, 70.44], hurt: [125.19, 115.47], guard: [92, 115.47] },
@@ -105,6 +90,11 @@ export type Actor076 = keyof typeof actors076
 export function has076(id: string): id is Actor076 {
   return Object.hasOwn(actors076, id)
 }
-export function anchor076(id: ActorID, pose: Pose): Anchors | undefined {
+export function anchor076(id: ActorID, pose: Pose, encounter?: string): Anchors | undefined {
+  if (id === 'technology' || id === 'music' || id === 'math') return marks[id][pose] as Anchors
+  if (isEliteVisual(id, encounter)) {
+    const bank = marks[id as keyof typeof marks]
+    return bank[elitePose(pose)] as Anchors
+  }
   return has076(id) ? actors076[id][pose] : undefined
 }

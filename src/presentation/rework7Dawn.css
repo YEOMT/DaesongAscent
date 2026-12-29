@@ -1,0 +1,28 @@
+/* Include the measured contact anchors when the cloth goes slack. */
+[data-cloth='closed'] > :is([data-art], [data-anchor]) {
+  transform-origin: 128px 194px;
+  transform: scaleX(0.76);
+}
+
+[data-lamps] {
+  display: none;
+}
+
+[data-frame='idle'] > [data-lamps='idle'],
+[data-frame='attack'] > [data-lamps='attack'] {
+  display: inline;
+}
+
+[data-lamps] > path {
+  opacity: 0;
+}
+
+:is([data-flash='charging']:not([data-lit]), [data-lit='0']) > [data-lamps] > path,
+[data-lit='1'] > [data-lamps] > path:nth-child(n + 2),
+[data-lit='2'] > [data-lamps] > path:last-child {
+  opacity: 0.72;
+}
+
+:is([data-flash='broken'], [data-lit='broken']) > [data-lamps] > path:nth-child(n + 2) {
+  opacity: 0.95;
+}

@@ -91,7 +91,8 @@ test('80층 공동출제에서 교사 두 명의 원화와 상태창이 화면 �
     for (const actor of ['math', 'social']) {
       const image = page.locator('.stage [data-sprite=' + actor + '] [data-crop]')
       await expect(image).toBeVisible()
-      await expect(image.locator('image')).toHaveAttribute('href', new RegExp('/actors/' + actor + '\\.png'))
+      const asset = actor === 'math' ? /\/actors\/rework7\/math\.png(?:\?|$)/ : /\/actors\/social\.png(?:\?|$)/
+      await expect(image.locator('image')).toHaveAttribute('href', asset)
     }
     const boxes = await page
       .locator('.stage [data-sprite="math"] [data-crop],.stage [data-sprite="social"] [data-crop]')

@@ -52,7 +52,7 @@ for (const [i, fight] of keys.entries())
     if (i < 2)
       await expect(page.locator('[data-actor=e1] [data-crop] image')).toHaveAttribute(
         'href',
-        /teachers05\.png/,
+        fight === 'MU' ? /rework7\/music\.png/ : /teachers05\.png/,
       )
     if (i === 3) await expect(page.locator('[data-cushion] text')).toHaveText(['7', '7', '7'])
     await icon.hover()
@@ -96,13 +96,25 @@ for (const [i, fight] of keys.entries())
     await expect(page.locator('[data-actor=e1] [data-sprite]')).toHaveAttribute('data-frame', 'idle')
     expect(errors).toEqual([])
   })
-test('05 · 지휘봉의 대기 동작은 일반 모션에서만 재생', async ({ page }) => {
+test('05 · 음악의 대기 원화는 지휘봉과 스카프가 한 장이고 국어 교정펜은 모션 설정을 따른다', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 667, height: 375 })
   await open(page, 'MU', false)
-  const wand = page.locator('[data-actor=e1] .teacher-baton')
-  await expect(wand).toHaveCSS('animation-name', 'conductor')
+  const sprite = page.locator('[data-sprite=music]')
+  const art = sprite.locator('[data-art]')
+  await expect(sprite.locator('.teacher-baton,.scarf,[clip-path]')).toHaveCount(0)
+  await expect(art.locator('[data-crop]')).toHaveAttribute('viewBox', '178 134 285 490')
+  await expect(art.locator('image')).toHaveCount(1)
+  await expect(art).toHaveCSS('clip-path', 'none')
   await expect(page.locator('[data-heavy] .now')).toBeVisible()
   await capture(page, 'baton')
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(wand).toHaveCSS('animation-name', 'none')
+  await expect(art).toHaveCSS('animation-name', 'none')
+  await expect(sprite.locator('.teacher-baton,.scarf,[clip-path]')).toHaveCount(0)
+  await open(page, 'KO', false)
+  const pen = page.locator('[data-actor=e1] .teacher-pen')
+  await expect(pen).toHaveCSS('animation-name', 'raised-pen')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(pen).toHaveCSS('animation-name', 'none')
 })

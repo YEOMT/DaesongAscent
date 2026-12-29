@@ -1,18 +1,18 @@
 import { expect, test } from '@playwright/test'
-import { actors076, type Actor076, anchor076 } from '../src/ui/mintCassette/integration/anchors076'
+import { type Actor076, anchor076 } from '../src/ui/mintCassette/integration/anchors076'
 import { readFileSync } from 'node:fs'
 import type { Pose } from '../src/ui/mintCassette/integration/mint'
 import type actors from '../src/ui/mintCassette/mint/actors.json'
 
 const atlas: typeof actors = JSON.parse(readFileSync('src/ui/mintCassette/mint/actors.json', 'utf8'))
 
-test('전투 배우 11명 66자세의 잘림, 접지와 도구·몸통 접점을 실측한다', async ({ page }, info) => {
-  await page.setViewportSize({ width: 1536, height: 2700 })
+test('전투 배우 12명 72자세의 잘림, 접지와 도구·몸통 접점을 실측한다', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1536, height: 2940 })
   await page.goto('/tests/actors076.html')
   const grid = page.locator('main[data-ready]')
   const cells = await grid.evaluate(async (root) => {
     const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 512
+    canvas.width = canvas.height = 640
     const g = canvas.getContext('2d', { willReadFrequently: true })!
     const atlas = new Map<string, HTMLImageElement>()
     const samples = []
@@ -29,17 +29,18 @@ test('전투 배우 11명 66자세의 잘림, 접지와 도구·몸통 접점을
         atlas.set(url, img)
       }
       const { x, y, width: w, height: h } = crop.viewBox.baseVal
-      const left = Math.floor(x / 512) * 512,
-        top = Math.floor(y / 512) * 512
-      g.clearRect(0, 0, 512, 512)
-      g.drawImage(img, left, top, 512, 512, 0, 0, 512, 512)
-      const pixels = g.getImageData(0, 0, 512, 512).data
+      const size = img.naturalWidth / 3
+      const left = Math.floor(x / size) * size,
+        top = Math.floor(y / size) * size
+      g.clearRect(0, 0, size, size)
+      g.drawImage(img, left, top, size, size, 0, 0, size, size)
+      const pixels = g.getImageData(0, 0, size, size).data
       let outsideAlpha = 0,
         ground = 0
       for (let i = 3; i < pixels.length; i += 4) {
         if (!pixels[i]) continue
-        const u = left + ((i >> 2) & 511),
-          v = top + (i >> 11)
+        const u = left + ((i >> 2) % size),
+          v = top + Math.floor((i >> 2) / size)
         if (u < x || u >= x + w || v < y || v >= y + h) outsideAlpha = Math.max(outsideAlpha, pixels[i])
         if (pixels[i] >= 128) ground = Math.max(ground, v + 1)
       }
@@ -53,7 +54,8 @@ test('전투 배우 11명 66자세의 잘림, 접지와 도구·몸통 접점을
         torso,
         floor,
         point,
-        actor: sprite.dataset.sprite as Actor076,
+        actor: sprite.dataset.sprite as Actor076 | 'technology' | 'music' | 'math',
+        size,
         frame: sprite.dataset.frame as Pose,
         requested: el.querySelector<SVGSVGElement>('[data-actor]')!.dataset.actor,
         masked: !!el.querySelector('[data-art][clip-path],image[clip-path]'),
@@ -64,8 +66,8 @@ test('전투 배우 11명 66자세의 잘림, 접지와 도구·몸통 접점을
     }
     return samples
   })
-  expect(cells).toHaveLength(66)
-  expect(new Set(cells.map((s) => s.actor + '/' + s.frame)).size).toBe(66)
+  expect(cells).toHaveLength(72)
+  expect(new Set(cells.map((s) => s.actor + '/' + s.frame)).size).toBe(72)
   for (const s of cells) {
     const k = s.actor + '/' + s.frame
     expect(s.frame, k).toBe(s.requested)
@@ -73,11 +75,14 @@ test('전투 배우 11명 66자세의 잘림, 접지와 도구·몸통 접점을
     expect(s.masked, k).toBe(false)
     // The original PNGs contain near-transparent noise (up to 3/255)
     // in the gutters outside the five-pixel padding.
-    expect(s.outsideAlpha, k).toBeLessThanOrEqual(3)
+    const rework = ['music', 'technology', 'math'].includes(s.actor)
+    expect(s.size, k).toBe(rework ? 640 : 512)
+    expect(s.outsideAlpha, k).toBeLessThanOrEqual(rework ? 0 : 3)
     expect(s.floor, k).toBe('128,227')
-    expect(Math.abs(s.ground - 227), k).toBeLessThanOrEqual(2)
+    const baseline = s.actor === 'music' ? 224.8 : 227
+    expect(Math.abs(s.ground - baseline), k).toBeLessThanOrEqual(rework ? 1 : 2)
     const marks = anchor076(s.actor, s.frame)!
-    expect(s.receiver, k).toBe(actors076[s.actor].hurt.hurt.join(','))
+    expect(s.receiver, k).toBe(anchor076(s.actor, 'hurt')!.hurt.join(','))
     expect(s.torso, k).toBe(marks.hurt.join(','))
     expect(s.shield, k).toBe(marks.guard.join(','))
     expect(s.grip, k).toBe((marks.grip ?? marks.emit).join(','))
@@ -89,7 +94,7 @@ test('전투 배우 11명 66자세의 잘림, 접지와 도구·몸통 접점을
       expect(s.point, k).not.toBe(s.source)
     }
   }
-  if (process.env.STORY_SCREEN) await grid.screenshot({ path: info.outputPath('actors66.png') })
+  if (process.env.STORY_SCREEN) await grid.screenshot({ path: info.outputPath('actors72.png') })
 })
 
 test('0.7.6 · 남학생의 도구를 바꾼 뒤 펜 가림과 소품을 해제한다', async ({ page }, info) => {

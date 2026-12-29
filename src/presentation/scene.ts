@@ -14,6 +14,7 @@ import { comeback, isAscentRuleset, isBuildRuleset, type CombatEvent, type Comba
 import { presets } from './effects'
 import { playSfx, stopSfx } from '../audio/sound'
 import { painter } from './paint'
+import { dawnSchedule } from './rework7Dawn'
 import { clamp, flightMs073, rig, type Rig } from './rig'
 import { storyboard, type Cue, type Cut } from './timeline'
 
@@ -51,6 +52,7 @@ export function scene(
     events,
     committed,
   )
+  const flash = dawnSchedule(before, frames, cuts, committed)
   const modern = before.ruleset === runRuleset08
   const watch = impactClock08()
   const promise = resolution(before, events)
@@ -222,6 +224,8 @@ export function scene(
     }
     clear()
     const cut = cuts.find((c) => ms >= c.start && ms < c.end)
+    const display = frames[lastFrame]?.[1] ?? before
+    for (const actor of Object.values(actors)) actor.elite?.sync(display, ms, cut, reduced, flash)
     if (!cut) {
       paint.start()
       const transfer = motions.find((m) => ms >= m.start && ms < m.end)
@@ -389,13 +393,16 @@ export function scene(
           pulse,
           style,
           modern,
+          flight,
         )
       }
       // A skipped RAF or a direct seek into a flight still launches from
       // the pose at release. Keep that origin in unshaken screen coordinates.
       if (
         !reduced &&
-        ((drawCard && style !== 'melee') ||
+        (source.elite ||
+          source.reworkedTeacher ||
+          (drawCard && style !== 'melee') ||
           style === 'shot' ||
           style === 'arc' ||
           style === 'wave' ||
@@ -601,7 +608,13 @@ export function scene(
         if (cut.stand.after && !reduced) paint.thread(source.emit(), stand.emit(), clamp(age / 90), '#f9b831')
       }
     }
-    if (!drawCard && !first && cut.stroke && !(action.type === 'ENEMY_ACTED' && action.cancelled)) {
+    if (
+      !drawCard &&
+      !source.elite &&
+      !first &&
+      cut.stroke &&
+      !(action.type === 'ENEMY_ACTED' && action.cancelled)
+    ) {
       const pos =
         source.kind === 'principal' && actors.e1
           ? midpoint(actors.e1.hurt(), hand)
@@ -761,31 +774,44 @@ export function scene(
               const p = targetOf(h)
               return h.dodged ? shift(p, 0, -stage.clientHeight * 0.15) : p
             })
+          const fixed = source.id === 'math' && !hit.dodged ? plane.get(hit.target) : undefined
           const to =
             points.length === 1
-              ? points[0]
+              ? fixed
+                ? hit.blocked
+                  ? fixed.guard
+                  : fixed.centre
+                : points[0]
               : new DOMPoint(
                   points.reduce((n, p) => n + p.x, 0) / points.length,
                   points.reduce((n, p) => n + p.y, 0) / points.length,
                 )
-          const thrown = paint.travel({
-            floor: style === 'area' ? actor.foot() : undefined,
-            id,
-            move,
-            style,
-            from: pos
-              ? shift(pos, dx, dy)
-              : source.emit(id === 'follow' || (style !== 'melee' && hit.hit === 2)),
-            to,
-            material,
-            elapsed,
-            duration: flight,
-            hit: hit.hit,
-            spend: cut.spentParts || (action.type === 'CARD_PLAYED' ? (action.spend ?? 0) : 0),
-            girl: skin === 'girl',
-            main,
-            actor: source.id,
-          })
+          const from = pos
+            ? shift(pos, dx, dy)
+            : source.emit(id === 'follow' || (style !== 'melee' && hit.hit === 2))
+          const thrown =
+            source.elite && action.type === 'ENEMY_ACTED'
+              ? source.elite.travel(paint, from, to, source.unit(), elapsed, flight, hit.hit)
+              : paint.travel(
+                  {
+                    floor: style === 'area' ? actor.foot() : undefined,
+                    id,
+                    move,
+                    style,
+                    from,
+                    to,
+                    material,
+                    elapsed,
+                    duration: flight,
+                    hit: hit.hit,
+                    spend: cut.spentParts || (action.type === 'CARD_PLAYED' ? (action.spend ?? 0) : 0),
+                    girl: skin === 'girl',
+                    main,
+                    actor: source.id,
+                  },
+                  row.final && !hit.dodged,
+                  source.unit(),
+                )
           if (source.kind === 'pe' && (thrown || (id === 'spike' && elapsed < 85))) source.serve()
         }
       }
