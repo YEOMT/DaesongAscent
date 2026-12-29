@@ -1,6 +1,13 @@
 import { Trade07, DawnField } from './Dawn'
 import type { ReactNode } from 'react'
-import { type CardRole, type CombatState, type Enemy, type Subject07, type Command } from '../core'
+import {
+  runRuleset08,
+  type CardRole,
+  type CombatState,
+  type Enemy,
+  type Subject07,
+  type Command,
+} from '../core'
 import visual from '../data06/visual06.json'
 import { Glyph } from './Glyph'
 import { help } from './Help'
@@ -219,6 +226,15 @@ export function FacultyMarks({ s, e }: { s: CombatState; e: Enemy }) {
       </span>
     )
   }
+  // The first exam has one fixed payment meter. Other exams keep their old marks.
+  if (
+    subject === 'MA' &&
+    s.ruleset === runRuleset08 &&
+    s.config.encounter === 'EXAM' &&
+    s.runConfig?.period === 20 &&
+    e.intent === 'measure'
+  )
+    return null
   if (subject === 'MA')
     return (
       <span className="status06" role="img" aria-label={'지불 ' + paid} data-ruler={Math.min(5, paid)}>

@@ -89,7 +89,17 @@ export function Icon({
     </svg>
   )
 }
-export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+export function Modal({
+  title,
+  children,
+  close,
+  showClose = true,
+}: {
+  title: string
+  children: ReactNode
+  close: () => void
+  showClose?: boolean
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current!
@@ -117,9 +127,11 @@ export function Modal({ title, children, close }: { title: string; children: Rea
       <section>
         <header>
           <h2>{title}</h2>
-          <button className="square" data-mint-button="secondary" onClick={close} aria-label="닫기">
-            <Icon name="close" />
-          </button>
+          {showClose && (
+            <button className="square" data-mint-button="secondary" onClick={close} aria-label="닫기">
+              <Icon name="close" />
+            </button>
+          )}
         </header>
         {children}
       </section>

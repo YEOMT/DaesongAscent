@@ -10,6 +10,7 @@ import {
   exchangeOptions06,
   canHold,
   isBuildRuleset,
+  runRuleset08,
   cardFace,
   choices,
   validate,
@@ -91,6 +92,14 @@ export function useAim(
   const last = useRef<Tap | undefined>(undefined),
     active = useRef<Down | undefined>(undefined),
     current = useRef(idle)
+  // A preview on the first maths exam never acquires a target or arms a play.
+  const [examHover, setExamHover] = useState<string>()
+  const measuring =
+    s.ruleset === runRuleset08 && s.runConfig?.period === 20 && s.enemies[0]?.intent === 'measure'
+  function previewCost(node: HTMLButtonElement) {
+    if (measuring && !current.current.uid && !picking && !s.advanced?.exchange && !blocked())
+      setExamHover(node.dataset.poor === 'true' ? undefined : node.dataset.uid)
+  }
   const pointerType = useRef('mouse')
   const hintTimer = useRef(0)
   const moveFocus = useRef(false)
@@ -112,6 +121,7 @@ export function useAim(
     moveFocus.current = false
     release()
     set(idle)
+    setExamHover(undefined)
     last.current = undefined
     clearTimeout(hintTimer.current)
     report(undefined)
@@ -254,6 +264,7 @@ export function useAim(
     pointerType.current = e.pointerType
     if (e.button !== 0 || !e.isPrimary || blocked() || active.current) return
     const node = e.currentTarget
+    setExamHover(undefined)
     node.setPointerCapture(e.pointerId)
     if (node.dataset.actionable === 'true') over(uid)
     const d: Down = {
@@ -277,6 +288,7 @@ export function useAim(
       const node = e.currentTarget
       if (!e.buttons && e.pointerType === 'mouse' && !blocked()) {
         if (node.dataset.actionable === 'true') over(node.dataset.uid!)
+        previewCost(node)
         lift.pose(node, 'over')
       }
       return
@@ -350,13 +362,16 @@ export function useAim(
       onPointerDown: (e: PE<HTMLButtonElement>) => down(e, uid),
       onPointerMove: move,
       onPointerLeave: (e: PE<HTMLButtonElement>) => {
+        if (measuring) setExamHover(undefined)
         lift.clear(e.currentTarget)
         if (e.pointerType !== 'touch' && current.current.over === uid) over('')
       },
       onFocus: (e: { currentTarget: HTMLButtonElement }) => {
+        if (e.currentTarget.matches(':focus-visible')) previewCost(e.currentTarget)
         if (e.currentTarget.dataset.actionable === 'true') over(uid)
       },
       onBlur: () => {
+        if (measuring) setExamHover(undefined)
         if (current.current.over === uid) over('')
       },
       onPointerUp: up,
@@ -387,6 +402,7 @@ export function useAim(
   useLayoutEffect(() => {
     reset()
     const scrolled = () => {
+      setExamHover(undefined)
       lift.clear()
       last.current = undefined
       const d = active.current
@@ -496,6 +512,7 @@ export function useAim(
       toggleSwap(swap ? undefined : s.rev)
     },
     aim,
+    examHover,
     previewAim: previewAim(s, aim, chosen),
     motion,
     reset,

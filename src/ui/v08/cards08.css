@@ -196,18 +196,6 @@
 .mint-game .terms08 dd {
   margin: 0 0 10px;
 }
-.mint-game main.battle[data-tempo08] .exam-hint08 {
-  flex: none;
-  z-index: 4;
-  text-align: center;
-  color: #fff;
-  background: #19374eed;
-  padding: 6px 10px 12px;
-  font-size: 16px;
-  line-height: 1.35;
-  pointer-events: none;
-  text-wrap: balance;
-}
 @media (max-width: 760px) {
   .mint-game .card041.page08[data-size] {
     --font08: 16px;
@@ -215,10 +203,6 @@
   }
   .mint-game .info041[data-info08] :is(p, .caption041, .terms08) {
     font-size: 16px;
-  }
-  .mint-game main.battle[data-tempo08] .exam-hint08 {
-    font-size: 14px;
-    padding: 4px 6px 10px;
   }
 }
 /* Stable input seats, even when the live projection changes or the lane scrolls. */
@@ -260,17 +244,6 @@
   border-color: #95252f;
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  .mint-game main.battle[data-tempo08] .exam-hint08 {
-    position: absolute;
-    left: 50%;
-    top: 3px;
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: max(42vw, calc(100% - 420px));
-    font-size: 14px;
-    padding: 3px 6px;
-    border-radius: 7px;
-  }
   .mint-game main.battle[data-tempo08] .tray .hand.lane072 button.card {
     --seat08: clamp(276px, 35vw, 310px);
   }
@@ -299,5 +272,105 @@
   .mint-game .page08[data-size='hand'] .copy08 {
     align-self: center;
     padding: 1px 3px;
+  }
+}
+
+/* Physical HUD coordinates stay fixed while the amount or action changes. */
+.mint-game main.battle[data-tempo08] .exam-hint08 {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 4;
+  box-sizing: border-box;
+  height: 36px;
+  flex: 0 0 36px;
+  padding: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: #fffdf6;
+  background: #20384d;
+}
+.exam-row081,
+.exam-row081 span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.exam-row081 {
+  gap: 14px;
+  justify-content: center;
+}
+.exam-row081 svg.glyph {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  color: inherit;
+}
+.exam-row081 .next081 {
+  border-left: 1px solid #ffffff63;
+  padding-left: 14px;
+}
+.exam-row081 .next081 .glyph {
+  color: #ffae92;
+}
+.exam-row081 .next081 b {
+  width: 2.1ch;
+  text-align: center;
+}
+.exam-row081 .meter081 b {
+  width: 4.3ch;
+  text-align: center;
+}
+.exam-row081 .meter081 .glyph {
+  color: #ffe49b;
+}
+.exam-row081 .meter081 i {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #d9e5ea;
+  border-radius: 3px;
+}
+.exam-row081 [data-cell='on'] {
+  background: #9bf6cb;
+}
+.exam-row081 [data-cell='aim'] {
+  background: repeating-linear-gradient(135deg, #9bf6cb 0 3px, transparent 3px 6px);
+}
+.exam-row081 [data-over] [data-cell='on'] {
+  background: #ffae92;
+}
+.exam-row081 [data-over] [data-cell='aim'] {
+  background: repeating-linear-gradient(135deg, #ffae92 0 3px, transparent 3px 6px);
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .mint-game main.battle[data-tempo08] .exam-hint08 {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 32px;
+    border-radius: 7px;
+    width: 246px;
+    max-width: none;
+    font-size: 14px;
+  }
+  .mint-game main.battle[data-tempo08] .exam-hint08[data-idle] {
+    visibility: hidden;
+  }
+  .exam-row081 {
+    gap: 8px;
+  }
+  .exam-row081 .next081 {
+    padding-left: 8px;
+  }
+  .exam-row081 .meter081 i {
+    width: 11px;
+    height: 13px;
   }
 }

@@ -140,7 +140,6 @@ export function CardInfo({
       upgrade,
       temporaryUpgrade: temp,
       processed: physical?.processed ?? processed,
-      copiedFrom: copy,
     }
     const { row, state, detail, role, target } = cardView(identity)
     const page08 = ruleset === runRuleset08
@@ -178,7 +177,7 @@ export function CardInfo({
         {!page08 && id === 'SO19' && <p>현재 판에서는 교역권을 써도 방어가 지급되지 않습니다.</p>}
         {marker && <p>{marker.id === 'paper' ? '빨간 줄' : '책갈피'}</p>}
         {physical?.held && <p>보류 중</p>}
-        {copy && <p>복사본</p>}
+        {copy && <p>복사본 · 융합 원본에서 제외</p>}
         {temp && <p>임시 강화 · 한 번 쓰거나 전투가 끝나면 풀립니다.</p>}
         {!!identity.processed && <p>가공 +{identity.processed} · 다음 사용 한 번. 버려도 유지됩니다.</p>}
         {!page08 && (
@@ -305,7 +304,7 @@ export function CardInfo({
           </p>
         </>
       )}
-      {copy && <p>복사본</p>}
+      {copy && <p>복사본 · 융합 원본에서 제외</p>}
       {upgradeText && (
         <p>
           <b>{b && upgrade ? '강화 전' : upgrade ? '강화 적용' : '강화 시'}</b>{' '}

@@ -100,6 +100,8 @@ test('08 · 지도 수강과 연구 도감, 표지 적용, 두 자리 이어하�
   expect((await inspect(page)).one).toEqual(before.one)
   await click('starter-MA03')
   await expect(page.locator('.hand .card[data-id=MA03]')).toHaveCount(1)
+  await expect(page.locator('.exam-hint08')).toHaveCount(0)
+  await expect(page.locator('main.battle')).not.toContainText('시험은 실제로 쓴 정신력')
   const { one, p } = await inspect(page)
   expect(p.study?.rp).toBe(6)
   expect(one.battle?.student.energy).toBe(3)
@@ -112,6 +114,28 @@ test('08 · 지도 수강과 연구 도감, 표지 적용, 두 자리 이어하�
   await expect(button('research-claim')).toHaveCount(0)
   expect((await inspect(page)).p.study).toMatchObject({ rp: 6, cover: 'apricot', claimed: ['apricot'] })
   await shot('collection')
+  const search = button('research-search')
+  await search.fill('수학')
+  await search.selectText()
+  expect(
+    await search.evaluate((el: HTMLInputElement) => [
+      el.selectionStart,
+      el.selectionEnd,
+      getComputedStyle(el).userSelect,
+    ]),
+  ).toEqual([0, 2, 'text'])
+  // Collapse the intentionally selected query before testing a separate text drag.
+  await search.press('End')
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe('')
+  const counter = button('research-rp')
+  await expect(counter).toHaveCSS('user-select', 'none')
+  await counter.scrollIntoViewIfNeeded()
+  const box = (await counter.boundingBox())!
+  await page.mouse.move(box.x + 1, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 6 })
+  await page.mouse.up()
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe('')
   await click('research-close')
   await click('slot-2')
   await seedDraws(page, 1)

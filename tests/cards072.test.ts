@@ -64,6 +64,7 @@ test('강화 실물과 주인공 별칭을 앞면·접근성·요약·상세에 
     }
     const view = cardView(props)
     expect(view.name).toBe('연필 내려긋기+')
+    expect(view.label).toBe(cardView({ ...props, copiedFrom: undefined, uid: 'c3' }).label)
     expect(view.label).toContain('16 피해')
     for (const component of [Card041, CardInfo, CardSummary]) {
       const html = renderToStaticMarkup(createElement(component, props))
@@ -74,7 +75,7 @@ test('강화 실물과 주인공 별칭을 앞면·접근성·요약·상세에 
     }
     const gallery = renderToStaticMarkup(createElement(CardInfo, { ...props, lore: true }))
     expect(gallery).toContain(cardUI.BA01.lore)
-    expect(gallery).toContain('복사본')
+    expect(gallery).toContain('복사본 · 융합 원본에서 제외')
     expect(gallery).not.toContain('강화 시')
   } finally {
     setDisplayHero(before)

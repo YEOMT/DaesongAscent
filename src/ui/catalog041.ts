@@ -140,7 +140,6 @@ export function cardView({
   upgrade,
   temporaryUpgrade,
   processed = 0,
-  copiedFrom,
 }: CardIdentity) {
   const row = cardUI[id]
   const state = upgradeName(id, Number(upgrade), temporaryUpgrade)
@@ -161,7 +160,6 @@ export function cardView({
   const flags = [
     temporaryUpgrade && terms.states.temporaryUpgrade,
     processed > 0 && '가공 +' + processed,
-    copiedFrom && terms.states.deckCopy,
   ].filter(Boolean)
   const label = [
     name,

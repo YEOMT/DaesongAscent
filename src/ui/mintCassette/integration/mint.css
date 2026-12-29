@@ -21,6 +21,26 @@
   font-family: var(--mint-font);
   font-variant-numeric: tabular-nums;
 }
+/* Keep long presses in the game. Do not intercept scrolling, zoom or keyboard input. */
+body.mint-game,
+.mint-game dialog {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* WebKit otherwise reports auto on descendants. Preserve text selection inside copyable regions. */
+:where(.mint-game *) {
+  -webkit-user-select: inherit;
+  user-select: inherit;
+}
+.mint-game :is(img, svg, a):not([draggable='true']) {
+  -webkit-user-drag: none;
+}
+.mint-game :is(input, textarea, [contenteditable]:not([contenteditable='false']), [data-copyable]) {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
 .mint-game [data-mint-zone='1'] {
   --mi-tape: #9fd8ef;
   --mi-window: #f4f9fa;
@@ -60,7 +80,7 @@
   box-shadow: var(--mi-lift);
   color: var(--mi-ink);
   font-weight: 660;
-  transition: translate 0.12s ease;
+  transition: box-shadow 0.12s ease;
 }
 .mint-game [data-mint-button='primary'] {
   background: var(--mi-cta);
@@ -69,7 +89,6 @@
   background: #c9efde;
 }
 .mint-game [data-mint-button]:active:not(:disabled) {
-  translate: 0 2px;
   box-shadow: 0 1px 0 var(--mi-ink);
 }
 .mint-game [data-mint-button]:disabled {

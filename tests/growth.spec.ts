@@ -52,7 +52,17 @@ test('C · 10·13·17교시의 두 턴 복습, 재시작과 강제 종료가 등
     const before = await raw(page)
     await click(page, 'run-deck')
     await expect(page.getByRole('dialog')).not.toContainText(/r0\d{2}/)
-    await expect(page.locator('.bookshelf-list')).toContainText('×3')
+    const rows = page.locator('.bookshelf-list > li')
+    await expect(rows).toHaveCount(s.deck.length)
+    expect(await rows.evaluateAll((items) => items.map((it) => it.dataset.instance))).toEqual(
+      s.deck.map((c) => c.uid),
+    )
+    const same = s.deck.filter((c) => c.id === s.deck[0].id && c.upgrade === s.deck[0].upgrade)
+    expect(same).toHaveLength(3)
+    const labels = await Promise.all(
+      same.map((c) => page.locator(`.bookshelf-list > li[data-instance="${c.uid}"] summary`).textContent()),
+    )
+    expect(new Set(labels).size).toBe(1)
     await click(page, 'review')
     await expect(page.getByTestId('first-card')).toHaveValue('r011')
     await expect(page.getByTestId('pair-card').locator('[value=r011]')).toBeDisabled()
