@@ -545,7 +545,7 @@ export function Ascent05({
                 )}
                 <button onClick={() => open('history')}>기록</button>
               </div>
-              <CardList05 s={s} select={inspect} />
+              <CardList05 s={s} select={inspect} highlight={detail && ((c) => c.uid === detail.uid)} />
               {detail && (
                 <Modal title={copyLabel(s.deck, detail, s.ruleset)} close={() => inspect(undefined)}>
                   <CardInfo {...detail} ruleset={s.ruleset} />

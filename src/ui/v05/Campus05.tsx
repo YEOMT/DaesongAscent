@@ -282,7 +282,7 @@ export function Campus05({ s, send, expose }: Actions05) {
                 data-testid="buy-bread"
                 onClick={() => buy()}
               >
-                <RoomArt id="lunch" />빵 · {s.hp === 80 ? '체력 가득' : '체력 12 회복'}
+                <RoomArt id="lunch" />빵 · {s.hp === 80 ? '체력 가득' : '체력 ' + Math.min(12, 80 - s.hp) + ' 회복'}
                 <b>{label}</b>
               </button>
             ) : (

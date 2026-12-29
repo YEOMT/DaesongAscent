@@ -282,7 +282,8 @@ export function Pick05({
   confirmLabel?: (c: RunCard) => string
 }) {
   const [chosen, pick] = useState<RunCard>()
-  const simple = is08(s) && confirm && (title.includes('제거') || s.room?.task === 'REMOVE')
+  // Only removals request confirmation. Keep this independent of the translated heading or price.
+  const simple = is08(s) && confirm
   const group = s.phase === 'MAINTENANCE' && chosen?.id === 'BLANK' ? chosen.groupId : undefined
   useEffect(() => {
     if (!simple || !chosen) return
@@ -309,7 +310,7 @@ export function Pick05({
         select={pick}
       />
       {chosen && (
-        <Modal title="제거하시겠습니까?" close={() => pick(undefined)}>
+        <Modal title="제거하시겠습니까?" close={() => pick(undefined)} showClose={false}>
           <div className="row wrap">
             <button data-testid="confirm-edit" className="primary" onClick={() => accept(chosen)}>
               예

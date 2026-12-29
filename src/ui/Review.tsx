@@ -36,13 +36,9 @@ export function CardMeta({ card }: { card: RunCard }) {
   )
 }
 
-export function copyLabel(deck: RunCard[], card: RunCard, ruleset?: string) {
-  const copies = deck.filter((c) => c.id === card.id && c.upgrade === card.upgrade)
-  return (
-    cardName(card.id, ruleset, card.upgrade) +
-    (card.copiedFrom ? ' · 사본' : '') +
-    (copies.length > 1 ? ' · ' + (copies.findIndex((c) => c.uid === card.uid) + 1) + '번' : '')
-  )
+// Instance identity belongs to the command and option value, never the display name.
+export function copyLabel(_deck: RunCard[], card: RunCard, ruleset?: string) {
+  return cardName(card.id, ruleset, card.upgrade)
 }
 
 // Both selections use physical cards. Review never holds a reference to the run's save callback.
@@ -87,7 +83,7 @@ export function Pair({ run, start }: { run: RunState; start: (a: string, b?: str
               {item ? (
                 isProfileRun(run) && cardUI[item.id] ? (
                   <span className="mini041">
-                    <Card041 id={item.id} size="mini" upgrade={item.upgrade} />
+                    <Card041 {...item} size="mini" ruleset={run.ruleset} />
                     <CardMeta card={item} />
                   </span>
                 ) : (

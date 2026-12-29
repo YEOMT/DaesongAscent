@@ -80,7 +80,8 @@
   border-radius: 10px;
   background: #d8f4e7;
 }
-.list05 button[aria-pressed='true'] {
+.mint-game .ascent05 .list05 button[aria-pressed='true'],
+.bookshelf-list > li > details[open] > summary {
   outline: 4px solid #ef8c6a;
   outline-offset: -4px;
   background: #fff2c5;

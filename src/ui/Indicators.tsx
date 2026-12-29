@@ -378,7 +378,7 @@ export function Resources({ s, forecast }: { s: CombatState; forecast?: Spent })
           forecast?.dodgeSpent,
         )}
       {s.confiscated?.map((uid) => {
-        const name = cardName(s.cards[uid].id, s.ruleset, isBuildRuleset(s.ruleset) && !!s.cards[uid].upgrade)
+        const name = cardName(s.cards[uid].id, s.ruleset, s.cards[uid].upgrade)
         return (
           <button
             className="status"

@@ -122,6 +122,8 @@ export function useHelp(
 ) {
   const id = useId()
   const [tip, set] = useState<Tip>()
+  // Restoring focus after a pointer play must not turn it into a keyboard request.
+  const keyboard = useRef(true)
   const shown = useRef<Tip | undefined>(undefined)
   const timer = useRef(0),
     exit = useRef(0)
@@ -181,7 +183,6 @@ export function useHelp(
       close()
       return
     }
-    let keyboard = true
     let swallowed = false
     // A newly mounted hand under a stationary pointer dispatches pointerover without movement.
     let waiting: HTMLElement | null = null
@@ -232,7 +233,7 @@ export function useHelp(
     }
     const down = (e: PointerEvent) => {
       waiting = null
-      keyboard = false
+      keyboard.current = false
       swallowed = false
       const old = shown.current,
         el = from(e.target)
@@ -266,7 +267,7 @@ export function useHelp(
     const key = (e: KeyboardEvent) => {
       if (root.closest('[hidden]') || document.querySelector('dialog[open]')) return
       swallowed = false
-      keyboard =
+      keyboard.current =
         e.key === 'Tab' ||
         e.key.startsWith('Arrow') ||
         /^[1-9]$/.test(e.key) ||
@@ -292,7 +293,7 @@ export function useHelp(
     }
     const focus = (e: FocusEvent) => {
       const el = from(e.target)
-      if (keyboard && el) open(el, 'key')
+      if (keyboard.current && el) open(el, 'key')
     }
     const blur = () => {
       if (shown.current?.path === 'key') close()

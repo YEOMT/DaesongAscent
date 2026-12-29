@@ -333,6 +333,21 @@ export function plan(s: CombatState, e: Enemy, counts?: IntentCounts) {
   }
 }
 
+// Only public exam values. Do not resolve a turn, inspect piles or simulate HP.
+export function examNumbers08(s: CombatState) {
+  const next = (n: number) => pressured(n, s.turn + 1)
+  const e = s.enemies[0]
+  return {
+    pass: next(8),
+    fail: next(22),
+    writingPass: next(writing(e?.note ?? 0, true)),
+    writingFail: next(writing(e?.note ?? 0, false)),
+    blast: next(explosion(e?.beaker ?? 0)),
+    low: next(6),
+    high: next(18),
+  }
+}
+
 export function examHint08(s: CombatState): string {
   if (s.ruleset !== runRuleset08) return ''
   if (s.openingLoan && s.turn === 1)
@@ -342,7 +357,7 @@ export function examHint08(s: CombatState): string {
   if (s.runConfig?.period !== 20 || s.config.encounter !== 'EXAM') return ''
   const e = s.enemies[0]
   if (!e?.hp) return ''
-  const next = (n: number) => pressured(n, s.turn + 1)
+  const numbers = examNumbers08(s)
   switch (e.intent) {
     case 'dictation':
       return '첫 카드의 역할을 기억합니다. 다음 턴 첫 카드는 다른 역할로 내세요.'
@@ -354,17 +369,12 @@ export function examHint08(s: CombatState): string {
             '와 다른 역할로 시작'
           : '지난 첫 카드 없음') +
         ' · 성공 낭독 ' +
-        next(8) +
+        numbers.pass +
         ' · 실패 방어 8과 낭독 ' +
-        next(22)
+        numbers.fail
       )
     case 'return':
-      return (
-        '두 번째 카드를 공격으로 · 성공 영작 ' +
-        next(writing(e.note ?? 0, true)) +
-        ' · 실패 ' +
-        next(writing(e.note ?? 0, false))
-      )
+      return '두 번째 카드를 공격으로 · 성공 영작 ' + numbers.writingPass + ' · 실패 ' + numbers.writingFail
     case 'measure': {
       if (e.subject !== 'MA') return ''
       const n = s.festival!.paid
@@ -374,20 +384,15 @@ export function examHint08(s: CombatState): string {
         '/4 · ' +
         (n > 4 ? n - 4 + ' 초과' : n === 4 ? '정확히 제출' : 4 - n + ' 더 지불') +
         ' · 다음 턴 성공 ' +
-        next(8) +
+        numbers.pass +
         ' · 실패 ' +
-        next(22)
+        numbers.fail
       )
     }
     case 'switch':
-      return (
-        '서로 다른 공격 두 종류로 비커 줄이기 · 남은 ' +
-        (e.beaker ?? 0) +
-        '칸 · 폭발 ' +
-        next(explosion(e.beaker ?? 0))
-      )
+      return '서로 다른 공격 두 종류로 비커 줄이기 · 남은 ' + (e.beaker ?? 0) + '칸 · 폭발 ' + numbers.blast
     case 'spike':
-      return '이번 체력 손실 → 착지 피해 · 0 → 0 · 1~4 → ' + next(6) + ' · 5 이상 → ' + next(18)
+      return '이번 체력 손실 → 착지 피해 · 0 → 0 · 1~4 → ' + numbers.low + ' · 5 이상 → ' + numbers.high
     default:
       return ''
   }

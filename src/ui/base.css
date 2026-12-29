@@ -48,7 +48,6 @@ button:disabled {
   cursor: default;
 }
 button:not(:disabled):active {
-  translate: 0 2px;
   box-shadow: none;
 }
 button:focus-visible,

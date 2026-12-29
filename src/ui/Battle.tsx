@@ -1,3 +1,4 @@
+import { ExamStrip08 } from './v08/ExamStrip08'
 import { CourseStrip, FieldProps, AfterDraw } from './Festival'
 import { isVisitorId } from '../content/visitors'
 import { useHero, useHeroLock } from './mintCassette/Hero'
@@ -5,8 +6,6 @@ import { MintIcon } from './mintCassette/MintIcon'
 import { locationFor } from './mintCassette/location'
 import {
   runRuleset08,
-  cost06,
-  examHint08,
   isRegularEncounter,
   isReviewDone,
   isCourseRuleset,
@@ -115,22 +114,10 @@ function FirstTip({ tip }: { tip: 'burn' | 'process' }) {
   return visible ? (
     <span className="first-tip" role="status">
       <Glyph icon={tip} />
-      {tip === 'burn' ? '적이 움직이기 전에 타요' : '고칠 기본기를 골라요'}
+      {tip === 'burn' ? '행동 전 화상' : '기본기 가공'}
     </span>
   ) : null
 }
-function lesson08(s: CombatState) {
-  const config = s.runConfig
-  if (s.ruleset !== runRuleset08 || !config?.enrolled?.includes('MA') || (config.period ?? 20) >= 20)
-    return ''
-  const example = s.hand.map((uid) => cost06(s, uid)).find(({ base, paid }) => paid < base)
-  if (example)
-    return '할인된 카드 · 수열에는 기본 비용 ' + example.base + ', 시험에는 실제 지불 ' + example.paid
-  if (s.festival?.tickets.length || (s.turn === 1 && config.period === 1))
-    return '할인해도 수열은 기본 비용으로, 수학 시험은 실제로 쓴 정신력으로 계산해요.'
-  return ''
-}
-
 export function Battle(props: Props) {
   const { home, gear, record, run, prefs, change, practice } = props
   const [s, display] = useState(record?.state ?? run!.battle!)
@@ -161,7 +148,6 @@ export function Battle(props: Props) {
   const current = isAscentRuleset(s.ruleset)
   // A changing hint must not resize the field underneath a moving actor.
   const hintFrame = busy && run?.battle ? run.battle : s
-  const examTip = examHint08(hintFrame) || lesson08(hintFrame)
   const handMotion = useHandMotion074(run, s, prefs, current && !practice && !props.review)
   const previewIntent = !current && (b || isRegularEncounter(s.config.encounter))
   const help = useHelp(page, s.rev, busy || ended || !!detail, inspect)
@@ -232,6 +218,7 @@ export function Battle(props: Props) {
     const r = projectPlay(s, command)
     return r.ok ? r : undefined
   }, [s, aim, destination])
+  const examUid = projection ? aim.uid : !aim.uid ? controls.examHover : undefined
   async function submit(command: Command) {
     const g = gate.current
     if (
@@ -346,6 +333,7 @@ export function Battle(props: Props) {
     }
   }
   const p = s.student
+  const loan = hintFrame.turn === 1 ? hintFrame.openingLoan : undefined
   const course = run ?? props.origin
   const place = locationFor(s, course)
   const roomLabel =
@@ -370,15 +358,15 @@ export function Battle(props: Props) {
         ? '남은 방어는 다음 턴에 사라져.'
         : lesson === 'BA02'
           ? input === 'key'
-            ? '칼날 7. 4번 방패를 고르고 Enter.'
+            ? '방패 · Enter'
             : input === 'mouse'
               ? '칼날 7. 방패를 더블클릭해 봐.'
               : '칼날 7. 방패를 두 번 눌러 봐.'
           : lesson === 'BA01'
             ? input === 'key'
               ? hero === 'girl'
-                ? '1번 연필 내려긋기를 고르고 Enter.'
-                : '1번 펜을 고르고 Enter.'
+                ? '연필 내려긋기 · Enter'
+                : '펜 찌르기 · Enter'
               : hero === 'girl'
                 ? '연필 내려긋기를 교과서로 끌어 봐.'
                 : '펜을 교과서로 끌어 봐.'
@@ -689,16 +677,15 @@ export function Battle(props: Props) {
               </svg>
             )}
           </div>
-          {examTip && (
-            <div className="exam-hint08" role="status">
-              {examTip}
-            </div>
-          )}
+          <ExamStrip08 s={hintFrame} aimUid={busy || detail || ended ? undefined : examUid} />
           <footer className="tray">
             <div className="left-tools">
-              <div className="energy" aria-label={'정신력 ' + p.energy}>
+              <div
+                className="energy"
+                aria-label={'정신력 ' + p.energy + (loan ? ', 이번 턴 대여 ' + loan : '')}
+              >
                 <strong>{p.energy}</strong>
-                <small>정신력</small>
+                <small>{loan ? '대여 +' + loan : '정신력'}</small>
               </div>
               <Meters s={s} forecast={projection} />
               <button

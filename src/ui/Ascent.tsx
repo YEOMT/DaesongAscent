@@ -78,28 +78,12 @@ function Book({
   reserved: string | null
   companion?: string
 }) {
-  const groups = new Map<string, RunCard[]>()
-  for (const c of deck) {
-    const key = [
-      c.id,
-      c.upgrade,
-      c.uid === reserved,
-      c.uid === companion,
-      !!c.copiedFrom,
-      c.groupId,
-      c.temporary,
-    ].join(':')
-    const row = groups.get(key) ?? []
-    row.push(c)
-    groups.set(key, row)
-  }
   return (
     <ul className="list bookshelf-list">
-      {[...groups.values()].map((copies) => {
-        const c = copies[0]
+      {deck.map((c) => {
         const updated = ruleset === runRuleset04 && cardUI[c.id]
         return (
-          <li key={c.uid}>
+          <li key={c.uid} data-instance={c.uid}>
             <details>
               <summary>
                 {updated ? (
@@ -111,7 +95,6 @@ function Book({
                       <span className="name041">{cardName(c.id, ruleset, c.upgrade)}</span>
                       <CardMeta card={c} />
                       <PrintedCard card={c} ruleset={ruleset} />
-                      {c.copiedFrom ? ' · 사본' : ''}
                       {c.temporary ? ' · 다음 전투만' : ''}
                       {reserved === c.uid || companion === c.uid ? ' · 예약' : ''}
                       <small>
@@ -126,15 +109,13 @@ function Book({
                     </span>
                     <span>
                       {cardName(c.id, ruleset)}
-                      {c.upgrade ? ' +' : ''}
-                      {c.copiedFrom ? ' · 사본' : ''}
+                      {c.upgrade ? '+' : ''}
                       {c.temporary ? ' · 다음 전투만' : ''}
                       {reserved === c.uid ? ' · 예약' : ''}
                       <PrintedCard card={c} ruleset={ruleset} />
                     </span>
                   </>
                 )}
-                <strong>×{copies.length}</strong>
               </summary>
               <CardInfo ruleset={ruleset} {...c} />
             </details>
@@ -218,6 +199,7 @@ export function Ascent({
     throw Error('구판 과목 오류')
   const lesson = (phase === 'STARTER' && term?.pendingCourse) || s.subject || 'EN'
   const subjectName = title[lesson]
+  const reserved = !term && s.deck.find((c) => c.uid === s.reservedUid)
   const warnings = selected && edit === 'REMOVE' && b ? removalWarnings(s, selected.uid) : []
   const send = (kind: 'DEFER' | 'LEAVE' | 'HEAL' | 'EXAM' | 'SKIP_BONUS' | 'FALLBACK', label: string) => (
     <button key={kind} data-testid={kind} onClick={() => onAction({ kind })}>
@@ -778,9 +760,7 @@ export function Ascent({
         {!b && phase === 'ENROLL' && <h3>대표 카드 · {cards.EN06.name}</h3>}
         {panel()}
         {term && phase !== 'MAP' && <Reservation s={term} />}
-        {!term && s.reservedUid && (
-          <p>시험 첫 손 예약 · {cardName(s.deck.find((c) => c.uid === s.reservedUid)!.id, s.ruleset)}</p>
-        )}
+        {reserved && <p>시험 첫 손 예약 · {copyLabel(s.deck, reserved, s.ruleset)}</p>}
       </section>
       {deck && (
         <Modal

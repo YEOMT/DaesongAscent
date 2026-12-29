@@ -120,11 +120,8 @@
   font-weight: 800;
   min-height: 48px;
 }
-.bookshelf-list summary strong {
-  margin-left: auto;
-  color: #22518e;
-}
 .bookshelf-list summary::after {
+  margin-left: auto;
   content: '＋';
 }
 .bookshelf-list details[open] summary::after {

@@ -68,14 +68,8 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
           state.enemies.find((x) => x.instanceId === id)?.id ??
             (state.config.encounter === 'M02' && id === 'e1' ? 'candy' : 'stand')
         ].name
-  const named = (uid: string, up = false) => {
-    const c = state.cards[uid]
-    const instances = Object.keys(state.cards).filter((id) => state.cards[id].id === c.id)
-    return (
-      cardName(c.id, state.ruleset, up) +
-      (instances.length > 1 ? ' ' + (instances.indexOf(uid) + 1) + '번' : '')
-    )
-  }
+  const named = (uid: string, up = !!state.cards[uid].upgrade) =>
+    cardName(state.cards[uid].id, state.ruleset, up)
   switch (e.type) {
     case 'CARD_MOVED':
       if (e.to === 'confiscated' || e.from === 'confiscated')
@@ -91,7 +85,7 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
         )
       break
     case 'RED_LINE':
-      return cardName(state.cards[e.uid].id, state.ruleset) + (e.active ? ' · 빨간 줄' : ' · 빨간 줄 해제')
+      return named(e.uid) + (e.active ? ' · 빨간 줄' : ' · 빨간 줄 해제')
     case 'SPLIT':
       return '두 조각으로 분열 · 초과 피해 ' + e.overkill
     case 'DUST':
@@ -108,9 +102,9 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'REVISION':
       return '기록 ' + e.amount + (e.success ? ' 반환 성공' : ' 반환 실패')
     case 'HELD':
-      return cardName(state.cards[e.uid].id, state.ruleset) + (e.active ? ' 보류' : ' 보류 종료')
+      return named(e.uid) + (e.active ? ' 보류' : ' 보류 종료')
     case 'PROCESSED':
-      return cardName(state.cards[e.uid].id, state.ruleset) + ' 가공 +' + e.amount
+      return named(e.uid) + ' 가공 +' + e.amount
     case 'BELL':
       return '시간 압박 +' + e.amount
     case 'LINK_CANCELLED':
@@ -266,7 +260,7 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
     case 'SHUFFLE':
       return e.count + '장 다시 섞기'
     case 'DRAW':
-      return cardName(state.cards[e.uid].id, state.ruleset) + ' 뽑기'
+      return named(e.uid) + ' 뽑기'
     case 'TURN_CHANGED':
       return <h3>{e.after}턴</h3>
     case 'RESOURCE_CHANGED': {
@@ -313,7 +307,7 @@ function Piles({ s, initial }: { s: CombatState; initial: 'draw' | 'discard' }) 
             : '첫 장부터 실제 순서대로 표시합니다.'}
       </p>
       {s.confiscated?.map((uid) => (
-        <p key={uid}>{cardName(s.cards[uid].id, s.ruleset)} · 압수 1턴</p>
+        <p key={uid}>{cardName(s.cards[uid].id, s.ruleset, s.cards[uid].upgrade)} · 압수 1턴</p>
       ))}
       <ul className="list">
         {(current === 'deck'

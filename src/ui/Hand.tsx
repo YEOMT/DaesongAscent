@@ -200,7 +200,8 @@ export function Hand({
                 data-subject={instance.id.slice(0, 2)}
                 data-lit={instance.id === practice}
                 data-poor={!actionable && !!view.reason}
-                aria-label={[i + 1 + '번 ' + view.label, cue].filter(Boolean).join(', ')}
+                aria-label={[view.label, cue].filter(Boolean).join(', ')}
+                aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
                 aria-description={speech(authored(view.print.detail))}
                 aria-pressed={selected || c.discard.includes(uid)}
                 data-discard07={c.discard.includes(uid) || undefined}
@@ -314,10 +315,8 @@ export function Hand({
               data-partner={pairs[card.id]?.subjects[1]}
               data-lit={active}
               data-poor={!exchanging && !!locked && !targets.includes(uid)}
+              aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
               aria-label={
-                i +
-                1 +
-                '번 ' +
                 name +
                 (marked
                   ? isAscentRuleset(s.ruleset)
