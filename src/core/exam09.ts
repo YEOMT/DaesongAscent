@@ -49,7 +49,12 @@ export interface Exam09 {
 }
 
 export function initExam09(s: CombatState) {
-  if (s.ruleset !== runRuleset09 || s.config.encounter !== 'EXAM' || s.runConfig?.period !== 20) return
+  if (
+    (s.ruleset !== runRuleset09 && s.ruleset !== 'run-0.9.1') ||
+    s.config.encounter !== 'EXAM' ||
+    s.runConfig?.period !== 20
+  )
+    return
   const e = s.enemies[0]
   if (!e.subject || e.subject !== s.runConfig.subject || s.enemies.length !== 1)
     throw new RangeError('첫 수강과 시험 교사가 다릅니다.')
@@ -109,7 +114,7 @@ export function collectExam09(s: CombatState, events: CombatEvent[], ending = fa
     if (event.type === 'RESOURCE_CHANGED' && event.target === 'student') {
       const paid = Number(event.before) - Number(event.after)
       if (event.resource === 'hp' && paid < 0) q.healed = true
-      if (!ending && event.resource === 'hp') fact09(s, 'paidLife', paid)
+      if (!ending && event.resource === 'hp' && event.relicId !== 'B18') fact09(s, 'paidLife', paid)
       if (!ending && event.resource === 'heat') fact09(s, 'spentHeat', paid)
     }
     if (ending && event.type === 'DAMAGE') {

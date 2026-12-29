@@ -1,3 +1,7 @@
+import { Glyph } from '../Glyph'
+import { internReady091, is091 } from '../../run'
+import { RelicPicture } from '../Art041'
+import { relics091 } from '../../content/relics091'
 import { is08 } from '../../run'
 import { useState } from 'react'
 import {
@@ -16,6 +20,20 @@ import { cardName } from '../catalog041'
 import { Choice05, Pick05, type Actions05 } from './Choices'
 
 type Props = Actions05 & { s: Run07 }
+const need091: Record<Subject07, string> = {
+  KO: 'draw',
+  MA: 'series06',
+  EN: 'guard',
+  SC: 'heat',
+  TE: 'device',
+  AR: 'pigment06',
+  MU: 'Subject.MU',
+  PE: 'momentum',
+  HI: 'date07',
+  HO: 'bento07',
+  ET: 'pledge07',
+  SO: 'trade07',
+}
 const methods = {
   intern: ['연구실 인턴', '심화 유물 획득'],
   edit: ['첨삭', '이 과목의 미강화 카드 강화'],
@@ -90,11 +108,23 @@ export function Major07({ s, send }: Props) {
                 <MintIcon name={`${k}07`} size={40} />
                 <span>
                   <b>{methods[k][0]}</b>
-                  <small>
-                    {k === 'edit' && options
-                      ? '이 과목의 미강화 카드 ' + options.editable.length + '장 강화'
-                      : methods[k][1]}
-                  </small>
+                  {is091(s) && major && k === 'intern' ? (
+                    <small className="intern091">
+                      <RelicPicture id={'SP_' + major} />
+                      {!internReady091(s, major) && (
+                        <span className="missing091">
+                          <Glyph icon={need091[major]} /> 발동 조건 부족
+                        </span>
+                      )}{' '}
+                      {relics091['SP_' + major].effect}
+                    </small>
+                  ) : (
+                    <small>
+                      {k === 'edit' && options
+                        ? '이 과목의 미강화 카드 ' + options.editable.length + '장 강화'
+                        : methods[k][1]}
+                    </small>
+                  )}
                 </span>
               </button>
             ))}

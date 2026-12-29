@@ -39,6 +39,7 @@ export {
   runRuleset071,
   runRuleset08,
   runRuleset09,
+  runRuleset091,
   isDawnRuleset,
   isFestivalRuleset,
   isAscentRuleset,
@@ -467,7 +468,7 @@ export const upgrades: Record<string, Card> = {
 }
 
 export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode, ruleset?: string): Card {
-  if (ruleset === 'run-0.9.0' && row09[id]) return regular09(id, upgrade)
+  if ((ruleset === 'run-0.9.0' || ruleset === 'run-0.9.1') && row09[id]) return regular09(id, upgrade)
   if (Object.hasOwn(specialCards, id)) {
     if (upgrade || (ruleset && !isAdvancedRuleset(ruleset)))
       throw new RangeError('특수 카드의 규칙판·강화 오류')

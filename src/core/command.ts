@@ -1,3 +1,6 @@
+import { canRepeat091 } from './ordinary091'
+import { lock091, validUse091 } from './gifts091'
+import { price09, hp09 } from './lesson09'
 import { row09, basic09 } from '../content/cards09'
 import { check09 } from './lesson09'
 import { effectiveCard, isCourseRuleset, isBuildRuleset } from '../content'
@@ -96,6 +99,7 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
     if (!('uid' in c)) return Object.keys(c).length === 2 ? undefined : 'CHOICE'
     return c.uid && s.hand.includes(c.uid) && Object.keys(c).length === 3 ? undefined : 'TARGET'
   }
+  if (c.kind === 'RELIC_USE') return validUse091(s, c) ? undefined : 'CONDITION'
   if (c.kind === 'EXCHANGE') return 'PHASE'
   if (c.kind === 'END_TURN') return Object.keys(c).length === 2 ? undefined : 'CHOICE'
   if (!s.hand.includes(c.uid)) return 'NOT_IN_HAND'
@@ -104,11 +108,25 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   if (
     isBuildRuleset(s.ruleset) &&
     Object.keys(c).some(
-      (k) => !['kind', 'rev', 'uid', 'mode', 'spend', 'target', 'targetUid', 'waive'].includes(k),
+      (k) =>
+        !['kind', 'rev', 'uid', 'mode', 'spend', 'target', 'targetUid', 'waive', 'repeat091'].includes(k),
     )
   )
     return 'CHOICE'
   const { id } = s.cards[c.uid]
+  if ('repeat091' in c && (!s.gifts091 || c.repeat091 !== true || !canRepeat091(s, c.uid))) return 'CHOICE'
+  if (s.gifts091) {
+    if (lock091(s, battleCard(s, c.uid, c.mode).kind)) return 'CONDITION'
+    const blood = price09(s, c.uid).blood ?? 0
+    if (blood > 0) {
+      const cost =
+        hp09[id] ??
+        (c.waive
+          ? 0
+          : battleCard(s, c.uid, c.mode).ops.reduce((sum, [op, n]) => sum + (op === 'pay' ? n : 0), 0))
+      if (s.student.hp <= blood + cost) return 'HP_COST'
+    }
+  }
   if (s.lesson09 && (row09[id] || basic09(id))) return check09(s, c)
   if (s.dawn) {
     if (id === 'HI05' && c.target && !s.enemies.some((e) => e.hp && e.instanceId === c.target && e.poison))

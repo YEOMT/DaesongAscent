@@ -255,6 +255,8 @@ export interface RunCard {
   baseId?: string
 }
 export interface RunBattleConfig {
+  cash091?: number
+  bindings091?: Partial<Record<string, string[]>>
   openingEnergy?: number
   riskBlock?: boolean
   deck: RunCard[]
@@ -303,9 +305,11 @@ export type PlayCommand = {
   targetUid?: string
   spend?: number
   mode?: Mode
+  repeat091?: boolean
   waive?: boolean
 }
 export type Command =
+  | { kind: 'RELIC_USE'; rev: number; id: string; uids: string[] }
   | { kind: 'DISCARD'; rev: number; uids: string[] }
   | PlayCommand
   | { kind: 'CHOOSE'; rev: number; uid: string }
@@ -435,6 +439,8 @@ export interface AdvancedState {
 }
 export type Pile = 'hand' | 'draw' | 'discard' | 'exhaust' | 'resolving' | 'confiscated'
 export interface CombatState {
+  gifts091?: import('./gifts091').Gifts091
+  spent091?: number
   lesson09?: import('./lesson09').Lesson09
   openingLoan?: number
   ruleset: string

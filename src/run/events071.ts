@@ -1,3 +1,5 @@
+import { is091 } from './types'
+import { relics091 } from '../content/relics091'
 import scenes from '../data071/event-scenes.json'
 import outcomes from '../data071/event-outcomes.json'
 import rules from '../data071/event-rules.json'
@@ -231,7 +233,7 @@ function issueRelic(s: RunStory, r: Room05, id: string) {
   r.relic = id
   r.gain ??= {}
   r.gain.relic = id
-  return special.find((x) => x.id === id)?.displayName ?? relics07[id].name
+  return is091(s) ? relics091[id].name : (special.find((x) => x.id === id)?.displayName ?? relics07[id].name)
 }
 function receipt(s: RunStory, r: Room05, id: EventId071, step: string) {
   const key = [s.runId, r.visitId, id, step].join('/')

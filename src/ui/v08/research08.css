@@ -603,6 +603,12 @@
   }
 }
 @media (max-width: 510px) {
+  .shelfTitle08 > div {
+    flex-basis: 100%;
+  }
+  .shelfTitle08 > label {
+    width: 100%;
+  }
   .bookHead08 {
     padding: 10px 12px;
   }
@@ -672,9 +678,6 @@
   }
   .courseList08 small {
     font-size: 13px;
-  }
-  .shelfTitle08 > label {
-    width: 100%;
   }
   .entries08 {
     grid-template-columns: repeat(3, minmax(0, 1fr));

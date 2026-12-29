@@ -1,3 +1,5 @@
+import { giftPrice091 } from './gifts091'
+import { ordinaryDiscount091 } from './ordinary091'
 import { effectiveCard } from '../content'
 import { basic09, paint09, row09 } from '../content/cards09'
 import type { CombatState, Enemy, CombatEvent, PlayCommand, ErrorCode } from './types'
@@ -16,7 +18,7 @@ export interface Actions09 {
   block: (n: number, direct?: boolean) => void
   hit: (n: number, e?: Enemy) => void
   spendBlock: (n: number) => void
-  auto: (e: Enemy, n: number, cause: 'counter' | 'machine' | 'poison', uid?: string) => void
+  auto: (e: Enemy, n: number, cause: 'counter' | 'machine' | 'poison' | 'relic', uid?: string) => void
   marker: (effect: string, n: number, target?: string) => void
   trust: (delta: number) => void
   nextEnergy: (n: number) => void
@@ -95,7 +97,10 @@ export function face09(s: CombatState, uid: string) {
   const { id, upgrade } = s.cards[uid]
   return effectiveCard(id, upgrade, undefined, s.ruleset)
 }
-export function price09(s: CombatState, uid: string) {
+export function price09(
+  s: CombatState,
+  uid: string,
+): { base: number; paid: number; discount?: number; due?: number; blood?: number } {
   const l = s.lesson09!,
     t = l.turn,
     c = face09(s, uid)
@@ -120,6 +125,7 @@ export function price09(s: CombatState, uid: string) {
     (s.cards[uid].discount ?? 0) +
     (s.dawn?.nextDiscount ?? 0) +
     (s.dawn?.math ? 2 : 0)
+  if (s.gifts091) return giftPrice091(s, uid, base, discounts + ordinaryDiscount091(s, uid))
   return { base, paid: t.ET14 ? 0 : Math.max(0, base - discounts) }
 }
 export const hp09: Record<string, number> = {

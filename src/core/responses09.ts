@@ -1,3 +1,4 @@
+import { ordinaryProc091 } from './ordinary091'
 import { basic09, row09 } from '../content/cards09'
 import { actorOrder06 } from './exam06'
 import { fact09 } from './exam09'
@@ -123,6 +124,17 @@ function historyCard(a: Actions09, id: string, target?: Enemy) {
       a.paintPoison(v, n)
     }
   }
+  const erased = (amount = 0) => {
+    if (s.ruleset !== 'run-0.9.1' || s.phase === 'WON' || s.phase === 'LOST') return
+    if (amount > 0 && s.hand.length < 9 && (s.draw.length || s.discard.length) && ordinaryProc091(a, 'R39'))
+      a.draw(1)
+    if (!e.hp) return
+    if (ordinaryProc091(a, 'R67')) bank['echo091/' + key] = 1
+    if (amount >= 2 && ordinaryProc091(a, 'SP_HI')) {
+      e.poison = (e.poison || 0) + Math.min(4, Math.floor(amount / 2))
+      a.marker('POISON', e.poison, key)
+    }
+  }
   const replay = (v: Enemy, n: number, times = 1) => {
     for (let i = 0; i < times && v.hp; i++) a.auto(v, n, 'poison', uid)
   }
@@ -141,6 +153,7 @@ function historyCard(a: Actions09, id: string, target?: Enemy) {
     case 'HI04':
       write(e, log.slice(0, -1))
       replay(e, newest)
+      erased(newest)
       break
     case 'HI05':
       if (other) poison(other, Math.min(e.poison!, 5))
@@ -163,6 +176,7 @@ function historyCard(a: Actions09, id: string, target?: Enemy) {
     case 'HI11':
       write(e, log.slice(1))
       poison(id === 'HI10' ? e : other, Math.floor(log[0] / 2))
+      erased()
       break
     case 'HI12':
       bank['capsule' + key] = (bank['capsule' + key] ?? 0) + Math.min(12, e.poison!)
@@ -176,6 +190,7 @@ function historyCard(a: Actions09, id: string, target?: Enemy) {
       write(e, [])
       replay(e, log[0], 2)
       replay(e, log[1], 3)
+      erased(Math.max(log[0], log[1]))
       break
     case 'HI15':
       for (const v of others(s)) poison(v, a.s.lesson09!.turn['up/HI15'] ? 2 : 1)
@@ -190,6 +205,7 @@ function historyCard(a: Actions09, id: string, target?: Enemy) {
       write(e, log.slice(0, -1))
       replay(e, newest)
       replay(other, newest)
+      erased(newest)
       break
     case 'HI19':
       changePoison(a, e, -3)
@@ -212,6 +228,8 @@ export function poison09(a: Actions09) {
     const n = e.poison ?? 0,
       key = e.instanceId
     if (!e.hp || !n) continue
+    const echo = bank['echo091/' + key]
+    delete bank['echo091/' + key]
     const before = e.hp
     a.auto(e, n, 'poison')
     const loss = before - e.hp
@@ -224,6 +242,7 @@ export function poison09(a: Actions09) {
     }
     if (bank['preserve' + key]) bank['preserve' + key]--
     else changePoison(a, e, -1)
+    if (echo && e.hp && loss > 0) a.auto(e, Math.min(5, loss), 'poison')
     const repeats = (bank['extra' + key] ?? 0) + (bank.HI20 >= s.turn ? 2 : 0)
     delete bank['extra' + key]
     for (let i = 0; i < repeats && e.hp && loss; i++) a.auto(e, loss, 'poison')
@@ -263,7 +282,7 @@ export function close09(a: Actions09) {
       case 'ET09':
         return subjects.filter((x) => x === l.vote).length >= 2
       case 'ET11':
-        return l.expression.slice(index).every((cost) => cost < 2)
+        return l.expression.slice(index + (l.turn.carriedTerm091 ?? 0)).every((cost) => cost < 2)
       case 'ET15':
         return after.length === 0
       case 'ET19':
@@ -343,6 +362,11 @@ export function respondCard09(a: Actions09, id: string, e?: Enemy) {
             : Math.floor(block / 2)
       a.spendBlock(paid)
       a.hit(paid * (id === 'EN06' ? 1 : 2), e)
+      if (paid > 0 && s.ruleset === 'run-0.9.1') {
+        const refund = ordinaryProc091(a, 'R07') ? 5 : 0
+        if (refund) a.block(refund, false)
+        if (paid >= 8 && ordinaryProc091(a, 'SP_EN')) a.delay(Math.min(8, paid - refund))
+      }
       break
     }
     case 'EN05':

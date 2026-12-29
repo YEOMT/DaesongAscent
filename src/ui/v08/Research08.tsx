@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import pool from '../../data08/pool.json'
 import research from '../../data08/research.json'
-import { visible08, type Study08 } from '../../run/study08'
+import { activeRelics091, gifts091, relics091 } from '../../content/relics091'
+import unlocks from '../../data091/unlocks091.json'
+import { capacity091, visible08, type Study08 } from '../../run/study08'
 import { Decoration08, cardView } from '../Card041'
 import { CardInfo } from '../CardInfo'
 import { CardPicture, RelicPicture } from '../Art041'
 import { Rich } from '../Effects'
-import { cardUI, cardName, relicName, relicUI, penAliases, colors041 } from '../catalog041'
+import { cardUI, cardName, relicName, relicView, penAliases, colors041 } from '../catalog041'
 import { Modal } from '../common'
 import {
   Cassette08,
@@ -19,7 +21,7 @@ import {
   type StudyProps08,
 } from './StudyArt08'
 
-import { rules09 as rules } from '../../run/types'
+import { rules091 as rules } from '../../run/types'
 type Course = (typeof courses08)[number]
 const courseIds = (key: Course) => {
   const s = pool.subjects[key]
@@ -29,31 +31,29 @@ const groups = {
   cards: courses08.flatMap(courseIds),
   basics: pool.baseCards,
   fusions: pool.fusions.map((f) => f.id),
-  relics: Object.keys(pool.relics),
+  relics: activeRelics091,
 }
 type Page = keyof typeof groups
 const names = { cards: '교과 카드', basics: '기본기', fusions: '융합', relics: '유물' }
 function filterRelics(key: string) {
   if (key === 'all') return groups.relics
   if (key === 'event') return pool.eventRelics
-  if (key === 'base')
-    return [
-      ...pool.relicBase,
-      ...pool.relicPacks.filter((p) => p.key.startsWith('GENERAL_')).flatMap((p) => p.ids),
-    ]
-  return [...(pool.relicPacks.find((p) => p.key === key)?.ids ?? []), 'SP_' + key]
+  if (key === 'boss') return gifts091
+  if (key === 'base') return activeRelics091.filter((id) => relics091[id].subject === '공통')
+  const packs: Record<string, string[]> = unlocks.normal
+  return [...packs[key + '.relic'], 'SP_' + key]
 }
-const isRelic = (id: string) => Object.hasOwn(pool.relics, id)
+const isRelic = (id: string) => Object.hasOwn(relics091, id)
 const title = (id: string) => (isRelic(id) ? relicName(id, rules) : cardName(id, rules))
 function Prototype08({ id, show }: { id: string; show: () => void }) {
   const relic = isRelic(id)
   const [a, b] = id.split('_')
-  const course = relic ? courses08.find((k) => courseName08(k) === relicUI[id].subject) : a.slice(0, 2)
+  const course = relic ? courses08.find((k) => courseName08(k) === relics091[id].subject) : a.slice(0, 2)
   const color = hue08(course ?? 'BA')
   const background = b && !relic ? 'linear-gradient(122deg,' + color + ' 50%,' + hue08(b) + ' 50%)' : color
   const grade = relic ? undefined : cardView({ id, ruleset: rules }).row.rarity
   const label = relic
-    ? title(id) + ' · ' + relicUI[id].subject + ' 유물'
+    ? title(id) + ' · ' + relics091[id].subject + ' 유물'
     : cardView({ id, ruleset: rules }).label
   return (
     <button type="button" aria-label={label} onClick={show} data-grade={grade}>
@@ -71,9 +71,11 @@ const normalize = (s: string) =>
     .toLowerCase()
     .replace(/[\s!?,.]/g, '')
 function matches(id: string, term: string) {
-  return [title(id), (relicUI[id] ?? cardUI[id])?.legacyName, ...(id === 'BA01' ? penAliases : [])].some(
-    (s) => s && normalize(s).includes(term),
-  )
+  return [
+    title(id),
+    (relicView(id, rules) ?? cardUI[id])?.legacyName,
+    ...(id === 'BA01' ? penAliases : []),
+  ].some((s) => s && normalize(s).includes(term))
 }
 function Info({ study, id, close }: { study: Study08; id: string; close: () => void }) {
   if (!visible08(study).has(id)) return null
@@ -82,8 +84,10 @@ function Info({ study, id, close }: { study: Study08; id: string; close: () => v
       {isRelic(id) ? (
         <div className="relicDetail08">
           <RelicPicture id={id} />
-          <b>{relicUI[id].subject} · 유물</b>
-          <Rich text={relicUI[id].effectText} />
+          <b>
+            {relics091[id].subject} · {relics091[id].limit}
+          </b>
+          <Rich text={relicView(id, rules).effectText} />
         </div>
       ) : (
         <CardInfo id={id} ruleset={rules} lore />
@@ -131,7 +135,7 @@ function Progress({ study, reduced }: Pick<StudyProps08, 'study' | 'reduced'>) {
   const previous = useRef(research.milestones.some((m) => m.at <= rp && !claimed.includes(m.id)) ? 0 : rp)
   const meter = useRef<HTMLDivElement>(null)
   const next = research.milestones.find((m) => m.at > rp)
-  const max = next?.at ?? research.capacity,
+  const max = next?.at ?? capacity091,
     fill = (100 * rp) / max + '%'
   useEffect(() => {
     const reached = research.milestones.some((m) => m.at > previous.current && m.at <= rp)
@@ -187,11 +191,18 @@ export function Research08(props: StudyProps08) {
     ['all', '전체'],
     ['base', '공용'],
     ['event', '사건'],
+    ['boss', '시험'],
     ...opened.map((k) => [k, courseName08(k)]),
   ]
   const category = filters.find(([key]) => key === relic) ?? filters[0]
   const cat =
-    page === 'cards' ? courseName08(course) : page === 'relics' ? category[1] + ' 유물' : names[page]
+    page === 'cards'
+      ? courseName08(course)
+      : page === 'relics'
+        ? category[0] === 'boss'
+          ? '시험 선물'
+          : category[1] + ' 유물'
+        : names[page]
   const ids =
     page === 'cards' ? courseIds(course) : page === 'relics' ? filterRelics(category[0]) : groups[page]
   const exposed = ids.filter((id) => known.has(id))
@@ -352,7 +363,7 @@ export function Research08(props: StudyProps08) {
                   ))}
               </div>
               {term && !results.length && <p>이 분류에서 발견한 이름 중에 검색 결과가 없어요.</p>}
-              <p>새 카드와 유물을 처음 발견할 때마다 1 RP를 얻어요.</p>
+              <p>처음 발견한 카드와 유물은 1 RP를 얻어요. 교체된 유물은 이전 기록과 점수를 공유해요.</p>
             </div>
           </div>
         </div>

@@ -13,7 +13,7 @@ import {
   type LearningEntry08,
   type Study08,
 } from '../src/run/study08'
-import { snapshot08 } from '../src/run/unlock08'
+import { snapshot08, snapshot091 } from '../src/run/unlock08'
 import pool from '../src/data08/pool.json'
 import research from '../src/data08/research.json'
 import { direction08 } from '../src/ui/v08/studyCamera08'
@@ -26,7 +26,7 @@ const grab = (s: Study08, id: string) => applyStudy08(s, { kind: 'CLAIM', id })
 const earn = (lp: number) => ({ ...blankStudy08(), lp })
 
 describe('0.8 학습 나무', () => {
-  it('키보드 방향키만으로 93곳을 모두 고를 수 있다', () => {
+  it('키보드 방향키만으로 95곳을 모두 고를 수 있다', () => {
     const visited = new Set(['mind'])
     for (const step of visited) {
       for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
@@ -35,26 +35,29 @@ describe('0.8 학습 나무', () => {
     }
     expect(visited).toEqual(new Set(nodes08.keys()))
   })
-  it('무료 여섯 곳부터 93개가 연결되고, 87단계 912점이면 모두 학습한다', () => {
+  it('무료 여섯 곳부터 95개가 연결되고, 89단계 938점이면 모두 학습한다', () => {
     const initial = blankStudy08()
     expect(initial.lp).toBe(0)
     expect(initial.owned).toHaveLength(6)
-    expect(nodes08.size).toBe(93)
-    expect([...nodes08.keys()].filter((k) => parent08(k))).toHaveLength(92)
-    let cursor = earn(912)
+    expect(nodes08.size).toBe(95)
+    expect([...nodes08.keys()].filter((k) => parent08(k))).toHaveLength(94)
+    let cursor = earn(938)
     for (const id of nodes08.keys()) {
       const { path, remaining } = route08(cursor, id)
       expect(path[0]).toBe('mind')
       for (const step of remaining) cursor = pay(cursor, step)
     }
     expect(cursor.lp).toBe(0)
-    expect(cursor.owned).toHaveLength(93)
+    expect(cursor.owned).toHaveLength(95)
     expect(cursor.rp).toBe(0)
     validateStudy08(cursor)
-    expect(snapshot08(cursor.owned)).toMatchObject({ energy: 6, cash: 400, cards: expect.any(Array) })
-    expect(snapshot08(cursor.owned).cards).toHaveLength(240)
-    expect(snapshot08(cursor.owned).relics).toHaveLength(48)
-    expect(snapshot08(cursor.owned).fusions).toHaveLength(66)
+    expect(snapshot091(cursor.owned)).toMatchObject({ energy: 6, cash: 400, cards: expect.any(Array) })
+    expect(snapshot091(cursor.owned).cards).toHaveLength(240)
+    const previous = cursor.owned.filter((id) => id !== 'gp3' && id !== 'gp4')
+    expect(previous).toHaveLength(93)
+    expect(snapshot08(previous).relics).toHaveLength(48)
+    expect(snapshot091(cursor.owned).relics).toHaveLength(66)
+    expect(snapshot091(cursor.owned).fusions).toHaveLength(66)
     expect(visible08(cursor).size).toBe(0)
   })
   it('경로는 한 단계씩 결제하고 누적 가격을 다시 센다', () => {
@@ -174,7 +177,7 @@ describe('0.8 발견과 표지', () => {
     expect(() => grab(reached, id)).toThrow()
     validateStudy08(reached)
   })
-  it('한번에 여러 문턱을 넘어도 수령 순서는 자유롭고 원형은 최대 375종이다', () => {
+  it('한번에 여러 문턱을 넘어도 수령 순서는 자유롭고 구판의 375종을 보존한다', () => {
     const all = filled(375)
     expect(visible08(all).size).toBe(375)
     expect(discover08(all, prototypes, true)).toBe(all)

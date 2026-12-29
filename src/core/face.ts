@@ -154,7 +154,7 @@ function formula(card: Card, s?: CombatState, spend?: number) {
 
 export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
-  if (ruleset === 'run-0.9.0' && row09[id])
+  if ((ruleset === 'run-0.9.0' || ruleset === 'run-0.9.1') && row09[id])
     return { card, formula: card.text, upgradeText: description09(id, 1) }
   if (card.ops[0][0] === 'ascent' || card.ops[0][0] === 'festival' || card.ops[0][0] === 'dawn')
     return { card, formula: card.text, upgradeText: upgradeDescription[id] ?? '' }

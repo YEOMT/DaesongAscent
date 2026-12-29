@@ -1,8 +1,8 @@
 import { basic09, description09, row09 } from '../content/cards09'
-import { battleCard, playOptions } from './command'
+import { validate, battleCard, playOptions } from './command'
 import { projectPlay } from './engine'
 import type { FaceEffect } from './face'
-import { beat09, check09, price09 } from './lesson09'
+import { beat09, price09 } from './lesson09'
 import type { CombatState } from './types'
 
 export const lessonCard09 = (s: CombatState, id: string) => !!s.lesson09 && (!!row09[id] || basic09(id))
@@ -72,8 +72,8 @@ export function courseFace09(s: CombatState, uid: string, spend?: number, target
       (target === undefined || !c.target || c.target === target) &&
       (spend === undefined || c.spend === spend),
   )
-  const playable = options.filter((c) => !check09(s, c))
-  const locked = playable.length || !options.length ? undefined : check09(s, options[0])
+  const playable = options.filter((c) => !validate(s, c))
+  const locked = playable.length || !options.length ? undefined : validate(s, options[0])
   const l = s.lesson09!
   const context =
     id.startsWith('MA') && l.expression.length

@@ -1,3 +1,5 @@
+import { is091 } from './types'
+import { relicEligible091 } from './eligibility091'
 import dawn from '../data07/cards07.json'
 import { dawnRelic, poisonSource } from './capabilities07'
 import { pairs05, pairs06, pairs07 } from '../content/advanced'
@@ -94,6 +96,7 @@ export const legendary05 = (id: string) =>
 
 export function relicReady05(s: PageRun, id: string) {
   if (!s.unlockedRelicIds.includes(id)) return false
+  if (is091(s)) return relicEligible091(s, id)
   if (is09(s)) return relicEligible09(s, id)
   if (is07(s)) {
     const key = Number(id.slice(1))

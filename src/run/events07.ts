@@ -1,3 +1,5 @@
+import { is091 } from './types'
+import { relics091 } from '../content/relics091'
 import outcomes from '../data07/event-outcomes.json'
 import { cards, type RunCard } from '../core'
 import { relics07 } from '../content/catalog07'
@@ -160,12 +162,13 @@ export function settle07(s: Run07, r: Room05, id: EventId07, uid?: string) {
       break
     case 'E52':
       if (a) {
+        const before = is091(s) && branch === 0 ? drawRelics05(s, 1)[0] : undefined
         s.hp -= 6
         if (branch === 0) {
-          const relic = drawRelics05(s, 1)[0]
+          const relic = before ?? drawRelics05(s, 1)[0]
           s.relics.push(relic)
           expose(s, [relic])
-          items.push(relics07[relic].name + ' 획득')
+          items.push((is091(s) ? relics091[relic].name : relics07[relic].name) + ' 획득')
         } else s.won += 250
       } else remove(target!)
       break

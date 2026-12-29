@@ -1,3 +1,5 @@
+import { successors091 } from './gifts091'
+import { is091 } from './types'
 import { is04, type Run03, type PageRun, type RunCommand } from './types'
 import { addCard, canCraft, fusionId, linkAvailable, pairKey, normal, validDeck } from './term'
 
@@ -8,6 +10,7 @@ export function refreshLink(s: Run03) {
 export const mayUpgrade = (s: Run03 | PageRun, uid: string) =>
   s.deck.some((c) => c.uid === uid && normal(c) && !c.upgrade)
 export const mayRemove = (s: Run03 | PageRun, uid: string) =>
+  (!is091(s) || successors091(s, uid)?.length !== 0) &&
   s.deck.some((c) => c.uid === uid && !c.temporary && c.type !== 'fusion') &&
   validDeck(
     s.deck.filter((c) => c.uid !== uid),

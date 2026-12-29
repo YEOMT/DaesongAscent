@@ -1,3 +1,5 @@
+import { is091 } from './types'
+import { normal091, relicSubject091 } from './eligibility091'
 import rules071 from '../data071/rarity071.json'
 import { roll05, sample05 } from './map05'
 import { build05, older05, partner05, pool05, relicPool05 } from './pool05'
@@ -276,8 +278,18 @@ export function reward071(s: RunStory, elite: boolean): Offer {
   const source = elite ? 'elite' : 'normal'
   const key = s.visitId + '-' + source
   if (s.offer?.key === key) return s.offer
-  const proposal = draw(s, source, combatSlots(s), key)
-  const order = sample05(s, '071/' + key + '/display', [0, 1, 2], 3)
+  let slots = combatSlots(s)
+  if (is091(s) && s.relics.includes('B08') && slots.length === 3) {
+    const first = s.stage === 4 ? s.teacherCursor091++ % 2 : 0
+    slots = [slots[first], slots[2]]
+  }
+  const proposal = draw(s, source, slots, key)
+  const order = sample05(
+    s,
+    '071/' + key + '/display',
+    slots.map((_, i) => i),
+    slots.length,
+  )
   const offer = {
     key,
     id: key,
@@ -313,9 +325,17 @@ function relicSubject(id: string) {
       ? subjects[4 + Math.floor((n - 25) / 3)]
       : undefined
 }
-export function eliteRelics071(pool: Relic[], previous: string[], held: string[], rolls: [number, number]) {
+export function eliteRelics071(
+  pool: Relic[],
+  previous: string[],
+  held: string[],
+  rolls: [number, number],
+  modern = false,
+) {
   let left = pool
-    .filter((r) => /^R(0[1-9]|[1-3][0-9]|4[0-8])$/.test(r.id) && !held.includes(r.id))
+    .filter(
+      (r) => (modern ? normal091(r.id) : /^R(0[1-9]|[1-3][0-9]|4[0-8])$/.test(r.id)) && !held.includes(r.id),
+    )
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const picked: Relic[] = []
   for (const roll of rolls) {
@@ -336,11 +356,11 @@ export function eliteRelics071(pool: Relic[], previous: string[], held: string[]
 }
 export function elite071(s: RunStory) {
   const rows = relicPool05(s).map((id) => {
-    const subject = relicSubject(id)
+    const subject = is091(s) ? relicSubject091(id) : relicSubject(id)
     return { id, subject, relevant: !!subject && (subject === s.major || s.enrolled.includes(subject)) }
   })
   const roll = (i: number) => roll05(s, '071/' + s.visitId + '/elite-relic', i, 10000)
-  const shown = eliteRelics071(rows, s.previousElite, s.relics, [roll(0), roll(1)])
+  const shown = eliteRelics071(rows, s.previousElite, s.relics, [roll(0), roll(1)], is091(s))
   s.previousElite = [...shown]
   return shown
 }

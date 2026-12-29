@@ -1,3 +1,5 @@
+import { RelicUse091, useGiftBack091 } from './Gifts091'
+import { manual091 } from '../core/gifts091'
 import { Selection09 } from './Selection09'
 import { ExamStrip08 } from './v08/ExamStrip08'
 import { CourseStrip, FieldProps, AfterDraw } from './Festival'
@@ -220,6 +222,12 @@ export function Battle(props: Props) {
     const r = projectPlay(s, command)
     return r.ok ? r : undefined
   }, [s, aim, destination])
+  const [relic, selectRelic] = useState<string>()
+  const reservation = s.gifts091 && Object.keys(s.gifts091.selected).at(-1)
+  useGiftBack091(!!(relic || reservation) && !ended && !pending, () => {
+    if (relic) selectRelic(undefined)
+    else if (reservation) void submit({ kind: 'RELIC_USE', id: reservation, rev: s.rev, uids: [] })
+  })
   const examUid = projection ? aim.uid : !aim.uid ? controls.examHover : undefined
   async function submit(command: Command) {
     const g = gate.current
@@ -378,7 +386,10 @@ export function Battle(props: Props) {
   return (
     <main
       className="battle"
-      data-tempo08={s.ruleset === runRuleset08 || s.ruleset === runRuleset09 || undefined}
+      data-tempo08={
+        s.ruleset === runRuleset08 || s.ruleset === runRuleset09 || s.ruleset === 'run-0.9.1' || undefined
+      }
+      data-gifts={!!s.gifts091 || undefined}
       data-mint-zone={place.zone}
       data-mint-hero={hero}
       data-ascent={current || undefined}
@@ -390,6 +401,17 @@ export function Battle(props: Props) {
       data-lesson={lesson}
       data-reduced={prefs.reduced}
       ref={page}
+      onClickCapture={(e) => {
+        if (!s.gifts091 || busy || pending || ended) return
+        const b = (e.target as Element).closest<HTMLButtonElement>('button[data-relic]')
+        const id = b?.dataset.relic
+        if (!id || !manual091.includes(id) || b?.getAttribute('aria-disabled') === 'true') return
+        e.stopPropagation()
+        help.close()
+        if (id === 'B12' || s.gifts091.selected[id])
+          void submit({ kind: 'RELIC_USE', rev: s.rev, id, uids: [] })
+        else selectRelic(id)
+      }}
       onPointerDown={(e) => device(e.pointerType)}
       onKeyDown={() => device('key')}
       onFocusCapture={(e) => revealCard(e.target)}
@@ -401,6 +423,10 @@ export function Battle(props: Props) {
         {spoken}
       </span>
       {help.layer}
+      {relic && !busy && s.gifts091 && (
+        <RelicUse091 key={relic} id={relic} s={s} submit={submit} close={() => selectRelic(undefined)} />
+      )}
+
       {!current &&
         run &&
         'mode' in run &&

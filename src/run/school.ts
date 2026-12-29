@@ -1,3 +1,4 @@
+import { is091 } from './types'
 import { cards, type RunCard } from '../core'
 import type { Run03, PageRun, Room05, MapNode, Subject } from './types'
 import { is04 } from './types'
@@ -32,6 +33,7 @@ export type SchoolRoom = {
 export type SchoolAction = {
   kind: 'SCHOOL'
   visitId: string
+  successor091?: string
   action:
     | Service
     | 'LEAVE'
@@ -222,7 +224,8 @@ export function needsTarget(id: EventId, choice: 'A' | 'B') {
 }
 export function itemPrice(s: Run03 | PageRun, r: SchoolRoom | Room05, id: string) {
   if (!r.stock.includes(id)) return Infinity
-  return id === 'bread' ? 600 : id === 'removal' ? removalCost(s) : id === r.stock[0] ? 700 : 900
+  const base = id === 'bread' ? 600 : id === 'removal' ? removalCost(s) : id === r.stock[0] ? 700 : 900
+  return is091(s) && s.relics.includes('B01') ? base * 2 : base
 }
 const heal = (s: Run03, n: number) => {
   s.hp = Math.min(80, s.hp + n)

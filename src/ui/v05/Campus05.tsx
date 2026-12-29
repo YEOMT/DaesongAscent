@@ -1,4 +1,5 @@
-import { is08 } from '../../run'
+import { is08, is091 } from '../../run'
+import { relics091 } from '../../content/relics091'
 import { useState } from 'react'
 import {
   isFestivalRun,
@@ -59,17 +60,20 @@ export function Workshop05({ s, send, expose }: Actions05) {
     project || (is08(s) && s.phase === 'MAINTENANCE')
       ? fusionOptions05(s).filter((id) => !isFestivalRun(s) || canCraft05(s, id))
       : []
-  const title = reserve
-    ? s.reselectFrom === 'event'
-      ? verbs.RESERVE
-      : bossHand(s) + '에 넣기'
-    : voucher
-      ? '카드 강화'
-      : project
-        ? '특별 정비'
-        : is07(s) && s.floor === 97
-          ? '마지막 자습'
-          : '자습'
+  const repair = reserve && is091(s) && s.repair091
+  const title = repair
+    ? relics091[repair.id].name + ' · 무료 재지정'
+    : reserve
+      ? s.reselectFrom === 'event'
+        ? verbs.RESERVE
+        : bossHand(s) + '에 넣기'
+      : voucher
+        ? '카드 강화'
+        : project
+          ? '특별 정비'
+          : is07(s) && s.floor === 97
+            ? '마지막 자습'
+            : '자습'
   const edit = (kind: 'REMOVE' | 'UPGRADE' | 'RESERVE', list: RunCard[]) =>
     pick({
       title: kind === 'RESERVE' ? bossHand(s) + '에 넣기' : verbs[kind],
@@ -124,13 +128,11 @@ export function Workshop05({ s, send, expose }: Actions05) {
           )}
         </div>
       )}
-      {project ? (
-        s.local !== (is07(s) && s.stage === 5 ? 17 : 19) && (
-          <button onClick={() => send({ kind: 'DEFER', visitId })}>미루기</button>
-        )
-      ) : (
-        <button onClick={() => send({ kind: 'PASS', visitId })}>건너뛰기</button>
-      )}
+      {project
+        ? s.local !== (is07(s) && s.stage === 5 ? 17 : 19) && (
+            <button onClick={() => send({ kind: 'DEFER', visitId })}>미루기</button>
+          )
+        : !repair && <button onClick={() => send({ kind: 'PASS', visitId })}>건너뛰기</button>}
       {request && <Pick05 {...request} s={s} close={() => pick(undefined)} />}
       {craft && (
         <Modal title="카드 융합" close={() => select(false)}>
@@ -282,7 +284,8 @@ export function Campus05({ s, send, expose }: Actions05) {
                 data-testid="buy-bread"
                 onClick={() => buy()}
               >
-                <RoomArt id="lunch" />빵 · {s.hp === 80 ? '체력 가득' : '체력 ' + Math.min(12, 80 - s.hp) + ' 회복'}
+                <RoomArt id="lunch" />빵 ·{' '}
+                {s.hp === 80 ? '체력 가득' : '체력 ' + Math.min(12, 80 - s.hp) + ' 회복'}
                 <b>{label}</b>
               </button>
             ) : (
@@ -345,7 +348,14 @@ export function Campus05({ s, send, expose }: Actions05) {
                 disabled={s.hp >= 80}
                 onClick={() => act('HEAL')}
               >
-                {s.hp >= 80 ? '체력 가득' : '체력 ' + Math.min(80 - s.hp, nurse ? 12 : 8) + ' 회복'}
+                {s.hp >= 80
+                  ? '체력 가득'
+                  : '체력 ' +
+                    Math.min(
+                      80 - s.hp,
+                      nurse ? (s.ruleset === 'run-0.9.1' && s.relics.includes('B05') ? 6 : 12) : 8,
+                    ) +
+                    ' 회복'}
               </Action05>
               {nurse && (
                 <Action05
