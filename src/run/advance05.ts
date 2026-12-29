@@ -1,5 +1,6 @@
+import { openGift091, settleGift091, mustTake091, activeBindings091, successors091 } from './gifts091'
 import { trialOffer09 } from './eligibility09'
-import { snapshot08, starters08 } from './unlock08'
+import { snapshot091, snapshot08, starters08 } from './unlock08'
 import { makePage08, candidates08 } from './map08'
 import { record08, isRiskEvent08 } from './events08'
 import { prepareMajor, acceptPrize } from './major07'
@@ -48,6 +49,9 @@ import {
   rules07,
   rules071,
   rules08,
+  rules091,
+  is091,
+  type Run091,
   rules09,
   is09,
   type Run09,
@@ -181,11 +185,17 @@ export function initial071(base: RunState, p: Profile, mode: RunMode): Run071 {
     thread: null,
   }
 }
-export function initial08(base: RunState, p: Profile, mode: RunMode, owned = p.study?.owned): Run08 {
+export function initial08(
+  base: RunState,
+  p: Profile,
+  mode: RunMode,
+  owned = p.study?.owned,
+  modern = false,
+): Run08 {
   validateProfile(p)
   // Legacy XP and rediscovery queues are historical records, not run inputs.
   const prev = initial071(base, blankProfile(p.profileId), mode)
-  const unlock08 = snapshot08(owned)
+  const unlock08 = modern ? snapshot091(owned) : snapshot08(owned)
   const candidates = candidates08(base.seed, 1, unlock08.subjects)
   return {
     ...prev,
@@ -204,6 +214,24 @@ export function initial08(base: RunState, p: Profile, mode: RunMode, owned = p.s
 }
 export function initial09(base: RunState, p: Profile, mode: RunMode, owned = p.study?.owned): Run09 {
   return { ...initial08(base, p, mode, owned), ruleset: rules09, catalogVersion: '09.1' }
+}
+export function initial091(
+  base: RunState,
+  p: Profile,
+  mode: RunMode,
+  owned = p.study?.owned,
+  seat091: 1 | 2 = 1,
+): Run091 {
+  if (seat091 !== 1 && seat091 !== 2) throw Error('올바른 저장 자리가 아닙니다.')
+  return {
+    ...initial08(base, p, mode, owned, true),
+    ruleset: rules091,
+    catalogVersion: '09.2',
+    seat091,
+    gifts091: [],
+    bindings091: {},
+    teacherCursor091: 0,
+  }
 }
 function starterIds(s: PageRun, k: Subject07) {
   if (is08(s))
@@ -292,6 +320,7 @@ function startRoomBattle(s: PageRun, kind: 'intro' | 'battle' | 'elite' | 'exam'
     enrolled: [...s.enrolled],
     link: s.activeLink,
     relics: [...s.relics],
+    ...(is091(s) ? { cash091: s.won, bindings091: activeBindings091(s) } : {}),
     effects,
     ...(is08(s)
       ? { openingEnergy: s.unlock08.energy, ...(risk?.eventId === 'E97' ? { riskBlock: true } : {}) }
@@ -398,6 +427,14 @@ function afterRelic(s: PageRun) {
   else s.phase = 'PROJECT'
 }
 function relic(s: PageRun) {
+  if (is091(s) && s.local === 20) {
+    const gift = openGift091(s)
+    if (!gift.ids.length) {
+      if (!settleGift091(s, gift.key, null)) throw Error('선물 소진 보상 오류')
+      afterRelic(s)
+    }
+    return
+  }
   s.relicOffer = isStoryRun(s) && s.local !== 20 ? elite071(s) : drawRelics05(s)
   if (s.relicOffer.length) {
     expose(s, s.relicOffer)
@@ -465,7 +502,8 @@ export function victory05(s: PageRun) {
   }
   s.battle = null
   if (s.local === 20) {
-    s.hp += Math.ceil((80 - s.hp) / 2)
+    const heal = Math.ceil((80 - s.hp) / 2)
+    s.hp += is091(s) && s.relics.includes('B05') ? Math.floor(heal / 2) : heal
     s.won += 500
     s.cashGain = 500
     relic(s)
@@ -506,6 +544,7 @@ export function victory05(s: PageRun) {
 }
 
 export function canReselect071(s: RunStory, uid: string) {
+  if (is091(s) && s.repair091) return !!successors091(s, s.repair091.uid)?.some((c) => c.uid === uid)
   if (!canReserve(s, uid)) return false
   return (
     s.reselectFrom === 'lunch' ||
@@ -556,6 +595,15 @@ function checkReservations(s: PageRun) {
 }
 function service(s: PageRun, c: RunCommand) {
   if (s.phase === 'RESELECT') {
+    if (is091(s) && s.repair091) {
+      if (c.kind !== 'RESERVE' || !canReselect071(s, c.uid)) return false
+      const { id, uid } = s.repair091
+      s.bindings091[id] = s.bindings091[id]!.map((key) => (key === uid ? c.uid : key))
+      s.phase = s.reselectTo!
+      delete s.reselectTo
+      delete s.repair091
+      return true
+    }
     if (c.kind === 'RESERVE') {
       if (isStoryRun(s) ? !canReselect071(s, c.uid) : !canReserve(s, c.uid)) return false
       if (isStoryRun(s) && s.released071 !== undefined) {
@@ -750,6 +798,10 @@ export function transition05(s: PageRun, c: RunCommand): boolean {
       s.currentTeacher = subject
       s.starterId = c.id
       s.starterUid = s.reservedUid = addCard(s, c.id, 'starter')
+      if (is091(s) && s.stage === 2 && s.bindings091.B22?.length === 1) {
+        s.bindings091.B22.push(s.starterUid)
+        s.gifts091.at(-1)!.uids = [...s.bindings091.B22]
+      }
       if (!validDeck(s.deck, s.ruleset)) return false
       delete s.pendingCourse
       delete s.starterChoices
@@ -810,6 +862,7 @@ export function transition05(s: PageRun, c: RunCommand): boolean {
     }
     case 'REWARD': {
       if (
+        (mustTake091(s) && (!c.card || typeof c.card !== 'string' || c.card.startsWith('VOUCHER-'))) ||
         s.phase !== 'REWARD' ||
         !s.offer ||
         !only('card', 'offerId') ||
@@ -843,6 +896,12 @@ export function transition05(s: PageRun, c: RunCommand): boolean {
       return true
     }
     case 'RELIC':
+      if (is091(s) && s.phase === 'EXAM_GIFT') {
+        if (!visit('id', 'giftKey', 'uids') || !c.giftKey || !settleGift091(s, c.giftKey, c.id, c.uids))
+          return false
+        afterRelic(s)
+        return true
+      }
       if (!['EXAM_GIFT', 'RELIC'].includes(s.phase) || !visit('id')) return false
       if (is08(s) && s.startRelic08) {
         if (

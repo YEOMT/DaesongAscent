@@ -1,11 +1,12 @@
 import { useState, type CSSProperties } from 'react'
-import learning from '../../data08/learning.json'
+import { RelicPicture } from '../Art041'
+import { relics091 } from '../../content/relics091'
+import { steps091 as entries } from '../../run/unlock08'
 import layout from '../../data08/layout.json'
-import { nodes08, parent08, route08 } from '../../run/study08'
+import { nodes08, parent08, route08, visible08 } from '../../run/study08'
 import { useStudyCamera08, direction08, xy08 } from './studyCamera08'
 import { Cassette08, Symbol08, hue08, courseName08, useExit08, type StudyProps08 } from './StudyArt08'
 
-const entries = learning.nodes
 type Step = (typeof entries)[number]
 const branch = (id: string) => id.split('.')[0]
 function tint(id: string) {
@@ -52,6 +53,8 @@ export function Learning08({ study, send, busy, close, reduced }: StudyProps08) 
   const camera = useStudyCamera08(setSelected)
   useExit08(close)
   const current = nodes08.get(selected)!
+  const known = visible08(study)
+  const revealed = (current.relics ?? current.carryFrom ?? []).filter((id) => known.has(id))
   const learned = new Set(study.owned)
   const { path, remaining, cost, first } = route08(study, selected)
   const highlight = new Set(path)
@@ -214,7 +217,19 @@ export function Learning08({ study, send, busy, close, reduced }: StudyProps08) 
       </div>
       <div className="route08">
         <div className="badge08" style={{ background: tint(selected) }}>
-          {face(current, study.cover, true)}
+          {revealed.length ? (
+            <span
+              className="studied091"
+              role="img"
+              aria-label={revealed.map((id) => relics091[id].name).join(', ')}
+            >
+              {revealed.map((id) => (
+                <RelicPicture key={id} id={id} />
+              ))}
+            </span>
+          ) : (
+            face(current, study.cover, true)
+          )}
         </div>
         <div className="desc08" aria-live="polite">
           <h2>

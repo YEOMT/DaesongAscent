@@ -1,3 +1,5 @@
+import { is091 } from './types'
+import { relics091 } from '../content/relics091'
 import { isRiskEvent08, riskScene08 } from './events08'
 import scenes07 from '../data07/event-scenes.json'
 import { isStory071, publicScene071 } from './events071'
@@ -222,11 +224,15 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
       addCard(s, k, id, 0, k === 'BLANK' ? { groupId: s.visitId } : k === 'BURNT' ? {} : { temporary: true })
     items.push(cards[k].name + ' ' + n + '장')
   }
+  const priorRelic =
+    is091(s) && !branch && ((id === 'E14' && a) || (id === 'E31' && !a)) ? drawRelics05(s, 1)[0] : undefined
   const grantRelic = () => {
-    const key = drawRelics05(s, 1)[0]
+    const key = priorRelic ?? drawRelics05(s, 1)[0]
     s.relics.push(key)
     expose(s, [key])
-    items.push(relics04.find((r) => r.id === key)?.name ?? relics07[key].name)
+    items.push(
+      is091(s) ? relics091[key].name : (relics04.find((r) => r.id === key)?.name ?? relics07[key].name),
+    )
   }
   const remove = () => {
     s.won -= 400

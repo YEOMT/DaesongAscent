@@ -1,3 +1,4 @@
+import { relics091 } from '../../content/relics091'
 import { is08 } from '../../run'
 import { useRef, useState, useEffect, useId, type ReactNode, type PointerEvent } from 'react'
 import { type RunCard } from '../../core'
@@ -15,7 +16,7 @@ import { pairs07 } from '../../content/advanced'
 import { Card041, CardSummary } from '../Card041'
 import { CardCopy } from '../CardCopy'
 import { CardInfo } from '../CardInfo'
-import { cardUI, cardView, type CardIdentity, relicUI } from '../catalog041'
+import { cardUI, cardView, type CardIdentity, relicView } from '../catalog041'
 import { CardPicture, RelicPicture } from '../Art041'
 import { Rich } from '../Effects'
 import { copyLabel } from '../Review'
@@ -27,13 +28,13 @@ export type Actions05 = {
   s: PageRun
   send: (a: RunAction) => void
 }
-export function Relic05({ id }: { id: string }) {
-  const relic = relicUI[id]
+export function Relic05({ id, ruleset }: { id: string; ruleset?: string }) {
+  const relic = relicView(id, ruleset)
   return (
     <span className="relic05">
       <RelicPicture id={id} />
       <b>{relic.displayName}</b>
-      <small>전투당 1회</small>
+      <small>{ruleset === 'run-0.9.1' ? relics091[id]?.limit : '전투당 1회'}</small>
       <Rich text={relic.effectText} />
     </span>
   )

@@ -339,6 +339,23 @@
   border: 2px solid #203149;
   box-shadow: 0 3px #203149;
 }
+.studied091 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: 87%;
+  height: 87%;
+}
+.studied091 > .relic-picture {
+  width: 48%;
+  height: 48%;
+  object-fit: contain;
+}
+.studied091 > .relic-picture:only-child {
+  width: 90%;
+  height: 90%;
+}
 .desc08 {
   flex: 1;
   min-width: 0;

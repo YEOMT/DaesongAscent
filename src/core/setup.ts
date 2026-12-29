@@ -1,3 +1,5 @@
+import { activeRelics091 } from '../content/relics091'
+import { initGifts091, opening091, bonusEnergy091, trigger091 } from './gifts091'
 import { row09, exhaust09 } from '../content/cards09'
 import { lesson09 } from './lesson09'
 import { isVisitorId, visitors, shell, visitorGroups } from '../content/visitors'
@@ -132,6 +134,7 @@ export function move(s: CombatState, events: CombatEvent[], from: Pile, to: Pile
 }
 
 export function draw(s: CombatState, events: CombatEvent[], amount: number) {
+  if (s.gifts091?.used.B16) return
   for (let i = 0; i < amount && s.hand.length < base.handLimit; i++) {
     if (!s.draw.length) {
       if (!s.discard.length) break
@@ -308,7 +311,8 @@ function validateCourse(input: RunBattleConfig, subject: Subject07) {
     throw new RangeError('수강 이력과 담당 교사가 일치하지 않습니다.')
   if (modern) {
     const floor = input.period
-    const study = input.ruleset === runRuleset08 || input.ruleset === runRuleset09
+    const study =
+      input.ruleset === runRuleset08 || input.ruleset === runRuleset09 || input.ruleset === 'run-0.9.1'
     if (
       !study &&
       ['CAMPUS_TEAM', 'FIELD_TEAM', 'STREET_TEAM', 'FEST_PARADE', 'DAWN_RALLY'].includes(input.encounter)
@@ -438,7 +442,8 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     (dawnEncounter(encounter) || input.major || input.majorRelic || input.bellSubjects || input.effects?.hand)
   )
     throw new RangeError('졸업 전용 편성')
-  const study = input.ruleset === runRuleset08 || input.ruleset === runRuleset09
+  const study =
+    input.ruleset === runRuleset08 || input.ruleset === runRuleset09 || input.ruleset === 'run-0.9.1'
   const stories = study || input.ruleset === runRuleset071
   if (input.riskBlock !== undefined && (!study || typeof input.riskBlock !== 'boolean'))
     throw new RangeError('사건 위험 전투 규칙 오류')
@@ -451,7 +456,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   if (encounter === 'MILK071' && !stories) throw new RangeError('사건 전용 편성 오류')
   if ((input.sourceEvent !== undefined || input.rewardIds !== undefined) && encounter !== 'MILK071')
     throw new RangeError('사건 전투 출처 오류')
-  const opening = base.draw + (input.effects?.hand ?? 0)
+  let opening = base.draw + (input.effects?.hand ?? 0)
   if (stories && (!Number.isSafeInteger(opening) || opening < 1 || opening > base.handLimit))
     throw new RangeError('첫 손 예약 수 오류')
   if (!festival && festivalEncounter(encounter)) throw new RangeError('축제 전용 편성')
@@ -538,13 +543,14 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       if (input.relics) {
         if (
           new Set(input.relics).size !== input.relics.length ||
-          input.relics.some(
-            (id) =>
-              !(stories && Object.hasOwn(eventRelics071, id)) &&
-              !Object.hasOwn(
-                dawn ? relics07 : festival ? relics06 : modern ? relics05 : builds ? relics04 : relics,
-                id,
-              ),
+          input.relics.some((id) =>
+            input.ruleset === 'run-0.9.1'
+              ? !activeRelics091.includes(id) || id.startsWith('SP_')
+              : !(stories && Object.hasOwn(eventRelics071, id)) &&
+                !Object.hasOwn(
+                  dawn ? relics07 : festival ? relics06 : modern ? relics05 : builds ? relics04 : relics,
+                  id,
+                ),
           )
         )
           throw new RangeError('유물 중복 또는 등록 오류')
@@ -601,7 +607,11 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       }
       return e
     })
-    if (input.ruleset === runRuleset09) s.lesson09 = lesson09()
+    if (input.ruleset === runRuleset09 || input.ruleset === 'run-0.9.1') s.lesson09 = lesson09()
+    if (input.ruleset === 'run-0.9.1') {
+      initGifts091(s, input)
+      s.student.energy = Math.min(7, s.student.energy + bonusEnergy091(s, 1))
+    }
     initExam09(s)
     if (dawn) initDawn07(s)
     // Exact payment is otherwise impossible on a three-energy opening.
@@ -713,8 +723,10 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       move(s, [], 'draw', 'hand', index)
     }
   }
+  if (s.gifts091 && !reviewHand) opening = opening091(s, opening)
   if (latest && !reviewHand) {
     const index = s.draw.findIndex((uid) => ['MED', 'CRAMP'].includes(s.cards[uid].id))
+    if (index >= 0 && s.gifts091 && s.hand.length >= opening) opening = Math.min(9, s.hand.length + 1)
     if (index >= 0 && s.hand.length >= (stories ? opening : base.draw))
       throw new RangeError('시작 손패 예약 초과')
     if (index >= 0) move(s, [], 'draw', 'hand', index)
@@ -737,7 +749,11 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       ['R19', 'block', 5, Infinity],
     ] as const) {
       if (!s.runConfig.relics?.includes(id)) continue
-      p[key] = Math.min(cap, p[key] + n)
+      if (s.gifts091) trigger091(s, id)
+      p[key] = Math.min(
+        s.gifts091 ? { heat: 5, parts: 6, momentum: 4, block: Infinity }[key] : cap,
+        p[key] + n,
+      )
       s.advanced!.usedRelics.push(id)
     }
   }
@@ -751,6 +767,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     s.relics071 = refresh.state
     for (const { id, op, value } of refresh.effects) {
       if (op !== 'block') throw new RangeError('첫 턴 전용 유물 오류')
+      if (s.gifts091) trigger091(s, id)
       s.student.block += value
       s.advanced!.usedRelics.push(id)
     }
@@ -798,7 +815,15 @@ export function createReview(
   partnerUid?: string,
   options?: Pick<
     RunBattleConfig,
-    'enrolled' | 'link' | 'relics' | 'ruleset' | 'openingEnergy' | 'major' | 'majorRelic'
+    | 'enrolled'
+    | 'link'
+    | 'relics'
+    | 'ruleset'
+    | 'openingEnergy'
+    | 'major'
+    | 'majorRelic'
+    | 'cash091'
+    | 'bindings091'
   >,
 ): CombatState {
   const chosen = partnerUid === undefined ? [primaryUid] : [primaryUid, partnerUid]

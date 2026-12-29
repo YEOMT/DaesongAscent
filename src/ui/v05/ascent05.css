@@ -390,7 +390,7 @@
   justify-content: start;
   text-align: center;
 }
-.relic05 img {
+.relic05 .relic-picture {
   width: 94px;
   height: 94px;
 }

@@ -2,7 +2,9 @@ import learning from '../data08/learning.json'
 import layout from '../data08/layout.json'
 import pool from '../data08/pool.json'
 import research from '../data08/research.json'
-import { snapshot08 } from './unlock08'
+import { snapshot091, steps091 } from './unlock08'
+import unlocks from '../data091/unlocks091.json'
+import { activeRelics091, gifts091 } from '../content/relics091'
 
 export type Study08 = {
   lp: number
@@ -64,7 +66,7 @@ export function due08(log: readonly LearningEntry08[]) {
   return { ...credits, total: credits.milestones + credits.boss + credits.elite + credits.event }
 }
 
-export const nodes08 = new Map(learning.nodes.map((n) => [n.id, n]))
+export const nodes08 = new Map(steps091.map((n) => [n.id, n]))
 export function parent08(id: string) {
   const edges: Record<string, string> = layout.visualParents
   return nodes08.get(id)?.parent ?? (Object.hasOwn(edges, id) ? edges[id] : null)
@@ -80,18 +82,33 @@ export function route08(s: Study08, id: string) {
 
 const ids = new Map([
   ...Object.keys(pool.cards).map((id) => [id, research.key + '/card/' + id] as const),
-  ...Object.keys(pool.relics).map((id) => [id, research.key + '/relic/' + id] as const),
+  ...[...activeRelics091, ...Object.keys(unlocks.legacyReplacement)].map(
+    (id) => [id, research.key + '/relic/' + id] as const,
+  ),
 ])
 const raw = new Map([...ids].map(([id, key]) => [key, id]))
-const acquiredOnly = new Set([...pool.baseCards, ...pool.specialRelics, ...pool.eventRelics])
+const legacyIds = new Set([...Object.keys(pool.cards), ...Object.keys(pool.relics)])
+const acquiredOnly = new Set([...pool.baseCards, ...unlocks.discoverOnAcquire])
+export const capacity091 = Object.keys(pool.cards).length + activeRelics091.length
+
+// Archives retain the exact discovery. Only the score groups an old relic and its successor.
+const families = new Map(
+  Object.entries(unlocks.legacyReplacement).map(([old, current]) => [ids.get(old)!, ids.get(current)!]),
+)
+const score = (known: Iterable<string>) => new Set(Array.from(known, (key) => families.get(key) ?? key)).size
 
 function rights08(owned: readonly string[]) {
-  const rights = snapshot08(owned)
+  const rights = snapshot091(owned)
+  const legacy = Object.entries(unlocks.legacyReplacement)
+    .filter(([, next]) => rights.relics.includes(next))
+    .map(([old]) => old)
   return new Set([
     ...pool.baseCards,
     ...rights.cards,
     ...rights.fusions,
     ...rights.relics,
+    ...legacy,
+    ...gifts091,
     ...pool.eventRelics,
     ...rights.subjects.map((k) => 'SP_' + k),
   ])
@@ -127,14 +144,14 @@ export function validateStudy08(s: Study08) {
   if (
     !uniqueList(s.discoveries) ||
     !uniqueList(s.pending) ||
-    s.rp !== s.discoveries.length ||
-    s.rp > research.capacity
+    s.rp !== score(s.discoveries) ||
+    s.rp > capacity091
   )
     throw Error('발견 기록 오류')
   const rights = rights08(s.owned)
   if (
     s.discoveries.some((key) => !rights.has(raw.get(key) ?? '')) ||
-    s.pending.some((key) => !raw.has(key) || rights.has(raw.get(key)!))
+    s.pending.some((key) => !legacyIds.has(raw.get(key) ?? '') || rights.has(raw.get(key)!))
   )
     throw Error('발견 권리 오류')
   if (!uniqueList(s.claimed) || s.claimed.some((id) => !eligible(s, id)) || !hasCover(s, s.cover))
@@ -153,10 +170,10 @@ function record08(s: Study08, items: readonly string[], acquired: boolean, legac
     if (rights.has(id)) {
       known.add(key)
       pending.delete(key)
-    } else if (legacy) pending.add(key)
+    } else if (legacy && legacyIds.has(id)) pending.add(key)
   }
   if (known.size === s.discoveries.length && pending.size === s.pending.length) return s
-  return { ...s, discoveries: [...known], pending: [...pending], rp: known.size }
+  return { ...s, discoveries: [...known], pending: [...pending], rp: score(known) }
 }
 export function discover08(s: Study08, items: readonly string[], acquired = false) {
   return record08(s, items, acquired, false)

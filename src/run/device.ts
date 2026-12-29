@@ -1,7 +1,7 @@
 import { applyStudy08, blankStudy08, discover08, due08, type StudyAction08 } from './study08'
 import { migrateRun08 } from './progress08'
 import { canCraft05, fusionOptions05 } from './pool05'
-import { applyRun, start04, start05, start06, start07, start071, start08, start09 } from './engine'
+import { applyRun, start04, start05, start06, start07, start071, start08, start09, start091 } from './engine'
 import { blankProfile, fullXp07, openedAt, settlement, validateProfile } from './profile'
 import { RUN_KEY, commitRun, exportRun, loadRun, newRunId, replayRun, type RunSlot } from './save'
 import {
@@ -10,6 +10,7 @@ import {
   is071,
   is08,
   is09,
+  is091,
   is07,
   subjects07,
   subjects06,
@@ -199,6 +200,7 @@ function decodeSlot(profile: Profile, a: Active | undefined, seat: Seat): RunSlo
     if (
       !isProfileRun(state) ||
       state.mode !== 'regular' ||
+      (is091(state) && state.seat091 !== seat) ||
       state.runId !== a.runId ||
       state.rev !== a.rev ||
       state.profileId !== profile.profileId
@@ -300,19 +302,21 @@ export async function commitDevice(
     if (
       next.runId === previous?.runId ||
       exportRun(
-        (is09(next)
-          ? start09
-          : is08(next)
-            ? start08
-            : is071(next)
-              ? start071
-              : is07(next)
-                ? start07
-                : is06(next)
-                  ? start06
-                  : is05(next)
-                    ? start05
-                    : start04)(next.seed, next.runId, d.profile),
+        is091(next)
+          ? start091(next.seed, next.runId, d.profile, 'regular', d.seat)
+          : (is09(next)
+              ? start09
+              : is08(next)
+                ? start08
+                : is071(next)
+                  ? start071
+                  : is07(next)
+                    ? start07
+                    : is06(next)
+                      ? start06
+                      : is05(next)
+                        ? start05
+                        : start04)(next.seed, next.runId, d.profile),
       ) !== raw
     )
       return null

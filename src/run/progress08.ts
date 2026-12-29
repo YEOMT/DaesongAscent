@@ -1,6 +1,6 @@
 import { isTrial09 } from './eligibility09'
 import { blankStudy08, discover08, due08, migrate08 } from './study08'
-import { is07, isProfileRun, type Profile, type Run08, type RunState } from './types'
+import { is091, is07, isProfileRun, type Profile, type Run08, type RunState } from './types'
 
 function acquired(s: RunState) {
   const ids =
@@ -20,7 +20,7 @@ export function migrateRun08(profile: Profile, s?: RunState) {
     seen.push(...acquired(s), ...s.rewards.flatMap((r) => r.cards.filter((id) => id !== r.trial09)))
     if (s.phase === 'STARTER') seen.push(...(s.starterChoices ?? []))
     if (s.phase === 'REWARD') seen.push(...(s.offer?.cards.filter((id) => id !== s.offer?.trial09) ?? []))
-    if (s.phase === 'RELIC' || s.phase === 'EXAM_GIFT') seen.push(...s.relicOffer)
+    if (s.phase === 'RELIC' || (s.phase === 'EXAM_GIFT' && !is091(s))) seen.push(...s.relicOffer)
   }
   return migrate08(blankStudy08(), seen)
 }
@@ -32,6 +32,7 @@ function presented(s: Run08): string[] {
     case 'REWARD':
       return s.offer?.cards.filter((id) => id !== s.offer?.trial09) ?? []
     case 'EXAM_GIFT':
+      return is091(s) ? [] : s.relicOffer
     case 'RELIC':
       return s.relicOffer
     case 'PRIZE':

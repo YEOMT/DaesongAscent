@@ -1,3 +1,5 @@
+import { transformAllowed091 } from './gifts091'
+import { is091 } from './types'
 import { isRiskEvent08, riskCandidates08, riskStep08 } from './events08'
 import { cards, type RunCard } from '../core'
 import rules071 from '../data071/event-rules.json'
@@ -23,6 +25,7 @@ function replacements(s: PageRun, c: RunCard) {
   ).filter(
     (id) =>
       id !== c.id &&
+      transformAllowed091(s, c, id) &&
       validDeck(
         s.deck.map((x) => (x.uid === c.uid ? { ...x, id, baseId: id } : x)),
         s.ruleset,
@@ -290,7 +293,7 @@ export function schoolStep05(s: PageRun, a: SchoolAction): 'done' | 'stay' | 'fi
     return finish(cards[card.id].name + ' 제거')
   }
   if (a.action === 'HEAL' && (medical || !is08(s)) && only() && s.hp < 80)
-    return finish(heal(medical ? 12 : 4))
+    return finish(heal(medical ? (is091(s) && s.relics.includes('B05') ? 6 : 12) : 4))
   if (a.action === 'BLOCK' && only() && !medical) {
     s.pendingEffects.block = (s.pendingEffects.block ?? 0) + 5
     return finish('방어 +5')

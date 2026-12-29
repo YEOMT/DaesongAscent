@@ -1,3 +1,22 @@
+import {
+  startCard091,
+  finishCard091,
+  bonusEnergy091,
+  exhibit091,
+  handDelta091,
+  next091,
+  recordValue091,
+  block091,
+  use091,
+  trigger091,
+  wallet091,
+} from './gifts091'
+import { physical09 } from './lesson09'
+const revisedTriggers091 = new Set(
+  'R03 R04 R05 R06 R07 R08 R11 R12 R14 R15 R17 R18 R20 R23 R25 R26 R27 R29 R30 R31 R32 R33 R34 R35 R36 R39 R41 R42 R44 SP_KO SP_MA SP_EN SP_SC SP_TE SP_AR SP_MU SP_PE SP_HI SP_HO'.split(
+    ' ',
+  ),
+)
 import { LessonBattle } from './battle09'
 import { basic09, row09 } from '../content/cards09'
 import { fact09 } from './exam09'
@@ -83,6 +102,7 @@ function fork(s: CombatState): CombatState {
   return {
     ...s,
     ...(s.lesson09 ? { lesson09: journal(s.lesson09) } : {}),
+    ...(s.gifts091 ? { gifts091: journal(s.gifts091) } : {}),
     student: { ...s.student },
     enemies: s.enemies.map((e) => ({ ...e })),
     hand: [...s.hand],
@@ -151,6 +171,7 @@ class Resolution {
     const step = relicStep071(prior, s.runConfig!.relics ?? [], { ...signal, seq: prior.last + 1 })
     s.relics071 = step.state
     for (const { id, op, value } of step.effects) {
+      if (s.gifts091) trigger091(s, id)
       s.advanced!.usedRelics.push(id)
       events.push({
         type: 'ADVANCED',
@@ -187,6 +208,13 @@ class Resolution {
   }
 
   private relic(id: string) {
+    if (this.s.gifts091) {
+      if (revisedTriggers091.has(id)) return false
+      const k = this.origin.cardId
+      if ((id === 'R22' || id === 'R28') && (this.s.gifts091.counts[id] || (k && (row09[k] || basic09(k)))))
+        return false
+      if (id === 'R24' && this.s.hand.length >= base.handLimit) return false
+    }
     const a = this.s.advanced
     if (
       !a ||
@@ -195,6 +223,7 @@ class Resolution {
     )
       return false
     a.usedRelics.push(id)
+    if (this.s.gifts091) trigger091(this.s, id)
     this.signal(id)
     return true
   }
@@ -289,7 +318,7 @@ class Resolution {
       this.opening(selected, Math.max(action.opening, selected.openingTurns ?? 0))
   }
 
-  private payment06?: { base: number; paid: number }
+  private payment06?: { base: number; paid: number; discount?: number; due?: number; blood?: number }
   private chosenColor?: CardRole
 
   private poisonBefore: string[] = []
@@ -800,7 +829,10 @@ class Resolution {
       delete d.nextLunch
     }
     if (d.nextTrade) {
-      this.credit(d.nextTrade)
+      if (this.s.gifts091) {
+        d.trade = Math.min(3, d.trade + d.nextTrade)
+        this.marker('TRADE', d.trade)
+      } else this.credit(d.nextTrade)
       delete d.nextTrade
     }
   }
@@ -1409,6 +1441,10 @@ class Resolution {
   }
 
   private block(amount: number, direct = true, e?: Enemy) {
+    if (this.s.gifts091 && direct && !e && this.s.phase === 'RESOLVING') {
+      amount = block091(this.s, amount)
+      recordValue091(this.s, amount)
+    }
     const actor = e ?? this.s.student
     const before = actor.block
     actor.block += amount
@@ -1482,6 +1518,18 @@ class Resolution {
         this.relic('R28')
       )
         bonus += 4
+    }
+    if (s.gifts091 && direct) {
+      const id = this.origin.cardId
+      if (id && !row09[id] && !basic09(id)) {
+        power = this.lesson(this.origin.uid).fusionHit091(
+          rawPower(power, bonus, condition, multiplier, 1, processed),
+          !!s.gifts091.current?.area,
+        )
+        bonus = processed = 0
+        multiplier = condition = 1
+      }
+      recordValue091(s, rawPower(power, bonus, condition, multiplier, 1, processed), enemy.instanceId)
     }
     const hinge = direct ? standBonus(s, this.origin.cardId, enemy.id) : 0
     const raw = rawPower(power, bonus, condition, multiplier, opening, processed) + hinge
@@ -1910,6 +1958,20 @@ class Resolution {
       poison: (e, n) => this.poison(e, n),
     })
   }
+  private copy091 = (r: { id: string; n: number; target?: string }) => {
+    if (!r.target) this.block(r.n, false)
+    else {
+      const alive = this.s.enemies.filter((e) => e.hp && e.id !== 'stand')
+      const e = alive.find((e) => e.instanceId === r.target) ?? (r.id === 'B11' ? alive[0] : undefined)
+      if (e) this.automatic(e, r.n, 'relic', undefined, r.id)
+    }
+  }
+  useGift(c: Extract<Command, { kind: 'RELIC_USE' }>) {
+    const lesson = this.lesson()
+    use091(this.s, this.events, c, (uids) => lesson.discarded091(uids))
+    const drawn = this.events.filter((e) => e.type === 'DRAW').length
+    if (drawn) lesson.extra(drawn)
+  }
   select09(uids: string[]) {
     const s = this.s,
       uid = s.lesson09!.source
@@ -1918,6 +1980,7 @@ class Resolution {
     s.phase = 'RESOLVING'
     lesson.select(uids)
     if (s.phase === 'RESOLVING') s.phase = 'PLAYER'
+    if (s.gifts091) finishCard091(s, this.events, this.copy091)
     lesson.extra(this.events.filter((v) => v.type === 'DRAW').length)
     if (s.lesson09!.turn.stop && !s.lesson09!.pending && s.phase === 'PLAYER') this.endTurn()
   }
@@ -1933,6 +1996,10 @@ class Resolution {
       this.lunchBefore = s.dawn.flags.includes('lunch')
     }
     if (s.festival) this.payment06 = cost06(s, uid)
+    if (s.gifts091) {
+      if (s.gifts091.selected.R32?.includes(uid)) c = { ...c, repeat091: true }
+      startCard091(s, uid, card.kind, card.target === 'all', this.payment06!)
+    }
     const action =
       card.ops[0][0] === 'dawn'
         ? action07(
@@ -1993,11 +2060,25 @@ class Resolution {
       }
     }
     this.change('energy', p.energy - card.cost)
+    if (s.gifts091 && !row09[card.id] && !basic09(card.id)) this.lesson(uid).fusionStart091(card)
+    if (this.payment06?.blood) {
+      const before = p.hp
+      p.hp -= this.payment06.blood
+      events.push({
+        type: 'RESOURCE_CHANGED',
+        resource: 'hp',
+        before,
+        after: p.hp,
+        ...this.origin,
+        target: 'student',
+        relicId: 'B18',
+      })
+    }
     if (s.festival) {
       const f = s.festival
       const price = this.payment06!
       f.paid += price.paid
-      f.saved += price.base - price.paid
+      f.saved += price.discount ?? price.base - price.paid
       const mathApplies =
         s.dawn?.math &&
         price.base -
@@ -2040,7 +2121,7 @@ class Resolution {
       }
     }
     if (s.lesson09 && (card.ops[0][0] === 'lesson09' || basic09(cardId))) {
-      this.lesson(uid).play(c, card, this.payment06!.base, extra)
+      this.lesson(uid).play(c, card, this.payment06!.base, extra, this.payment06!.discount ?? 0)
       if (cardId === 'BA03' && selected?.hp && card.kind === 'ATTACK')
         this.opening(
           selected,
@@ -2355,6 +2436,8 @@ class Resolution {
     const { s, events } = this,
       p = s.student,
       adv = s.advanced
+    if (s.gifts091 && !row09[card.id] && !basic09(card.id))
+      this.lesson(uid).fusionFinish091(card, this.payment06!.discount ?? 0)
     for (const other of this.otherScraps) if (s.phase === 'RESOLVING') this.scrapReaction(other)
     if (s.phase === 'RESOLVING' && this.scrapped) this.scrapReaction(this.scrapped)
     if (s.phase === 'RESOLVING' && bookmark) draw(s, events, 1)
@@ -2378,7 +2461,7 @@ class Resolution {
       if (this.modern) this.diaryCards()
       if (!s.hand.length) delete adv.exchange
     }
-    if (s.relics071 && s.phase === 'RESOLVING') {
+    if (s.relics071 && s.phase === 'RESOLVING' && (!s.gifts091 || physical09(s, uid))) {
       const role = s.festival!.roles.at(-1)!
       this.storyRelics({
         kind: 'card',
@@ -2426,6 +2509,7 @@ class Resolution {
     if (this.scrapped) move(s, events, 'resolving', 'discard', s.resolving.indexOf(this.scrapped))
     move(s, events, 'resolving', s.cards[uid].exhaust ? 'exhaust' : 'discard')
     if (s.lesson09 && s.phase === 'PLAYER') {
+      if (s.gifts091) finishCard091(s, events, this.copy091)
       this.lesson(uid).extra(events.filter((v) => v.type === 'DRAW').length)
       if (s.lesson09.turn.stop && !s.lesson09.pending && s.phase === 'PLAYER') this.endTurn()
     }
@@ -2734,7 +2818,10 @@ class Resolution {
     let retained = 0
     for (let i = 0; i < s.hand.length; ) {
       const uid = s.hand[i]
-      if (s.cards[uid].held) {
+      if (s.gifts091?.selected.B20?.includes(uid)) {
+        expireDiscount(s, uid)
+        i++
+      } else if (s.cards[uid].held) {
         if (this.modern) retained++
         if (s.festival) expireDiscount(s, uid)
         this.hold(uid, false)
@@ -2801,6 +2888,7 @@ class Resolution {
           shield = false
         }
         const intent = e.intent
+        if (s.gifts091 && action.hits[i] > 0 && wallet091(s)) this.block(20, false)
         const cut = lesson?.before(e, i + 1, total, action.hits[i]) ?? 0
         const { damage, blocked, dodged, reduced } = this.strike(e, i + 1, power, {
           disrupted: power - action.hits[i] + cut,
@@ -2941,6 +3029,7 @@ class Resolution {
       s.student.attacks = 0
       s.student.plays = 0
     }
+    if (s.gifts091) lesson?.carry091()
     this.change('block', 0)
     this.change('amplifiable', 0)
     this.change('dodge', adv?.schoolDodge ? 1 : 0)
@@ -2989,7 +3078,14 @@ class Resolution {
     const adjustment = adv && s.turn === 1 ? (s.runConfig?.effects?.energy2 ?? 0) : 0
     const grade = grantExam09(s)
     const bonus = grade?.ok ? 1 : 0
-    const energy = base.energy - (overheat ? 1 : 0) + adjustment + (adv?.nextEnergy ?? 0) + bonus
+    const energy =
+      base.energy -
+      (overheat ? 1 : 0) +
+      adjustment +
+      (adv?.nextEnergy ?? 0) +
+      bonus +
+      bonusEnergy091(s, s.turn + 1)
+    if (s.gifts091) next091(s)
     this.change('energy', Math.max(0, Math.min(s.dawn ? 7 : this.modern ? 6 : base.energy, energy)))
     if (adv) delete adv.nextEnergy
     s.played = []
@@ -3030,10 +3126,18 @@ class Resolution {
     }
     if (lesson) {
       lesson.begin()
+      if (s.gifts091 && s.phase === 'ENEMY') exhibit091(s, this.copy091)
       if (s.phase !== 'ENEMY') return
     }
     if (!s.review || s.turn <= 2) {
-      const normal = base.draw - retained - drawPenalty
+      const normal = s.gifts091
+        ? Math.min(
+            9,
+            Math.max(1, base.draw + handDelta091(s) + (s.turn === 2 ? (s.gifts091.opening ?? 0) : 0)),
+          ) -
+          retained -
+          drawPenalty
+        : base.draw - retained - drawPenalty
       draw(s, events, normal + (!lesson ? (adv?.bonusDraw ?? 0) : Math.min(0, adv?.bonusDraw ?? 0)))
       const firstExtra = events.length
       if (lesson) draw(s, events, Math.max(0, adv?.bonusDraw ?? 0) + bonus)
@@ -3095,6 +3199,7 @@ export function applyCommand(s: CombatState, c: Command): Result {
   if (error) return { ok: false, state: s, events: [], error }
   const resolution = new Resolution(s)
   if (c.kind === 'PLAY') resolution.play(c)
+  else if (c.kind === 'RELIC_USE') resolution.useGift(c)
   else if (c.kind === 'DISCARD' && s.lesson09?.pending) resolution.select09(c.uids)
   else if (c.kind === 'DISCARD' || c.kind === 'CHOOSE' || c.kind === 'PAINT') resolution.continue06(c)
   else if (c.kind === 'EXCHANGE') resolution.exchange(c.uid)

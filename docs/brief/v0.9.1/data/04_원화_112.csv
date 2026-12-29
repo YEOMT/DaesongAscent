@@ -1,0 +1,113 @@
+﻿ID,유물명,교과,원화 처리,원본 ID,미술 지시,전후 연결,기준 경로,Git blob
+R01,급식판,공통,그대로,R01,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R01.svg,e0965aa48f6d2bb6820351444c28cfb721a1a159
+R02,얼음주머니,공통,그대로,R02,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R02.svg,33df961854f404deecec8cfde2da7ce73685bb02
+R03,집게,공통,그대로,R03,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R03.svg,dd3a82c5398915adcf877e85d90c34722d6af0d6
+R04,공구함,공통,그대로,R04,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R04.svg,97e59d171bac0169dd70918085e69c3dbc6a37b0
+R05,트랙화,공통,구판 보존,R05,원본과 구판 경로를 보존하고 R55에 같은 원화를 연결한다.,R55,src/ui/mintCassette/mint/relics/R05.svg,cd97a83a8bf9c69f634c4d584ed2da8eac8745dd
+R06,지각생의 출석 도장,공통,그대로,R06,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R06.svg,eb655562cdbb5e7ed9a241f2e9367b73a4f7513f
+R07,영한사전,영어,그대로,R07,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R07.svg,c16bb50dd17905ff4bf059ce988f47b025b3ce07
+R08,대송중 마지막 철제 독서대,영어,구판 보존,R08,원본과 구판 경로를 보존하고 R56에 같은 원화를 연결한다.,R56,src/ui/mintCassette/mint/relics/R08.svg,1c1ea3f2714c436e1ac66fd9ee4090254982339f
+R09,사라진 4번 듣기 테이프,영어,그대로,R09,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R09.svg,03c2b0319cbf37d4c34adedeed5d84814d2ab640
+R10,손난로,과학,그대로,R10,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R10.svg,715581cedd43e2b85f4f0bf021058cd6bde3ffee
+R11,녹지 않는 매점 얼음,과학,그대로,R11,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R11.svg,9c94a89f0346761c43cc49293d52bc9289dea493
+R12,불붙은 과학전람회 상장,과학,그대로,R12,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R12.svg,32f78102c04f697741330d22f5bc7cd447c36fb6
+R13,너트,기술,그대로,R13,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R13.svg,034ad575aa6eb443dffed6c07f47d933491c81db
+R14,교장실 만능 열쇠,기술,그대로,R14,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R14.svg,0122e38a58214dd47df80058d6762cf9c674a1be
+R15,졸업생의 고물 수레,기술,그대로,R15,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R15.svg,51a01430a2e02aefedac447605dc9d5bfbd5dd31
+R16,먼저 들어온 실내화,체육,그대로,R16,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R16.svg,a0161dcc9e5ab95f594cc957aa3d0b3316ce4403
+R17,0초에 멈춘 전광판,체육,그대로,R17,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R17.svg,9a3de3e9165ad2339e4760e824f55e86e26cf253
+R18,응원북,체육,그대로,R18,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R18.svg,0afe59e11ce4d25db5f2de48dc327b7c772ffac6
+R19,12시 29분의 급식종,공통,그대로,R19,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R19.svg,8790b177ccc37df40440794c5c82b52307c0d8d6
+R20,샤프심,공통,그대로,R20,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R20.svg,34f614e21a403575d516a5c784657b6ecde8c5c6
+R21,빨간 우산,공통,그대로,R21,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R21.svg,9dfd0f3389f31b2174b45263a67aaed6f2eae693
+R22,필통,공통,그대로,R22,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R22.svg,d7b079f2db0db1c809caf49af20caa54c27dd4c1
+R23,떨어지지 않는 농구공,공통,그대로,R23,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R23.svg,7e449eb5e7458ea26bb2f23dcf627f798ef0d47c
+R24,새벽 자습실 열쇠,공통,그대로,R24,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R24.svg,ccf68c4d501d6728f244fa935656ac30385e752b
+R25,빨간 볼펜,국어,그대로,R25,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R25.svg,82ef7cd094866a3260b778a599e1c7f31f78c814
+R26,지우개,국어,그대로,R26,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R26.svg,c4480087f66e7163ae886ff69387d6db319df6e2
+R27,끝내 못 낸 백일장 원고,국어,그대로,R27,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R27.svg,fec2f71ec0998679c471cf6de688152c53f5ac13
+R28,메트로놈,음악,그대로,R28,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R28.svg,2ffe424451a0e662fca1d5968dcc34072406c1ee
+R29,보면대,음악,그대로,R29,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R29.svg,0dc6765f0cd0e17e59ddf94d95c491e754905f51
+R30,방송실에 감춰 둔 B면,음악,구판 보존,R30,원본과 구판 경로를 보존하고 R57에 같은 원화를 연결한다.,R57,src/ui/mintCassette/mint/relics/R30.svg,908626b5d34dd34ec439fb17309c25699e624000
+R31,삼각자,수학,그대로,R31,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R31.svg,4c1eaa397875e8a0501e799879c08e5d75ade925
+R32,답안지 뒷면,수학,그대로,R32,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R32.svg,54557f186a815d98033fe0326f0da748adc2eb2f
+R33,과정 점수 1점,수학,그대로,R33,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R33.svg,e4cd34f6ab5aede500ae542f4f93f8bc310dff59
+R34,납작붓,미술,구판 보존,R34,원본과 구판 경로를 보존하고 R58에 같은 원화를 연결한다.,R58,src/ui/mintCassette/mint/relics/R34.svg,5b240bc0bdf93034ec5b30d1cc2ce2e981f1f3ce
+R35,물통,미술,그대로,R35,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R35.svg,3e541f100f427e8f8090c00a3df6a216b9e5ae00
+R36,끝내 마르지 않은 팔레트,미술,그대로,R36,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R36.svg,f8c6e1878b41aa5aa29984e77c1c72f1c10eef0e
+R37,청동 화살촉,역사,그대로,R37,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R37.svg,80f5865ff19ef6013720878431dcf66980c48753
+R38,죽간,역사,그대로,R38,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R38.svg,193f6da2a5a86741fc1f9bfc79db516dab08e40f
+R39,박물관에서 온 먹물,역사,그대로,R39,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R39.svg,88d2b02498e6344dd1514e8c98dbf139f9db7e38
+R40,김발,가정,그대로,R40,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R40.svg,d27918cea55c0ef8457301d27a195a9a3f673b34
+R41,반찬 집게,가정,그대로,R41,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R41.svg,9c1a57e3d6dad7dfcfd127fdc60db39b37da0bf1
+R42,급식실 마지막 국자,가정,그대로,R42,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R42.svg,0130fe38b6392a29bd341dcebe37cd6fb11456df
+R43,매듭 팔찌,도덕,그대로,R43,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R43.svg,46a5e8513de6485ccc2235cecd12e08334a530ad
+R44,목탁,도덕,그대로,R44,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R44.svg,87bf82454daf3c58b2e5771263b7c9df02732863
+R45,짝이 맞는 거울,도덕,그대로,R45,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R45.svg,6b6e84d2c5295adec1ea3bbea6cf0a7bbe547e0c
+R46,옛날 동전,사회,그대로,R46,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R46.svg,918bc175714c9075fbd4bf9dcbbdeb195aae4504
+R47,여권,사회,그대로,R47,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R47.svg,252714ea06ce0e7092a2da3364e89cae15d4e60d
+R48,거꾸로 도는 지구본,사회,그대로,R48,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R48.svg,c67e535e9ab57ab1b73edfaeeb0d9cb802d96308
+R49,스스로 움직이는 우유,사건,그대로,R49,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R49.svg,8674fa05d650fe61ccdc3d092a26097f725fc37b
+R50,전설의 반티,사건,그대로,R50,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R50.svg,f4b9d78ad0e240545ec76fd0c3dd3c15cb3121a2
+R51,구름 위의 콩,사건,그대로,R51,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R51.svg,ddf0f1fa2c72a960052f05c3c596faae63951e67
+R52,고양이 결재 도장,사건,그대로,R52,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R52.svg,3b0d1e52d77f27a0aa633dd27353b79a65525136
+R53,지워지지 않는 B면,사건,그대로,R53,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R53.svg,e00298678c2dcc95e15d27355ac0577a38bfc3f2
+R54,멈춘 초침,사건,그대로,R54,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/R54.svg,b00a01e3952f1c2005bae3a0795c82efbe8291ce
+SP_KO,교정지,국어,그대로,SP_KO,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_KO.svg,d9d7ffdea314ce27572ce9d83dc78a1a6d6f5a6a
+SP_MA,모눈종이,수학,그대로,SP_MA,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_MA.svg,813a3bc94dd796e2772fb04c10b128da42408a4c
+SP_EN,덮어 둔 정답지,영어,그대로,SP_EN,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_EN.svg,3f278ca2a8395ae351f01be8d5a1914e878ff6b2
+SP_SC,비상 샤워기,과학,그대로,SP_SC,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_SC.svg,a3555fd66fddfb9c1179ed580a54a4932d5dcff0
+SP_TE,예비 배터리,기술,그대로,SP_TE,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_TE.svg,1bd40ff9bbee47ba792d9689b5cc1413e7019175
+SP_AR,양면 색종이,미술,그대로,SP_AR,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_AR.svg,75a0a1d2d11adfa57cc546bb81f681fc297e1bbd
+SP_MU,한쪽 이어폰,음악,그대로,SP_MU,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_MU.svg,80643276bcd744b8a7c67bf6d3ddfdc9be76d19c
+SP_PE,체육관 열쇠,체육,그대로,SP_PE,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_PE.svg,fe9990fac2701976b0ff4c92a7779c9b88157a1e
+SP_HI,접힌 연표,역사,그대로,SP_HI,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_HI.svg,2ab7ecc7b1816f75b6c9baaebbc2c034741176a0
+SP_HO,보온 도시락,가정,그대로,SP_HO,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_HO.svg,2c061bc4ddbc68c18f67913bf27624cad66c0195
+SP_ET,손글씨 서약서,도덕,그대로,SP_ET,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_ET.svg,ad52aa893d7aca29dd77f5849c30354b4604664c
+SP_SO,환승 카드,사회,그대로,SP_SO,기존 유물 SVG를 그대로 연결한다.,,src/ui/mintCassette/mint/relics/SP_SO.svg,d3670d9216504b6ca85938c0edfb92dc70126bd4
+R55,두 짝 다 왼발,공통,후속 승계,R05,트랙화 실루엣을 그대로 쓴다. 효과 교체 후에도 같은 해금 칸에 둔다.,R05,src/ui/mintCassette/mint/relics/R05.svg,cd97a83a8bf9c69f634c4d584ed2da8eac8745dd
+R56,자리 맡은 독서대,영어,후속 승계,R08,접힌 철제 독서대 실루엣을 승계한다.,R08,src/ui/mintCassette/mint/relics/R08.svg,1c1ea3f2714c436e1ac66fd9ee4090254982339f
+R57,늘어진 카세트,음악,후속 승계,R30,기존 보라색 테이프와 풀린 줄을 유지한다.,R30,src/ui/mintCassette/mint/relics/R30.svg,908626b5d34dd34ec439fb17309c25699e624000
+R58,마른 붓,미술,후속 승계,R34,납작붓과 물방울을 그대로 사용한다.,R34,src/ui/mintCassette/mint/relics/R34.svg,5b240bc0bdf93034ec5b30d1cc2ce2e981f1f3ce
+R59,빨간 줄 세 개,국어,카드 전환,MA01,채점지와 연필을 남기고 하단 여백에 짧은 빨간 획 셋을 둔다.,,src/ui/mintCassette/mint/cards/MA01.svg,7c30e7923df6d5aa8705691d929d3fecfeccacb1
+R60,서술형 모범 답안,영어,카드 전환,KO07,종이와 방패를 남기고 여백을 덜어 낸다.,,src/ui/mintCassette/mint/cards/KO07.svg,daabd1c1aafaead542eb01ab47e5341940aad587
+R61,돌아온 컴퍼스,수학,카드 전환,MA12,컴퍼스와 짧은 자를 한 묶음으로 정사각형에 맞춘다.,,src/ui/mintCassette/mint/cards/MA12.svg,5131cb0506177d836dd40c0047c2d92f5e836015
+R62,깨진 시험관,과학,신규 시안,NEW,금이 간 시험관 끝에서 보라색 한 방울이 떨어진다. 초록 시약과 굵은 남색 테두리.,,art/Concepts.png,
+R63,당번용 연필깎이,기술,카드 전환,MA17,레버와 연필 부스러기를 남긴다. 작은 눈금은 생략한다.,,src/ui/mintCassette/mint/cards/MA17.svg,9c46c9b8b2da587a5586105f7e6594352599144d
+R64,로켓 크레파스,미술,카드 전환,AR04,날아가는 크레용과 불꽃 꼬리를 남기고 점 장식은 뺀다.,,src/ui/mintCassette/mint/cards/AR04.svg,ac1faf6d1dabb6a48cf52d9567bcd90f7f11d229
+R65,합주부 악보,음악,카드 전환,MU08,악보와 작은 방패를 유지해 R29의 펼친 보면대와 구별한다.,,src/ui/mintCassette/mint/cards/MU08.svg,a3b9bfd059e8190b48aab2083f95227495d4b4be
+R66,찢어진 체육복,체육,신규 시안,NEW,번호 없는 주황 운동복의 옆선이 크게 찢어진 모습. R50의 금메달과 구별한다.,,art/Concepts.png,
+R67,출토품 보관함,역사,카드 전환,HI02,유리 진열장과 안의 토기를 확대한다.,,src/ui/mintCassette/mint/cards/HI02.svg,d8481b0fa6fab2c176e7d34643f6a7b0c1e86d30
+R68,마지막 한 입,가정,카드 전환,HO03,젓가락과 한 입 남은 반찬의 대각 구도를 살린다.,,src/ui/mintCassette/mint/cards/HO03.svg,08cc4954fe2b8f3e874e330f051c32136991ebf5
+R69,단톡방 알림 끄기,도덕,카드 전환,ET04,말풍선과 자물쇠를 크게 남긴다.,,src/ui/mintCassette/mint/cards/ET04.svg,eb89c24ca6a75f9ae078eac6825a15c43a586561
+R70,영수증 챙겼지?,사회,카드 전환,MA20,지갑 위 영수증을 길게 보이게 하고 숫자는 넣지 않는다.,,src/ui/mintCassette/mint/cards/MA20.svg,b70a60293a499ff2deaa5d5e7e8c37c80699232d
+R71,다트부 과녁,공통,카드 전환,MA04,과녁과 꽂힌 화살을 한 덩어리로 남긴다.,,src/ui/mintCassette/mint/cards/MA04.svg,6c10d9b76a5710eb064816f5c2254f76995ee668
+R72,공 두 개로 피구,공통,카드 전환,PE20,두 공 사이의 한 방향 화살표를 굵게 한다.,,src/ui/mintCassette/mint/cards/PE20.svg,5f528bba712393d32c4d9cfb1367bcec9f9d8d88
+R73,병뚜껑 멀리 보내기,공통,카드 전환,SC12,날아가는 병뚜껑의 속도선을 살린다.,,src/ui/mintCassette/mint/cards/SC12.svg,cd020dba68972924eeb27e8df07a8bee7f46d9db
+R74,잠기지 않는 수도꼭지,공통,카드 전환,SC03,수도꼭지와 물방울만 남기고 정중앙에 둔다.,,src/ui/mintCassette/mint/cards/SC03.svg,921566635cb55122527599ae5f91729fe7dc0fd9
+R75,당번의 달걀프라이,공통,카드 전환,HO17,팬과 계란을 유지하고 외곽의 작은 별을 줄인다.,,src/ui/mintCassette/mint/cards/HO17.svg,86be47074b5657590c4b4b0a3ff26f6b39c55870
+R76,짝짝이 슬리퍼,공통,카드 전환,MU16,두 색 슬리퍼의 간격을 좁혀서 한 쌍으로 읽히게 한다.,,src/ui/mintCassette/mint/cards/MU16.svg,7ea90da2c26c0192f0ecf776fb1fc6e3275b81c9
+B01,매점 외상 장부,시험,카드 전환,SO04,장부와 동전을 겹치고 금색 모서리를 추가한다.,,src/ui/mintCassette/mint/cards/SO04.svg,6c662e7237b0792fb105f611fb457b796ceb2b45
+B02,무단조퇴증,시험,카드 전환,HI17,출입 금지줄과 작은 통행증을 한 실루엣으로 묶는다.,,src/ui/mintCassette/mint/cards/HI17.svg,ac3e1cd8417963ad341a52146f2c0960faab1a05
+B03,급식 검식표,시험,카드 전환,HO19,도시락 위 돋보기와 체크 표시를 살린다.,,src/ui/mintCassette/mint/cards/HO19.svg,cb9a211074bfd0ddd46142addce500da0eeedde8
+B04,뒤집힌 모래시계,시험,카드 전환,HI05,모래가 위로 떨어지도록 새 모래알 두 점과 화살표를 더한다.,,src/ui/mintCassette/mint/cards/HI05.svg,60a5dada39eb9328516b24bab5fdb7fff2d4f2dc
+B05,전교 1등 성적표,시험,카드 전환,HI20,학사모와 종을 성적표 윗부분에 얹는다.,,src/ui/mintCassette/mint/cards/HI20.svg,4547e5918bdded8461273ec19cdc744d063a6527
+B06,압수된 휴대폰,시험,신규 시안,NEW,민트색 잠금 봉투 밖으로 주황 휴대폰과 진동 표시가 살짝 보인다.,,art/Concepts.png,
+B07,시험 직전 쪽지,시험,카드 전환,SO06,봉투의 동전을 접힌 쪽지로 바꾼다.,,src/ui/mintCassette/mint/cards/SO06.svg,a573eda32461ea9da5d1b8cd5be4ef9a0b9eb7b6
+B08,분실한 학생증,시험,신규 시안,NEW,빈 학생증 케이스와 끊어진 목걸이 줄. 얼굴과 글자는 넣지 않는다.,,art/Concepts.png,
+B09,4번 타자의 배트,시험,카드 전환,PE14,배트와 공 주위에 홈런 궤적 하나를 더한다.,,src/ui/mintCassette/mint/cards/PE14.svg,ce7b2b0584a1b46166745a7b89425b1d90e9efc3
+B10,앵콜 방송,시험,카드 전환,MU14,확성기 끝에 짧은 금색 음파 세 줄을 붙인다.,,src/ui/mintCassette/mint/cards/MU14.svg,f1c9e919f9f7402d52d4dc24c06066a363aa93f6
+B11,미술실 상설 전시,시험,카드 전환,AR14,기둥 사이에 작은 전시 액자를 넣고 받침을 금빛으로 한다.,,src/ui/mintCassette/mint/cards/AR14.svg,48174a3d21e91f249a6b767c722d64f6680d5962
+B12,학급비 비상금,시험,카드 전환,MA06,열린 지갑과 빠져나가는 금화 한 개를 강조한다.,,src/ui/mintCassette/mint/cards/MA06.svg,ad5d8baad769fc9ce04925792427f92823d59fa4
+B13,뒤집힌 시간표,시험,신규 시안,NEW,수업 칸 위에 방향이 반대인 화살표 두 개.,,art/Second.png,
+B14,찢어진 출석부,시험,신규 시안,NEW,사람 셋과 찢긴 모서리가 보이는 출석부.,,art/Second.png,
+B15,인쇄실 복사기,시험,신규 시안,NEW,민트 복사기의 위아래에 같은 시험지 두 장.,,art/Second.png,
+B16,백지 답안지,시험,신규 시안,NEW,이름조차 쓰지 않은 흰 답안지와 연필.,,art/Second.png,
+B17,방송부 믹서,시험,신규 시안,NEW,과목 색을 띤 세 개의 페이더와 채널 노브.,,art/Second.png,
+B18,보건실 헌혈팩,시험,신규 시안,NEW,붉은 수액 주머니에 하트와 한 가닥 튜브.,,art/Second.png,
+B19,터진 책가방,시험,신규 시안,NEW,민트 가방 위로 색색의 책이 튀어나온다.,,art/Second.png,
+B20,오답노트,시험,신규 시안,NEW,산호색 스프링 공책에 굵은 오답 표시.,,art/Second.png,
+B21,교무실 파쇄기,시험,신규 시안,NEW,보라색 파쇄기 아래로 세로 종잇조각이 내려온다.,,art/Second.png,
+B22,짝꿍 책상,시험,신규 시안,NEW,나란히 붙어 있는 나무 책상 두 개.,,art/Second.png,
+B23,묵언 수행 팻말,시험,신규 시안,NEW,붉은 빗금이 있는 음소거 표지와 손잡이.,,art/Second.png,
+B24,졸업앨범,시험,신규 시안,NEW,"두꺼운 남색 표지와 금색 학사모, 짧은 책갈피.",,art/Second.png,

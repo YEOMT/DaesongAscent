@@ -1,3 +1,4 @@
+import { relics091 } from '../content/relics091'
 import { describe08 } from './v08/copy08'
 import { row09, description09 } from '../content/cards09'
 import { ink09, summary09 } from './v09/copy09'
@@ -65,12 +66,33 @@ export function upgradeName(id: string, upgrade = 0, temporaryUpgrade = false) {
   return temporaryUpgrade ? '임시' : upgrade ? '강화' : ''
 }
 export function cardName(id: string, ruleset?: string, up: number | boolean = 0) {
-  if (ruleset === runRuleset09 && row09[id]) return row09[id].name + (up ? '+' : '')
+  if ((ruleset === runRuleset09 || ruleset === 'run-0.9.1') && row09[id])
+    return row09[id].name + (up ? '+' : '')
   const current = isBuildRuleset(ruleset) && cardUI[id]
   const name = skinName(id, displayHero, current ? current.displayName : (cards[id]?.name ?? id))
   return name + (upgradeName(id, Number(up)) && !name.endsWith('+') ? '+' : '')
 }
+export function relicView(id: string, ruleset?: string): (typeof relicUI)[string] {
+  const row = relics091[id]
+  const legacy = relicUI[id]
+  if (!row || row.decision === '제외' || (legacy && ruleset !== 'run-0.9.1')) return legacy
+  return {
+    id,
+    displayName: row.name,
+    legacyName: legacy?.legacyName ?? row.name,
+    subject: row.subject,
+    effectText: ink09([row.effect, row.cost].filter(Boolean).join(' ')),
+    usesPerBattle: Number(row.limit.match(/전투 (\d+)회/)?.[1] ?? 0),
+    lore: legacy?.lore ?? '',
+    unlockPoints: 0,
+    art: row.file,
+  }
+}
 export function relicName(id: string, ruleset?: string) {
+  if (ruleset === 'run-0.9.1' || !relicUI[id]) {
+    const view = relicView(id, ruleset)
+    if (view) return view.displayName
+  }
   return isBuildRuleset(ruleset) && relicUI[id] ? relicUI[id].displayName : advancedLabel(id)
 }
 
@@ -145,7 +167,7 @@ export function cardView({
   temporaryUpgrade,
   processed = 0,
 }: CardIdentity) {
-  const modern = ruleset === runRuleset09 && row09[id]
+  const modern = (ruleset === runRuleset09 || ruleset === 'run-0.9.1') && row09[id]
   const state = modern
     ? temporaryUpgrade
       ? '임시'
@@ -181,7 +203,9 @@ export function cardView({
     hand[0] = face[0] = main + (id === 'BA03' ? ' · [debuff|빈틈 ' + card.ops[1][1] + ']' : '')
   }
   const copy08 =
-    !modern && (ruleset === runRuleset08 || ruleset === runRuleset09) && describe08(card, !!state, processed)
+    !modern &&
+    (ruleset === runRuleset08 || ruleset === runRuleset09 || ruleset === 'run-0.9.1') &&
+    describe08(card, !!state, processed)
   const detail = modern ? row.detail : copy08 || explanation(card, processed, face, row.detail)
   if (copy08) face.splice(0, face.length, copy08)
   const flags = [

@@ -1,4 +1,5 @@
 import { basic09, paint09, row09, stronger09 } from '../content/cards09'
+import { Ordinary091, ordinaryProc091 } from './ordinary091'
 import { fact09 } from './exam09'
 import { move, draw } from './setup'
 import { beforeHit09, afterHit09, respondCard09, begin09, close09, poison09 } from './responses09'
@@ -34,6 +35,7 @@ const active = (s: CombatState) => s.phase !== 'WON' && s.phase !== 'LOST'
 /** Each operation belongs to the engine transaction. Choices persist only identifiers. */
 export class LessonBattle {
   readonly a: Action09
+  readonly ordinary?: Ordinary091
   constructor(port: Port) {
     this.a = {
       ...port,
@@ -56,6 +58,7 @@ export class LessonBattle {
         }
       },
     }
+    if (port.s.ruleset === 'run-0.9.1') this.ordinary = new Ordinary091(this.a)
   }
   get s() {
     return this.a.s
@@ -108,6 +111,7 @@ export class LessonBattle {
   // Count DRAW events, never selections, creations, recovery or opening hands.
   extra(count: number) {
     const { t, k } = this
+    if (this.ordinary && active(this.s)) count = this.ordinary.extra(count)
     if (!count || !active(this.s)) return
     add(t, 'extra', count)
     if (k.KO20) {
@@ -138,6 +142,46 @@ export class LessonBattle {
     const { s, l } = this
     move(s, this.a.events, 'hand', physical09(s, u) ? 'discard' : 'exhaust', s.hand.indexOf(u))
     if (physical09(s, u) && !l.thrown.includes(u)) l.thrown.push(u)
+  }
+  discarded091(uids: string[], locked = true) {
+    const uid = this.ordinary?.discarded(uids, locked)
+    if (uid) this.recover(uid, 1)
+  }
+  // Fusions retain their own resolver. Share only direct-play counters, actual
+  // payments and hit bonuses, leaving their original targeting/order untouched.
+  fusionStart091(card: Card) {
+    if (!this.ordinary) return
+    this.l.source = this.a.uid
+    delete this.t.painted
+    this.t.comeback091 = Number(this.p.hp * 2 <= this.p.maxHp || (this.p.lastLoss ?? 0) >= 8)
+    this.ordinary.start(card.cost, card.kind === 'ATTACK')
+  }
+  fusionHit091(n: number, area: boolean) {
+    if (!this.ordinary || this.s.gifts091?.current?.replay) return n
+    return this.ordinary.firstHit(n, area)
+  }
+  fusionFinish091(card: Card, discount: number) {
+    if (!this.ordinary || !active(this.s)) return
+    let heat = 0,
+      hp = 0,
+      momentum = 0
+    for (const event of this.a.events) {
+      if (event.type === 'RESOURCE_CHANGED' && event.target === 'student') {
+        const paid = Math.max(0, Number(event.before) - Number(event.after))
+        if (event.resource === 'heat') heat += paid
+        if (event.resource === 'momentum') momentum += paid
+        if (event.resource === 'hp') {
+          hp += paid
+          if (event.after > event.before) this.ordinary.recovered(Number(event.after) - Number(event.before))
+        }
+      }
+      if (event.type === 'DAMAGE' && event.direct && event.damage >= 15 && ordinaryProc091(this.a, 'R71'))
+        this.a.nextEnergy(2)
+    }
+    this.ordinary.finish(card.kind === 'ATTACK', !!this.t.comeback091, discount, heat, hp, false, momentum)
+  }
+  carry091() {
+    this.ordinary?.carry()
   }
   private recover(u: string, off = 0) {
     const { s } = this
@@ -179,6 +223,7 @@ export class LessonBattle {
       this.a.change('hp', this.p.hp + amount)
       add(this.k, 'healed', amount)
       this.t.healed = 1
+      this.ordinary?.recovered(amount)
     }
   }
   private echo(r: Echo09, factor = 1, cap = Infinity) {
@@ -192,7 +237,11 @@ export class LessonBattle {
     const { l, s, t } = this
     fact09(s, 'paintApplied')
     t.painted = 1
-    if (!take(t, 'AR17')) delete l.paint
+    if (
+      !take(t, 'AR17') &&
+      !(this.ordinary && basic09(this.id) && physical09(s, this.uid) && ordinaryProc091(this.a, 'SP_AR'))
+    )
+      delete l.paint
     delete l.taped
     if (basic09(this.id) && take(t, 'AR06'))
       this.copy(this.uid, Math.max(0, face09(s, this.uid).cost - (t['up/AR06'] ? 2 : 1)))
@@ -213,18 +262,30 @@ export class LessonBattle {
     if (!amounts.length) return
     const sports = !!(t.PE02 || t.PE05)
     let n = amounts[0] + take(t, 'SC05') + take(t, 'KO09/' + this.uid) + take(t, 'bonus')
-    if (id.startsWith('SC') && take(t, 'SC16')) n = Math.floor(n * (t['up/SC16'] ? 1.75 : 1.5))
+    // A shared AOE value must not spread a first-target relic across enemies.
+    const bonus = !basic09(id) && !record.attack && this.ordinary ? this.ordinary.preBonus() : 0
+    let following = n
+    n += bonus
+    if (id.startsWith('SC') && take(t, 'SC16')) {
+      const scale = t['up/SC16'] ? 1.75 : 1.5
+      n = Math.floor(n * scale)
+      following = Math.floor(following * scale)
+    }
     if (basic09(id)) n += take(t, 'SC14')
     if (single) n = (n + take(t, 'PE05')) * (take(t, 'PE02') ? 2 : 1)
-    n = Math.max(0, n - take(t, 'ET17'))
+    const penalty = take(t, 'ET17')
+    n = Math.max(0, n - penalty)
+    following = Math.max(0, following - penalty)
     let spread = false
     if (l.paint === 'AR01' && !id.startsWith('AR')) {
       n += t['up/AR01'] ? 7 : 5
+      following += t['up/AR01'] ? 7 : 5
       this.usePaint()
     }
     if (l.paint === 'AR11') {
       a.block(n - half(n))
       n = half(n)
+      following = half(following)
       this.usePaint()
     }
     if (l.paint === 'AR02' && !area) {
@@ -238,23 +299,38 @@ export class LessonBattle {
       amounts = this.split(n, 3, t['up/AR05'] ? 2 : 1)
     } else if (single && t.MU16) amounts = this.split(n, 3, take(t, 'MU16') - 1)
     else amounts[0] = n
-    const other = this.live.filter((v) => v !== enemy)
+    const focus = enemy ?? this.target ?? this.live[0]
+    const other = this.live.filter((v) => v !== (this.ordinary && !area ? focus : enemy))
     const decal = !area && take(t, 'AR04'),
       mural = !area && take(t, 'AR08'),
       pop = !area && take(t, 'AR14'),
       cymbal = take(t, 'MU07')
-    const targets = area ? this.live : [enemy ?? this.target ?? this.live[0]]
+    const targets = area ? this.live : [focus]
     for (const e of targets) {
       if (!e?.hp || !active(s)) continue
       for (const [i, value] of amounts.entries()) {
         if (!e.hp || !active(s)) break
-        const damage = value + (spread && !other.length && (!i || dots) ? 2 : 0)
-        if (!i && !record.attack) {
+        const firstHit = !i && !record.attack
+        let damage =
+          area && bonus && !firstHit && !i
+            ? following
+            : value + (spread && !other.length && (!i || dots) ? 2 : 0)
+        if (firstHit) {
+          if (this.ordinary) damage = this.ordinary.firstHit(damage, area || id === 'ET13')
           record.attack = damage
           record.target = e.instanceId
         }
         if (id.startsWith('PE') || (sports && basic09(id))) fact09(s, 'maxSportsHit', damage)
+        const before = e.hp
         a.direct(e, damage, i + 1)
+        this.ordinary?.afterHit(
+          e,
+          before,
+          damage,
+          !area && id !== 'ET13',
+          other.find((v) => v !== e && v.hp),
+          firstHit,
+        )
         if (spread && other[0]?.hp && (!i || dots)) a.auto(other[0], half(value), 'machine')
         if (i) continue
         if (decal) {
@@ -275,6 +351,7 @@ export class LessonBattle {
       craft = l.marks[uid],
       flip = l.paint === 'AR16'
     let n = Number(card.ops[0][1])
+    if (this.ordinary && (id === 'BA02') === flip) n += this.ordinary.preBonus()
     if (t['split/' + uid]) n = half(n)
     if (craft) {
       fact09(s, 'craftedUsed')
@@ -297,8 +374,10 @@ export class LessonBattle {
     if (l.paint === 'AR03') n *= 2
     if (flip || stamp || l.paint === 'AR03' || l.paint === 'AR15') this.usePaint()
     if ((id === 'BA02') !== flip) {
+      n += this.ordinary?.basicBonus() ?? 0
+      const before = this.p.block
       a.block(n)
-      this.record.block = n
+      this.record.block = this.ordinary ? this.p.block - before : n
     } else {
       this.attack([n])
       if (t.HO05) {
@@ -352,6 +431,7 @@ export class LessonBattle {
     const d = { uid, remaining: device09[id], power: powers[id], target: l.target }
     l.devices = l.devices.filter((v) => v.uid !== uid)
     if (l.devices.length >= (k.TE20 ? 2 : 1)) l.devices.shift()
+    this.ordinary?.install(d)
     l.devices.push(d)
     if (d.target) this.t['aim/' + uid] = 1
     if (k.TE20) this.device(d)
@@ -382,6 +462,7 @@ export class LessonBattle {
       cost = (v: string) => face09(s, v).cost
     const bottom = (v: string) => move(s, a.events, 'hand', 'draw', s.hand.indexOf(v))
     const d = l.devices.find((x) => x.uid === u)
+    const before = l.thrown.length
     const choose = a.choose
     delete l.pending
     if (kind.endsWith('aim')) {
@@ -607,9 +688,16 @@ export class LessonBattle {
         a.credit(-s.dawn!.trade)
         break
     }
+    if (this.ordinary) {
+      for (const uid of l.thrown.slice(before)) t['discard091/' + uid] = 1
+      if (!l.pending) {
+        const drops = l.thrown.filter((uid) => take(t, 'discard091/' + uid))
+        if (drops.length) this.discarded091(drops, false)
+      }
+    }
     this.essay()
   }
-  play(c: PlayCommand, card: Card, base: number, extra: number) {
+  play(c: PlayCommand, card: Card, base: number, extra: number, discount = 0) {
     const { s, l, a, t, k, p } = this,
       { uid } = c,
       { id } = card,
@@ -627,15 +715,21 @@ export class LessonBattle {
     t.actualBeat = b
     const x = l.expression.at(-2)!,
       y = l.expression.at(-1)!,
-      z = id === 'MA12' ? y : base + (l.shifted[uid] || 0)
+      z =
+        id === 'MA12' || (c.repeat091 && this.ordinary && ordinaryProc091(a, 'R32'))
+          ? y
+          : base + (l.shifted[uid] || 0)
     const ba = basic09(id),
       subject = subject09(s, uid)
-    const saved = s.festival!.saved - (base - card.cost)
+    const saved = s.festival!.saved - (s.gifts091 ? discount : base - card.cost)
     const hp = hp09[id],
       heat = p.heat,
       m = p.momentum,
       comeback = p.hp * 2 <= p.maxHp || (p.lastLoss || 0) >= 8
     const beforeBlock = s.festival!.gained
+    const paidInstallation = !!device09[id] && (id === 'TE02' ? p.parts > 0 : parts09[id] > 0)
+    const lunch = s.dawn!.lunch
+    this.ordinary?.start(card.cost, card.kind === 'ATTACK')
     if (extra) t.bonus = extra
     if (third && physical09(s, uid)) fact09(s, 'thirdBeatPlayed')
     if (physical09(s, uid) && l.stash.includes(uid)) fact09(s, 'storedUsed')
@@ -1174,6 +1268,18 @@ export class LessonBattle {
     this.prints()
     if (hidden && l.taped && !l.paint) l.paint = hidden
     l.expression.push(z)
+    if (this.ordinary && active(s)) {
+      if (s.dawn!.lunch < lunch) this.ordinary.emptyLunch(lunch - s.dawn!.lunch, id === 'HO10')
+      this.ordinary.finish(
+        card.kind === 'ATTACK',
+        comeback,
+        discount,
+        heatCost,
+        hp ?? 0,
+        paidInstallation,
+        m - p.momentum,
+      )
+    }
     delete t.bonus
   }
   private strip(e: Enemy, n: number) {
@@ -1216,11 +1322,15 @@ export class LessonBattle {
       if (!active(s)) return
       this.device(d)
       d.remaining--
-      if (!d.remaining && active(s) && a.relic('SP_TE')) d.remaining++
+      if (!d.remaining && active(s)) {
+        if (this.ordinary) this.ordinary.expire(d)
+        else if (a.relic('SP_TE')) d.remaining++
+      }
     }
     l.devices = l.devices.filter((v) => v.remaining > 0)
     if (!active(s)) return
     poison09(a)
+    this.ordinary?.close()
     for (const key of ['KO20', 'SO14']) if (k[key]) k[key]--
     l.previous = [...s.played]
     for (let i = s.hand.length - 1; i >= 0; i--)
@@ -1240,7 +1350,7 @@ export class LessonBattle {
     l.fresh = []
     delete l.source
     delete l.target
-    delete l.paint
+    if (!take(k, 'R36')) delete l.paint
     l.beat = s.dawn?.music ? 3 : take(k, 'resetBeat') || l.beat
     begin09(a)
     if (l.taped && s.hand.includes(l.taped.uid)) l.paint = l.taped.paint
@@ -1269,10 +1379,19 @@ export class LessonBattle {
       this.change('energy', energy)
       if (p.energy > before) {
         fact09(s, 'returnedEnergy', p.energy - before)
-        if ((s.draw.length || s.discard.length) && a.relic('R41')) a.nextDraw(1)
+        if (
+          (s.draw.length || s.discard.length) &&
+          (!this.ordinary ? a.relic('R41') : s.dawn!.lunch > 0 && ordinaryProc091(a, 'R41'))
+        )
+          a.nextDraw(1)
       }
-      if (s.dawn!.lunch) a.food(-s.dawn!.lunch)
+      if (s.dawn!.lunch) {
+        const boxes = s.dawn!.lunch
+        a.food(-boxes)
+        this.ordinary?.emptyLunch(boxes)
+      }
     }
+    this.ordinary?.begin()
     for (const v of [...l.stored]) {
       if (v.kind === 'KO15') {
         move(s, a.events, 'exhaust', 'draw', s.exhaust.indexOf(v.uid))

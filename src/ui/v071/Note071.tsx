@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import eventCopy from '../v072/event-copy072.json'
 import scenes from '../../data071/event-scenes.json'
 import { RelicPicture } from '../Art041'
-import { cardUI, displayCopy, relicUI } from '../catalog041'
+import { cardUI, displayCopy, relicView } from '../catalog041'
 import { Glyph } from '../Glyph'
 import { MintIcon } from '../mintCassette/MintIcon'
 import type { Room05 } from '../../run/types'
@@ -106,7 +106,7 @@ export function Changes071({ gain, compact = false }: { gain: Gain; compact?: bo
       {gain.relic && (
         <span data-change071="relic">
           <RelicPicture id={gain.relic} />
-          {relicUI[gain.relic]?.displayName}
+          {relicView(gain.relic)?.displayName}
         </span>
       )}
       {gain.item && <span>{displayCopy(gain.item)}</span>}

@@ -74,11 +74,20 @@ export function activateRelic(stage: HTMLElement, cue: RelicCue) {
   const icon = stage.querySelector<HTMLElement>('[data-relic="' + cue.id + '"]>span')
   if (!icon) return
   if (cue.icon)
-    icon.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], {
-      id: animationId,
-      duration: 180,
-      easing: 'ease-in-out',
-    })
+    icon.animate(
+      page.hasAttribute('data-gifts')
+        ? [
+            { filter: 'none' },
+            { filter: 'brightness(1.45) drop-shadow(0 0 4px #57f0c2)' },
+            { filter: 'none' },
+          ]
+        : [{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }],
+      {
+        id: animationId,
+        duration: 180,
+        easing: 'ease-in-out',
+      },
+    )
   if (cue.target) {
     const target = targetOf(page, cue)
     if (target) sparkle(stage, target, cue.id)

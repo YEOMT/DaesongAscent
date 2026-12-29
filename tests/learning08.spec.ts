@@ -61,7 +61,7 @@ test('08 · 지도 수강과 연구 도감, 표지 적용, 두 자리 이어하�
   await expect(button('open-lab')).toHaveCount(0)
   await shot('start')
   await click('learning')
-  await expect(page.locator('[data-testid^=node-]')).toHaveCount(93)
+  await expect(page.locator('[data-testid^=node-]')).toHaveCount(95)
   await button('node-MA.legendary').focus()
   await page.keyboard.press('Enter')
   await expect(button('study-remaining')).toContainText('37점')

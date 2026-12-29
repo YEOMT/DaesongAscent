@@ -351,8 +351,13 @@ function possible(s: Run09, id: string, d: Sources) {
   }
 }
 
-function availability(s: Run09, deck: RunCard[]) {
+export function availability(s: Run09, deck: RunCard[]) {
   const d = sources(deck, s.hp, s.relics)
+  if (s.ruleset === 'run-0.9.1') {
+    if (s.relics.includes('R62') && d.heat && d.live.some((c) => hasHeatCost(c.id) || c.id === 'SC14'))
+      d.poison = true
+    if (s.relics.includes('B16')) d.discard = true
+  }
   const usable = d.singles.filter((c) => s.enrolled.includes(c.subject!) && possible(s, c.id, d))
   const courses = new Set(usable.map((c) => c.subject))
   const multiple = s.stage > 1 && courses.size >= 2
@@ -397,36 +402,42 @@ export function trialOffer09(s: Run09, id: string) {
 }
 
 export function validDeck09(deck: readonly RunCard[]) {
+  return (
+    deck.filter((c) => !c.temporary && (c.type === 'subject' || c.type === 'basic')).length >= 5 &&
+    hasAttack09(deck)
+  )
+}
+
+export function hasAttack09(deck: readonly RunCard[]) {
   const d = sources(deck, 80, [])
   return (
-    d.live.length >= 5 &&
-    (d.pen ||
-      d.has(
-        'KO01',
-        'KO04',
-        'KO16',
-        'MA01',
-        'MA02',
-        'MA05',
-        'MA06',
-        'MA11',
-        'MA13',
-        'MA16',
-        'MA19',
-        'PE03',
-        'PE06',
-        'PE14',
-        'PE15',
-        'PE17',
-        'PE19',
-        'TE02',
-        'HI01',
-        'HI02',
-        'HI03',
-        'HI16',
-      ) ||
-      (d.direct && d.has('KO05')) ||
-      (d.guard && d.has('EN01', 'EN10', 'EN13', 'EN16')))
+    d.pen ||
+    d.has(
+      'KO01',
+      'KO04',
+      'KO16',
+      'MA01',
+      'MA02',
+      'MA05',
+      'MA06',
+      'MA11',
+      'MA13',
+      'MA16',
+      'MA19',
+      'PE03',
+      'PE06',
+      'PE14',
+      'PE15',
+      'PE17',
+      'PE19',
+      'TE02',
+      'HI01',
+      'HI02',
+      'HI03',
+      'HI16',
+    ) ||
+    (d.direct && d.has('KO05')) ||
+    (d.guard && d.has('EN01', 'EN10', 'EN13', 'EN16'))
   )
 }
 

@@ -1,3 +1,4 @@
+import { is091 } from './types'
 import { roll05, sample05 } from './map05'
 import { pool05 } from './pool05'
 import { expose } from './profile'
@@ -29,7 +30,7 @@ export function majorOptions(s: Run07, subject: Subject07) {
     : []
   const candidates = ok ? pool05(s, subject).map(rarity06) : []
   return {
-    intern: ok && (!is09(s) || subject !== 'SO' || relicEligible09(s, 'SP_SO')),
+    intern: ok && (is091(s) || !is09(s) || subject !== 'SO' || relicEligible09(s, 'SP_SO')),
     edit: editable.length > 0,
     contest: candidates.includes('희귀') && candidates.includes('전설'),
     editable,

@@ -1,3 +1,5 @@
+import { ExamGifts091, CardPick091 } from '../Gifts091'
+import { is091, replacement091, mustTake091 } from '../../run'
 import palette from '../../data08/palette.json'
 import teachers08 from '../../data08/teachers.json'
 import { due08 } from '../../run/study08'
@@ -209,7 +211,7 @@ function Draft({ s, send }: Actions05) {
           보상 다시 뽑기
         </button>
       )}
-      {!starter && (
+      {!starter && !mustTake091(s) && (
         <button
           data-testid="skip-reward"
           onClick={() => send({ kind: 'REWARD', offerId: s.offer!.id, card: null })}
@@ -221,6 +223,7 @@ function Draft({ s, send }: Actions05) {
   )
 }
 function Reward({ s, send }: Actions05) {
+  if (is091(s) && s.phase === 'EXAM_GIFT') return <ExamGifts091 s={s} send={send} />
   const choose = (id: string | null) => send({ kind: 'RELIC', id, visitId: s.visitId })
   return (
     <>
@@ -231,7 +234,7 @@ function Reward({ s, send }: Actions05) {
       <div className="relics05">
         {s.relicOffer.map((id) => (
           <button key={id} data-testid={'relic-' + id} onClick={() => choose(id)}>
-            <Relic05 id={id} />
+            <Relic05 ruleset={s.ruleset} id={id} />
           </button>
         ))}
       </div>
@@ -261,11 +264,19 @@ export function Ascent05({
   preferences,
   gear,
   home,
-  send,
+  send: dispatch,
   practice,
   retry,
   revealTab,
 }: Props) {
+  const [successor, rebind] = useState<RunAction>()
+  function send(action: RunAction) {
+    if (replacement091(s, action)?.length) {
+      rebind(action)
+      return
+    }
+    dispatch(action)
+  }
   const [panel, open] = useState<'deck' | 'review' | 'relics' | 'history'>()
   const [detail, inspect] = useState<PageRun['deck'][number]>()
   const [selection, review] = useState<[string, string?]>()
@@ -446,6 +457,17 @@ export function Ascent05({
           </div>
         </>
       )}
+      {successor && (
+        <Modal title="예약할 카드 다시 선택" close={() => rebind(undefined)}>
+          <CardPick091
+            cards={replacement091(s, successor) ?? []}
+            choose={(uid) => {
+              dispatch({ ...successor, successor091: uid } as RunAction)
+              rebind(undefined)
+            }}
+          />
+        </Modal>
+      )}
       {panel && (
         <Modal
           title={
@@ -517,11 +539,11 @@ export function Ascent05({
               {is07(s) && s.majorRelic && (
                 <div className="sp07">
                   <b>심화 유물</b>
-                  <Relic05 id={s.majorRelic} />
+                  <Relic05 ruleset={s.ruleset} id={s.majorRelic} />
                 </div>
               )}
               {s.relics.length
-                ? s.relics.map((id) => <Relic05 key={id} id={id} />)
+                ? s.relics.map((id) => <Relic05 ruleset={s.ruleset} key={id} id={id} />)
                 : is07(s) && s.majorRelic
                   ? null
                   : '아직 유물이 없습니다.'}

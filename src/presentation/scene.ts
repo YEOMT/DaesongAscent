@@ -54,7 +54,8 @@ export function scene(
     committed,
   )
   const flash = dawnSchedule(before, frames, cuts, committed)
-  const modern = (before.ruleset === runRuleset08 || before.ruleset === runRuleset09)
+  const modern =
+    before.ruleset === runRuleset08 || before.ruleset === runRuleset09 || before.ruleset === 'run-0.9.1'
   const watch = impactClock08()
   const promise = resolution(before, events)
   const gradeCues = gradeCues09(cuts, before, events)
@@ -695,11 +696,15 @@ export function scene(
         paint.illustration,
       )
     }
-    for(const cue of gradeCues.get(cut) ?? []){
-      const art=drawGrade09(cue,ms,reduced,cheap)
-      if(art)paint.illustration(cue.hit ? targetOf(cue.hit) : actors.student.guard(),
-        Math.max(0.56,Math.min(1,actors.student.unit())),
-        {'data-grade09':cue.grade,'data-activation09':cue.id},art)
+    for (const cue of gradeCues.get(cut) ?? []) {
+      const art = drawGrade09(cue, ms, reduced, cheap)
+      if (art)
+        paint.illustration(
+          cue.hit ? targetOf(cue.hit) : actors.student.guard(),
+          Math.max(0.56, Math.min(1, actors.student.unit())),
+          { 'data-grade09': cue.grade, 'data-activation09': cue.id },
+          art,
+        )
     }
     if (!reduced && first && age >= 0 && age < 115 && (id === 'HI18' || id === 'SO17')) {
       const from = actors[first.target].hurt()
@@ -1016,7 +1021,13 @@ export function animateBattle(
       const time = Math.max(previous, now)
       // A long first layout on a tablet must not consume the whole wind-up.
       const delta = time - previous
-      elapsed += (pace && before.ruleset !== runRuleset08 && before.ruleset !== runRuleset09 ? Math.min(delta, 50) : delta) * current.speed
+      elapsed +=
+        (pace &&
+        before.ruleset !== runRuleset08 &&
+        before.ruleset !== runRuleset09 &&
+        before.ruleset !== 'run-0.9.1'
+          ? Math.min(delta, 50)
+          : delta) * current.speed
       previous = time
       if (!current.speed || !animation || !stage.isConnected || document.hidden) return skip()
       animation.render(
@@ -1033,7 +1044,8 @@ export function animateBattle(
   }
   if (document.hidden || !stage.isConnected) skip()
   else if (!options.speed) {
-    if ((before.ruleset === runRuleset08 || before.ruleset === runRuleset09)) skip()
+    if (before.ruleset === runRuleset08 || before.ruleset === runRuleset09 || before.ruleset === 'run-0.9.1')
+      skip()
     else
       try {
         const cues = storyboard(before, events).cues

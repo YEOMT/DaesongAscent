@@ -1,9 +1,14 @@
+import { subjects } from './common'
+import type { Subject07 } from '../run'
+import { relics091 } from '../content/relics091'
+import { manual091, giftOptions091, validUse091 } from '../core/gifts091'
+import { deckInfo091 } from './Gifts091'
 import { beat09 } from '../core/lesson09'
 import { Record07, Student07, Question07 } from './Dawn'
 import { ExamPaper, FacultyMarks } from './Festival'
 import { MintIcon } from './mintCassette/MintIcon'
 import { RelicPicture } from './Art041'
-import { cardName, relicUI } from './catalog041'
+import { cardName, relicView } from './catalog041'
 import { RelicArt } from './SchoolArt'
 import { authored, separate } from './Effects'
 import { advancedLabel, courseSubject, hasSubject, isBuildRuleset, isAscentRuleset } from '../core'
@@ -249,37 +254,81 @@ function CurrentEffects({ s }: { s: CombatState }) {
       )}
       {!classic &&
         relics.map((id) => {
-          const relic = relicUI[id],
-            used = a.usedRelics.includes(id)
-          const detail = used || isAscentRuleset(s.ruleset) ? '' : missingPrerequisite(s, id)
-          const title =
-            relic.displayName +
-            ' · 전투당 1회 · ' +
-            (isAscentRuleset(s.ruleset)
-              ? used
-                ? '발동함'
-                : '발동 전'
-              : used
-                ? '사용함'
-                : detail
-                  ? '현재 조건 미충족'
-                  : '준비')
+          const relic = relicView(id, s.ruleset),
+            g = s.gifts091
+          const cap = g
+            ? (({ B12: 2, B21: 3, B22: 1 } as Record<string, number>)[id] ?? relic.usesPerBattle)
+            : 1
+          const count = g?.counts[id] ?? 0
+          const used = g ? !!cap && count >= cap : a.usedRelics.includes(id)
+          const enabled = g && manual091.includes(id)
+          const marked = !!g?.selected[id]
+          const disabled =
+            enabled &&
+            !marked &&
+            (id === 'B12'
+              ? !validUse091(s, { kind: 'RELIC_USE', rev: s.rev, id, uids: [] })
+              : !giftOptions091(s, id).length)
+          const extra =
+            g && id === 'B12'
+              ? '잔액 ' + ((s.runConfig?.cash091 ?? 0) - (s.spent091 ?? 0)) + '원'
+              : g && id === 'B17'
+                ? g.lastSubjects.map((k) => subjects[k]).join(' → ')
+                : g
+                  ? deckInfo091(id, s.runConfig!.deck, s.runConfig!.bindings091?.B19)
+                  : ''
+          const detail = g ? extra : used || isAscentRuleset(s.ruleset) ? '' : missingPrerequisite(s, id)
+          const title = g
+            ? relic.displayName +
+              ' · ' +
+              (cap ? Math.max(0, cap - count) + '회 남음' : relics091[id].limit) +
+              (marked ? ' · 예약됨' : '')
+            : relic.displayName +
+              ' · 전투당 1회 · ' +
+              (isAscentRuleset(s.ruleset)
+                ? used
+                  ? '발동함'
+                  : '발동 전'
+                : used
+                  ? '사용함'
+                  : detail
+                    ? '현재 조건 미충족'
+                    : '준비')
           const text = authored(relic.effectText)
           return (
             <button
-              key={id}
+              key={id + '-' + count}
               type="button"
               className="status"
+              aria-pressed={enabled ? marked : undefined}
+              aria-disabled={disabled || undefined}
               data-relic={id}
               data-special={special === id || undefined}
               data-used={used}
-              data-relic-state={used ? 'used' : detail ? 'unmet' : 'ready'}
+              data-relic-state={used ? 'used' : (g ? disabled : detail) ? 'unmet' : 'ready'}
               aria-label={[title, speech(text), detail].filter(Boolean).join(' · ')}
               {...help(id, { title, text, detail })}
             >
               <span data-surface="light">
                 <RelicPicture id={id} used={used} />
-                <i aria-hidden="true" />
+                {id === 'B17' && !!g?.lastSubjects.length && (
+                  <b className="mixer091" aria-hidden="true">
+                    {[...g.lastSubjects]
+                      .reverse()
+                      .map((k, i) =>
+                        i && (k === g.lastSubjects[1] || g.used.back) ? null : (
+                          <MintIcon key={i} name={`Subject.${k as Subject07}`} size={14} />
+                        ),
+                      )}
+                  </b>
+                )}
+                {g ? (
+                  <b className="uses091" aria-hidden="true">
+                    {cap ? '·'.repeat(Math.max(0, cap - count)) : ''}
+                  </b>
+                ) : (
+                  <i aria-hidden="true" />
+                )}
               </span>
             </button>
           )

@@ -62,6 +62,7 @@ function snapshot(command: Command): Command {
   const { kind, rev } = command
   if (kind === 'END_TURN') return { kind, rev }
   if (kind === 'PAINT') return { kind, rev, color: command.color }
+  if (kind === 'RELIC_USE') return { kind, rev, id: command.id, uids: [...command.uids] }
   if (kind === 'DISCARD') return { kind, rev, uids: [...command.uids] }
   if (kind === 'HOLD' || kind === 'CHOOSE') return { kind, rev, uid: command.uid }
   if (kind === 'EXCHANGE') return command.uid === undefined ? { kind, rev } : { kind, rev, uid: command.uid }
@@ -70,6 +71,7 @@ function snapshot(command: Command): Command {
     kind,
     rev,
     uid,
+    ...(command.repeat091 ? { repeat091: true } : {}),
     ...(mode === undefined ? {} : { mode }),
     ...(targetUid === undefined ? {} : { targetUid }),
     ...(target === undefined ? {} : { target }),

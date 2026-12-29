@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { CardCopy } from './CardCopy'
 import { createReview, effectiveCard, isAscentRuleset, runRuleset07, type RunCard } from '../core'
-import { is07, isTermRun, isProfileRun, isPageRun, type RunState } from '../run'
+import { activeBindings091 } from '../run/gifts091'
+import { is091, is07, isTermRun, isProfileRun, isPageRun, type RunState } from '../run'
 import { cardUI, cardName, targetName } from './catalog041'
 import { Card041 } from './Card041'
 import type { SettingsProps } from '../app/preferences'
@@ -139,6 +140,7 @@ export function Review({
             enrolled: [...run.enrolled],
             link: run.activeLink,
             relics: [...run.relics],
+            ...(is091(run) ? { cash091: run.won, bindings091: activeBindings091(run) } : {}),
             ...(is07(run) && run.majorRelic ? { major: run.major, majorRelic: run.majorRelic } : {}),
           }
         : undefined,

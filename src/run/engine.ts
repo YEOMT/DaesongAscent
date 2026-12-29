@@ -1,3 +1,4 @@
+import { editPins091 } from './gifts091'
 import {
   applyCommand,
   cards,
@@ -11,6 +12,7 @@ import {
 import { regularEncounters, routeChoices, lesson } from './encounters'
 import { appendDecision } from '../curriculum'
 import {
+  initial091,
   initial09,
   initial08,
   initial071,
@@ -37,6 +39,9 @@ import {
   rules07,
   rules071,
   rules08,
+  rules091,
+  is091,
+  type Run091,
   rules09,
   type Run09,
   is09,
@@ -71,6 +76,7 @@ import {
 
 const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
 
+export function createRun(seed: number, runId: string, ruleset: typeof rules091): Run091
 export function createRun(seed: number, runId: string, ruleset: typeof rules09): Run09
 export function createRun(seed: number, runId: string, ruleset: typeof rules08): Run08
 export function createRun(seed: number, runId: string, ruleset: typeof rules071): Run071
@@ -92,7 +98,8 @@ export function createRun(seed: number, runId: string, ruleset: RunRuleset = rul
     ruleset !== rules07 &&
     ruleset !== rules071 &&
     ruleset !== rules08 &&
-    ruleset !== rules09
+    ruleset !== rules09 &&
+    ruleset !== rules091
   )
     throw new Error('지원하지 않는 등반 규칙판입니다.')
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('등반 시드가 잘못됐습니다.')
@@ -123,6 +130,7 @@ export function createRun(seed: number, runId: string, ruleset: RunRuleset = rul
     result: null,
     stats: { battles: 0, turns: 0, damageTaken: 0, cardsPlayed: 0, maxHit: 0 },
   }
+  if (ruleset === rules091) return initial091(base, blankProfile('guest'), 'guest')
   if (ruleset === rules09) return initial09(base, blankProfile('guest'), 'guest')
   if (ruleset === rules08) return initial08(base, blankProfile('guest'), 'guest')
   if (ruleset === rules071) return initial071(base, blankProfile('guest'), 'guest')
@@ -151,9 +159,19 @@ export function start071(seed: number, runId: string, p: Profile, mode: RunMode 
 export function start08(seed: number, runId: string, p: Profile, mode: RunMode = 'regular') {
   return initial08(createRun(seed, runId), p, mode)
 }
+export function start091(
+  seed: number,
+  runId: string,
+  p: Profile,
+  mode: RunMode = 'regular',
+  seat091: 1 | 2 = 1,
+) {
+  return initial091(createRun(seed, runId), p, mode, p.study?.owned, seat091)
+}
 export function start09(seed: number, runId: string, p: Profile, mode: RunMode = 'regular') {
   return initial09(createRun(seed, runId), p, mode)
 }
+export function samePractice(s: Run091, runId: string): Run091
 export function samePractice(s: Run09, runId: string): Run09
 export function samePractice(s: Run08, runId: string): Run08
 export function samePractice(s: Run071, runId: string): Run071
@@ -163,6 +181,8 @@ export function samePractice(s: Run04, runId: string): Run04
 export function samePractice(s: Run05, runId: string): Run05
 export function samePractice(s: Run04 | PageRun, runId: string): Run04 | PageRun
 export function samePractice(s: Run04 | PageRun, runId: string) {
+  if (is091(s))
+    return initial091(createRun(s.seed, runId), blankProfile(s.profileId), 'practice', s.learned, s.seat091)
   if (is09(s)) return initial09(createRun(s.seed, runId), blankProfile(s.profileId), 'practice', s.learned)
   if (is08(s)) return initial08(createRun(s.seed, runId), blankProfile(s.profileId), 'practice', s.learned)
   return (is071(s) ? start071 : is07(s) ? start07 : is06(s) ? start06 : is05(s) ? start05 : start04)(
@@ -273,6 +293,7 @@ function afterOffer(s: RunState) {
 }
 
 function finishBattle(s: RunState, battle: CombatState) {
+  if (is091(s)) s.won -= battle.spent091 ?? 0
   if (battle.phase === 'LOST') {
     const hit = s.events.findLast((e) => e.type === 'DAMAGE' && e.target === 'student' && e.hpAfter === 0)
     const killer = battle.enemies.find((enemy) => enemy.instanceId === hit?.source)
@@ -332,6 +353,7 @@ function commandShape(
   advanced = false,
   festival = false,
   graduation = false,
+  revision091 = false,
 ): boolean {
   const only = (...keys: string[]) =>
     Object.keys(c).every((k) => ['runId', 'rev', 'phase', 'kind', ...keys].includes(k))
@@ -357,6 +379,15 @@ function commandShape(
     case 'COMBAT': {
       const v = c.command
       if (!only('command') || !v || typeof v !== 'object' || !Number.isInteger(v.rev)) return false
+      if (v.kind === 'RELIC_USE')
+        return (
+          revision091 &&
+          Object.keys(v).length === 4 &&
+          typeof v.id === 'string' &&
+          Array.isArray(v.uids) &&
+          v.uids.every((uid) => typeof uid === 'string') &&
+          new Set(v.uids).size === v.uids.length
+        )
       if (v.kind === 'DISCARD')
         return (
           graduation &&
@@ -388,9 +419,10 @@ function commandShape(
         (!('target' in v) || typeof v.target === 'string') &&
         (!('targetUid' in v) || (b && typeof v.targetUid === 'string' && !('target' in v))) &&
         (!('spend' in v) || Number.isInteger(v.spend)) &&
+        (!('repeat091' in v) || (revision091 && typeof v.repeat091 === 'boolean')) &&
         (!('waive' in v) || (advanced && typeof v.waive === 'boolean')) &&
         Object.keys(v).every((key) =>
-          ['kind', 'rev', 'uid', 'target', 'targetUid', 'spend', 'mode', 'waive'].includes(key),
+          ['kind', 'rev', 'uid', 'target', 'targetUid', 'spend', 'mode', 'waive', 'repeat091'].includes(key),
         )
       )
     }
@@ -456,7 +488,7 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
       if (
         previous.phase !== 'BATTLE' ||
         !previous.battle ||
-        !commandShape(c, true, true, isFestivalRun(previous), is07(previous))
+        !commandShape(c, true, true, isFestivalRun(previous), is07(previous), is091(previous))
       )
         return fail()
       const s: PageRun = {
@@ -470,7 +502,15 @@ export function applyRun(previous: RunState, c: RunCommand): RunStep {
     }
     const s = structuredClone({ ...previous, commands: [], events: [] }) as PageRun
     s.events = previous.events
-    if (!transition05(s, c)) return fail()
+    let action = c
+    if ('successor091' in c) {
+      if (!is091(s) || typeof c.successor091 !== 'string' || (c.kind !== 'SCHOOL' && c.kind !== 'REMOVE'))
+        return fail()
+      action = { ...c }
+      delete action.successor091
+    }
+    if (!transition05(s, action)) return fail()
+    if (is091(previous) && is091(s) && !editPins091(s, previous, c)) return fail()
     refreshLink05(s)
     s.commands = [...previous.commands, structuredClone(c)]
     s.rev++

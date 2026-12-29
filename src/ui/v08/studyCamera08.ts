@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type PointerEvent as Contact } from 'react'
 import layout from '../../data08/layout.json'
 
-export const xy08: Record<string, number[]> = layout.xy
+export const xy08: Record<string, number[]> = { ...layout.xy, gp3: [103, 109], gp4: [214, 109] }
 type Point = { x: number; y: number }
 type Camera = Point & { zoom: number }
 type Drag = Point & { id: string | null; blocked: boolean }
@@ -30,7 +30,7 @@ export function direction08(id: string, key: string) {
 }
 
 // The board is a camera over fixed world coordinates. Updating the transform
-// directly keeps all 93 focusable buttons mounted, including while pinching.
+// directly keeps all focusable buttons mounted, including while pinching.
 export function useStudyCamera08(select: (id: string) => void) {
   const windowRef = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)

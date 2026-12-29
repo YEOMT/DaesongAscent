@@ -106,6 +106,7 @@ function remember<T>(
       return translate(hit.value, (c) => {
         const rev = c.rev - hit.rev + s.rev
         if (c.kind === 'END_TURN') return { kind: 'END_TURN', rev }
+        if (c.kind === 'RELIC_USE') return { ...c, rev, uids: c.uids.map(from) }
         if (c.kind === 'DISCARD') return { kind: c.kind, rev, uids: c.uids.map(from) }
         if (c.kind === 'EXCHANGE') return { kind: 'EXCHANGE', rev, ...(c.uid ? { uid: from(c.uid) } : {}) }
         if (c.kind === 'PAINT') return { ...c, rev }

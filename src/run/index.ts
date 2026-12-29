@@ -2,7 +2,17 @@ export * from './types'
 export { loadDevice, commitDevice, observeDevice, markSeen, type Device } from './device'
 export { majorOptions, bellPair } from './major07'
 export { eligible09, isTrial09 } from './eligibility09'
-export { start09, start08, start071, start07, start06, start05, start04, samePractice } from './engine'
+export {
+  start091,
+  start09,
+  start08,
+  start071,
+  start07,
+  start06,
+  start05,
+  start04,
+  samePractice,
+} from './engine'
 export { isStory071 } from './events071'
 export { canReselect071 } from './advance05'
 export {
@@ -65,3 +75,5 @@ export {
 } from './pool05'
 export { publicEvent05 } from './school05'
 export { replaceable06, schedule06, schedule07 } from './festival'
+export { giftCount091, giftTargets091, giftReady091, mustTake091, replacement091 } from './gifts091'
+export { internReady091, relicEligible091 } from './eligibility091'

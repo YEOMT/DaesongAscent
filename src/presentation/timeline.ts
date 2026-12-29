@@ -327,7 +327,8 @@ function cutOf(
     hits,
     firstHit,
     lastPart: !later,
-    timing08: before.ruleset === runRuleset08 || before.ruleset === runRuleset09,
+    timing08:
+      before.ruleset === runRuleset08 || before.ruleset === runRuleset09 || before.ruleset === 'run-0.9.1',
     ...(before.lesson09 ? { lesson09: true } : {}),
     ...(actor ? { actingKind: actor.id } : {}),
     spentParts,
@@ -798,6 +799,17 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
     // A cumulative snapshot already includes every previous HP change.
     // Never write that state over an earlier contact or a pre-split roster.
     frames.set(Math.max(earliestFrame, at), structuredClone(display))
+  }
+  if (before.gifts091 && committed?.gifts091) {
+    const first = cuts.find((c) => c.hits.length) ?? cuts[0]
+    const at = first ? first.start + first.impact : 0
+    const fired = Object.entries(committed.gifts091.last)
+      .filter(([, rev]) => rev === committed.rev)
+      .map(([id]) => id)
+    const sound = fired.some((id) => !before.gifts091?.counts[id])
+    if (sound && input.length) cue(input[0], 'clip.open', at, 0.45)
+    for (const id of fired)
+      if (!activations.some((a) => a.id === id && a.icon)) activations.push({ id, at, icon: true })
   }
   return {
     cuts,

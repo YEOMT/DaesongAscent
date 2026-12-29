@@ -110,6 +110,7 @@ function show(s: CombatState, c: Command) {
     return c.uids.length ? c.uids.map((uid) => titleOf(s, uid)).join(' · ') + ' 버리기' : '버리기 생략'
   if (c.kind === 'EXCHANGE') return c.uid ? titleOf(s, c.uid) + ' 교환' : '교환 거절'
   if (c.kind === 'PAINT') return '밑색 ' + { ATTACK: '빨강', BLOCK: '파랑', SKILL: '노랑' }[c.color]
+  if (c.kind === 'RELIC_USE') return c.id + ' ' + c.uids.map((u) => titleOf(s, u)).join(' · ')
   const id = titleOf(s, c.uid)
   if (c.kind === 'CHOOSE') return id + ' 선택'
   if (c.kind === 'HOLD') return id + ' 보류'
