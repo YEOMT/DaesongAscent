@@ -531,7 +531,12 @@ export function useAim(
           }
         : undefined,
     pay:
-      aim.uid && s.cards[aim.uid].id === 'SC05' && !s.advanced?.valve && s.student.hp > 2 && !aim.mode
+      !s.lesson09 &&
+      aim.uid &&
+      s.cards[aim.uid].id === 'SC05' &&
+      !s.advanced?.valve &&
+      s.student.hp > 2 &&
+      !aim.mode
         ? mode
         : undefined,
     opts: opts.length > 1 && aim.spend === undefined ? opts : [],

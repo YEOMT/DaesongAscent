@@ -19,7 +19,7 @@ import {
   type StudyProps08,
 } from './StudyArt08'
 
-import { rules08 as rules } from '../../run/types'
+import { rules09 as rules } from '../../run/types'
 type Course = (typeof courses08)[number]
 const courseIds = (key: Course) => {
   const s = pool.subjects[key]
@@ -51,7 +51,7 @@ function Prototype08({ id, show }: { id: string; show: () => void }) {
   const course = relic ? courses08.find((k) => courseName08(k) === relicUI[id].subject) : a.slice(0, 2)
   const color = hue08(course ?? 'BA')
   const background = b && !relic ? 'linear-gradient(122deg,' + color + ' 50%,' + hue08(b) + ' 50%)' : color
-  const grade = relic ? undefined : cardUI[id].rarity
+  const grade = relic ? undefined : cardView({ id, ruleset: rules }).row.rarity
   const label = relic
     ? title(id) + ' · ' + relicUI[id].subject + ' 유물'
     : cardView({ id, ruleset: rules }).label

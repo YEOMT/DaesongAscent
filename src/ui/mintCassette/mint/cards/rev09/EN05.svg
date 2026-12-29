@@ -1,0 +1,32 @@
+<svg width="150" height="100" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 100" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(75 50) rotate(0) scale(1)">
+<g transform="translate(-50 -12) rotate(0) scale(6)">
+<path fill="#397479" d="M0-1Q.12-.1 .8 0Q.1 .1 0 1Q-.1 .1-.8 0Q-.12-.1 0-1Z" stroke="none" stroke-width="0"/>
+</g>
+<g transform="translate(49 15) rotate(0) scale(7)">
+<path fill="#F27555" d="M0-1Q.12-.1 .8 0Q.1 .1 0 1Q-.1 .1-.8 0Q-.12-.1 0-1Z" stroke="none" stroke-width="0"/>
+</g>
+<ellipse fill="#397479" cx="-50" cy="17" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-46" cy="17" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-42" cy="17" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-38" cy="17" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-50" cy="21" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-46" cy="21" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-42" cy="21" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-50" cy="25" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-46" cy="25" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<g transform="translate(-8 4) rotate(-7) scale(1)">
+<rect x="-30" y="-26" width="57" height="56" rx="3" stroke-width="2.7" stroke="#212E48" fill="#FAF5E7"/>
+<path fill="none" d="M-20-15H17M-20 4H17M-20 13H8" stroke="#397479" stroke-width="3"/>
+</g>
+<g transform="translate(0 0) rotate(-8) scale(1)">
+<path fill="none" d="M13 7L38 34" stroke="#212E48" stroke-width="16"/>
+<path fill="none" d="M13 7L38 34" stroke="#F27555" stroke-width="11"/>
+<ellipse fill="#9DDEBD" cx="0" cy="-8" rx="25" ry="25" stroke-width="2.7" stroke="#212E48"/>
+<ellipse fill="#FAF5E7" cx="0" cy="-8" rx="20" ry="20" stroke-width="2" stroke="#212E48"/>
+<path d="M-14-9H0M6-9H13M-14 2H9" fill="none" stroke="#212E48" stroke-width="2.8"/>
+<path d="M-15-4H1" fill="none" stroke="#F27555" stroke-width="3.2"/>
+<path fill="none" d="M-10-18L-5-21" stroke="#397479" stroke-width="2.4"/>
+</g>
+</g>
+</svg>

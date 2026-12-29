@@ -1,5 +1,5 @@
 import {
-  runRuleset08,
+  runRuleset08, runRuleset09,
   runRuleset071,
   runRuleset07,
   runRuleset05,
@@ -20,7 +20,7 @@ export function locationFor(state?: CombatState, run?: RunState) {
     (run && is07(run)) ||
     combat?.ruleset === runRuleset07 ||
     combat?.ruleset === runRuleset071 ||
-    combat?.ruleset === runRuleset08
+    (combat?.ruleset === runRuleset08 || combat?.ruleset === runRuleset09)
       ? 'graduation'
       : (run && is06(run)) || combat?.ruleset === runRuleset06
         ? 'festival'

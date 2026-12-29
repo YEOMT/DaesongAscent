@@ -2,8 +2,14 @@ import { expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import type visualType from '../src/data07/visual07.json'
 import type actorsType from '../src/ui/mintCassette/mint/actors.json'
+import type eliteType from '../src/ui/mintCassette/integration/rework7-elites.json'
 const visual: typeof visualType = JSON.parse(readFileSync('src/data07/visual07.json', 'utf-8'))
 const actors: typeof actorsType = JSON.parse(readFileSync('src/ui/mintCassette/mint/actors.json', 'utf-8'))
+const elite: typeof eliteType = JSON.parse(
+  readFileSync('src/ui/mintCassette/integration/rework7-elites.json', 'utf8'),
+)
+const variants = { ...elite.DAWN_PHOTO, ...elite.DAWN_HALL }
+const eliteFloor: Record<string, number> = { gradCamera: 227, tornBook: 204, gradBanner: 207, broom: 222 }
 const visitors = ['milk071', 'cat071', 'clock071'] as const
 const six = [
   'homeEc',
@@ -19,6 +25,7 @@ const six = [
   'senior',
   'hustler',
   'math',
+  'music',
   'ethics',
   'vice',
 ] as const
@@ -33,7 +40,12 @@ export function entry07(id: Actor, pose: 'idle' | 'attack' | 'hurt' = 'idle') {
 
 type Asset = { name: string; path: string; index: number }
 export const cast07 = Object.keys(visual.motions) as (keyof typeof visual.motions)[]
-export const castSheets = [...new Set([...cast07, ...visitors, ...six].map((id) => actors[id].sheet))]
+export const castSheets = [
+  ...new Set([
+    ...[...cast07, ...visitors, ...six].map((id) => actors[id].sheet),
+    ...Object.values(variants).map((v) => v.sheet),
+  ]),
+]
 const poses = ['idle', 'attack', 'hurt'] as const
 
 /** Sample the actual decoded pixels in each build, with the same uneven
@@ -42,6 +54,15 @@ export async function verifyPoses07(page: Page, offline: boolean, registry: read
   const original = [...cast07, ...visitors].filter((id) => !six.some((actor) => actor === id))
   const cuts = [
     ...original.flatMap((id) => poses.map((pose) => ({ id, pose, ...entry07(id, pose), mask: '' }))),
+    ...Object.entries(variants).flatMap(([id, variant]) =>
+      poses.map((pose) => ({
+        id: 'elite/' + id,
+        pose,
+        ...variant.frames[pose],
+        path: variant.sheet,
+        mask: '',
+      })),
+    ),
     ...six.flatMap((id) =>
       Object.entries(actors[id].frames).map(([pose, frame]) => ({
         id,
@@ -108,13 +129,15 @@ export async function verifyPoses07(page: Page, offline: boolean, registry: read
     },
     { frames, offline },
   )
-  // gradeHead moved from three frames to six. Math and both alley actors now join this check.
-  expect(samples).toHaveLength(7 * 3 + 15 * 6)
+  // Check the regular cast separately from the four encounter-specific silhouettes.
+  expect(samples).toHaveLength(7 * 3 + 16 * 6 + 4 * 3)
   for (const sample of samples) {
     const key = sample.id + '/' + sample.pose
     expect(sample.edge, key).toBe(false)
     expect(sample.count, key).toBeGreaterThan(1800)
-    if (sample.id in visual.motions || six.some((actor) => actor === sample.id))
+    if (sample.id.startsWith('elite/'))
+      expect(Math.abs(sample.low - eliteFloor[sample.id.slice(6)]), key).toBeLessThan(5)
+    else if (sample.id in visual.motions || six.some((actor) => actor === sample.id))
       expect(
         Math.abs(
           sample.low -
@@ -125,5 +148,5 @@ export async function verifyPoses07(page: Page, offline: boolean, registry: read
         key,
       ).toBeLessThan(5)
   }
-  expect(new Set(samples.map((f) => f.checksum)).size).toBe(111)
+  expect(new Set(samples.map((f) => f.checksum)).size).toBe(129)
 }

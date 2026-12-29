@@ -1,3 +1,4 @@
+import { row09 } from '../content/cards09'
 import { Trade07, DawnField } from './Dawn'
 import type { ReactNode } from 'react'
 import {
@@ -25,6 +26,29 @@ export function CourseStrip({ s, children }: { s: CombatState; children: ReactNo
   const f = s.festival
   if (!f) return <>{children}</>
   const enrolled = s.runConfig?.enrolled ?? []
+  if (s.lesson09) {
+    const l = s.lesson09
+    const readings = [
+      enrolled.includes('MA') && l.expression.length
+        ? '식 ' + l.expression.slice(-3).join(' · ') + (f.saved ? ' / 절약 ' + f.saved : '')
+        : '',
+      l.paint ? row09[l.paint].name : '',
+      enrolled.includes('KO') && l.turn.extra ? '추가 ' + l.turn.extra : '',
+      ...l.devices.map((d) => row09[s.cards[d.uid].id]?.name + ' ×' + d.remaining),
+      s.dawn?.promise ? row09[s.dawn.promise.id]?.name : '',
+    ].filter(Boolean)
+    return (
+      <div className="festival-strip lesson-strip09">
+        {readings.map((v, i) => (
+          <span className="series" key={i}>
+            {v}
+          </span>
+        ))}
+        <Trade07 s={s} />
+        {children}
+      </div>
+    )
+  }
   const math = enrolled.includes('MA') && (f.length > 0 || f.previous !== undefined || f.saved > 0)
   const art = enrolled.includes('AR') && f.color
   const last = f.length ? f.end : f.previous
@@ -176,6 +200,7 @@ export function ExamPaper({ s, e }: { s: CombatState; e: Enemy }) {
 /** Props show marks made by committed plays only. There is no answer flag,
  * target value, or prediction for the remainder of the turn. */
 export function FacultyMarks({ s, e }: { s: CombatState; e: Enemy }) {
+  if (s.exam09) return null
   const f = s.festival,
     subject = ['gradeHead', 'lateSheets', 'lastBell'].includes(e.id) ? s.dawn?.question : e.subject
   if (!f) return null

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="100" viewBox="0 0 150 100" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(24 38) scale(6)">
+<path d="M0-1Q.12-.1 .8 0Q.1 .1 0 1Q-.1 .1-.8 0Q-.12-.1 0-1Z" fill="#F27555" stroke="none"/>
+</g>
+<g transform="translate(130 65) scale(7)">
+<path d="M0-1Q.12-.1 .8 0Q.1 .1 0 1Q-.1 .1-.8 0Q-.12-.1 0-1Z" fill="#397479" stroke="none"/>
+</g>
+<g transform="translate(112 13)">
+<ellipse cx="0" cy="0" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="4" cy="0" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="8" cy="0" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="12" cy="0" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="0" cy="4" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="4" cy="4" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="8" cy="4" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="0" cy="8" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="4" cy="8" rx="1" ry="1" fill="#397479" stroke="none"/>
+</g>
+<path d="M29 36Q57 30 75 43Q94 30 121 36L117 77Q90 72 75 84Q60 72 33 77Z" fill="#F2CFDF" stroke="#212E48" stroke-width="3.3"/>
+<path d="M35 29Q55 24 75 37Q95 24 115 29L111 69Q93 65 75 77Q57 65 39 69Z" fill="#FFF9EB" stroke="#212E48" stroke-width="3"/>
+<path d="M75 37V76M44 39Q53 37 65 44M46 47Q56 45 66 52M48 55L58 57M85 44Q97 37 106 39M84 52Q94 45 105 47M86 60L95 57" fill="none" stroke="#397479" stroke-width="2.2"/>
+<path d="M30 65Q24 52 30 49Q33 47 36 52L39 58Q45 54 47 59L47 67Q47 72 50 78L34 84Z" fill="#FAD7AC" stroke="#212E48" stroke-width="2.6"/>
+<path d="M120 65Q126 52 120 49Q117 47 114 52L111 58Q105 54 103 59L103 67Q103 72 100 78L116 84Z" fill="#FAD7AC" stroke="#212E48" stroke-width="2.6"/>
+<g transform="translate(41 82) rotate(-16)">
+<rect x="-11" y="-5" width="23" height="12" rx="3" fill="#397479" stroke="#212E48" stroke-width="2.5"/>
+<path d="M-3 0H4" fill="none" stroke="#9DDEBD" stroke-width="2.3"/>
+</g>
+<g transform="translate(109 82) rotate(16)">
+<rect x="-12" y="-5" width="23" height="12" rx="3" fill="#397479" stroke="#212E48" stroke-width="2.5"/>
+<path d="M-4 0H3" fill="none" stroke="#9DDEBD" stroke-width="2.3"/>
+</g>
+<path d="M58 17H62L65 10L69 23L74 7L79 24L84 13L88 17H93" fill="none" stroke="#F27555" stroke-width="3.6"/>
+<path d="M47 11Q41 15 44 21M102 10Q109 14 106 21" fill="none" stroke="#212E48" stroke-width="2.5"/>
+</svg>

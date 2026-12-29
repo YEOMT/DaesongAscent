@@ -30,7 +30,7 @@ it('민트 카세트 · 모든 자세는 원본 범위 안이고 8가지 퇴장�
       expect(recoil(id, 45 + EXIT, true, reduced, EXIT).opacity).toBe(0)
     }
   }
-  expect(frames).toBe(174)
+  expect(frames).toBe(177)
 })
 
 it('민트 카세트 · 32개 프리셋의 도형은 모든 시점에서 유한하며 재질별로 구별된다', () => {

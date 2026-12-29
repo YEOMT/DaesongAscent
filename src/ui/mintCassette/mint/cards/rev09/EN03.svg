@@ -1,0 +1,34 @@
+<svg width="150" height="100" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 100" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(75 50) rotate(0) scale(1)">
+<g transform="translate(-50 -12) rotate(0) scale(6)">
+<path fill="#397479" d="M0-1Q.12-.1 .8 0Q.1 .1 0 1Q-.1 .1-.8 0Q-.12-.1 0-1Z" stroke="none" stroke-width="0"/>
+</g>
+<g transform="translate(49 -21) rotate(0) scale(7)">
+<path fill="#F27555" d="M0-1Q.12-.1 .8 0Q.1 .1 0 1Q-.1 .1-.8 0Q-.12-.1 0-1Z" stroke="none" stroke-width="0"/>
+</g>
+<ellipse fill="#397479" cx="-50" cy="17" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-46" cy="17" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-42" cy="17" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-38" cy="17" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-50" cy="21" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-46" cy="21" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-42" cy="21" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-50" cy="25" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<ellipse fill="#397479" cx="-46" cy="25" rx="0.95" ry="0.95" stroke-width="0" stroke="none"/>
+<g transform="translate(-10 9) rotate(-7) scale(0.94)">
+<path fill="#397479" d="M-44-18Q-18-24 0-11Q19-24 44-18V26Q24 19 4 30H-4Q-23 19-44 26Z" stroke="#212E48" stroke-width="2.7"/>
+<path fill="#FAF5E7" d="M-39-23Q-17-27 0-15Q19-27 39-23V19Q19 13 0 25Q-18 13-39 19Z" stroke="#212E48" stroke-width="2.7"/>
+<path fill="#9DDEBD" d="M-38 16L-37-1Q-15-6-1 6L1 21Q-19 11-38 16Z" stroke="none" stroke-width="0"/>
+<path fill="none" d="M0-14V24M-30-13Q-20-14-9-9M-30-6L-18-5M11-10L27-15M11-2L23-6" stroke="#397479" stroke-width="2"/>
+</g>
+<g transform="translate(13 -9) rotate(-33) scale(1.14)">
+<path fill="#F27555" d="M-30-5H8V-15L31 0L8 15V5H-30Z" stroke="#212E48" stroke-width="2.7"/>
+<path fill="none" d="M-24-1H1" stroke="#FAF5E7" stroke-width="2"/>
+</g>
+<path fill="none" d="M-15-4L11-22M10 9L24 0" stroke="#212E48" stroke-width="2"/>
+</g>
+<g transform="translate(54 60) rotate(-9)">
+<path d="M-16-10L0-16L16-10Q16 9 0 18Q-16 9-16-10Z" fill="#9DDEBD" stroke="#212E48" stroke-width="2.8"/>
+<path d="M-10-6L0-10L10-6Q10 5 0 11Q-10 5-10-6Z" fill="#FFF9EB" stroke="#212E48" stroke-width="2"/>
+</g>
+</svg>

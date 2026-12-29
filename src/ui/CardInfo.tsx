@@ -6,6 +6,7 @@ import type { Aim } from './gesture'
 import {
   actionName,
   runRuleset08,
+  runRuleset09,
   cost06,
   isBuildRuleset,
   isAscentRuleset,
@@ -142,7 +143,7 @@ export function CardInfo({
       processed: physical?.processed ?? processed,
     }
     const { row, state, detail, role, target } = cardView(identity)
-    const page08 = ruleset === runRuleset08
+    const page08 = ruleset === runRuleset08 || ruleset === runRuleset09
     const view = s && uid && s.hand.includes(uid) ? live041(s, uid, aim ?? { uid }) : undefined
     const base = uid && s?.festival && physical ? cost06(s, uid).base : undefined
     const marker = uid ? s?.enemies.find((e) => e.hp && e.marked === uid) : undefined
@@ -185,7 +186,7 @@ export function CardInfo({
             <Rich text={detail} />
           </p>
         )}
-        {page08 && detail.includes('약속') && (
+        {ruleset === runRuleset08 && detail.includes('약속') && (
           <p>이번 턴의 첫 약속만 적용됩니다. 턴 끝에 지키면 신뢰를 1 얻습니다.</p>
         )}
         <div className="compare041">
@@ -204,7 +205,7 @@ export function CardInfo({
             </div>
           )}
         </div>
-        {page08 && (
+        {ruleset === runRuleset08 && (
           <details className="terms08">
             <summary>용어와 수치 계산</summary>
             <dl>

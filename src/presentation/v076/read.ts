@@ -4,6 +4,7 @@ import { effectiveColor06 } from '../../core/festival06'
 import { unspent } from '../../content/advanced'
 import type { Cut } from '../timeline'
 import { isAttack076, type AttackId076 } from './ids076'
+import type { Added09 } from './lesson09'
 import { ink, mint, gold, coral } from './ink'
 
 const palette: Record<string, string> = {
@@ -35,7 +36,7 @@ export function signature(c: Cut) {
 
 // Project confirmed resources once per target. Counters in ADVANCED are
 // absolute snapshots. A later refund must not cancel the visible payment.
-export function readShot(id: AttackId076, cut: Cut, before: CombatState, target: string) {
+export function readShot(id: AttackId076 | Added09, cut: Cut, before: CombatState, target: string) {
   const { entries: events, action } = cut
   const person = before.enemies.find((e) => e.instanceId === target)
   const { dawn: d, festival: f, advanced: adv, student } = before
@@ -98,6 +99,48 @@ export function readShot(id: AttackId076, cut: Cut, before: CombatState, target:
     b = palette[id.slice(3)] ?? palette[prev ?? ''] ?? c
   const v = (n = 0, ok = !!n, extra = 0) => ({ n, ok, extra })
   function branch() {
+    if (before.lesson09 && !id.includes('_')) {
+      const strikes = cut.hits.filter((h) => h.target === target)
+      const force = strikes[0]?.raw ?? 0
+      const [x, y] = before.lesson09.expression.slice(-2)
+      switch (id) {
+        case 'BA03':
+          return v(0, opening)
+        case 'KO01':
+        case 'KO16':
+        case 'KO19':
+          return v(draw)
+        case 'KO04':
+          return v(strikes.length, strikes.length > 2)
+        case 'KO05':
+          return v(before.lesson09.lastBlock)
+        case 'MA01':
+          return v(2, x === 0 && y === 1)
+        case 'MA05':
+          return v(2, y !== undefined && x === y)
+        case 'EN03':
+        case 'EN06':
+        case 'EN18':
+          return v(delta('block'))
+        case 'SC12':
+          return v(hot, before.enemies.filter((enemy) => enemy.hp).length === 1)
+        case 'SC20':
+          return v(hot, strikes.length > 1)
+        case 'PE04':
+        case 'PE08':
+        case 'PE14':
+        case 'PE17':
+          return v(momentum)
+        case 'PE06':
+          return v(student.lastLoss ?? 0)
+        case 'PE19':
+          return v(0, !!person && person.hp * 4 <= person.maxHp)
+        case 'ET13':
+          return v(trust.spent)
+      }
+      if (id.startsWith('SC')) return v(hot, !!force, delta('hp'))
+      if (id.startsWith('MA')) return v(Math.min(3, before.lesson09.expression.length), !!force)
+    }
     switch (id) {
       case 'BA03':
       case 'KO16':

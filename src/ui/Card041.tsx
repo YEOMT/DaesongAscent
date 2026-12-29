@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import palette08 from '../data08/palette.json'
 import './v08/cards08.css'
-import { runRuleset08, isAscentRuleset, cost06, type CombatState } from '../core'
+import { runRuleset08, runRuleset09, isAscentRuleset, cost06, type CombatState } from '../core'
 import { CardPicture, frameUrl } from './Art041'
 import { authored, EffectText, Rich, Effect, speech, type Line } from './Effects'
 import { Glyph, glyphPath } from './Glyph'
@@ -52,7 +52,7 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
     state === '임시' ? '임시 강화' : state,
   ]
   const title =
-    (s.ruleset === runRuleset08 ? row.subject + ' · ' : '') +
+    (s.ruleset === runRuleset08 || s.ruleset === runRuleset09 ? row.subject + ' · ' : '') +
     print.name +
     ' · ' +
     row.rarity +
@@ -74,7 +74,7 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
   const detail: Line = rule.length ? [...(notes ? [notes + ' · '] : []), ...rule] : [notes].filter(Boolean)
   const label = [
     title,
-    s.ruleset === runRuleset08 ? '' : row.subject,
+    s.ruleset === runRuleset08 || s.ruleset === runRuleset09 ? '' : row.subject,
     '정신력 ' + live.cost,
     speech(summary),
     notes,
@@ -162,7 +162,8 @@ export function CardSummary(props: CardIdentity) {
   return (
     <span data-surface="light" data-card-summary={view.id} data-instance={view.uid}>
       <b>{view.name}</b> ·{' '}
-      {view.ruleset === runRuleset08 && view.row.subject + ' · ' + view.row.rarity + ' · '}
+      {(view.ruleset === runRuleset08 || view.ruleset === runRuleset09) &&
+        view.row.subject + ' · ' + view.row.rarity + ' · '}
       <Effect kind="flow">정신력 {view.cost}</Effect> · {view.role} · {view.target}
       {view.state === '임시' && ' · 임시 강화'}
       {!!view.processed && ' · 가공 +' + view.processed}
@@ -250,10 +251,10 @@ export function Card041({
   const name = cardName(id, ruleset)
   const label = live?.label ?? view.label
   const newHand = !!live && size === 'hand' && isAscentRuleset(live.ruleset)
-  if (ruleset === runRuleset08 && !mini) {
+  if ((ruleset === runRuleset08 || ruleset === runRuleset09) && !mini) {
     const colors: Readonly<Record<string, string>> = palette08
     const icon =
-      id === 'EN06' || id === 'KO19' || id === 'EN_PE' || role.includes('·')
+      (ruleset !== runRuleset09 && (id === 'EN06' || id === 'KO19')) || id === 'EN_PE' || role.includes('·')
         ? '선택'
         : role === '공격' || role === '방어'
           ? role

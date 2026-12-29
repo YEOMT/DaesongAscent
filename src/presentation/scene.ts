@@ -2,9 +2,10 @@ import { approachD, contactD } from './kineticD'
 import { facultyD } from './teacherD'
 import { phase081, camera08, impactClock08, tempo08 } from './tempo08'
 import { tier08 } from './impactFeedback'
-import { runRuleset08 } from '../core'
+import { runRuleset08, runRuleset09 } from '../core'
 import { resolution, sparkTrail } from './v076/aftermath'
 import { prepare076 } from './v076/stage'
+import { gradeCues09, drawGrade09 } from './grade09'
 import { attackPace } from './attackPace'
 import { beat073, contacts073, style073, camera073, pulse073 } from './contact073'
 import { haptics073 } from './haptics073'
@@ -14,6 +15,7 @@ import { comeback, isAscentRuleset, isBuildRuleset, type CombatEvent, type Comba
 import { presets } from './effects'
 import { playSfx, stopSfx } from '../audio/sound'
 import { painter } from './paint'
+import { dawnSchedule } from './rework7Dawn'
 import { clamp, flightMs073, rig, type Rig } from './rig'
 import { storyboard, type Cue, type Cut } from './timeline'
 
@@ -51,9 +53,11 @@ export function scene(
     events,
     committed,
   )
-  const modern = before.ruleset === runRuleset08
+  const flash = dawnSchedule(before, frames, cuts, committed)
+  const modern = (before.ruleset === runRuleset08 || before.ruleset === runRuleset09)
   const watch = impactClock08()
   const promise = resolution(before, events)
+  const gradeCues = gradeCues09(cuts, before, events)
   const actors: Record<string, Rig> = {}
   for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[data-actor]'))
     actors[svg.dataset.actor!] = rig(svg)
@@ -222,6 +226,8 @@ export function scene(
     }
     clear()
     const cut = cuts.find((c) => ms >= c.start && ms < c.end)
+    const display = frames[lastFrame]?.[1] ?? before
+    for (const actor of Object.values(actors)) actor.elite?.sync(display, ms, cut, reduced, flash)
     if (!cut) {
       paint.start()
       const transfer = motions.find((m) => ms >= m.start && ms < m.end)
@@ -389,13 +395,16 @@ export function scene(
           pulse,
           style,
           modern,
+          flight,
         )
       }
       // A skipped RAF or a direct seek into a flight still launches from
       // the pose at release. Keep that origin in unshaken screen coordinates.
       if (
         !reduced &&
-        ((drawCard && style !== 'melee') ||
+        (source.elite ||
+          source.reworkedTeacher ||
+          (drawCard && style !== 'melee') ||
           style === 'shot' ||
           style === 'arc' ||
           style === 'wave' ||
@@ -601,7 +610,13 @@ export function scene(
         if (cut.stand.after && !reduced) paint.thread(source.emit(), stand.emit(), clamp(age / 90), '#f9b831')
       }
     }
-    if (!drawCard && !first && cut.stroke && !(action.type === 'ENEMY_ACTED' && action.cancelled)) {
+    if (
+      !drawCard &&
+      !source.elite &&
+      !first &&
+      cut.stroke &&
+      !(action.type === 'ENEMY_ACTED' && action.cancelled)
+    ) {
       const pos =
         source.kind === 'principal' && actors.e1
           ? midpoint(actors.e1.hurt(), hand)
@@ -679,6 +694,12 @@ export function scene(
         (name) => actors[name].foot(),
         paint.illustration,
       )
+    }
+    for(const cue of gradeCues.get(cut) ?? []){
+      const art=drawGrade09(cue,ms,reduced,cheap)
+      if(art)paint.illustration(cue.hit ? targetOf(cue.hit) : actors.student.guard(),
+        Math.max(0.56,Math.min(1,actors.student.unit())),
+        {'data-grade09':cue.grade,'data-activation09':cue.id},art)
     }
     if (!reduced && first && age >= 0 && age < 115 && (id === 'HI18' || id === 'SO17')) {
       const from = actors[first.target].hurt()
@@ -761,31 +782,44 @@ export function scene(
               const p = targetOf(h)
               return h.dodged ? shift(p, 0, -stage.clientHeight * 0.15) : p
             })
+          const fixed = source.id === 'math' && !hit.dodged ? plane.get(hit.target) : undefined
           const to =
             points.length === 1
-              ? points[0]
+              ? fixed
+                ? hit.blocked
+                  ? fixed.guard
+                  : fixed.centre
+                : points[0]
               : new DOMPoint(
                   points.reduce((n, p) => n + p.x, 0) / points.length,
                   points.reduce((n, p) => n + p.y, 0) / points.length,
                 )
-          const thrown = paint.travel({
-            floor: style === 'area' ? actor.foot() : undefined,
-            id,
-            move,
-            style,
-            from: pos
-              ? shift(pos, dx, dy)
-              : source.emit(id === 'follow' || (style !== 'melee' && hit.hit === 2)),
-            to,
-            material,
-            elapsed,
-            duration: flight,
-            hit: hit.hit,
-            spend: cut.spentParts || (action.type === 'CARD_PLAYED' ? (action.spend ?? 0) : 0),
-            girl: skin === 'girl',
-            main,
-            actor: source.id,
-          })
+          const from = pos
+            ? shift(pos, dx, dy)
+            : source.emit(id === 'follow' || (style !== 'melee' && hit.hit === 2))
+          const thrown =
+            source.elite && action.type === 'ENEMY_ACTED'
+              ? source.elite.travel(paint, from, to, source.unit(), elapsed, flight, hit.hit)
+              : paint.travel(
+                  {
+                    floor: style === 'area' ? actor.foot() : undefined,
+                    id,
+                    move,
+                    style,
+                    from,
+                    to,
+                    material,
+                    elapsed,
+                    duration: flight,
+                    hit: hit.hit,
+                    spend: cut.spentParts || (action.type === 'CARD_PLAYED' ? (action.spend ?? 0) : 0),
+                    girl: skin === 'girl',
+                    main,
+                    actor: source.id,
+                  },
+                  row.final && !hit.dodged,
+                  source.unit(),
+                )
           if (source.kind === 'pe' && (thrown || (id === 'spike' && elapsed < 85))) source.serve()
         }
       }
@@ -982,7 +1016,7 @@ export function animateBattle(
       const time = Math.max(previous, now)
       // A long first layout on a tablet must not consume the whole wind-up.
       const delta = time - previous
-      elapsed += (pace && before.ruleset !== runRuleset08 ? Math.min(delta, 50) : delta) * current.speed
+      elapsed += (pace && before.ruleset !== runRuleset08 && before.ruleset !== runRuleset09 ? Math.min(delta, 50) : delta) * current.speed
       previous = time
       if (!current.speed || !animation || !stage.isConnected || document.hidden) return skip()
       animation.render(
@@ -999,7 +1033,7 @@ export function animateBattle(
   }
   if (document.hidden || !stage.isConnected) skip()
   else if (!options.speed) {
-    if (before.ruleset === runRuleset08) skip()
+    if ((before.ruleset === runRuleset08 || before.ruleset === runRuleset09)) skip()
     else
       try {
         const cues = storyboard(before, events).cues

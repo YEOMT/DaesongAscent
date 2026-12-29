@@ -1,3 +1,5 @@
+import { teacherMotionE } from './teacherD'
+import { dawnRig } from './rework7Dawn'
 import { castD, enemyD, meleeD } from './motionD'
 import { pen081, plant081 } from './ground081'
 import { phase081, recoil08, type Response08 } from './tempo08'
@@ -73,6 +75,9 @@ export function rig(svg: SVGSVGElement) {
   const kind = svg.dataset.kind as ActorKind
   const host = svg.querySelector<SVGGElement>('[data-sprite]')!
   const id = host.dataset.sprite as ActorID
+  const encounter = host.dataset.encounter
+  const elite = dawnRig(host, id, encounter, frame)
+  const reworkedTeacher = id === 'technology' || id === 'music' || id === 'math'
   const motion = motion07(id),
     pivot = motion?.anchorY ?? 227
   const shadow = svg.querySelector<SVGGElement>('[data-shadow]')!
@@ -105,14 +110,15 @@ export function rig(svg: SVGSVGElement) {
     anchors[key].setAttribute('cx', String(x))
     anchors[key].setAttribute('cy', String(y))
   }
-  function frame(pose: Pose) {
+  function frame(pose: Pose): void {
+    pose = elite?.pose(pose) ?? pose
     if (host.dataset.frame !== pose) {
-      const { src, dst } = sheet(id, pose)
+      const { src, dst } = sheet(id, pose, encounter)
       viewport.setAttribute('viewBox', src.join(' '))
       ;['x', 'y', 'width', 'height'].forEach((attr, i) => viewport.setAttribute(attr, String(dst[i])))
       host.dataset.frame = pose
     }
-    const marks = anchor076(id, pose)
+    const marks = anchor076(id, pose, encounter)
     if (marks) {
       const { emit, hurt, second = emit, guard, grip = emit } = marks
       place('emit', ...emit)
@@ -270,6 +276,7 @@ export function rig(svg: SVGSVGElement) {
   }
   function dispose() {
     reset()
+    elite?.dispose()
     delete svg.dataset.playing
   }
   function brace(age: number, reduced: boolean, hold = 0, inkMs = 0) {
@@ -308,12 +315,17 @@ export function rig(svg: SVGSVGElement) {
     pulse = 0,
     style: Style073 = move === 'BA02' ? 'guard' : reach ? 'melee' : 'special',
     modern = false,
+    flight = flightMs073(move, id, style, impact),
   ) {
     svg.dataset.style = style
     pointing = (id === 'principal' || id === 'vice') && !reach && style !== 'guard'
     const guard = style === 'guard'
     const melee = style === 'melee'
     const physical = melee && !!reach && !reduced
+    if (elite) {
+      sample(elite.attack(ms, impact, end, pause, reduced, !!reach, pulse, flight), 'attack', 'focus')
+      return
+    }
     if (motion) {
       const f = attack07(id, motion, ms, impact, pulse, reduced)
       if (hasTeacherPoses(id)) {
@@ -366,7 +378,7 @@ export function rig(svg: SVGSVGElement) {
       const t = age / span
       sampleTime = impact + span * (t <= 0.7 ? t * 0.3 : 0.21 + ((t - 0.7) * 0.79) / 0.3)
     }
-    const release = impact - flightMs073(move, id, style, impact)
+    const release = impact - (reworkedTeacher ? flight : flightMs073(move, id, style, impact))
     if (student && !melee) {
       const c = cast073(girl ? 'girl' : 'boy', style, sampleTime, release, impact, rest, pulse, reduced)
       if (modern && !reduced) castD(c, girl, style, sampleTime, release, impact, rest, pulse)
@@ -492,7 +504,6 @@ export function rig(svg: SVGSVGElement) {
         f.y -= move === 'jump' ? 22 * p : move === 'spike' ? 19 * w : 0
         f.sy -= move === 'land' ? 0.12 * p : 0
       }
-      if (id === 'technology') f.rotate -= 8 * p
       if (id === 'paper' || id === 'tornBook') f.rotate += 5 * w
       if (id === 'chalk' || id === 'broom') f.rotate += 9 * w - 8 * p
       if (id === 'piece' || id === 'hornet') f.y -= 12 * w
@@ -502,14 +513,13 @@ export function rig(svg: SVGSVGElement) {
       }
       if (id === 'sign' || id === 'comic') f.rotate = 9 * w - 10 * p
       if (id === 'senior' || id === 'hustler') f.rotate = 3 * w - 4 * p
-      if (id === 'korean' || id === 'music') {
+      if (id === 'korean') {
         // Hold a single attack drawing across repeated contacts. The little
         // rebound hinges at the wrist, without scaling the figure.
-        const red = id === 'korean'
         f.sx = f.sy = 1
-        f.rotate = (red ? 4 : 2.8) * w - (red ? 3 : 1.5) * p + 2.6 * pulse
-        f.x += (red ? -8 : -2) * p + 3 * pulse
-        f.y -= red ? 3 * w : 2 * pulse
+        f.rotate = 4 * w - 3 * p + 2.6 * pulse
+        f.x += -8 * p + 3 * pulse
+        f.y -= 3 * w
       }
       if (id === 'teacher' || id === 'science') f.rotate = 2 * w - 4 * p
     }
@@ -545,6 +555,9 @@ export function rig(svg: SVGSVGElement) {
       ['taxi', 'scooter', 'cleat', 'broom', 'senior', 'hustler', 'gradBanner'].includes(id)
     if (modern && physical && student) meleeD(f, move, girl, ms, impact, rest, pulse)
     if (modern && !student && !reduced && reach) enemyD(f, id, style, ms, impact, rest, pulse)
+    if (reworkedTeacher && !reduced && reach) {
+      teacherMotionE(f, id, ms, release, impact, rest, pulse)
+    }
     if (planted) {
       plant081(f, girl)
       // A jump needs a take-off and a landing tied to the lane, not enemy height.
@@ -559,7 +572,7 @@ export function rig(svg: SVGSVGElement) {
     }
     if (rolling) f.y = 0
     sample(f, 'attack', 'focus', held)
-    if (physical && reach && p) {
+    if (physical && reach && p && !reworkedTeacher) {
       const inverse = svg.getScreenCTM()!.inverse()
       // Approach and return along the same line even as the senior lowers his arm.
       const a = (
@@ -694,6 +707,8 @@ export function rig(svg: SVGSVGElement) {
     dispose,
     kind,
     id,
+    elite,
+    reworkedTeacher,
     exit: actorData[id].exit,
     shake(dx: number, dy: number, zoom = 1, pivot?: DOMPoint) {
       if (pivot && zoom !== 1) {
@@ -716,7 +731,7 @@ export function rig(svg: SVGSVGElement) {
     // Measure the future torso in the unshifted local frame. The actual
     // reaction animates only after the scene locks its contact point.
     receiver: () => {
-      const body = anchor076(id, 'hurt')?.hurt
+      const body = anchor076(id, elite?.pose('hurt') ?? 'hurt', encounter)?.hurt
       return body ? origin(...body).matrixTransform(host.getScreenCTM()!) : at('hurt')
     },
     guard: () => at('guard'),

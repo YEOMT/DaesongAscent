@@ -1,3 +1,4 @@
+import { Selection09 } from './Selection09'
 import { ExamStrip08 } from './v08/ExamStrip08'
 import { CourseStrip, FieldProps, AfterDraw } from './Festival'
 import { isVisitorId } from '../content/visitors'
@@ -6,6 +7,7 @@ import { MintIcon } from './mintCassette/MintIcon'
 import { locationFor } from './mintCassette/location'
 import {
   runRuleset08,
+  runRuleset09,
   isRegularEncounter,
   isReviewDone,
   isCourseRuleset,
@@ -204,7 +206,7 @@ export function Battle(props: Props) {
   }, [practice, lesson, busy])
   const live = candidates(s, aim.uid, aim.mode)
   const exchange = !busy && !!s.advanced?.exchange
-  const pending = !!s.festival?.pending
+  const pending = !!s.festival?.pending || !!s.lesson09?.pending
   const lockTarget = !!s.festival && s.enemies.filter((e) => e.hp).length > 1
   const feint = aim.uid && s.cards[aim.uid].id === 'EN_PE'
   const target = aim.uid ? battleCard(s, aim.uid).target : null
@@ -376,7 +378,7 @@ export function Battle(props: Props) {
   return (
     <main
       className="battle"
-      data-tempo08={s.ruleset === runRuleset08 || undefined}
+      data-tempo08={s.ruleset === runRuleset08 || s.ruleset === runRuleset09 || undefined}
       data-mint-zone={place.zone}
       data-mint-hero={hero}
       data-ascent={current || undefined}
@@ -641,7 +643,7 @@ export function Battle(props: Props) {
                         </span>
                       )}
                       <span className="figure">
-                        <Actor state={s} id={id} kind={e.id} />
+                        <Actor key={s.config.encounter + ':' + id} state={s} id={id} kind={e.id} />
                       </span>
                       {estimate && (
                         <span className="estimate072" data-surface="light" aria-hidden="true">
@@ -717,7 +719,8 @@ export function Battle(props: Props) {
                 draws.paint(lane, frame)
               }}
             />
-            {!busy && pending && <AfterDraw s={s} submit={submit} discard={controls.discard} />}
+            {!busy && s.lesson09?.pending && <Selection09 key={s.rev} s={s} submit={submit} />}
+            {!busy && s.festival?.pending && <AfterDraw s={s} submit={submit} discard={controls.discard} />}
             {!busy && controls.swap && (
               <div className="chips exchange" role="group" aria-label="손패 교환">
                 <span>교환할 카드 한 장</span>

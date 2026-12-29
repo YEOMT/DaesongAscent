@@ -204,18 +204,74 @@ export function painter(stage: HTMLElement) {
         )
     }
   }
-  function travel(input: Travel073) {
+  // The set square is drawn once in the same time domain as the flight.
+  // Its first two sides reach the actual contact; only the last recovery
+  // pulls the diagonal up from the original, grounded launch point.
+  function ruler(a: Travel073, recover: boolean) {
+    const { from, to, elapsed, duration } = a
+    if (duration <= 0 || elapsed < -duration || (elapsed > 0 && !recover)) return
+    const p = clamp(1 + elapsed / duration)
+    const ma = visual.subjects.MA
+    const follow = 85 // teacherPose072 holds the attack for this long after impact.
+    const end = ma.returnMs - ma.contactMs - 12
+    if (elapsed >= end) return
+    const up = clamp((elapsed - follow) / (end - follow - 26))
+    const x = to.x - from.x
+    const y = to.y - from.y
+    const knee = clamp(p / 0.63)
+    const rise = clamp((p - 0.63) / 0.37)
+    const line = `M0 0H${x * knee}` + (rise ? `V${y * rise}` : '') + (up ? `M0 0L${x * up} ${y * up}` : '')
+    const attrs = {
+      transform: `translate(${from.x} ${from.y})`,
+      'data-actor-origin': a.actor,
+      'data-material': a.material,
+      'data-construction': up ? 'diagonal' : rise ? 'vertical' : 'base',
+      ...(elapsed <= 0 ? { 'data-travel': a.style, 'data-flight': a.move, 'data-flight-hit': a.hit } : {}),
+      d: line,
+      fill: 'none',
+      'stroke-linejoin': 'round',
+      'stroke-linecap': 'round',
+      opacity: clamp((end - elapsed) / 26),
+    }
+    shape('path', { ...attrs, stroke: ink, 'stroke-width': 4.6 * scale })
+    shape('path', { ...attrs, stroke: ma.color, 'stroke-width': 2.1 * scale })
+  }
+  function travel(input: Travel073, recover = false, unit = scale) {
     const a = {
       ...input,
       from: point(input.from),
       to: point(input.to),
       floor: input.floor && point(input.floor),
     }
+    // Older recordings tag both the paper and the remaining examiner as
+    // melee. Only the examiner's picture needs a flight from its tool.
+    if (a.move === 'grade' && a.style === 'melee') {
+      if (a.actor === 'music') a.style = 'wave'
+      if (a.actor === 'technology') a.style = 'shot'
+    }
     const { style, material, move: id, hit: hitNo, from, to } = a
     const second = hitNo === 2
     const color = palette[material] ?? palette[material.slice(0, 2)] ?? paper
+    if (material === 'math') {
+      ruler(a, recover)
+      return false
+    }
     const path = path073(a)
     if (!path) return false
+    // The first sweep is attached to the sampled tool tip. Later beats have
+    // only the existing wave and wrist recoil, never a second baton or chick.
+    if (hitNo === 1 && (material === 'music' || material === 'technology') && path.p < 1) {
+      const baton = material === 'music'
+      shape('path', {
+        'data-release': material,
+        transform: `translate(${from.x} ${from.y}) scale(${unit})`,
+        d: baton ? 'M0 0Q-36 -97 65 -186Q-14 -104 0 0Z' : 'M0 0Q-9 48 71 79Q8 44 0 0Z',
+        fill: baton ? '#C0AEFF' : color,
+        stroke: ink,
+        'stroke-width': 1.8,
+        opacity: 0.82 * (1 - path.p),
+      })
+    }
     const player = a.actor === 'boy' || a.actor === 'girl'
     if (player) cardTrail(shape, a, path.p, path.pos, color, scale, cheap)
     const size = player ? scale * (style === 'wave' ? 1.2 : style === 'melee' ? 1 : 1.33) : scale
@@ -418,14 +474,6 @@ export function painter(stage: HTMLElement) {
         }
         break
       }
-      case 'math': {
-        const x = Math.max(0, end - 4 * q)
-        const angle = 'M' + x + ' 0H' + end + 'l-' + q + ' ' + -q + 'v' + q
-        stroke(angle, ink, 5 * scale)
-        stroke(angle, '#fffef7', 3.2 * scale)
-        stroke('M' + (x + q / 2) + ' ' + q * 0.48 + 'h' + q * 0.75, color, 3 * scale)
-        break
-      }
       case 'art': {
         const x = Math.max(0, end - 7 * q)
         const brush =
@@ -493,7 +541,11 @@ export function painter(stage: HTMLElement) {
           ...base,
           transform: base.transform + ` translate(${end} 0) scale(${scale}) rotate(${progress * 120})`,
         }
-        shape('path', { ...cog, d: 'M-10-14H8L17 0 8 14H-10L-18 0Z', fill: color })
+        shape('path', {
+          ...cog,
+          d: 'M-4-17H4L5-12 10-9 15-11 19-4 14-1V3L18 6 14 13 9 10 4 13 3 18H-4L-5 13 -10 10 -15 12 -19 5 -14 2V-3L-18-6 -14-13 -9-10 -5-12Z',
+          fill: color,
+        })
         shape('circle', { ...cog, r: 6, fill: paper })
         break
       }

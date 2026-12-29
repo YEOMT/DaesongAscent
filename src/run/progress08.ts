@@ -1,10 +1,11 @@
+import { isTrial09 } from './eligibility09'
 import { blankStudy08, discover08, due08, migrate08 } from './study08'
 import { is07, isProfileRun, type Profile, type Run08, type RunState } from './types'
 
 function acquired(s: RunState) {
   const ids =
     isProfileRun(s) && s.enrolled.length
-      ? s.deck.filter((c) => !c.temporary && !c.copiedFrom).map((c) => c.id)
+      ? s.deck.filter((c) => !c.temporary && !c.copiedFrom && !isTrial09(c)).map((c) => c.id)
       : []
   if (isProfileRun(s)) ids.push(...s.relics)
   if (is07(s) && s.majorRelic) ids.push(s.majorRelic)
@@ -16,9 +17,9 @@ function acquired(s: RunState) {
 export function migrateRun08(profile: Profile, s?: RunState) {
   const seen = profile.gallerySeen.filter((id) => /^R(?:49|5[0-4])$/.test(id))
   if (s && isProfileRun(s) && s.mode === 'regular' && s.profileId === profile.profileId) {
-    seen.push(...acquired(s), ...s.rewards.flatMap((r) => r.cards))
+    seen.push(...acquired(s), ...s.rewards.flatMap((r) => r.cards.filter((id) => id !== r.trial09)))
     if (s.phase === 'STARTER') seen.push(...(s.starterChoices ?? []))
-    if (s.phase === 'REWARD') seen.push(...(s.offer?.cards ?? []))
+    if (s.phase === 'REWARD') seen.push(...(s.offer?.cards.filter((id) => id !== s.offer?.trial09) ?? []))
     if (s.phase === 'RELIC' || s.phase === 'EXAM_GIFT') seen.push(...s.relicOffer)
   }
   return migrate08(blankStudy08(), seen)
@@ -29,7 +30,7 @@ function presented(s: Run08): string[] {
     case 'STARTER':
       return s.starterChoices ?? []
     case 'REWARD':
-      return s.offer?.cards ?? []
+      return s.offer?.cards.filter((id) => id !== s.offer?.trial09) ?? []
     case 'EXAM_GIFT':
     case 'RELIC':
       return s.relicOffer

@@ -11,6 +11,7 @@ const lineup = {
   ethics: '도덕',
   social: '사회',
   math: '수학',
+  music: '음악',
   gradeHead: '학생부장',
   senior: '자퇴한 선배',
   hustler: '당구장 불량배',

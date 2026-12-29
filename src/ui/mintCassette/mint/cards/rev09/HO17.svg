@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="100" viewBox="0 0 150 100" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(128 61) scale(7)">
+<path d="M0-1Q.12-.1 .8 0Q.1 .1 0 1Q-.1 .1-.8 0Q-.12-.1 0-1Z" fill="#F27555" stroke="none"/>
+</g>
+<g transform="translate(111 75)">
+<ellipse cx="0" cy="0" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="4" cy="0" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="8" cy="0" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="12" cy="0" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="0" cy="4" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="4" cy="4" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="8" cy="4" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="0" cy="8" rx="1" ry="1" fill="#397479" stroke="none"/>
+<ellipse cx="4" cy="8" rx="1" ry="1" fill="#397479" stroke="none"/>
+</g>
+<g transform="translate(71 52) rotate(-22)">
+<path d="M-36-30Q-10-29 27-16V16Q-8 28-36 30Q-49 0-36-30Z" fill="#86B7EB" stroke="#212E48" stroke-width="3.4"/>
+<rect x="22" y="-19" width="15" height="38" rx="3" fill="#FFF9EB" stroke="#212E48" stroke-width="2.8"/>
+<ellipse cx="29" cy="8" rx="3" ry="3" fill="#9DDEBD" stroke="#212E48" stroke-width="2"/>
+<path d="M-11-23L-6-14L-12-7L-4 0L-9 10L-1 16L-5 22L3 16L-3 10L1 0L-5-7L1-14L-4-21Z" fill="#212E48" stroke="#212E48" stroke-width="1.9"/>
+<path d="M-17-14L4-17M-18-4L2-10M-11 6L6 1M-9 16L6 9" fill="none" stroke="#F8E9A8" stroke-width="3.1"/>
+<path d="M-32 23Q-20 22-14 20M-31-22L-24-20" fill="none" stroke="#A6DCE3" stroke-width="2.9"/>
+</g>
+<path d="M68 51Q91 66 112 40C139 5 79 9 92 31Q100 40 116 24" fill="none" stroke="#F27555" stroke-width="3.3"/>
+<path d="M66 48L103 12Q113 5 109 17Z" fill="#FFF9EB" stroke="#212E48" stroke-width="2.4"/>
+<path d="M106 14L101 18" fill="none" stroke="#212E48" stroke-width="1.7"/>
+<g transform="translate(74 35) scale(7)">
+<path d="M0-1Q.12-.1 .8 0Q.1 .1 0 1Q-.1 .1-.8 0Q-.12-.1 0-1Z" fill="#FFF9EB" stroke="none"/>
+</g>
+</svg>

@@ -18,6 +18,8 @@ import { courseFace } from './course-face'
 import { courseFace05 } from './face05'
 import { isAscentRuleset } from '../content/course'
 import { courseFace06 } from './face06'
+import { courseFace09, lessonCard09 } from './face09'
+import { row09, description09 } from '../content/cards09'
 import { pairs, specialCards } from '../content/advanced'
 
 export type FaceEffect = {
@@ -152,6 +154,8 @@ function formula(card: Card, s?: CombatState, spend?: number) {
 
 export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
+  if (ruleset === 'run-0.9.0' && row09[id])
+    return { card, formula: card.text, upgradeText: description09(id, 1) }
   if (card.ops[0][0] === 'ascent' || card.ops[0][0] === 'festival' || card.ops[0][0] === 'dawn')
     return { card, formula: card.text, upgradeText: upgradeDescription[id] ?? '' }
   if (specialCards[id]) return { card, formula: pairs[id]?.rule ?? card.text, upgradeText: '' }
@@ -192,6 +196,7 @@ export function cardFace(
   mode?: Mode,
   waive?: boolean,
 ) {
+  if (lessonCard09(s, s.cards[uid].id)) return courseFace09(s, uid, spend, target)
   if (s.festival && ['festival', 'dawn'].includes(cards[s.cards[uid].id]?.ops[0][0]))
     return courseFace06(s, uid, target)
   if (isAscentRuleset(s.ruleset) && cards[s.cards[uid].id]?.ops[0][0] === 'ascent')

@@ -1,5 +1,6 @@
 import { milkLabels071, eventRelics071 } from '../content/catalog071'
 import { intent07 } from './exam07'
+import { examHits09, examMove09 } from './exam09'
 import { actorOrder06, attack06, scripted06 } from './exam06'
 import { isVisitorMove, moveNames, shell, visitorRules } from '../content/visitors'
 import { regularMoves } from '../content/regular'
@@ -102,10 +103,13 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
   let base = Array.isArray(value) ? value : []
   const visitor = isVisitorMove(move) ? visitorPlan(s, e, move, base, counts) : undefined
   if (visitor) base = visitor.base
-  if (s.festival) base = attack06(s, e, move, turn) ?? base
+  if (s.festival && !s.exam09) base = attack06(s, e, move, turn) ?? base
   let block = visitor?.block ?? (value && typeof value === 'object' && 'block' in value ? value.block : 0)
   let reason: 'defeated' | 'stopped' | 'landed' | 'fallen' | 'burn' | 'machine' | 'edited' | undefined
-  if (s.dawn && e.hp && move) {
+  if (s.exam09) {
+    base = e.hp && move && e.instanceId === s.exam09.teacher ? examHits09(s.exam09, turn) : []
+    block = 0
+  } else if (s.dawn && e.hp && move) {
     const dawn = intent07(s, e, move, turn)
     if (dawn) {
       base = dawn.hits
@@ -169,7 +173,7 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
     else if (rush.fallen) reason = 'stopped'
     base = [rush ? copy(s, rushPower(s, rush)) : 0]
   }
-  if (b && (s.config.encounter === 'EXAM' || s.config.encounter === 'MILK071') && base.length) {
+  if (b && !s.exam09 && (s.config.encounter === 'EXAM' || s.config.encounter === 'MILK071') && base.length) {
     const first = base.findIndex((n) => n > 0)
     if (first >= 0) base = base.with(first, pressured(base[first], turn))
   }
@@ -185,6 +189,7 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
 }
 
 export function nextMove(s: CombatState, e: Enemy): Move {
+  if (s.exam09) return examMove09(s.turn + 1)
   const loop = loopOf(s, e)
   const key = loop[(e.index + 1) % loop.length]
   if (key === 'listen') return s.enemies.some((x) => x.hp > 0 && isRush(x.intent)) ? 'echo' : 'noise'
@@ -398,12 +403,22 @@ export function examHint08(s: CombatState): string {
   }
 }
 
+// Public per-attacker reductions are independent of the student's remaining
+// dodge and armour. The resolution consumes neither when showing this preview.
+export function responsePower09(s: CombatState, e: Enemy, index: number, raw: number) {
+  const t = s.lesson09?.turn
+  if (!t) return raw
+  const hit = t['half' + e.instanceId] ? Math.floor(raw / 2) : raw
+  return Math.max(0, hit - (index === 1 ? (t['peace' + e.instanceId] ?? 0) : 0))
+}
+
 /** Only the action already visible on the current turn. No candidates, instructions
  * or hidden information leave this boundary. Defence contributes to emphasis,
  * never to the numbers displayed above the enemy. */
 export function currentIntent(s: CombatState, e: Enemy) {
   const action = current(s, e, e.intent, s.turn)
-  const { hits, block, cancelled } = action
+  const { block, cancelled } = action
+  const hits = s.lesson09 ? action.hits.map((n, i) => responsePower09(s, e, i + 1, n)) : action.hits
   let shield = s.student.block + (s.student.chair?.amount ?? 0),
     dodge = s.student.dodge + (s.played.length === 2 && s.advanced?.rest?.dodge ? 1 : 0)
   let hp = s.student.hp,
@@ -764,7 +779,7 @@ function describeIntent(s: CombatState, e: Enemy, p: ReturnType<typeof plan>, co
           : ''
       break
   }
-  if (b && s.config.encounter === 'EXAM' && move) {
+  if (b && !s.exam09 && s.config.encounter === 'EXAM' && move) {
     const added = pressure(s.turn)
     if (added && hits.length) {
       const increase = hits[0] - current(s, e, move, 1).hits[0]

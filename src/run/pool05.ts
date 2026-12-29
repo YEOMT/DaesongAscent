@@ -9,7 +9,8 @@ import { roll05, sample05 } from './map05'
 import { cardTable } from './profile'
 import { partner04, pool04, relicReady } from './pool04'
 import { qualified, normal } from './term'
-import { isFestivalRun, is07, is08, type PageRun, type Subject07 } from './types'
+import { isFestivalRun, is07, is08, is09, type PageRun, type Subject07 } from './types'
+import { pool09, relicEligible09 } from './eligibility09'
 import additions from '../data06/cards06.json'
 import { festivalRelic, hasExpensive, payable } from './capabilities06'
 
@@ -59,7 +60,7 @@ export function refreshLink05(s: PageRun) {
   s.activeLink = s.selectedLink && linkOptions05(s).includes(s.selectedLink) ? s.selectedLink : false
 }
 export function partner05(s: PageRun) {
-  if (is08(s) && s.starterId && s.starterId !== 'TE05') return partner08(s.starterId) ?? ''
+  if (is08(s) && s.starterId && (is09(s) || s.starterId !== 'TE05')) return partner08(s.starterId) ?? ''
   return (
     dawn.find((c) => c.id === s.starterId)?.openingCandidate ??
     additions.find((c) => c.id === s.starterId)?.openingCandidate ??
@@ -69,6 +70,7 @@ export function partner05(s: PageRun) {
 }
 
 export function pool05(s: PageRun, k: Subject07, deck = s.deck) {
+  if (is09(s)) return pool09(s, k, deck)
   if (is08(s) && (!s.enrolled.includes(k) || !s.unlock08.subjects.includes(k))) return []
   if (k === 'HI' || k === 'HO' || k === 'SO' || k === 'ET')
     return is07(s)
@@ -92,6 +94,7 @@ export const legendary05 = (id: string) =>
 
 export function relicReady05(s: PageRun, id: string) {
   if (!s.unlockedRelicIds.includes(id)) return false
+  if (is09(s)) return relicEligible09(s, id)
   if (is07(s)) {
     const key = Number(id.slice(1))
     if (!/^R\d{2}$/.test(id) || key < 1 || key > 48) return false

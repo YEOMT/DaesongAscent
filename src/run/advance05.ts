@@ -1,3 +1,4 @@
+import { trialOffer09 } from './eligibility09'
 import { snapshot08, starters08 } from './unlock08'
 import { makePage08, candidates08 } from './map08'
 import { record08, isRiskEvent08 } from './events08'
@@ -47,6 +48,9 @@ import {
   rules07,
   rules071,
   rules08,
+  rules09,
+  is09,
+  type Run09,
   is08,
   type Run08,
   type RunStory,
@@ -197,6 +201,9 @@ export function initial08(base: RunState, p: Profile, mode: RunMode, owned = p.s
     unlockedCardIds: [...unlock08.cards],
     unlockedRelicIds: [...unlock08.relics],
   }
+}
+export function initial09(base: RunState, p: Profile, mode: RunMode, owned = p.study?.owned): Run09 {
+  return { ...initial08(base, p, mode, owned), ruleset: rules09, catalogVersion: '09.1' }
 }
 function starterIds(s: PageRun, k: Subject07) {
   if (is08(s))
@@ -812,7 +819,8 @@ export function transition05(s: PageRun, c: RunCommand): boolean {
         (is08(s) &&
           c.card !== null &&
           !c.card.startsWith('VOUCHER-') &&
-          (!s.unlockedCardIds.includes(c.card) || !s.enrolled.some((k) => c.card!.startsWith(k))))
+          ((!s.unlockedCardIds.includes(c.card) && (!is09(s) || !trialOffer09(s, c.card))) ||
+            !s.enrolled.some((k) => c.card!.startsWith(k))))
       )
         return false
       const voucher = c.card?.startsWith('VOUCHER-')

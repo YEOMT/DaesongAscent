@@ -3,6 +3,8 @@ import { roll05, sample05 } from './map05'
 import { build05, older05, partner05, pool05, relicPool05 } from './pool05'
 import { expose } from './profile'
 import { olderFourth, strictRarity } from './reward06'
+import { is09, type Run09 } from './types'
+import { promote09, weights09 } from './loot09'
 import type { Offer, Room05, RunStory, Subject07 } from './types'
 type Source = keyof typeof rules071.weights
 type Slot = string | string[] | { fixed: string }
@@ -17,6 +19,7 @@ type Candidate = {
   copiedFrom?: string
 }
 type Request = {
+  rev09?: { state: Run09; bonus: () => number }
   source: Source
   slots: Slot[]
   pool: Candidate[]
@@ -75,6 +78,7 @@ export function grade071(source: Source, legendaryMiss: number, roll: number, gu
 // Every roll input belongs to a specific stream and slot in the original order.
 // Host saves the result and updates counters ONCE on first display, before skip.
 export function offer071({
+  rev09,
   source,
   slots,
   pool,
@@ -138,11 +142,24 @@ export function offer071({
   const rareSlots = primary.flatMap((group, i) => (group.some((c) => c.rarity === tiers[2]) ? [i] : []))
   const canLegend = primary.some((group) => group.some((c) => c.rarity === tiers[3]))
   const guaranteeIndex =
-    combat && rareDrought >= rules071.rare.maxCount && rareSlots.length
+    !rev09 && combat && rareDrought >= rules071.rare.maxCount && rareSlots.length
       ? rareSlots[index071(guaranteeRoll, rareSlots.length)]
       : -1
   const misses = combat ? legendaryMiss : 0
-  const sampled = slots.map((_, i) => (fixed[i] != null ? null : grade071(source, misses, rolls[i])))
+  const sampled = slots.map((_, i) => {
+    if (fixed[i] != null) return null
+    if (!rev09) return grade071(source, misses, rolls[i])
+    const w = weights09(
+      source,
+      i,
+      combat ? rareDrought : 0,
+      misses,
+      rareSlots.includes(i),
+      primary[i].some((c) => c.rarity === tiers[3]),
+    )
+    let roll = rolls[i]
+    return tiers[w.findIndex((weight) => (roll -= weight) < 0)]
+  })
   let priorityUsed = false
   const cards: string[] = []
   const actual = []
@@ -151,7 +168,7 @@ export function offer071({
     let card = reserved ? byId.get(reserved) : undefined
     if (!card) {
       const forced = i === guaranteeIndex && available(codes[i]).some((c) => c.rarity === tiers[2])
-      const desired = tiers.indexOf(grade071(source, misses, rolls[i], forced))
+      const desired = forced ? Math.max(2, tiers.indexOf(sampled[i]!)) : tiers.indexOf(sampled[i]!)
       let options: Candidate[] = []
       const groups = [codes[i], ...fallbackSubjects.filter((k) => !codes[i].includes(k)).map((k) => [k])]
       for (const group of groups) {
@@ -184,6 +201,8 @@ export function offer071({
     cards.push(card?.id ?? 'VOUCHER-' + i)
     actual.push(card?.rarity ?? null)
   }
+  const trial09 =
+    rev09 && combat && source === 'elite' ? promote09(rev09.state, cards, actual, rev09.bonus) : undefined
   const shownLegend = actual.includes(tiers[3])
   const shownRare = shownLegend || actual.includes(tiers[2])
   const next = (n: number, shown: boolean, possible: boolean, cap: number) =>
@@ -192,9 +211,10 @@ export function offer071({
     cards,
     tiers: actual,
     sampled,
+    ...(trial09 ? { trial09 } : {}),
     guaranteeIndex,
-    rareDrought: next(rareDrought, shownRare, rareSlots.length > 0, rules071.rare.maxCount),
-    legendaryMiss: next(legendaryMiss, shownLegend, canLegend, rules071.legendary.maxCount),
+    rareDrought: next(rareDrought, shownRare, rareSlots.length > 0, rev09 ? 7 : rules071.rare.maxCount),
+    legendaryMiss: next(legendaryMiss, shownLegend, canLegend, rev09 ? 11 : rules071.legendary.maxCount),
   }
 }
 
@@ -209,12 +229,13 @@ function draw(s: RunStory, source: Source, slots: Slot[], key: string) {
     })),
   )
   const proposal = offer071({
+    rev09: is09(s) ? { state: s, bonus: () => roll05(s, '090/elite10/' + key, 0, 10000) } : undefined,
     source,
     slots,
     pool,
     rolls: slots.map((_, i) => roll('grade', i)),
     picks: slots.map((_, i) => roll('candidate', i)),
-    guaranteeRoll: roll('guarantee', 0),
+    guaranteeRoll: is09(s) ? 0 : roll('guarantee', 0),
     rareDrought: s.rareDrought,
     legendaryMiss: s.legendaryMiss,
     priority: s.remainingPriority,
@@ -257,13 +278,16 @@ export function reward071(s: RunStory, elite: boolean): Offer {
   if (s.offer?.key === key) return s.offer
   const proposal = draw(s, source, combatSlots(s), key)
   const order = sample05(s, '071/' + key + '/display', [0, 1, 2], 3)
-  return {
+  const offer = {
     key,
     id: key,
     period: s.floor,
     cards: order.map((i) => proposal.cards[i]),
     tiers: order.map((i) => proposal.tiers[i]),
+    ...(proposal.trial09 ? { trial09: proposal.trial09 } : {}),
   }
+  if (is09(s)) s.offer = offer
+  return offer
 }
 
 export function shop071(s: RunStory, r: Room05) {

@@ -9,11 +9,12 @@ import {
   rules06,
   rules071,
   rules08,
+  rules09,
   rules07,
   isProfileRun,
   type Run04,
 } from './types'
-import { applyRun, createRun, start04, start05, start06, start07, start071, start08 } from './engine'
+import { applyRun, createRun, start04, start05, start06, start07, start071, start08, start09 } from './engine'
 import { blankProfile } from './profile'
 import type { RunState } from './types'
 
@@ -73,7 +74,8 @@ export function replayRun(raw: string): RunState {
       data.ruleset !== rules06 &&
       data.ruleset !== rules07 &&
       data.ruleset !== rules071 &&
-      data.ruleset !== rules08)
+      data.ruleset !== rules08 &&
+      data.ruleset !== rules09)
   )
     throw new Error('지원하지 않는 등반 저장 버전 또는 규칙판입니다.')
   if (
@@ -85,8 +87,8 @@ export function replayRun(raw: string): RunState {
     throw new Error('등반 시작 정보나 명령 수가 잘못됐습니다.')
   const source = data as unknown as Run04
   let s: RunState =
-    data.ruleset === rules08
-      ? start08(
+    data.ruleset === rules08 || data.ruleset === rules09
+      ? (data.ruleset === rules09 ? start09 : start08)(
           data.seed,
           data.runId,
           {

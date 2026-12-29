@@ -1,3 +1,5 @@
+import { row09, basic09 } from '../content/cards09'
+import { check09 } from './lesson09'
 import { effectiveCard, isCourseRuleset, isBuildRuleset } from '../content'
 import { target06, exchangeOptions06 } from './festival06'
 import { target05, retainable } from './ascent05'
@@ -30,6 +32,7 @@ export function cardKind(s: CombatState, uid: string, target?: string, mode?: Mo
 
 // An empty list means that spend must be absent. [0] requires explicit zero.
 export function choices(s: CombatState, uid: string): number[] {
+  if (s.lesson09 && s.cards[uid].id === 'PE14' && !s.student.lastLoss && s.student.momentum) return [0, 1]
   const [op, , , cap] = battleCard(s, uid).ops[0]
   if (op === 'launch') return [0, 1, 2].slice(0, Math.min(cap, s.student.parts) + 1)
   if (op === 'cool') return s.student.heat ? [0, 1] : [0]
@@ -55,6 +58,17 @@ function canTargetCard(s: CombatState, uid: string, other: string, process: bool
 export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   if (s.phase !== 'PLAYER' || (s.review && s.turn > 2)) return 'PHASE'
   if (c.rev !== s.rev) return 'STALE'
+  const select = s.lesson09?.pending
+  if (select)
+    return c.kind === 'DISCARD' &&
+      Object.keys(c).length === 3 &&
+      Array.isArray(c.uids) &&
+      c.uids.length >= select.min &&
+      c.uids.length <= select.max &&
+      new Set(c.uids).size === c.uids.length &&
+      Array.from(c.uids).every((u) => select.candidates.includes(u))
+      ? undefined
+      : 'CHOICE'
   const pending = s.festival?.pending
   if (pending) {
     if (Object.keys(c).length !== 3) return 'CHOICE'
@@ -95,6 +109,7 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   )
     return 'CHOICE'
   const { id } = s.cards[c.uid]
+  if (s.lesson09 && (row09[id] || basic09(id))) return check09(s, c)
   if (s.dawn) {
     if (id === 'HI05' && c.target && !s.enemies.some((e) => e.hp && e.instanceId === c.target && e.poison))
       return 'TARGET'
@@ -161,11 +176,20 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
 // Every consumer must run validate or applyCommand before actually playing one.
 export function playOptions(s: CombatState, onlyUid?: string): PlayCommand[] {
   const result: PlayCommand[] = []
-  if (s.festival?.pending) return result
+  if (s.festival?.pending || s.lesson09?.pending) return result
   for (const uid of s.hand) {
     if (onlyUid !== undefined && uid !== onlyUid) continue
     const card = battleCard(s, uid)
     const c: PlayCommand = { kind: 'PLAY', rev: s.rev, uid }
+    if (s.lesson09 && (row09[card.id] || basic09(card.id))) {
+      if (card.target === 'one') {
+        for (const e of s.enemies)
+          if (e.hp)
+            for (const spend of choices(s, uid).length ? choices(s, uid) : [undefined])
+              result.push({ ...c, target: e.instanceId, ...(spend === undefined ? {} : { spend }) })
+      } else result.push(c)
+      continue
+    }
     if (card.target === 'card' || card.target === 'student-or-card') {
       const process = card.target === 'student-or-card'
       if (process) result.push({ ...c, mode: 'store' })

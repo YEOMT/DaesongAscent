@@ -2,7 +2,8 @@ import { roll05, sample05 } from './map05'
 import { pool05 } from './pool05'
 import { expose } from './profile'
 import { rarity06 } from './reward06'
-import { subjects07, type Run07, type Subject07, type MajorMethod, type MajorOffer } from './types'
+import { is09, subjects07, type Run07, type Subject07, type MajorMethod, type MajorOffer } from './types'
+import { relicEligible09 } from './eligibility09'
 
 export function bellPair(enrolled: readonly Subject07[], major: Subject07): [Subject07, Subject07] {
   if (
@@ -28,7 +29,7 @@ export function majorOptions(s: Run07, subject: Subject07) {
     : []
   const candidates = ok ? pool05(s, subject).map(rarity06) : []
   return {
-    intern: ok,
+    intern: ok && (!is09(s) || subject !== 'SO' || relicEligible09(s, 'SP_SO')),
     edit: editable.length > 0,
     contest: candidates.includes('희귀') && candidates.includes('전설'),
     editable,

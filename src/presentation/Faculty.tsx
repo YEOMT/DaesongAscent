@@ -35,20 +35,6 @@ export function Faculty({ enemy: e }: { enemy: Enemy }) {
         <path className="recoil-accessory" d="M144 81l17-5-5 12-4-5Z" fill="#fffbf4" strokeWidth="1.6" />
       </>
     )
-  if (e.id === 'music')
-    return (
-      <>
-        <g className="idle-accessory">
-          <g className="teacher-baton">
-            <path d="M88.8 82l-5-7-14-20q0-2 2-1l15 20 4 7" fill="#fff8e3" strokeWidth="1.8" />
-            <path d="M89 82l-5-7 2-2 5 8" fill="#53637f" strokeWidth="1.5" />
-          </g>
-          <path className="scarf" d="M144 76q11-6 20 9-10-1-17-4" fill="#d7d1f6" strokeWidth="1.6" />
-        </g>
-        <path className="swing-accessory" d="M162 92q13 8 27-8-15 2-25 3" fill="#d7d1f6" strokeWidth="1.6" />
-        <path className="recoil-accessory" d="M139 83q-7-6-16-2l9 7" fill="#d7d1f6" strokeWidth="1.6" />
-      </>
-    )
   return null
 }
 

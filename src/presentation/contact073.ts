@@ -25,6 +25,7 @@ type Cut = {
   // expose lastPart: !later in cutOf. When missing, only an existing eligible shake can fire.
   lastPart?: boolean
   timing08?: boolean
+  lesson09?: boolean
   actingKind?: string
 }
 type Options = {
@@ -52,6 +53,11 @@ export function style073(c: Cut, actor: string): Style073 {
   }
   const multiTarget = c.hits.some((h) => h.target !== c.hits[0].target)
   if (a.type === 'CARD_PLAYED') {
+    if (c.lesson09) {
+      if (['MA18', 'SC02', 'SC12', 'SC13', 'ET13'].includes(c.id)) return 'area'
+      if (['EN03', 'EN06', 'EN18', 'KO19', 'MA07', 'MA11', 'MA16'].includes(c.id)) return 'shot'
+      if (['BA02', 'PE14'].includes(c.id)) return 'melee'
+    }
     const k = read(cards073, c.id)
     if (multiTarget && k !== 'arc' && k !== 'wave') return 'area'
     return k && k !== 'guard' && k !== 'special' ? k : 'shot'

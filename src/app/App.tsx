@@ -1,6 +1,7 @@
+import { Rev09 } from '../ui/Rev09'
 import { Home08 } from '../ui/v08/Home08'
 import { Learning08, Research08 } from '../ui/v08/Study08'
-import { start08 } from '../run/engine'
+import { start09 } from '../run/engine'
 import { is08 } from '../run/types'
 import { editStudy08, selectSlot, type Exposure08, type Seat } from '../run/device'
 import type { StudyAction08 } from '../run/study08'
@@ -370,7 +371,7 @@ export function App() {
       return
     const n = setup?.recoveredSeed ?? freshSeed(run?.seed)
     const done = await persist(
-      (classic ? start071 : start08)(
+      (classic ? start071 : start09)(
         n,
         newRunId(),
         guest ? blankProfile(newRunId()) : profile,
@@ -574,314 +575,320 @@ export function App() {
     </section>
   )
   return (
-    <HeroProvider {...prefs}>
-      <div hidden={rehearse || !!book}>
-        {view === 'lab' && record ? (
-          <Battle
-            key={session}
-            {...prefs}
-            record={record}
-            gear={gear}
-            save={save}
-            home={home}
-            retry={() =>
-              enter(
-                record.config.lab
-                  ? record.config
-                  : { deck: record.config.deck, encounter: record.config.encounter },
-              )
-            }
-          />
-        ) : inRun && run ? (
-          run.phase === 'TUTORIAL' ? (
-            <Practice
-              modern={isCourseRun(run)}
-              current={isC(run) || isTermRun(run) || isPageRun(run)}
-              preferences={prefs}
-              finish={complete}
-            />
-          ) : run.phase === 'BATTLE' ? (
+    <Rev09.Provider
+      value={!classic && !rehearse && view !== 'lab' && (!inRun || run?.ruleset === 'run-0.9.0')}
+    >
+      <HeroProvider {...prefs}>
+        <div hidden={rehearse || !!book}>
+          {view === 'lab' && record ? (
             <Battle
-              key={run.runId + '-' + run.period + '-' + session}
+              key={session}
               {...prefs}
-              run={run}
-              opening073={() => cards073.opening(run)}
+              record={record}
               gear={gear}
+              save={save}
               home={home}
-              execute={(cmd: Command) => step({ kind: 'COMBAT', command: cmd })}
-            />
-          ) : isPageRun(run) ? (
-            <Ascent05
-              key={
-                run.runId +
-                '-' +
-                (run.phase === 'MAP'
-                  ? 'map' + run.floor
-                  : run.phase === 'DUAL_SELECT' || run.phase === 'REWARD_61'
-                    ? run.phase
-                    : run.rev)
+              retry={() =>
+                enter(
+                  record.config.lab
+                    ? record.config
+                    : { deck: record.config.deck, encounter: record.config.encounter },
+                )
               }
-              {...{ run, gear, home }}
-              learn={() => {
-                home()
-                openBook('learning')
-              }}
-              expose={(a) => void editProgress(a)}
-              revealTab={() => cards073.tab(run, prefs.prefs)}
-              profile={profile!}
-              preferences={prefs}
-              send={(action) => void step(action)}
-              practice={() => enterRun(memory(samePractice(run, newRunId())))}
-              retry={startAgain}
             />
-          ) : (
-            <Ascent
-              key={run.runId + '-' + run.rev}
-              {...{ run, gear, home }}
-              profile={profile!}
-              practice={isProfileRun(run) ? () => enterRun(memory(samePractice(run, newRunId()))) : undefined}
-              preferences={prefs}
-              onAction={(action) => void step(action)}
-              enroll={(starterId?: string, course?: 'afterSchool', replaceUid?: string) => {
-                const tutorial = !trained.current && !practiced()
-                if (isTermRun(run) && starterId) {
-                  void step({
-                    kind: 'COMMIT_COURSE',
-                    id: starterId,
-                    tutorial: run.region === 1 && tutorial,
-                    ...(replaceUid ? { replaceUid } : {}),
-                  })
-                  return
+          ) : inRun && run ? (
+            run.phase === 'TUTORIAL' ? (
+              <Practice
+                modern={isCourseRun(run)}
+                current={isC(run) || isTermRun(run) || isPageRun(run)}
+                preferences={prefs}
+                finish={complete}
+              />
+            ) : run.phase === 'BATTLE' ? (
+              <Battle
+                key={run.runId + '-' + run.period + '-' + session}
+                {...prefs}
+                run={run}
+                opening073={() => cards073.opening(run)}
+                gear={gear}
+                home={home}
+                execute={(cmd: Command) => step({ kind: 'COMBAT', command: cmd })}
+              />
+            ) : isPageRun(run) ? (
+              <Ascent05
+                key={
+                  run.runId +
+                  '-' +
+                  (run.phase === 'MAP'
+                    ? 'map' + run.floor
+                    : run.phase === 'DUAL_SELECT' || run.phase === 'REWARD_61'
+                      ? run.phase
+                      : run.rev)
                 }
-                void step(
-                  starterId
-                    ? { kind: 'PICK_STARTER', id: starterId, tutorial }
-                    : { kind: 'ENROLL', tutorial, ...(course ? { course } : {}) },
-                )
-              }}
-              retry={startAgain}
-            />
-          )
-        ) : !classic && !invite ? (
-          <div className="lobby">
-            <Home08
-              gear={gear}
-              device={device}
-              choose={seat}
-              retry={() => void reload()}
-              start={() => {
-                if (device?.slot.error || (run && run.phase !== 'RESULT')) setSetup({})
-                else void start()
-              }}
-              resume={() => go('run')}
-              learn={() => openBook('learning')}
-              research={() => openBook('research')}
-            />
-            {device?.profile.studyNotice && (
-              <aside role="status" className="migration08">
-                <p>
-                  이전 등반과 연구점은 그대로 남아요. 새 등반의 과목과 카드는 학습으로 열고, 만난 카드와
-                  유물은 연구 도감에 모아요.
-                </p>
-                <button className="primary" onClick={() => void editProgress({ kind: 'NOTICE' })}>
-                  확인
-                </button>
-              </aside>
-            )}
-            {setup && (
-              <Modal title="새로 시작할까요?" close={() => setSetup(undefined)}>
-                <p>
-                  저장 {device?.seat}의 진행만 사라집니다.{' '}
-                  {device?.slot.error
-                    ? '복구할 수 없는 원본이 교체됩니다.'
-                    : '아직 정산하지 않은 학습 포인트도 사라집니다.'}
-                </p>
-                <div className="row">
-                  <button onClick={() => setSetup(undefined)}>취소</button>
-                  <button className="primary" data-testid="create-run" onClick={() => void start()}>
-                    새 등반
-                  </button>
-                </div>
-              </Modal>
-            )}
-          </div>
-        ) : (
-          <div className="lobby">
-            <Lobby
-              gear={gear}
-              ascent={
-                classic ? (
-                  actions
-                ) : (
-                  <section className="start-run">
-                    {resumeButton}
-                    <button data-testid="exit-challenge" onClick={exitChallenge}>
-                      등반으로 돌아가기
-                    </button>
-                  </section>
-                )
-              }
-              start={(config) =>
-                stored.error || record?.state.phase === 'PLAYER' ? ask(config) : enter(config)
-              }
-            >
-              {record && (
-                <button data-testid="resume" className="resume" onClick={() => enter()}>
-                  <Icon name="play" fill="currentColor" />
-                  전투실 이어하기{' '}
-                  <span>{record.state.phase === 'PLAYER' ? record.state.turn + '턴' : '결과 보기'}</span>
-                </button>
-              )}
-              {stored.error && (
-                <div className="alert" data-testid="storage-error">
-                  <p>{stored.error} 새 전투를 시작하기 전에 원본을 보관할 수 있습니다.</p>
-                  <Export data={stored.raw!} original />
-                </div>
-              )}
-            </Lobby>
-            {confirm && (
-              <Modal title="새 전투를 시작할까요?" close={() => ask(undefined)}>
-                <p>{stored.error ? '손상된 저장 원본' : '진행 중인 전투 기록'}을 덮어씁니다.</p>
-                <div className="row">
-                  <button onClick={() => ask(undefined)}>취소</button>
-                  <button className="primary" data-testid="overwrite" onClick={() => enter(confirm)}>
-                    덮어쓰기
-                  </button>
-                </div>
-              </Modal>
-            )}
-            {setup !== undefined && (
-              <Modal title="등반 준비" close={() => setSetup(undefined)}>
-                {!existing && <p>과목을 고른 뒤 카드 세 장 중 하나를 선택하세요.</p>}
-                {existing && (
-                  <p className="bad">
-                    {device?.slot.error
-                      ? '새 등반을 시작하면 손상된 등반 원본을 덮어써요.'
-                      : '새 등반을 시작하면 진행 중인 등반이 사라져요.'}{' '}
-                    연구점과 전투 연습실 기록은 남아요.
+                {...{ run, gear, home }}
+                learn={() => {
+                  home()
+                  openBook('learning')
+                }}
+                expose={(a) => void editProgress(a)}
+                revealTab={() => cards073.tab(run, prefs.prefs)}
+                profile={profile!}
+                preferences={prefs}
+                send={(action) => void step(action)}
+                practice={() => enterRun(memory(samePractice(run, newRunId())))}
+                retry={startAgain}
+              />
+            ) : (
+              <Ascent
+                key={run.runId + '-' + run.rev}
+                {...{ run, gear, home }}
+                profile={profile!}
+                practice={
+                  isProfileRun(run) ? () => enterRun(memory(samePractice(run, newRunId()))) : undefined
+                }
+                preferences={prefs}
+                onAction={(action) => void step(action)}
+                enroll={(starterId?: string, course?: 'afterSchool', replaceUid?: string) => {
+                  const tutorial = !trained.current && !practiced()
+                  if (isTermRun(run) && starterId) {
+                    void step({
+                      kind: 'COMMIT_COURSE',
+                      id: starterId,
+                      tutorial: run.region === 1 && tutorial,
+                      ...(replaceUid ? { replaceUid } : {}),
+                    })
+                    return
+                  }
+                  void step(
+                    starterId
+                      ? { kind: 'PICK_STARTER', id: starterId, tutorial }
+                      : { kind: 'ENROLL', tutorial, ...(course ? { course } : {}) },
+                  )
+                }}
+                retry={startAgain}
+              />
+            )
+          ) : !classic && !invite ? (
+            <div className="lobby">
+              <Home08
+                gear={gear}
+                device={device}
+                choose={seat}
+                retry={() => void reload()}
+                start={() => {
+                  if (device?.slot.error || (run && run.phase !== 'RESULT')) setSetup({})
+                  else void start()
+                }}
+                resume={() => go('run')}
+                learn={() => openBook('learning')}
+                research={() => openBook('research')}
+              />
+              {device?.profile.studyNotice && (
+                <aside role="status" className="migration08">
+                  <p>
+                    이전 등반과 연구점은 그대로 남아요. 새 등반의 과목과 카드는 학습으로 열고, 만난 카드와
+                    유물은 연구 도감에 모아요.
                   </p>
+                  <button className="primary" onClick={() => void editProgress({ kind: 'NOTICE' })}>
+                    확인
+                  </button>
+                </aside>
+              )}
+              {setup && (
+                <Modal title="새로 시작할까요?" close={() => setSetup(undefined)}>
+                  <p>
+                    저장 {device?.seat}의 진행만 사라집니다.{' '}
+                    {device?.slot.error
+                      ? '복구할 수 없는 원본이 교체됩니다.'
+                      : '아직 정산하지 않은 학습 포인트도 사라집니다.'}
+                  </p>
+                  <div className="row">
+                    <button onClick={() => setSetup(undefined)}>취소</button>
+                    <button className="primary" data-testid="create-run" onClick={() => void start()}>
+                      새 등반
+                    </button>
+                  </div>
+                </Modal>
+              )}
+            </div>
+          ) : (
+            <div className="lobby">
+              <Lobby
+                gear={gear}
+                ascent={
+                  classic ? (
+                    actions
+                  ) : (
+                    <section className="start-run">
+                      {resumeButton}
+                      <button data-testid="exit-challenge" onClick={exitChallenge}>
+                        등반으로 돌아가기
+                      </button>
+                    </section>
+                  )
+                }
+                start={(config) =>
+                  stored.error || record?.state.phase === 'PLAYER' ? ask(config) : enter(config)
+                }
+              >
+                {record && (
+                  <button data-testid="resume" className="resume" onClick={() => enter()}>
+                    <Icon name="play" fill="currentColor" />
+                    전투실 이어하기{' '}
+                    <span>{record.state.phase === 'PLAYER' ? record.state.turn + '턴' : '결과 보기'}</span>
+                  </button>
                 )}
-                <div className="row run-choices">
-                  <button onClick={() => setSetup(undefined)}>취소</button>
-                  <button data-testid="guest-run" onClick={() => void start(true)}>
-                    손님 연습 · 저장 안 함
-                  </button>
-                  <button
-                    disabled={!!device?.profileError}
-                    data-testid="create-run"
-                    className="primary"
-                    onClick={() => void start()}
-                  >
-                    {run || existing ? '덮어쓰고 수강 신청' : '수강 신청으로'}
-                  </button>
-                </div>
-              </Modal>
-            )}
+                {stored.error && (
+                  <div className="alert" data-testid="storage-error">
+                    <p>{stored.error} 새 전투를 시작하기 전에 원본을 보관할 수 있습니다.</p>
+                    <Export data={stored.raw!} original />
+                  </div>
+                )}
+              </Lobby>
+              {confirm && (
+                <Modal title="새 전투를 시작할까요?" close={() => ask(undefined)}>
+                  <p>{stored.error ? '손상된 저장 원본' : '진행 중인 전투 기록'}을 덮어씁니다.</p>
+                  <div className="row">
+                    <button onClick={() => ask(undefined)}>취소</button>
+                    <button className="primary" data-testid="overwrite" onClick={() => enter(confirm)}>
+                      덮어쓰기
+                    </button>
+                  </div>
+                </Modal>
+              )}
+              {setup !== undefined && (
+                <Modal title="등반 준비" close={() => setSetup(undefined)}>
+                  {!existing && <p>과목을 고른 뒤 카드 세 장 중 하나를 선택하세요.</p>}
+                  {existing && (
+                    <p className="bad">
+                      {device?.slot.error
+                        ? '새 등반을 시작하면 손상된 등반 원본을 덮어써요.'
+                        : '새 등반을 시작하면 진행 중인 등반이 사라져요.'}{' '}
+                      연구점과 전투 연습실 기록은 남아요.
+                    </p>
+                  )}
+                  <div className="row run-choices">
+                    <button onClick={() => setSetup(undefined)}>취소</button>
+                    <button data-testid="guest-run" onClick={() => void start(true)}>
+                      손님 연습 · 저장 안 함
+                    </button>
+                    <button
+                      disabled={!!device?.profileError}
+                      data-testid="create-run"
+                      className="primary"
+                      onClick={() => void start()}
+                    >
+                      {run || existing ? '덮어쓰고 수강 신청' : '수강 신청으로'}
+                    </button>
+                  </div>
+                </Modal>
+              )}
+            </div>
+          )}
+        </div>
+        {book &&
+          profile?.study &&
+          (() => {
+            const Page = book === 'learning' ? Learning08 : Research08
+            return (
+              <Page
+                issue={issue}
+                study={profile.study}
+                close={() => {
+                  openBook(undefined)
+                  warn('')
+                }}
+                send={editProgress}
+                busy={busy}
+                reduced={prefs.prefs.reduced}
+              />
+            )
+          })()}
+        {rehearse && <Practice modern current preferences={prefs} finish={() => practice(false)} />}
+        {gallery && profile && (
+          <Gallery profile={profile} markSeen={(id: string) => void seen(id)} close={() => browse(false)} />
+        )}
+        {afterSchool && (
+          <Modal title="방과 후 코스로 바꿀까요?" close={() => confirmCourse(undefined)}>
+            <p>
+              현재 수강 신청과 이전 등반 저장을 새 방과 후 기록으로 바꿉니다. 연구점은 그대로 유지되고 방과 후
+              코스에서는 연구점을 쌓지 않아요.
+            </p>
+            <div className="row">
+              <button onClick={() => confirmCourse(undefined)}>취소</button>
+              <button
+                className="primary"
+                data-testid="confirm-after"
+                onClick={() => {
+                  confirmCourse(undefined)
+                  void step(afterSchool.action, afterSchool.raw)
+                }}
+              >
+                바꾸고 시작
+              </button>
+            </div>
+          </Modal>
+        )}
+        {notice && inRun && (
+          <div
+            role="status"
+            data-testid="research-notice"
+            className="warning"
+            style={{ color: '#234035', background: '#e4fbd0', maxWidth: '92vw' }}
+          >
+            {notice}
           </div>
         )}
-      </div>
-      {book &&
-        profile?.study &&
-        (() => {
-          const Page = book === 'learning' ? Learning08 : Research08
-          return (
-            <Page
-              issue={issue}
-              study={profile.study}
-              close={() => {
-                openBook(undefined)
-                warn('')
-              }}
-              send={editProgress}
-              busy={busy}
-              reduced={prefs.prefs.reduced}
-            />
-          )
-        })()}
-      {rehearse && <Practice modern current preferences={prefs} finish={() => practice(false)} />}
-      {gallery && profile && (
-        <Gallery profile={profile} markSeen={(id: string) => void seen(id)} close={() => browse(false)} />
-      )}
-      {afterSchool && (
-        <Modal title="방과 후 코스로 바꿀까요?" close={() => confirmCourse(undefined)}>
-          <p>
-            현재 수강 신청과 이전 등반 저장을 새 방과 후 기록으로 바꿉니다. 연구점은 그대로 유지되고 방과 후
-            코스에서는 연구점을 쌓지 않아요.
-          </p>
-          <div className="row">
-            <button onClick={() => confirmCourse(undefined)}>취소</button>
-            <button
-              className="primary"
-              data-testid="confirm-after"
-              onClick={() => {
-                confirmCourse(undefined)
-                void step(afterSchool.action, afterSchool.raw)
-              }}
-            >
-              바꾸고 시작
-            </button>
+        {issue && (
+          <div role="alert" className="warning">
+            {issue}
           </div>
-        </Modal>
-      )}
-      {notice && inRun && (
-        <div
-          role="status"
-          data-testid="research-notice"
-          className="warning"
-          style={{ color: '#234035', background: '#e4fbd0', maxWidth: '92vw' }}
-        >
-          {notice}
-        </div>
-      )}
-      {issue && (
-        <div role="alert" className="warning">
-          {issue}
-        </div>
-      )}
-      {(inRun
-        ? slot.unavailable
-        : classic &&
-          (stored.unavailable || (view === 'lobby' && (slot.unavailable || device?.unavailable)))) && (
-        <div role="status" data-testid="storage-off" className="warning">
-          저장 불가 · 창을 닫으면 진행이 사라져요
-        </div>
-      )}
-      {settings && (
-        <Settings
-          ruleset={inRun ? run?.ruleset : view === 'lab' ? record?.state.ruleset : runRuleset04}
-          {...prefs}
-          close={() => configure(false)}
-          practice={() => {
-            configure(false)
-            practice(true)
-          }}
-        />
-      )}
-      {failedSave && (
-        <Modal title="저장 안 됨" close={() => setFailedSave(undefined)}>
-          <p>저장 권한이나 공간을 확인한 뒤 다시 시도하세요. 마지막 저장 기록은 유지됩니다.</p>
-          {slot.raw && <Export run data={slot.raw} />}
-          <div className="row">
-            <button onClick={() => setFailedSave(undefined)}>돌아가기</button>
-            {(!is08(failedSave) || classic) && (
-              <button data-testid="memory-run" onClick={() => enterRun(memory(failedSave, true))}>
-                저장 없이 연습
+        )}
+        {(inRun
+          ? slot.unavailable
+          : classic &&
+            (stored.unavailable || (view === 'lobby' && (slot.unavailable || device?.unavailable)))) && (
+          <div role="status" data-testid="storage-off" className="warning">
+            저장 불가 · 창을 닫으면 진행이 사라져요
+          </div>
+        )}
+        {settings && (
+          <Settings
+            ruleset={inRun ? run?.ruleset : view === 'lab' ? record?.state.ruleset : runRuleset04}
+            {...prefs}
+            close={() => configure(false)}
+            practice={() => {
+              configure(false)
+              practice(true)
+            }}
+          />
+        )}
+        {failedSave && (
+          <Modal title="저장 안 됨" close={() => setFailedSave(undefined)}>
+            <p>저장 권한이나 공간을 확인한 뒤 다시 시도하세요. 마지막 저장 기록은 유지됩니다.</p>
+            {slot.raw && <Export run data={slot.raw} />}
+            <div className="row">
+              <button onClick={() => setFailedSave(undefined)}>돌아가기</button>
+              {(!is08(failedSave) || classic) && (
+                <button data-testid="memory-run" onClick={() => enterRun(memory(failedSave, true))}>
+                  저장 없이 연습
+                </button>
+              )}
+              <button className="primary" data-testid="retry-save" onClick={() => void retrySave(failedSave)}>
+                다시 저장
               </button>
-            )}
-            <button className="primary" data-testid="retry-save" onClick={() => void retrySave(failedSave)}>
-              다시 저장
+            </div>
+          </Modal>
+        )}
+        {stale && (
+          <Modal title="다른 탭에서 등반이 바뀌었습니다" close={reload}>
+            <p data-testid="stale-run">다른 탭에서 진행한 기록이 있어요. 최신 기록을 불러온 뒤 이어가세요.</p>
+            <button data-testid="reload-run" className="primary" onClick={reload}>
+              최신 기록 불러오기
             </button>
-          </div>
-        </Modal>
-      )}
-      {stale && (
-        <Modal title="다른 탭에서 등반이 바뀌었습니다" close={reload}>
-          <p data-testid="stale-run">다른 탭에서 진행한 기록이 있어요. 최신 기록을 불러온 뒤 이어가세요.</p>
-          <button data-testid="reload-run" className="primary" onClick={reload}>
-            최신 기록 불러오기
-          </button>
-        </Modal>
-      )}
-    </HeroProvider>
+          </Modal>
+        )}
+      </HeroProvider>
+    </Rev09.Provider>
   )
 }

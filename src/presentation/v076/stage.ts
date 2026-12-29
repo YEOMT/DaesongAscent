@@ -6,6 +6,8 @@ import type { AttackRegistry076 } from './ids076'
 import { readShot, signature } from './read'
 import { special } from './special'
 import { regular } from './regular'
+import { hasProp09, recipe09 } from './lesson09'
+import { isAttack076 } from './ids076'
 
 export const recipes = { ...regular, ...special } satisfies AttackRegistry076<Recipe>
 type Beat = { at: number; hold: number; strikes: Cut['hits'] }
@@ -15,8 +17,15 @@ type Draw = (at: Dot, unit: number, attrs: Record<string, string | number>, body
 // Source data is scoped to this action. A delayed discard or music box uses
 // its original card, but launches from the device rather than the student's arm.
 export function prepare076(cut: Cut, before: CombatState, groups: Beat[], flight: number) {
-  const id = signature(cut)
+  const action = cut.action
+  const id =
+    before.lesson09 && action.type === 'CARD_PLAYED' && cut.hits.length && hasProp09(action.cardId)
+      ? action.cardId
+      : signature(cut)
   if (!id) return
+  const recipe: Recipe | undefined =
+    before.lesson09 && hasProp09(id) ? recipe09[id] : isAttack076(id) ? recipes[id] : undefined
+  if (!recipe) return
   const status = id === 'HI15'
   const marks = status
     ? cut.entries
@@ -141,7 +150,6 @@ export function prepare076(cut: Cut, before: CombatState, groups: Beat[], flight
         if (f > 0) attrs['data-flight'] = id
       }
       if (id === 'BA01') attrs['data-preset'] = 'ink'
-      const recipe: Recipe = recipes[id]
       let body = recipe(shot)
       if (!body) continue
       if (reduced) body = g(dx * 0.3, dy * 0.3, body, 0, 0.7, 0.7, 0.86)
