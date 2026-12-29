@@ -1,0 +1,115 @@
+import { basic09, description09, row09 } from '../content/cards09'
+import { battleCard, playOptions } from './command'
+import { projectPlay } from './engine'
+import type { FaceEffect } from './face'
+import { beat09, check09, price09 } from './lesson09'
+import type { CombatState } from './types'
+
+export const lessonCard09 = (s: CombatState, id: string) => !!s.lesson09 && (!!row09[id] || basic09(id))
+
+// Condition highlights do not decide whether a card is legal. The engine
+// checks each eligible target (including a zero-spend counter punch).
+function accent09(s: CombatState, id: string, uid: string, base: number) {
+  const l = s.lesson09!
+  const [a, b] = l.expression.slice(-2)
+  const last = l.expression.at(-1)
+  switch (id) {
+    case 'KO04':
+    case 'KO18':
+      return !!l.turn.extra
+    case 'KO05':
+      return !!l.lastBlock
+    case 'KO17':
+    case 'KO19':
+      return s.hand.length <= 2
+    case 'MA01':
+      return a === 0 && b === 1
+    case 'MA02':
+    case 'MA08':
+    case 'MA13':
+    case 'MA17':
+      return last === 1
+    case 'MA05':
+    case 'MA18':
+      return b !== undefined && a === b
+    case 'MA11':
+      return b !== undefined && a % 2 === 1 && b % 2 === 0 && (base + (l.shifted[uid] || 0)) % 2 === 1
+    case 'MA14':
+      return !!l.records.at(-1)?.id.startsWith('MA')
+    case 'MA16':
+      return a + b === 3 && a !== b
+    case 'SC08':
+      return !s.student.heat
+    case 'SC12':
+      return s.enemies.filter((enemy) => enemy.hp > 0).length === 1
+    case 'PE01':
+      return s.played.length === 1
+    case 'PE06':
+      return !!s.student.lastLoss
+    case 'PE12':
+    case 'SO15':
+      return !s.played.length
+    case 'HO02':
+      return s.student.hp * 2 <= s.student.maxHp
+    case 'EN02':
+      return s.student.amplifiable > 0
+    case 'AR04':
+    case 'AR10':
+    case 'AR17':
+      return !!l.paint
+    default:
+      return id.startsWith('MU') ? beat09(l) === 3 : undefined
+  }
+}
+
+export function courseFace09(s: CombatState, uid: string, spend?: number, target?: string) {
+  const print = battleCard(s, uid)
+  const { id } = print
+  const { paid, base } = price09(s, uid)
+  const card = { ...print, cost: paid }
+  const options = playOptions(s, uid).filter(
+    (c) =>
+      (target === undefined || !c.target || c.target === target) &&
+      (spend === undefined || c.spend === spend),
+  )
+  const playable = options.filter((c) => !check09(s, c))
+  const locked = playable.length || !options.length ? undefined : check09(s, options[0])
+  const l = s.lesson09!
+  const context =
+    id.startsWith('MA') && l.expression.length
+      ? '식 · ' + l.expression.slice(-3).join(', ')
+      : id.startsWith('MU')
+        ? '현재 ' + beat09(l) + '박'
+        : ''
+  const effects: FaceEffect[] = []
+  const condition09 = accent09(s, id, uid, base)
+  // Only reveal the accepted command's immediate amounts. Never predict
+  // which card will be drawn, discard decisions or the next enemy turn.
+  const command = playable.length === 1 ? playable[0] : undefined
+  if (command && (card.kind === 'ATTACK' || card.kind === 'BLOCK') && id !== 'PE08') {
+    const projection = projectPlay(s, command)
+    if (projection.ok) {
+      const block = Math.max(0, (projection.student?.block ?? s.student.block) - s.student.block)
+      if (block) effects.push({ icon: 'guard', value: String(block), block074: block })
+      const focus = command.target ?? s.enemies.find((e) => e.hp)?.instanceId
+      const hits = projection.hits.filter((h) => h.target === focus && h.direct).map((h) => h.raw)
+      if (hits.length)
+        effects.push({
+          icon: card.target === 'all' ? 'eruption' : 'blade',
+          value: hits.join('+'),
+          hits074: hits,
+        })
+    }
+  }
+  return {
+    card,
+    effects,
+    formula: card.text,
+    upgradeText: description09(id, 1),
+    locked,
+    summary: card.text,
+    context,
+    active: !!condition09,
+    condition09,
+  }
+}

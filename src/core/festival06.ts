@@ -1,3 +1,5 @@
+import { price09 } from './lesson09'
+import { row09, basic09 } from '../content/cards09'
 import { effectiveCard, type Card } from '../content'
 import type { CardRole, CombatState, FestivalState } from './types'
 import type { Action05 } from './ascent05'
@@ -21,6 +23,7 @@ export function matches06(ticket: string, base: number) {
   return ticket === 'MA03' ? base === 2 : ticket === 'MA12' ? base >= 3 : ticket === 'MA17' && base >= 2
 }
 export function cost06(s: CombatState, uid: string) {
+  if (s.lesson09) return price09(s, uid)
   const { id, upgrade, discount } = s.cards[uid]
   const base = effectiveCard(id, upgrade, undefined, s.ruleset).cost
   const off =
@@ -33,6 +36,19 @@ export function cost06(s: CombatState, uid: string) {
 export function target06(s: CombatState, uid: string, card: Card) {
   const f = s.festival!
   const { paid } = cost06(s, uid)
+  if (s.lesson09 && (row09[card.id] || basic09(card.id))) {
+    if (card.id === 'KO05' && !s.lesson09.lastBlock)
+      return { ...card, kind: 'BLOCK' as const, target: 'self' as const, cost: paid }
+    if (
+      basic09(card.id) &&
+      (!s.lesson09.taped || s.lesson09.taped.uid === uid) &&
+      s.lesson09.paint === 'AR16'
+    )
+      return card.id === 'BA02'
+        ? { ...card, kind: 'ATTACK' as const, target: 'one' as const, cost: paid }
+        : { ...card, kind: 'BLOCK' as const, target: 'self' as const, cost: paid }
+    return { ...card, cost: paid }
+  }
   if ((card.id === 'MA02' && f.previous !== 2) || (card.id === 'MA_EN' && f.length < 2))
     return { ...card, target: 'self' as const, cost: paid }
   return paid === card.cost ? card : { ...card, cost: paid }
@@ -213,7 +229,7 @@ export function action06(s: CombatState, card: Card, base: number): Action06 {
     case 'MA_SC':
       return { heat: Math.min(n, p.heat), hits: repeat(a, b + Math.min(n, p.heat)) }
     case 'MA_TE':
-      return { block: a, addParts: Math.min(n, b, 4 - p.parts) }
+      return { block: a, addParts: Math.min(n, b, (s.lesson09 ? 6 : 4) - p.parts) }
     case 'MA_PE':
       return { hits: [a + b * n + (p.momentum ? c : 0)], spendMomentum: p.momentum ? 1 : 0 }
     case 'MA_MU':
@@ -237,7 +253,11 @@ export function action06(s: CombatState, card: Card, base: number): Action06 {
     case 'AR_TE':
       return { block: a, parts: f.color && p.parts ? 1 : 0, preserve: f.color && p.parts ? 1 : 0 }
     case 'AR_PE':
-      return { block: a, momentum: red ? Math.min(3 - p.momentum, b) : 0, dodge: blue ? c : 0 }
+      return {
+        block: a,
+        momentum: red ? Math.min((s.lesson09 ? 4 : 3) - p.momentum, b) : 0,
+        dodge: blue ? c : 0,
+      }
     case 'AR_MU':
       return {
         hits: [a + (red ? b * (third ? 2 : 1) : 0)],

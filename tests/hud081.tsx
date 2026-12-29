@@ -1,22 +1,23 @@
 import { createRoot } from 'react-dom/client'
 import { useState } from 'react'
 import { usePrefs } from '../src/app/preferences'
-import { applyCommand, createRunBattle, runRuleset08 } from '../src/core'
-import { blankProfile, start08 } from '../src/run'
+import { applyCommand, createRunBattle, runRuleset09, runRuleset08 } from '../src/core'
+import { blankProfile, start09, start08 } from '../src/run'
 import '../src/ui/base.css'
 import '../src/ui/battle.css'
 import { Battle } from '../src/ui/Battle'
 import { HeroProvider } from '../src/ui/mintCassette/Hero'
 import '../src/ui/mintCassette/theme'
 
+const exam09 = location.search === '?exam09'
 function Harness() {
   const options = usePrefs()
-  const [run] = useState(() => start08(7, 'exam', blankProfile('hud')))
+  const [run] = useState(() => (exam09 ? start09 : start08)(7, 'exam', blankProfile('hud')))
   const [battle, setBattle] = useState(() =>
     createRunBattle({
       seed: 7,
       hp: 80,
-      ruleset: runRuleset08,
+      ruleset: exam09 ? runRuleset09 : runRuleset08,
       subject: location.search === '?ko' ? 'KO' : 'MA',
       period: 20,
       encounter: 'EXAM',

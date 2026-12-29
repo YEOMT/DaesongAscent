@@ -16,6 +16,9 @@ const files = import.meta.glob<string>(
     import: 'default',
   },
 )
+export function hasMintAsset(relative: string) {
+  return Boolean(files['../mint/' + relative])
+}
 export function mintURL(relative: string) {
   const url = files['../mint/' + relative]
   if (!url) throw new Error('Missing Mint Cassette asset ' + relative)

@@ -207,6 +207,7 @@ export function currentLabel(s: CombatState, e: Enemy) {
                 ? ['bento07', '재료 준비']
                 : ['book06', '준비'],
     question: ['question06', '출제'],
+    ...(s.exam09 ? { submit: ['question06', '제출'] as [string, string] } : {}),
     measure: e.id === 'ethics' ? ['pledge07', '매듭'] : ['question06', '기록'],
     prepare: e.id === 'homeEc' ? ['bento07', '재료 준비'] : ['question06', '준비'],
     festival: e.id === 'broom' ? ['pile06', '종이'] : ['charge', '준비'],

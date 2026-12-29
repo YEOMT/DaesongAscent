@@ -11,6 +11,7 @@ export type Face074 = ReturnType<typeof cardFace> & {
 /** A pending continuation prevents play globally. It does not lock the
  * individual cards. Strip only those two flags in this read-only projection. */
 export function ordinary074(s: CombatState) {
+  if (s.lesson09?.pending) return { ...s, lesson09: { ...s.lesson09, pending: undefined } }
   if (!s.festival?.pending && !s.advanced?.exchange) return s
   return {
     ...s,
@@ -24,6 +25,7 @@ export function decision074(face: Face074): Action07 | undefined {
 }
 
 export function condition074(s: CombatState, face: Face074, target?: string): boolean | undefined {
+  if ('condition09' in face) return typeof face.condition09 === 'boolean' ? face.condition09 : undefined
   const { id, ops } = face.card
   const a = decision074(face)
   const living = s.enemies.filter((e) => e.hp)
@@ -125,7 +127,8 @@ function numbers(s: CombatState, uid: string, face: Face074): Pick<Card074, 'dam
     }
   }
   const optional = choices(s, uid).length > 1
-  const uncertain = card.kind === 'BY_MODE' || card.id === 'SC05' || (card.id === 'SC_PE' && unspent(s) > 0)
+  const uncertain =
+    card.kind === 'BY_MODE' || (!s.lesson09 && card.id === 'SC05') || (card.id === 'SC_PE' && unspent(s) > 0)
   const grouped = (area: boolean) =>
     effects.flatMap((e) => (!e.muted && (e.icon === 'eruption') === area ? (e.hits074 ?? []) : []))
   const damage =

@@ -257,7 +257,7 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
         attackFirst: true,
       }
     case 'HO_KO':
-      return draft && (l < 2 || draft.kind === 'ATTACK')
+      return draft && (l < (s.lesson09 ? 3 : 2) || draft.kind === 'ATTACK')
         ? { block: a, erase: draft, fill: 1, hits: draft.kind === 'ATTACK' ? [b] : [] }
         : { block: a }
     case 'HO_MA':
@@ -277,7 +277,7 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
         hits: [a],
         lunch: l ? 1 : 0,
         block: l ? c : 0,
-        momentum: l ? Math.min(b, 3 - p.momentum) : 0,
+        momentum: l ? Math.min(b, (s.lesson09 ? 4 : 3) - p.momentum) : 0,
         attackFirst: true,
       }
     case 'ET_KO':
@@ -300,9 +300,9 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
       }
     case 'ET_TE':
       return {
-        block: a + (p.parts === 4 ? c : 0),
-        trust: p.parts < 4 && t ? 1 : 0,
-        addParts: t ? Math.min(4 - p.parts, b) : 0,
+        block: a + (p.parts === (s.lesson09 ? 6 : 4) ? c : 0),
+        trust: p.parts < (s.lesson09 ? 6 : 4) && t ? 1 : 0,
+        addParts: t ? Math.min((s.lesson09 ? 6 : 4) - p.parts, b) : 0,
       }
     case 'ET_AR':
       return {
@@ -327,13 +327,23 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
       return p.heat && r ? { all: [a], heat: 1, trade: 1, burn: b } : { all: [a] }
     case 'SO_TE': {
       const trade = Math.min(
+        2,
         r,
-        Math.max(4 - p.parts, Math.min(10 - s.hand.length, s.draw.length + s.discard.length)),
+        Math.max(
+          (s.lesson09 ? 6 : 4) - p.parts,
+          Math.min(10 - s.hand.length, s.draw.length + s.discard.length),
+        ),
       )
-      return { block: a, trade, draw: trade, addParts: Math.min(4 - p.parts, trade) }
+      return { block: a, trade, draw: trade, addParts: Math.min((s.lesson09 ? 6 : 4) - p.parts, trade) }
     }
     case 'SO_AR':
-      return { all: [a], trade: r, block: r * b, draw: blue ? 1 : 0, attackFirst: true }
+      return {
+        all: [a],
+        trade: Math.min(r, 2),
+        block: Math.min(r, 2) * b,
+        draw: blue ? 1 : 0,
+        attackFirst: true,
+      }
     case 'SO_MU':
       return { hits: hits(a, r ? 3 : 2), trade: r ? 1 : 0, issue: r && third ? 1 : 0 }
     case 'SO_PE':
@@ -341,7 +351,7 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
         hits: [a],
         trade: r && many ? 1 : 0,
         others: r && many ? b : 0,
-        momentum: many ? 0 : Math.min(3 - p.momentum, 2),
+        momentum: many ? 0 : Math.min((s.lesson09 ? 4 : 3) - p.momentum, 2),
       }
     case 'HI_HO':
       return { block: a, lunch: l ? 1 : 0, poison: l ? 2 * b : b }
@@ -350,10 +360,10 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
     case 'HI_SO':
       return { hits: [a], trade: r && h && many ? 1 : 0, others: r ? Math.min(h, b) : 0 }
     case 'HO_ET':
-      return { block: a, hits: l ? [l * b] : [], lunch: l, reward: l === 2 ? 1 : 0 }
+      return { block: a, hits: l ? [l * b] : [], lunch: l, reward: l >= 2 ? 1 : 0 }
     case 'HO_SO': {
-      const trade = Math.min(r, 2 - l)
-      return { block: a, trade, fill: trade, draw: l === 2 ? 1 : 0 }
+      const trade = Math.min(r, 2, (s.lesson09 ? 3 : 2) - l)
+      return { block: a, trade, fill: trade, draw: l === (s.lesson09 ? 3 : 2) ? 1 : 0 }
     }
     case 'ET_SO':
       return t && r ? { all: [a, a], trust: 1, trade: 1 } : { all: [a] }

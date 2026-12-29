@@ -78,6 +78,7 @@ type Press = { id: number; x: number; y: number; cancelled: boolean }
 function OfferedCard({ s, card, select, label, disabled, selected, testId }: ChoiceProps) {
   const model = { ...card, ruleset: s.ruleset }
   const view = cardView(model)
+  const action = s.offer?.trial09 === card.id && !card.uid ? label + ' · 이번 등반 한정' : label
   const [info, inspect] = useState(false)
   const [peek, show] = useState(false)
   const timer = useRef(0)
@@ -148,7 +149,7 @@ function OfferedCard({ s, card, select, label, disabled, selected, testId }: Cho
         className="sample-art"
         aria-pressed={selected}
         disabled={disabled}
-        aria-label={view.label + ' · ' + label}
+        aria-label={view.label + ' · ' + action}
         aria-keyshortcuts="I"
         aria-describedby={peek ? tooltip : undefined}
         data-testid={testId}
@@ -193,7 +194,7 @@ function OfferedCard({ s, card, select, label, disabled, selected, testId }: Cho
         }}
       >
         <Card041 {...model} />
-        <b>{label}</b>
+        <b>{action}</b>
       </button>
       {peek && !info && (
         <span id={tooltip} className="peek05" role="tooltip">

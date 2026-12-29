@@ -1,3 +1,4 @@
+import { beat09 } from '../core/lesson09'
 import { Record07, Student07, Question07 } from './Dawn'
 import { ExamPaper, FacultyMarks } from './Festival'
 import { MintIcon } from './mintCassette/MintIcon'
@@ -325,21 +326,23 @@ export function Meters({ s, forecast }: { s: CombatState; forecast?: Spent }) {
       {!!p.parts &&
         status(
           'parts',
-          p.parts + ' / 4',
+          p.parts + (s.lesson09 ? ' / 6' : ' / 4'),
           'parts',
           '',
           'student',
-          '다음 턴에도 남아요. 최대 4개예요.',
+          s.lesson09 ? '전투 중 6개까지 남습니다.' : '다음 턴에도 남아요. 최대 4개예요.',
           forecast?.partsSpent,
         )}
       {!!p.heat &&
         status(
           'heat',
-          p.heat + ' / 3',
+          p.heat + (s.lesson09 ? ' / 5' : ' / 3'),
           'heat',
           '',
           'student',
-          '열 3으로 턴을 마치면 열이 사라지고 다음 턴 정신력이 1 줄어요.',
+          s.lesson09
+            ? '다음 턴에도 유지됩니다. 최대 5.'
+            : '열 3으로 턴을 마치면 열이 사라지고 다음 턴 정신력이 1 줄어요.',
           forecast?.heatSpent,
         )}
 
@@ -347,11 +350,13 @@ export function Meters({ s, forecast }: { s: CombatState; forecast?: Spent }) {
         (isCourseRuleset(s.ruleset) || Object.values(s.cards).some((c) => c.id === 'PE04')) &&
         status(
           'momentum',
-          p.momentum + ' / 3',
+          p.momentum + (s.lesson09 ? ' / 4' : ' / 3'),
           'momentum',
           '',
           'student',
-          '공격 카드 한 장마다 1씩, 이번 턴 최대 3까지 모아요.',
+          s.lesson09
+            ? '다음 턴에도 유지됩니다. 최대 4.'
+            : '공격 카드 한 장마다 1씩, 이번 턴 최대 3까지 모아요.',
           forecast?.momentumSpent,
         )}
     </div>
@@ -717,6 +722,7 @@ export function Intent05({
   const { label, hits, block, heavy, cancelled, icon } = now
   const hit = !cancelled && hits.some((n) => n > 0)
   const value = hit ? amounts(hits).replaceAll('+', ' + ') : ''
+  const penalty = s.exam09?.pending?.ok === false && e.intent === 'grade' && hit
   return (
     <button
       type="button"
@@ -741,6 +747,13 @@ export function Intent05({
             <Glyph icon={icon} />
           </span>
           {hit && <Effect kind="hit">{value}</Effect>}
+          {penalty && (
+            <span className="penalty09" aria-hidden="true">
+              {[1, 2, 3].map((i) => (
+                <i key={i} data-done={i <= (s.exam09?.shownHits ?? 0) || undefined} />
+              ))}
+            </span>
+          )}
           {!cancelled && block > 0 && (
             <Effect kind="guard">
               {hit && <Glyph icon={s.festival ? 'guard06' : 'guard'} />}
@@ -914,9 +927,9 @@ export function Beats({ s }: { s: CombatState }) {
   // A full cassette stays lit until the next card. Automatic hits spend no beat.
   const count = s.played.length
   const beat = count + (s.dawn?.music ? 2 : 0)
-  const filled = beat ? ((beat - 1) % 3) + 1 : 0
+  const filled = s.lesson09 ? beat09(s.lesson09) : beat ? ((beat - 1) % 3) + 1 : 0
   const rest = count === 2 && s.advanced?.rest
-  const label = '박자 ' + filled + ' / 3' + (rest ? ' · 쉼표' : '')
+  const label = (s.lesson09 ? '다음 박자 ' : '박자 ') + filled + ' / 3' + (rest ? ' · 쉼표' : '')
   return (
     <button
       type="button"
@@ -924,7 +937,12 @@ export function Beats({ s }: { s: CombatState }) {
       data-resource="beats"
       data-beat={filled}
       aria-label={label}
-      {...help('beats', { title: label, text: term(rest ? '쉼표' : '박자') })}
+      {...help('beats', {
+        title: label,
+        text: s.lesson09
+          ? '다음에 내는 카드의 박자입니다. 턴이 끝나도 이어집니다.'
+          : term(rest ? '쉼표' : '박자'),
+      })}
     >
       <i />
       {[1, 2, 3].map((n) => (

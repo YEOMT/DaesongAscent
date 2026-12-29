@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { isBuildRuleset, runRuleset04 } from '../core'
+import { isBuildRuleset, runRuleset04, runRuleset09 } from '../core'
+import { useRev09 } from './Rev09'
+import { cardArt09 } from './mintCassette/integration/cardArt09'
 import { getDisplayHero } from './catalog041'
 import { cardKey, frames } from './mintCassette/integration/mint'
 import { mintURL } from './mintCassette/integration/assets'
@@ -71,7 +73,11 @@ export function CardPicture({
   upgrade?: number
   lazy?: boolean
 }) {
-  const art = cardKey(id, getDisplayHero(), !isBuildRuleset(ruleset))
+  const rev09 = useRev09()
+  const art =
+    rev09 || ruleset === runRuleset09
+      ? cardArt09(id, getDisplayHero())
+      : cardKey(id, getDisplayHero(), !isBuildRuleset(ruleset))
   return <Picture key={art} kind="card" id={id} art={art} level={upgrade} lazy={lazy} />
 }
 export function RelicPicture({ id, used = false, lazy }: { id: string; used?: boolean; lazy?: boolean }) {

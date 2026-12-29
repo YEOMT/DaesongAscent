@@ -128,6 +128,10 @@ export function choiceInfo(
     damage = face.hits[0] ?? face.all[0] ?? 0
     block = face.block
   }
+  if (s.lesson09 && card.id === 'PE14') {
+    damage = Math.floor((9 + (spend ? 10 : 0)) * opening)
+    cost = '기세 ' + (spend ?? 0)
+  }
   const effect = damage ? damage + ' 피해' : '방어 ' + block
   const label = [cost, effect, heatGain ? '열 +' + heatGain : ''].filter(Boolean).join(' · ')
   return { legal, cost, effect, label, damage, block, heatGain, hpCost }
@@ -148,6 +152,7 @@ export function advancedChoices(s: CombatState, uid: string, target?: string) {
     hpCost: number
     heatGain: number
   }[] = []
+  if (s.lesson09 && id === 'SC05') return out
   if (!payment && id !== 'SC05' && id !== 'EN_PE' && !(id === 'SC_PE' && unspent(s))) return out
   for (const cmd of playOptions(s, uid)) {
     if (out.some((x) => x.mode === cmd.mode && x.waive === cmd.waive)) continue

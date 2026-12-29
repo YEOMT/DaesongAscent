@@ -1,8 +1,21 @@
 import { courseSubject, effectiveCard, type RunCard } from '../core'
 import { firstOffers, offer } from './offers'
 import type { Run03, PageRun, Subject07, Subject } from './types'
-import { rules03, rules04, rules05, rules06, rules07, rules071, rules08, isProfileRun, is04 } from './types'
+import {
+  rules03,
+  rules04,
+  rules05,
+  rules06,
+  rules07,
+  rules071,
+  rules08,
+  is09,
+  rules09,
+  isProfileRun,
+  is04,
+} from './types'
 import { normalDeck05 } from './capabilities05'
+import { isTrial09, trialOffer09, validDeck09 } from './eligibility09'
 import { normalDeck04, offer04, triggerReady04 } from './pool04'
 
 const pollution = new Set(['MED', 'CRAMP', 'BURNT', 'BLANK'])
@@ -41,8 +54,19 @@ export function addCard(
         ? 'fusion'
         : 'subject'
   const subject = isProfileRun(s) ? courseSubject(id) : (id.slice(0, 2) as Subject)
-  if (type === 'subject' && isProfileRun(s) && (!subject || !s.unlockedCardIds.includes(id)))
-    throw Error('이 등반에 없는 과목 카드입니다.')
+  if (type === 'subject' && isProfileRun(s)) {
+    if (!subject || (is09(s) && !s.enrolled.includes(subject))) throw Error('이 등반에 없는 과목 카드입니다.')
+    if (is09(s) && meta.copiedFrom) {
+      const parent = s.deck.find((c) => c.uid === meta.copiedFrom && c.id === id)
+      if (!parent) throw Error('복사할 원본이 없습니다.')
+      if (isTrial09(parent)) source = parent.source!
+      else if (!s.unlockedCardIds.includes(id)) throw Error('해금하지 않은 카드입니다.')
+    } else if (!s.unlockedCardIds.includes(id)) {
+      if (!is09(s) || source !== s.floor || !trialOffer09(s, id))
+        throw Error('이 등반에 없는 과목 카드입니다.')
+      source = 'trial09/' + s.offer!.key
+    }
+  }
   s.deck = [
     ...s.deck,
     { id, baseId: id, type, uid, source, upgrade, ...(type === 'subject' ? { subject } : {}), ...meta },
@@ -50,11 +74,12 @@ export function addCard(
   return uid
 }
 export const normal = (c: RunCard) => !c.temporary && (c.type === 'basic' || c.type === 'subject')
-const original = (c: RunCard) => c.type === 'subject' && !c.copiedFrom && !c.temporary
+const original = (c: RunCard) => c.type === 'subject' && !c.copiedFrom && !c.temporary && !isTrial09(c)
 export function qualified(deck: readonly RunCard[], subject: Subject07) {
   return new Set(deck.filter((c) => original(c) && c.subject === subject).map((c) => c.baseId ?? c.id)).size
 }
 export function validDeck(deck: readonly RunCard[], ruleset: string = rules03) {
+  if (ruleset === rules09) return validDeck09(deck)
   const cards = deck.filter(normal)
   if (
     ruleset === rules05 ||

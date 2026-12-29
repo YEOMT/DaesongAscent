@@ -53,7 +53,7 @@ export function beginDawn07(s: CombatState) {
       if (phase !== 2) d.question = phase === 0 ? pair[0] : major
       break
     case 'EXAM':
-      if (config.subject === 'HO' && config.period !== 80 && !phase) d.stock = 2
+      if (!s.exam09 && config.subject === 'HO' && config.period !== 80 && !phase) d.stock = 2
       break
   }
 }

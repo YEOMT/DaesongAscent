@@ -1,8 +1,10 @@
+import { beat09 } from './lesson09'
 import type { Card } from '../content'
 import { courseSubject } from '../content/subjects'
 import type { CombatState, Manuscript, Rest05 } from './types'
 
-export const thirdBeat = (s: CombatState) => (s.played.length + (s.dawn?.music ? 2 : 0)) % 3 === 2
+export const thirdBeat = (s: CombatState) =>
+  s.lesson09 ? beat09(s.lesson09) === 3 : (s.played.length + (s.dawn?.music ? 2 : 0)) % 3 === 2
 export function previousCourse(s: CombatState) {
   const uid = s.played.at(-1)
   return uid ? courseSubject(s.cards[uid].id) : undefined

@@ -1,3 +1,5 @@
+import { row09, exhaust09 } from '../content/cards09'
+import { lesson09 } from './lesson09'
 import { isVisitorId, visitors, shell, visitorGroups } from '../content/visitors'
 import { prepareVisitors } from './visitors'
 import { preparePaper } from './regular'
@@ -13,6 +15,7 @@ import {
   specialRelics07,
 } from '../content/catalog07'
 import { initFestival06, teacherMove06, scripted06, question06 } from './exam06'
+import { initExam09 } from './exam09'
 import {
   festivalEncounter,
   slots06,
@@ -40,6 +43,7 @@ import {
   runRuleset06,
   runRuleset071,
   runRuleset08,
+  runRuleset09,
   isDawnRuleset,
   eventRelics071,
   isFestivalRuleset,
@@ -304,7 +308,7 @@ function validateCourse(input: RunBattleConfig, subject: Subject07) {
     throw new RangeError('수강 이력과 담당 교사가 일치하지 않습니다.')
   if (modern) {
     const floor = input.period
-    const study = input.ruleset === runRuleset08
+    const study = input.ruleset === runRuleset08 || input.ruleset === runRuleset09
     if (
       !study &&
       ['CAMPUS_TEAM', 'FIELD_TEAM', 'STREET_TEAM', 'FEST_PARADE', 'DAWN_RALLY'].includes(input.encounter)
@@ -434,7 +438,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     (dawnEncounter(encounter) || input.major || input.majorRelic || input.bellSubjects || input.effects?.hand)
   )
     throw new RangeError('졸업 전용 편성')
-  const study = input.ruleset === runRuleset08
+  const study = input.ruleset === runRuleset08 || input.ruleset === runRuleset09
   const stories = study || input.ruleset === runRuleset071
   if (input.riskBlock !== undefined && (!study || typeof input.riskBlock !== 'boolean'))
     throw new RangeError('사건 위험 전투 규칙 오류')
@@ -597,11 +601,14 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       }
       return e
     })
+    if (input.ruleset === runRuleset09) s.lesson09 = lesson09()
+    initExam09(s)
     if (dawn) initDawn07(s)
     // Exact payment is otherwise impossible on a three-energy opening.
     // This is a turn-local top-up, never a change to the learned base.
     if (
       study &&
+      !s.exam09 &&
       s.student.energy < 4 &&
       ((s.festival?.exam && question06(s.festival.exam) === 'MA') || s.dawn?.question === 'MA')
     ) {
@@ -654,17 +661,21 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     s.cards[uid] = {
       id,
       upgrade,
-      ...(course &&
-      (id === 'TE06' ||
-        id === 'TE08' ||
-        id === 'MED' ||
-        id === 'BURNT' ||
-        (builds &&
-          (dawn ? cards07 : festival ? cards06 : modern ? cards05 : cards04)[id]?.ops.some(
-            ([op]) => op === 'exhaust',
-          )))
-        ? { exhaust: true }
-        : {}),
+      ...(s.lesson09 && row09[id]
+        ? exhaust09(id)
+          ? { exhaust: true }
+          : {}
+        : course &&
+            (id === 'TE06' ||
+              id === 'TE08' ||
+              id === 'MED' ||
+              id === 'BURNT' ||
+              (builds &&
+                (dawn ? cards07 : festival ? cards06 : modern ? cards05 : cards04)[id]?.ops.some(
+                  ([op]) => op === 'exhaust',
+                )))
+          ? { exhaust: true }
+          : {}),
     }
     s.draw.push(uid)
   }

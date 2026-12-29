@@ -67,7 +67,7 @@ function packagedImages(htmlFile: string) {
     vfx: [128, 128],
   }
   const inventory: Record<string, number> = {
-    cards: 315,
+    cards: 386,
     relics: 66,
     frames: 5,
     spots: 21,
@@ -118,7 +118,7 @@ function packagedImages(htmlFile: string) {
       return { name, path, index, size }
     })
   })
-  expect(originals).toHaveLength(481)
+  expect(originals).toHaveLength(552)
   const overlays = ['portrait', 'compact'].flatMap((ratio) =>
     ['common', 'advanced', 'rare', 'legend'].map((grade) => {
       const name = join('src/ui/v074/frames', ratio, grade + '.svg')
@@ -197,7 +197,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('민트 카세트 · 웹·오프라인 원화 481개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
+test('민트 카세트 · 웹·오프라인 원화 552개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
@@ -231,7 +231,7 @@ test('민트 카세트 · 웹·오프라인 원화 481개', { tag: '@smoke' }, a
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
   const registry = packagedImages(join(isolated, file))
-  expect(registry).toHaveLength(481 + 8)
+  expect(registry).toHaveLength(552 + 8)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {

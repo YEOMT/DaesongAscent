@@ -142,7 +142,7 @@ export function resolveGesture(
   const command: Command = { kind: 'PLAY', uid, rev: s.rev }
   if (t === 'student-or-card') command.mode = dest === 'student' ? 'store' : 'process'
   if ((t === 'student-or-card' || t === 'card') && dest !== 'student') command.targetUid = dest
-  if (s.cards[uid].id === 'SC05') {
+  if (!s.lesson09 && s.cards[uid].id === 'SC05') {
     if (!a.mode && s.student.hp > 2) return { aim: { ...a, confirmed: dest, over: undefined } }
     command.mode = a.mode ?? 'free'
   }

@@ -21,7 +21,9 @@ export type Subject07 = (typeof subjects07)[number]
 export const rules07 = 'run-0.7.0'
 export const rules071 = 'run-0.7.1'
 export const rules08 = 'run-0.8.0'
-export const is08 = (s: RunState): s is Run08 => s.ruleset === rules08
+export const rules09 = 'run-0.9.0'
+export const is09 = (s: RunState): s is Run09 => s.ruleset === rules09
+export const is08 = (s: RunState): s is Run08 => s.ruleset === rules08 || is09(s)
 export const is071 = (s: RunState): s is Run071 => s.ruleset === rules071
 export const isStoryRun = (s: RunState): s is RunStory => is071(s) || is08(s)
 export const is07 = (s: RunState): s is Run07 => s.ruleset === rules07 || isStoryRun(s)
@@ -49,7 +51,8 @@ export const isCourseRun = (state: { ruleset: string }) =>
   state.ruleset === rules06 ||
   state.ruleset === rules07 ||
   state.ruleset === rules071 ||
-  state.ruleset === rules08
+  state.ruleset === rules08 ||
+  state.ruleset === rules09
 export type RunRuleset =
   | typeof rulesA
   | typeof rulesB
@@ -61,6 +64,7 @@ export type RunRuleset =
   | typeof rules07
   | typeof rules071
   | typeof rules08
+  | typeof rules09
 export type Period = (typeof periods)[number] | 21 | 24 | 27 | 30 | 33 | 37 | 40
 export type Route = 'NOISE' | 'BROADCAST' | 'GRADING' | 'CAMPUS' | 'STREET'
 export type RegularEncounters = { four: 'RUSH' | 'M02' | 'M05' | 'M07'; elite: 'BROADCAST' | 'GRADING' }
@@ -137,7 +141,14 @@ export type RunAction =
   | { kind: 'READY' | 'DEFER' | 'LEAVE' | 'HEAL' | 'EXAM' | 'FALLBACK' | 'SKIP_BONUS'; visitId?: string }
 
 export type RunCommand = RunAction & { runId: string; rev: number; phase: RunPhase }
-export type Offer = { id: string; period: number; cards: string[]; key?: string; tiers?: (string | null)[] }
+export type Offer = {
+  id: string
+  period: number
+  cards: string[]
+  key?: string
+  tiers?: (string | null)[]
+  trial09?: string
+}
 export type RunState = {
   schemaVersion: 1
   course?: 'afterSchool'
@@ -424,9 +435,7 @@ export type Run071 = DawnBase & {
   lastWinTurn: number
 }
 export type Ledger08 = { floor: number; type: 'clear' | 'elite' | 'riskPaid' | 'boss'; eventId?: EventId08 }
-export type Run08 = Omit<Run071, 'ruleset' | 'catalogVersion' | 'graphVersion'> & {
-  ruleset: typeof rules08
-  catalogVersion: '08.1'
+type LearningRun = Omit<Run071, 'ruleset' | 'catalogVersion' | 'graphVersion'> & {
   graphVersion: 5
   learned: string[]
   unlock08: import('./unlock08').Snapshot08
@@ -436,5 +445,7 @@ export type Run08 = Omit<Run071, 'ruleset' | 'catalogVersion' | 'graphVersion'> 
   risk08?: { eventId: Exclude<EventId08, 'E99'>; floor: number }
   extraReward08?: true
 }
+export type Run09 = LearningRun & { ruleset: typeof rules09; catalogVersion: '09.1' }
+export type Run08 = (LearningRun & { ruleset: typeof rules08; catalogVersion: '08.1' }) | Run09
 export type RunStory = Run071 | Run08
 export type Run07 = Run070 | RunStory

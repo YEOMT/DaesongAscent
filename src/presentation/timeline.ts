@@ -5,6 +5,7 @@ import type { RelicCue } from './relics'
 import {
   currentIntent,
   runRuleset08,
+  runRuleset09,
   isAscentRuleset,
   subjects06,
   subjects07,
@@ -326,7 +327,8 @@ function cutOf(
     hits,
     firstHit,
     lastPart: !later,
-    timing08: before.ruleset === runRuleset08,
+    timing08: before.ruleset === runRuleset08 || before.ruleset === runRuleset09,
+    ...(before.lesson09 ? { lesson09: true } : {}),
     ...(actor ? { actingKind: actor.id } : {}),
     spentParts,
     shakeAt: shake ? delay : -Infinity,
@@ -349,16 +351,26 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
   // motion to the resolved damage / guard, without displaying a second play.
   const pending = before.festival?.pending
   const waiting = committed?.festival?.pending
+  const deferred = before.lesson09?.pending?.kind === 'KO16' ? before.lesson09.source : undefined
+  const resolved = deferred && input.find((e) => e.type === 'DAMAGE' && e.uid === deferred)
   const resume: EventOf<'CARD_PLAYED'> | undefined =
-    pending && ['HO06', 'SO07', 'HO19', 'HO20'].includes(pending.kind)
+    deferred && resolved
       ? {
           type: 'CARD_PLAYED',
           source: 'student',
-          uid: pending.uid,
-          cardId: pending.kind,
-          target: pending.kind === 'HO20' ? 'all' : 'student',
+          uid: deferred,
+          cardId: 'KO16',
+          target: resolved.target,
         }
-      : undefined
+      : pending && ['HO06', 'SO07', 'HO19', 'HO20'].includes(pending.kind)
+        ? {
+            type: 'CARD_PLAYED',
+            source: 'student',
+            uid: pending.uid,
+            cardId: pending.kind,
+            target: pending.kind === 'HO20' ? 'all' : 'student',
+          }
+        : undefined
   const events = split(resume ? [resume, ...input] : input)
   const cuts: Cut[] = []
   const reactions: {
@@ -439,8 +451,10 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
     const enemy = actor && 'instanceId' in actor ? actor : undefined
     if (
       event.type === 'CARD_PLAYED' &&
-      waiting?.uid === event.uid &&
-      ['HO06', 'SO07', 'HO19', 'HO20'].includes(event.cardId)
+      ((waiting?.uid === event.uid && ['HO06', 'SO07', 'HO19', 'HO20'].includes(event.cardId)) ||
+        (event.cardId === 'KO16' &&
+          committed?.lesson09?.pending?.kind === 'KO16' &&
+          committed.lesson09.source === event.uid))
     )
       continue
     if (starts(event, i, events)) {
@@ -684,6 +698,8 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
         if (cut) at = impact + (beat - cut.firstHit) * cut.spacing
         earliestFrame = Math.max(earliestFrame, at)
         nextHit = beat + 1
+        if (display.exam09?.pending && event.source === display.exam09.teacher && event.move === 'grade')
+          display.exam09.shownHits = event.hit
         if (actor) {
           actor.hp = event.hpAfter
           actor.block = event.blockAfter
@@ -771,6 +787,8 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
           display.advanced = committed.advanced
           if (committed.festival) display.festival = committed.festival
           if (committed.dawn) display.dawn = structuredClone(committed.dawn)
+          if (committed.lesson09) display.lesson09 = structuredClone(committed.lesson09)
+          if (committed.exam09) display.exam09 = structuredClone(committed.exam09)
         }
         if (display.student.plays !== undefined) display.student.plays = 0
         break

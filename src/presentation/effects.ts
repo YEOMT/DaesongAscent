@@ -28,6 +28,12 @@ export function presets(cut: Cut, skin: Hero, legacy: boolean): Preset[] {
     return []
   }
   if (action.type !== 'CARD_PLAYED') return []
+  // An old attack ID may now be a condition, a device or pure defense.
+  // Avoid replaying the retired impact preset before a future trigger.
+  if (cut.lesson09 && !id.includes('_') && !cut.hits.length) {
+    if (cut.block?.amount || id === 'EN04' || id === 'EN08') return ['shield']
+    return [studio[id.slice(0, 2)] ?? 'neutral']
+  }
   if (
     cut.stroke?.endsWith('07') ||
     id.includes('KO') ||

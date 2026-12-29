@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { type CombatState, cost06, runRuleset08 } from '../../core'
 import { examNumbers08 } from '../../core/intent'
 import { Glyph } from '../Glyph'
+import { ExamStrip09 } from './ExamStrip09'
 
 function NextHit({ value }: { value: number }) {
   return (
@@ -39,6 +40,7 @@ function ResultMark({ ok }: { ok?: boolean }) {
 
 // Reserve the same track on every turn of the first exam. Only the contents change.
 export function ExamStrip08({ s, aimUid }: { s: CombatState; aimUid?: string }) {
+  if (s.exam09) return <ExamStrip09 exam={s.exam09} turn={s.turn} />
   if (s.ruleset !== runRuleset08 || s.config.encounter !== 'EXAM' || s.runConfig?.period !== 20) return null
   const e = s.enemies[0]
   const numbers = examNumbers08(s)

@@ -2,9 +2,10 @@ import { approachD, contactD } from './kineticD'
 import { facultyD } from './teacherD'
 import { phase081, camera08, impactClock08, tempo08 } from './tempo08'
 import { tier08 } from './impactFeedback'
-import { runRuleset08 } from '../core'
+import { runRuleset08, runRuleset09 } from '../core'
 import { resolution, sparkTrail } from './v076/aftermath'
 import { prepare076 } from './v076/stage'
+import { gradeCues09, drawGrade09 } from './grade09'
 import { attackPace } from './attackPace'
 import { beat073, contacts073, style073, camera073, pulse073 } from './contact073'
 import { haptics073 } from './haptics073'
@@ -53,9 +54,10 @@ export function scene(
     committed,
   )
   const flash = dawnSchedule(before, frames, cuts, committed)
-  const modern = before.ruleset === runRuleset08
+  const modern = (before.ruleset === runRuleset08 || before.ruleset === runRuleset09)
   const watch = impactClock08()
   const promise = resolution(before, events)
+  const gradeCues = gradeCues09(cuts, before, events)
   const actors: Record<string, Rig> = {}
   for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[data-actor]'))
     actors[svg.dataset.actor!] = rig(svg)
@@ -693,6 +695,12 @@ export function scene(
         paint.illustration,
       )
     }
+    for(const cue of gradeCues.get(cut) ?? []){
+      const art=drawGrade09(cue,ms,reduced,cheap)
+      if(art)paint.illustration(cue.hit ? targetOf(cue.hit) : actors.student.guard(),
+        Math.max(0.56,Math.min(1,actors.student.unit())),
+        {'data-grade09':cue.grade,'data-activation09':cue.id},art)
+    }
     if (!reduced && first && age >= 0 && age < 115 && (id === 'HI18' || id === 'SO17')) {
       const from = actors[first.target].hurt()
       const p = clamp(age / 115)
@@ -1008,7 +1016,7 @@ export function animateBattle(
       const time = Math.max(previous, now)
       // A long first layout on a tablet must not consume the whole wind-up.
       const delta = time - previous
-      elapsed += (pace && before.ruleset !== runRuleset08 ? Math.min(delta, 50) : delta) * current.speed
+      elapsed += (pace && before.ruleset !== runRuleset08 && before.ruleset !== runRuleset09 ? Math.min(delta, 50) : delta) * current.speed
       previous = time
       if (!current.speed || !animation || !stage.isConnected || document.hidden) return skip()
       animation.render(
@@ -1025,7 +1033,7 @@ export function animateBattle(
   }
   if (document.hidden || !stage.isConnected) skip()
   else if (!options.speed) {
-    if (before.ruleset === runRuleset08) skip()
+    if ((before.ruleset === runRuleset08 || before.ruleset === runRuleset09)) skip()
     else
       try {
         const cues = storyboard(before, events).cues

@@ -46,6 +46,7 @@ export function Student07({ s }: { s: CombatState }) {
         <Marker
           id="lunch"
           icon="bento07"
+          text={s.lesson09 ? '최대 3칸. 보관한 정신력은 다음 턴에 돌려받는다.' : undefined}
           title={'도시락 ' + d.lunch + '칸' + (d.store ? ' · 보관 예약' : '')}
         >
           {d.lunch}
@@ -57,7 +58,15 @@ export function Student07({ s }: { s: CombatState }) {
           {d.trust}
         </Marker>
       )}
-      {oath && <Marker id="promise" icon="pledge07" title={pledged} broken={oath.broken} />}
+      {oath && (
+        <Marker
+          id="promise"
+          icon="pledge07"
+          title={pledged}
+          broken={oath.broken}
+          text={s.lesson09 ? '한 번에 하나만 약속한다. 턴을 마칠 때 판정한다.' : undefined}
+        />
+      )}
     </>
   )
 }
@@ -71,7 +80,10 @@ export function Trade07({ s }: { s: CombatState }) {
       className="trade07"
       data-resource="trade"
       aria-label={'교역권 ' + d.trade + '장'}
-      {...help('trade', { title: '교역권 ' + d.trade + '장', text: term('교역권') })}
+      {...help('trade', {
+        title: '교역권 ' + d.trade + '장',
+        text: s.lesson09 ? '최대 3장. 쓰지 않은 교역권은 다음 턴에도 남는다.' : term('교역권'),
+      })}
     >
       <Glyph icon="trade07" />
       <b>{d.trade}</b>

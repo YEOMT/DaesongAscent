@@ -522,7 +522,15 @@ export function Hand({
               >
                 {n !== undefined ? (
                   <span data-tone="resource">
-                    <Glyph icon={s.cards[aim.uid].id.startsWith('TE') ? 'parts' : 'heat'} />
+                    <Glyph
+                      icon={
+                        s.lesson09 && s.cards[aim.uid].id === 'PE14'
+                          ? 'momentum'
+                          : s.cards[aim.uid].id.startsWith('TE')
+                            ? 'parts'
+                            : 'heat'
+                      }
+                    />
                     {n === 0 ? '사용 안 함' : n + ' 사용'}
                   </span>
                 ) : mode === 'paid' ? (

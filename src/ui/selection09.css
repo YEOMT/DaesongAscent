@@ -1,0 +1,69 @@
+.choice09 {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  background: #212e4880;
+  color: #212e48;
+}
+.choice09 section {
+  padding: clamp(12px, 3vw, 24px);
+  width: min(94vw, 520px);
+  background: #fffbee;
+  border: 3px solid #212e48;
+  border-radius: 18px;
+  box-shadow: 0 5px #212e48;
+  max-height: 90dvh;
+  overflow: auto;
+}
+.choice09 h2 {
+  font-size: 19px;
+  margin: 0;
+}
+.choice09 p {
+  margin: 8px 0 12px;
+  font-weight: 600;
+  font-size: 14px;
+  word-break: keep-all;
+}
+.choice09 section div {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+  margin-bottom: 10px;
+}
+.choice09 button {
+  font: inherit;
+  font-size: 15px;
+  min-height: 44px;
+  font-weight: bold;
+  padding: 8px;
+  background: #fffef8;
+  border: 2px solid #212e48;
+  border-radius: 10px;
+  color: inherit;
+}
+.choice09 button small {
+  display: block;
+  margin-top: 3px;
+}
+.choice09 [aria-pressed='true'],
+.choice09 button.primary {
+  background: #8fe3c7;
+}
+.choice09 button:focus-visible {
+  outline: 3px solid #29639e;
+}
+
+.mint-game .lesson-strip09 {
+  max-width: calc(100% - 16px);
+  overflow-x: auto;
+  pointer-events: auto;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.mint-game .lesson-strip09 > * {
+  flex-shrink: 0;
+}

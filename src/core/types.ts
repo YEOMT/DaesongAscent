@@ -435,6 +435,7 @@ export interface AdvancedState {
 }
 export type Pile = 'hand' | 'draw' | 'discard' | 'exhaust' | 'resolving' | 'confiscated'
 export interface CombatState {
+  lesson09?: import('./lesson09').Lesson09
   openingLoan?: number
   ruleset: string
   schemaVersion: 1
@@ -461,6 +462,7 @@ export interface CombatState {
   advanced?: AdvancedState
   relics071?: RelicState071
   dawn?: DawnState
+  exam09?: import('./exam09').Exam09
   festival?: FestivalState
 }
 export interface Strike {

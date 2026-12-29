@@ -11,7 +11,9 @@ import {
   type FaceEffect,
 } from '../core'
 import { unspent } from '../content/advanced'
-import { cardUI, displayCopy, targetName } from './catalog041'
+import { exhaust09, row09 } from '../content/cards09'
+import { summary09 } from './v09/copy09'
+import { cardUI, cardView, displayCopy, targetName } from './catalog041'
 import { authored, part, separate, type Line, type Part } from './Effects'
 import { handTargets, idle, type Aim } from './gesture'
 import terms from './v072/terms072.json'
@@ -510,6 +512,73 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
   const preview = ordinary074(s)
   const face = cardFace(preview, uid, a.spend, dest, a.mode, a.waive)
   const { card, active, context } = face
+  if ('condition09' in face) {
+    const physical = s.cards[uid]
+    const reason =
+      face.locked === 'ENERGY'
+        ? '정신력 부족'
+        : face.locked === 'HP_COST'
+          ? '체력 부족'
+          : face.locked
+            ? '조건 미충족'
+            : ''
+    const lines = row09[card.id]
+      ? summary09(card.id, !!physical.upgrade)
+      : cardView({ ...physical, ruleset: s.ruleset }).hand
+    const rows = lines.map(authored)
+    const direct = face.effects.find((e) => e.hits074?.length)
+    const guard = face.effects.find((e) => e.block074)
+    if (direct || guard) {
+      const hits = direct?.hits074 ?? []
+      const value =
+        hits.length > 1 && hits.every((n) => n === hits[0]) ? hits[0] + '×' + hits.length : hits.join('+')
+      const result = combine(
+        direct && hit(value, card.target === 'all' ? '전체 ' : ''),
+        guard && part('guard', '방어 ' + guard.value),
+      )
+      if (
+        !row09[card.id] ||
+        [
+          'KO04',
+          'KO05',
+          'MA01',
+          'MA02',
+          'MA05',
+          'MA06',
+          'MA07',
+          'MA10',
+          'MA11',
+          'MA13',
+          'MA14',
+          'MA16',
+          'MA18',
+          'MA19',
+          'MA20',
+          'EN02',
+          'EN07',
+          'EN09',
+          'EN12',
+          'PE06',
+          'PE19',
+        ].includes(card.id)
+      ) {
+        rows.splice(0, rows.length, result)
+        if (card.id === 'BA03' && direct) rows.push([part('debuff', '빈틈 ' + card.ops[1][1])])
+      }
+    }
+    return {
+      rows,
+      cost: card.cost,
+      role: card.kind === 'BY_MODE' ? '선택' : labels[card.kind],
+      target: terms.target[card.target],
+      kind: card.kind,
+      active: !reason && active,
+      condition: typeof face.condition09 === 'boolean' ? face.condition09 : undefined,
+      reason,
+      context,
+      exhaust074: !!physical.exhaust || exhaust09(card.id),
+    }
+  }
   const entry = cardUI[card.id]
   const kind = cardKind(s, uid, dest, a.mode)
   const role = kind === 'BY_MODE' ? entry.role : labels[kind]
