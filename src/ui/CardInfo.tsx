@@ -143,7 +143,11 @@ export function CardInfo({
       processed: physical?.processed ?? processed,
     }
     const { row, state, detail, role, target } = cardView(identity)
-    const page08 = ruleset === runRuleset08 || ruleset === runRuleset09 || ruleset === 'run-0.9.1'
+    const page08 =
+      ruleset === runRuleset08 ||
+      ruleset === runRuleset09 ||
+      ruleset === 'run-0.9.1' ||
+      ruleset === 'run-0.9.2'
     const view = s && uid && s.hand.includes(uid) ? live041(s, uid, aim ?? { uid }) : undefined
     const base = uid && s?.festival && physical ? cost06(s, uid).base : undefined
     const marker = uid ? s?.enemies.find((e) => e.hp && e.marked === uid) : undefined

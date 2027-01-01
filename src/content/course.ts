@@ -10,6 +10,7 @@ export const runRuleset05 = 'run-0.5.0'
 export const runRuleset06 = 'run-0.6.0'
 export const runRuleset07 = 'run-0.7.0'
 export const runRuleset071 = 'run-0.7.1'
+export const runRuleset092 = 'run-0.9.2'
 export const runRuleset091 = 'run-0.9.1'
 export const runRuleset09 = 'run-0.9.0'
 export const runRuleset08 = 'run-0.8.0'
@@ -20,13 +21,15 @@ export function isDawnRuleset(
   | typeof runRuleset071
   | typeof runRuleset08
   | typeof runRuleset09
-  | typeof runRuleset091 {
+  | typeof runRuleset091
+  | typeof runRuleset092 {
   return (
     value === runRuleset07 ||
     value === runRuleset071 ||
     value === runRuleset08 ||
     value === runRuleset09 ||
-    value === runRuleset091
+    value === runRuleset091 ||
+    value === runRuleset092
   )
 }
 export function isFestivalRuleset(
@@ -37,7 +40,8 @@ export function isFestivalRuleset(
   | typeof runRuleset071
   | typeof runRuleset08
   | typeof runRuleset09
-  | typeof runRuleset091 {
+  | typeof runRuleset091
+  | typeof runRuleset092 {
   return value === runRuleset06 || isDawnRuleset(value)
 }
 export function isAscentRuleset(
@@ -49,7 +53,8 @@ export function isAscentRuleset(
   | typeof runRuleset071
   | typeof runRuleset08
   | typeof runRuleset09
-  | typeof runRuleset091 {
+  | typeof runRuleset091
+  | typeof runRuleset092 {
   return value === runRuleset05 || isFestivalRuleset(value)
 }
 export function isBuildRuleset(
@@ -62,7 +67,8 @@ export function isBuildRuleset(
   | typeof runRuleset071
   | typeof runRuleset08
   | typeof runRuleset09
-  | typeof runRuleset091 {
+  | typeof runRuleset091
+  | typeof runRuleset092 {
   return value === runRuleset04 || isAscentRuleset(value)
 }
 export function isAdvancedRuleset(
@@ -76,7 +82,8 @@ export function isAdvancedRuleset(
   | typeof runRuleset071
   | typeof runRuleset08
   | typeof runRuleset09
-  | typeof runRuleset091 {
+  | typeof runRuleset091
+  | typeof runRuleset092 {
   return value === runRuleset03 || isBuildRuleset(value)
 }
 export function isCourseRuleset(
@@ -92,7 +99,8 @@ export function isCourseRuleset(
   | typeof runRuleset071
   | typeof runRuleset08
   | typeof runRuleset09
-  | typeof runRuleset091 {
+  | typeof runRuleset091
+  | typeof runRuleset092 {
   return value === runRulesetB || value === runRulesetC || isAdvancedRuleset(value)
 }
 const kinds: Record<string, Card['kind']> = { 공격: 'ATTACK', 방어: 'BLOCK', 보조: 'SKILL', 분기: 'BY_MODE' }

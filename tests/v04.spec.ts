@@ -215,23 +215,32 @@ process.stdout.write(JSON.stringify({profile:p,active:{raw:exportRun(s),runId:s.
   )
   const read = () =>
     page.evaluate(
-      () =>
-        new Promise<{ run: Run04; profile: Profile; count: number }>((resolve, reject) => {
-          const request = indexedDB.open('daesongAscent')
-          request.onerror = () => reject(request.error)
-          request.onsuccess = () => {
-            const db = request.result,
-              tx = db.transaction(['activeRun', 'profile', 'receipts'])
-            const profile = tx.objectStore('profile').get('current'),
-              active = tx.objectStore('activeRun').get('current'),
-              count = tx.objectStore('receipts').count()
-            tx.oncomplete = () => {
-              db.close()
-              resolve({ run: JSON.parse(active.result.raw), profile: profile.result, count: count.result })
+      (stored) =>
+        new Promise<{ run: Run04; profile: Profile; count: number; migration: unknown }>(
+          (resolve, reject) => {
+            const request = indexedDB.open('daesongAscent')
+            request.onerror = () => reject(request.error)
+            request.onsuccess = () => {
+              const db = request.result,
+                tx = db.transaction(['activeRun', 'profile', 'receipts'])
+              const profile = tx.objectStore('profile').get('current'),
+                active = tx.objectStore('activeRun').get('current'),
+                count = tx.objectStore('receipts').count(),
+                migration = tx.objectStore('receipts').get([stored.profile.profileId, 'migration', '0.9.2'])
+              tx.oncomplete = () => {
+                db.close()
+                resolve({
+                  run: JSON.parse(active.result.raw),
+                  profile: profile.result,
+                  count: count.result,
+                  migration: migration.result,
+                })
+              }
+              tx.onabort = () => reject(tx.error)
             }
-            tx.onabort = () => reject(tx.error)
-          }
-        }),
+          },
+        ),
+      stored,
     )
   await page.reload()
   await click('resume-run')
@@ -243,7 +252,8 @@ process.stdout.write(JSON.stringify({profile:p,active:{raw:exportRun(s),runId:s.
   expect(before.run.unlockedCardIds).not.toContain('TE15')
   expect(before.profile.xp.TE).toBe(3)
   expect(before.profile.newlyAvailable).toEqual(['TE15', 'TE16'])
-  expect(before.count).toBe(2)
+  expect(before.migration).toEqual({ origin: 'legacy', pe: true, ho: false, refund: 0, so19: false })
+  expect(before.count).toBe(2 + 1)
   await page.reload()
   await click('resume-run')
   await expect(gifts).toHaveCount(2)
@@ -252,7 +262,8 @@ process.stdout.write(JSON.stringify({profile:p,active:{raw:exportRun(s),runId:s.
   await click('relic-' + id)
   await expect(page.getByTestId('course-EN')).toBeVisible()
   const after = await read()
-  expect(after.count).toBe(2)
+  expect(after.migration).toEqual(before.migration)
+  expect(after.count).toBe(2 + 1)
   expect(after.run.phase).toBe('ENROLL')
   expect(after.run.relics.filter((v) => v === id)).toHaveLength(1)
   expect(after.run.won).toBe(before.run.won)

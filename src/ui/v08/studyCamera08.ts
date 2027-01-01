@@ -1,7 +1,16 @@
 import { useLayoutEffect, useRef, type PointerEvent as Contact } from 'react'
 import layout from '../../data08/layout.json'
 
-export const xy08: Record<string, number[]> = { ...layout.xy, gp3: [103, 109], gp4: [214, 109] }
+export const xy08: Record<string, number[]> = {
+  ...Object.fromEntries(
+    Object.entries(layout.xy).map(([id, xy]) => [
+      id.replace(/^(PE|SO)(?=\.|$)/, (k) => (k === 'PE' ? 'SO' : 'PE')),
+      xy,
+    ]),
+  ),
+  gp3: [103, 109],
+  gp4: [214, 109],
+}
 type Point = { x: number; y: number }
 type Camera = Point & { zoom: number }
 type Drag = Point & { id: string | null; blocked: boolean }

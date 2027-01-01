@@ -566,12 +566,15 @@ export function Ascent({
               {s.period}교시{' '}
               {s.result?.won
                 ? subjectName + ' 시험 합격'
-                : s.result && (
+                : s.result &&
+                  (s.result.source === 'overheat' ? (
+                    '과열로 등반 종료'
+                  ) : (
                     <>
                       {enemies[s.result.source].name} · 「{actionName(s.ruleset, s.result.move)}」에 패배
                       <Effect kind="hit">{lastBlow(s.events)}</Effect>
                     </>
-                  )}
+                  ))}
             </p>
             {fatal?.type === 'DAMAGE' && (
               <p>

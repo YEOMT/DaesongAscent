@@ -1,6 +1,13 @@
 import { relicArt091, relicCell091 } from './mintCassette/integration/relicArt091'
 import { useState } from 'react'
-import { isBuildRuleset, runRuleset04, runRuleset09, runRuleset091 } from '../core'
+import { isBuildRuleset, runRuleset04 } from '../core'
+import { current092, isRev09 } from './v09/revision'
+import art092 from '../data092/art092.json'
+
+const sources092 = new Map(
+  art092.map((row) => [row.id, { ...row, path: row.path.replace('src/ui/mintCassette/mint/', '') }]),
+)
+
 import { useRev09 } from './Rev09'
 import { cardArt09 } from './mintCassette/integration/cardArt09'
 import { getDisplayHero } from './catalog041'
@@ -65,7 +72,7 @@ function Picture({ id, art, kind, used, level, lazy }: PictureProps) {
 }
 export function CardPicture({
   id,
-  ruleset = runRuleset04,
+  ruleset,
   upgrade = 0,
   lazy,
 }: {
@@ -74,31 +81,50 @@ export function CardPicture({
   upgrade?: number
   lazy?: boolean
 }) {
-  const rev09 = useRev09()
-  const art =
-    rev09 || ruleset === runRuleset09 || ruleset === runRuleset091
+  const version = useRev09()
+  // CardArt passes '' for the original battle lab. Omitted rulesets in the gallery use 0.4.
+  const current = current092(ruleset) || (ruleset === undefined && version === 'run-0.9.2')
+  const row = current ? sources092.get(id) : undefined
+  if (row?.viewBox)
+    return <Sheet kind="card" id={id} level={upgrade} cell={{ ...row, width: 1254, height: 1254 }} />
+  // These are final source paths, never follow a second ID alias at the destination.
+  const art = row
+    ? row.path.replace(/^cards\//, '').replace(/\.svg$/, '')
+    : (ruleset === undefined && version) || isRev09(ruleset)
       ? cardArt09(id, getDisplayHero())
-      : cardKey(id, getDisplayHero(), !isBuildRuleset(ruleset))
+      : cardKey(id, getDisplayHero(), !isBuildRuleset(ruleset ?? runRuleset04))
   return <Picture key={art} kind="card" id={id} art={art} level={upgrade} lazy={lazy} />
 }
-export function RelicPicture({ id, used = false, lazy }: { id: string; used?: boolean; lazy?: boolean }) {
-  const cell = relicCell091(id)
-  if (cell)
-    return (
-      <svg
-        className="relic-picture"
-        data-relic-art={id}
-        data-mint-art={id}
-        data-used={used}
-        aria-hidden="true"
-        viewBox="0 0 100 100"
-        width={100}
-        height={100}
-      >
-        <svg width="100" height="100" viewBox={cell.viewBox} overflow="hidden">
-          <image href={mintURL(cell.path)} width={cell.width} height={cell.height} />
-        </svg>
+function Sheet({
+  id,
+  kind,
+  cell,
+  level,
+  used,
+}: Omit<PictureProps, 'art'> & { cell: { path: string; viewBox: string; width: number; height: number } }) {
+  return (
+    <svg
+      className={kind + '-picture'}
+      data-card-art={kind === 'card' ? id : undefined}
+      data-relic-art={kind === 'relic' ? id : undefined}
+      data-mint-art={id}
+      data-level={level}
+      data-used={used}
+      aria-hidden="true"
+      viewBox="0 0 100 100"
+      width={100}
+      height={100}
+    >
+      <svg width="100" height="100" viewBox={cell.viewBox} overflow="hidden">
+        <image href={mintURL(cell.path)} width={cell.width} height={cell.height} />
       </svg>
-    )
-  return <Picture key={id} kind="relic" id={id} art={relicArt091(id)} used={used} lazy={lazy} />
+    </svg>
+  )
+}
+export function RelicPicture({ id, used = false, lazy }: { id: string; used?: boolean; lazy?: boolean }) {
+  const row = sources092.get(id)
+  const cell = row?.viewBox ? { ...row, width: 1254, height: 1254 } : relicCell091(id)
+  if (cell) return <Sheet kind="relic" id={id} used={used} cell={cell} />
+  const art = row ? row.path.replace(/^relics\//, '').replace(/\.svg$/, '') : relicArt091(id)
+  return <Picture key={id} kind="relic" id={id} art={art} used={used} lazy={lazy} />
 }

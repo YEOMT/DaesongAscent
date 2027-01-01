@@ -36,7 +36,7 @@ test(
     const press = async (id: string) => page.getByTestId(id).click()
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.goto(project)
-    const draws = await seedDraws(page, 1)
+    const draws = await seedDraws(page, 2)
     await press('new-run')
     await expect(page.locator('.pin05[data-course]')).toHaveCount(3)
     expect(await draws()).toBe(1)

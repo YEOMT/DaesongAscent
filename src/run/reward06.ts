@@ -1,3 +1,4 @@
+import { row092 } from '../content/cards092'
 import graduation from '../data07/cards07.json'
 import { courseSubject } from '../core'
 import course from '../data05/cards05.json'
@@ -23,6 +24,9 @@ for (const id of 'EN04 EN07 EN10 EN14 EN16 EN17 SC02 SC07 SC08 SC15 SC17 SC18 TE
   gradeById.set(id, '고급')
 for (const c of [...course, ...festival, ...graduation]) gradeById.set(c.id, c.rarity)
 export const rarity06 = (id: string) => gradeById.get(id) ?? '고급'
+export function tier092(s: { ruleset: string }, id: string) {
+  return s.ruleset === 'run-0.9.2' && row092[id] ? row092[id].rarity : strictRarity(id)
+}
 export function strictRarity(id: string) {
   const tier = gradeById.get(id)
   if (!tier) throw new Error('등급이 없는 과목 카드 ' + id)
@@ -97,11 +101,12 @@ export function reroll06(s: FestivalRun, offerId: string) {
   )
     return false
   const cards: string[] = []
+  const rare = (id: string) => ['희귀', '전설'].includes(tier092(s, id))
   for (const [i, id] of old.cards.entries()) {
     const subject = courseSubject(id) as Subject07 | undefined
     if (!subject) return false
     let choices = pool05(s, subject).filter((k) => !old.cards.includes(k) && !cards.includes(k))
-    const matching = choices.filter((k) => rarity06(k) === rarity06(id))
+    const matching = choices.filter((k) => tier092(s, k) === tier092(s, id))
     if (matching.length) choices = matching
     else if (rare(id) && choices.some(rare)) choices = choices.filter(rare)
     if (!choices.length) return false
@@ -120,7 +125,7 @@ export function reroll06(s: FestivalRun, offerId: string) {
     id: old.id + '-again',
     period: s.period,
     cards,
-    ...(isStoryRun(s) ? { key: old.key, tiers: cards.map(strictRarity) } : {}),
+    ...(isStoryRun(s) ? { key: old.key, tiers: cards.map((id) => tier092(s, id)) } : {}),
   }
   delete s.reroll
   expose(s, cards)

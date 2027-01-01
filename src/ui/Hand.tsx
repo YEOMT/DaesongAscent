@@ -1,3 +1,4 @@
+import { Routes092, routeHint092 } from './v09/Hud092'
 import { Badge, Card041, handView } from './Card041'
 import { pairs } from '../content/advanced'
 import { frameUrl } from './Art041'
@@ -168,6 +169,7 @@ export function Hand({
   return (
     <>
       <div className="hand lane072" ref={hand} data-motion074={c.motion || undefined}>
+        {s.lesson09?.society092 && <Routes092 s={s} />}
         {s.hand.map((uid, i) => {
           const selected = aim.uid === uid
           const instance = s.cards[uid]
@@ -200,7 +202,7 @@ export function Hand({
                 data-subject={instance.id.slice(0, 2)}
                 data-lit={instance.id === practice}
                 data-poor={!actionable && !!view.reason}
-                aria-label={[view.label, cue].filter(Boolean).join(', ')}
+                aria-label={[view.label, cue, routeHint092(s, uid)].filter(Boolean).join(', ')}
                 aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
                 aria-description={speech(authored(view.print.detail))}
                 aria-pressed={selected || c.discard.includes(uid)}

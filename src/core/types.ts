@@ -309,6 +309,7 @@ export type PlayCommand = {
   waive?: boolean
 }
 export type Command =
+  | { kind: 'TRADE092'; rev: number }
   | { kind: 'RELIC_USE'; rev: number; id: string; uids: string[] }
   | { kind: 'DISCARD'; rev: number; uids: string[] }
   | PlayCommand
@@ -511,6 +512,7 @@ export type CombatEvent = {
 } & (
   | {
       type: 'CARD_PLAYED'
+      social092?: string[]
       uid: string
       cardId: string
       spend?: number

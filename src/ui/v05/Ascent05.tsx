@@ -1,7 +1,7 @@
 import { ExamGifts091, CardPick091 } from '../Gifts091'
 import { is091, replacement091, mustTake091 } from '../../run'
 import palette from '../../data08/palette.json'
-import teachers08 from '../../data08/teachers.json'
+import { teacherListing } from '../v09/revision'
 import { due08 } from '../../run/study08'
 import type { Exposure08 } from '../../run/device'
 import { is08 } from '../../run'
@@ -143,10 +143,10 @@ function Draft({ s, send }: Actions05) {
           <Portrait actor={staff[course]} />
           <div>
             <b style={{ backgroundColor: palette[course] }}>
-              {subjects[course]} · {teachers08[course][1]}
+              {subjects[course]} · {teacherListing(s.ruleset)[course][1]}
             </b>
-            <h2>{teachers08[course][2]}</h2>
-            <p>{teachers08[course][3]}</p>
+            <h2>{teacherListing(s.ruleset)[course][2]}</h2>
+            <p>{teacherListing(s.ruleset)[course][3]}</p>
           </div>
           <button
             data-testid="back-course"
@@ -326,7 +326,13 @@ export function Ascent05({
               <h1>99층 · 등반 종료</h1>
               {learning}
               <p>
-                {enemies[s.result.source].name} · {actionName(s.ruleset, s.result.move)}
+                {s.result.source === 'overheat' ? (
+                  '과열'
+                ) : (
+                  <>
+                    {enemies[s.result.source].name} · {actionName(s.ruleset, s.result.move)}
+                  </>
+                )}
                 {lastBlow(s.events)}
               </p>
               <p>
@@ -353,6 +359,7 @@ export function Ascent05({
               <br />
               {s.stats.battles}전투 · {s.stats.turns}턴 · 카드 {s.stats.cardsPlayed}장 사용
             </p>
+            {s.result && !s.result.won && s.result.source === 'overheat' && <p>과열{lastBlow(s.events)}</p>}
             {is07(s) && s.major && <p>{subjects[s.major]} 심화</p>}
             <div className="row wrap">
               <button onClick={() => open('deck')}>덱 {s.deck.length}장</button>
@@ -460,6 +467,7 @@ export function Ascent05({
       {successor && (
         <Modal title="예약할 카드 다시 선택" close={() => rebind(undefined)}>
           <CardPick091
+            ruleset={s.ruleset}
             cards={replacement091(s, successor) ?? []}
             choose={(uid) => {
               dispatch({ ...successor, successor091: uid } as RunAction)

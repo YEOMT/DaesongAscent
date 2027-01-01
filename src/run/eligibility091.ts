@@ -1,7 +1,8 @@
+import { regular092, row092, exhaust092 } from '../content/cards092'
 import type { RunCard } from '../core'
 import { row09, regular09, exhaust09, paint09 } from '../content/cards09'
 import unlocks from '../data091/unlocks091.json'
-import { availability } from './eligibility09'
+import { supply092, availability } from './eligibility09'
 import { type Run091, type Subject07 } from './types'
 
 // The acquisition table, not the numeric order of relics, assigns each course.
@@ -10,27 +11,79 @@ for (const [gate, ids] of Object.entries(unlocks.normal)) {
   const subject = gate.endsWith('.relic') ? (gate.slice(0, 2) as Subject07) : undefined
   for (const id of ids) normal.set(id, subject)
 }
+normal.set('R77', 'SO')
 export const normal091 = (id: string) => normal.has(id)
 export const relicSubject091 = (id: string) => normal.get(id)
-export const face091 = (c: RunCard) =>
-  row09[c.id]
-    ? regular09(c.id, c.upgrade)
-    : {
-        kind: c.id === 'BA02' ? 'BLOCK' : 'ATTACK',
-        target: 'one',
-        cost: c.id === 'BA03' ? 1 : 2,
-      }
-export const replayable091 = (c: RunCard) =>
+export const face091 = (c: RunCard, modern = false) =>
+  modern && row092[c.id]
+    ? regular092(c.id, c.upgrade)
+    : row09[c.id]
+      ? regular09(c.id, c.upgrade)
+      : {
+          kind: c.id === 'BA02' ? 'BLOCK' : 'ATTACK',
+          target: 'one',
+          cost: c.id === 'BA03' ? 1 : 2,
+        }
+export const replayable091 = (c: RunCard, modern = false) =>
   !c.temporary &&
-  !exhaust09(c.id) &&
-  row09[c.id]?.rarity !== '전설' &&
-  face091(c).target !== 'all' &&
-  ['ATTACK', 'BLOCK'].includes(face091(c).kind)
+  !(modern ? exhaust092 : exhaust09)(c.id) &&
+  (modern ? (row092[c.id] ?? row09[c.id]) : row09[c.id])?.rarity !== '전설' &&
+  face091(c, modern).target !== 'all' &&
+  ['ATTACK', 'BLOCK'].includes(face091(c, modern).kind)
 export const original091 = (c: RunCard) =>
   c.type === 'subject' && !c.temporary && !c.copiedFrom && !!row09[c.id]
 const heatSpends = ['SC02', 'SC07', 'SC10', 'SC12', 'SC14', 'SC17', 'SC19', 'SC20']
 const partsInstall = ['TE02', 'TE03', 'TE04', 'TE06', 'TE08', 'TE12', 'TE14']
 const costlyHeat: Record<string, number> = { SC12: 3, SC07: 2, SC19: 2 }
+// A chip bought with two other chips cannot increase the balance. Only
+// independent discounts count towards the two possible R70 receipts.
+function marketReady092(
+  live: RunCard[],
+  basics: RunCard[],
+  paid: (card: RunCard) => number,
+  rel: (...ids: string[]) => boolean,
+) {
+  if (new Set(basics.map((c) => c.id)).size < 2 || !basics.some((c) => paid(c) > 0)) return false
+  // The market can be played again after shuffling. Auction is exhausted.
+  if (live.some((c) => c.id === 'SO01')) return true
+  const auction = live.reduce((n, c) => n + (c.id === 'SO10' ? 2 + c.upgrade : 0), 0)
+  const coin = Number(rel('R46'))
+  if (auction + coin >= 3) return true
+  if (!rel('R70') || auction + coin + 2 < 3) return false
+  const costly = live.filter((c) => paid(c) >= 2)
+  let receipts = 0
+  for (const source of live) {
+    const canDiscount = costly.some((target) => {
+      if (target === source) return false
+      switch (source.id) {
+        case 'SO02':
+          return !!source.upgrade && target.type === 'basic'
+        case 'SO13':
+          return target.type === 'subject'
+        case 'SO14':
+        case 'HO20':
+          return true
+        case 'SO15':
+          return target.subject !== 'SO'
+        case 'SC17':
+          return target.subject === 'SC'
+        case 'MA17':
+          return face091(target, true).kind === 'ATTACK' && face091(target, true).cost === 3
+        case 'HO15':
+          return target.type === 'basic'
+        case 'HO03':
+        case 'HO18':
+          return !!source.upgrade
+        default:
+          return false
+      }
+    })
+    if (!canDiscount) continue
+    receipts += source.id === 'SO14' || !exhaust092(source.id) ? 2 : 1
+    if (auction + coin + Math.min(2, receipts) >= 3) return true
+  }
+  return false
+}
 const extra: Record<string, number> = {
   KO01: 1,
   KO02: 1,
@@ -63,14 +116,18 @@ const extra: Record<string, number> = {
   ET18: 2,
 }
 export function capabilities091(s: Run091) {
+  const fresh = s.ruleset === 'run-0.9.2'
   const { d, ready } = availability(s, s.deck)
   const live = d.live.filter((c) => c.type === 'basic' || ready(c.id))
   const has = (...ids: string[]) => live.some((c) => ids.includes(c.id))
   const rel = (...ids: string[]) => ids.some((id) => s.relics.includes(id))
   const paid = (c: RunCard) => {
-    const cost = face091(c).cost
+    const cost = face091(c, s.ruleset === 'run-0.9.2').cost
     if (c.type === 'basic') return cost + Number(rel('B11'))
-    if (rel('B13')) return Math.max(0, 3 - row09[c.id].cost + cost - row09[c.id].cost)
+    if (rel('B13')) {
+      const original = (fresh ? (row092[c.id] ?? row09[c.id]) : row09[c.id]).cost
+      return Math.max(0, 3 - original + cost - original)
+    }
     if (rel('B14')) return live.filter((x) => x.id === c.id).length === 1 ? 0 : cost + 1
     return cost
   }
@@ -83,20 +140,22 @@ export function capabilities091(s: Run091) {
     if (last) cheap.push(last)
     return cheap.length === n && pay(...cheap)
   }
-  const attacks = live.filter((c) => face091(c).kind === 'ATTACK'),
-    singles = attacks.filter((c) => face091(c).target === 'one')
+  const attacks = live.filter((c) => face091(c, s.ruleset === 'run-0.9.2').kind === 'ATTACK'),
+    singles = attacks.filter((c) => face091(c, s.ruleset === 'run-0.9.2').target === 'one')
   const basics = live.filter((c) => c.type === 'basic')
   const subjects = live.filter((c) => c.type === 'subject')
   const originals = subjects.filter(original091)
   const canPair = (a: RunCard[], b: RunCard[]) => a.some((x) => b.some((y) => pay(x, y)))
-  const heat = has('SC01', 'SC04', 'SC05', 'SC11', 'SC13')
-    ? 5
-    : Math.min(
-        5,
-        live.filter((c) => c.id === 'SC03').reduce((n, c) => n + 2 + c.upgrade, 0) +
-          Number(rel('R10')) +
-          Number(has('SC06') && d.pay),
-      )
+  const heat = fresh
+    ? d.capacity
+    : has('SC01', 'SC04', 'SC05', 'SC11', 'SC13')
+      ? 5
+      : Math.min(
+          5,
+          live.filter((c) => c.id === 'SC03').reduce((n, c) => n + 2 + c.upgrade, 0) +
+            Number(rel('R10')) +
+            Number(has('SC06') && d.pay),
+        )
   const heatCost = live.some((c) => heatSpends.includes(c.id) && heat >= (costlyHeat[c.id] ?? 1))
   const poison = d.poison || (rel('R62') && heatCost)
   const erase = poison && has('HI04', 'HI14', 'HI18')
@@ -122,10 +181,7 @@ export function capabilities091(s: Run091) {
       'KO14',
       'SO02',
       'SO05',
-      'SO06',
-      'SO16',
-      'SO19',
-      'SO20',
+      ...(fresh ? ['SO08', 'SO13', 'SO14', 'SO15', 'SO17'] : ['SO06', 'SO16', 'SO19', 'SO20']),
       'HO03',
       'HO18',
       'HO20',
@@ -135,7 +191,9 @@ export function capabilities091(s: Run091) {
     attacks.some((c) => {
       if (c.subject !== 'MA' || (discount && (paid(c) <= 0 || !discounts))) return false
       const prev = live.filter((x) => x !== c)
-      const cost = (x: RunCard) => row09[x.id]?.cost ?? face091(x).cost
+      const cost = (x: RunCard) =>
+        (s.ruleset === 'run-0.9.2' ? (row092[x.id] ?? row09[x.id]) : row09[x.id])?.cost ??
+        face091(x, s.ruleset === 'run-0.9.2').cost
       const one = (ok: (n: number) => boolean) => prev.some((x) => ok(cost(x)) && pay(x, c))
       const two = (ok: (x: number, y: number) => boolean) =>
         prev.some((x) => prev.some((y) => y !== x && ok(cost(x), cost(y)) && pay(x, y, c)))
@@ -169,9 +227,14 @@ export function capabilities091(s: Run091) {
   const price = live.filter((c) => paid(c) > 0)
   const handDraw = live
     .map((c) => {
-      if (c.id === 'KO16') return live.some((other) => other !== c && face091(other).cost >= 2) ? 2 : 0
+      if (c.id === 'KO16')
+        return live.some((other) => other !== c && face091(other, s.ruleset === 'run-0.9.2').cost >= 2)
+          ? 2
+          : 0
       if (c.id === 'KO03') return (basics.length ? 2 : 1) + c.upgrade
       if (c.id === 'HO11') return has('HO19') ? 3 : 2
+      if (fresh && c.subject === 'SO' && ['SO08', 'SO14', 'SO18'].includes(c.id))
+        return Number(c.id === 'SO14')
       const bonus = ['KO11', 'KO17', 'TE16', 'ET01', 'ET08', 'ET18', 'SO01', 'SO04', 'HO19'].includes(c.id)
         ? c.upgrade
         : 0
@@ -187,16 +250,23 @@ export function capabilities091(s: Run091) {
     Number(rel('R06') && s.stage > 1) +
     Number(rel('R57') && subjects.some((c) => c.subject === 'MU')) +
     2 * Number(rel('R14') && d.modified) +
-    Number(rel('R18') && attacks.length > 0 && live.some((c) => face091(c).kind === 'BLOCK')) +
-    2 * Number(rel('R47') && d.trade) +
+    Number(
+      rel('R18') &&
+        attacks.length > 0 &&
+        live.some((c) => face091(c, s.ruleset === 'run-0.9.2').kind === 'BLOCK'),
+    ) +
+    (fresh ? Number(rel('R47') && has('SO02', 'SO14')) : 2 * Number(rel('R47') && d.trade)) +
     2 * Number(rel('B21') && live.length >= 2)
   const thirdDraw = draws >= 3 || (draws >= 2 && rel('R25'))
-  const spendTrade = has('SO04', 'SO09', 'SO11', 'SO12', 'SO13', 'SO16', 'SO17', 'SO18', 'SO19', 'SO20')
-  const twoTrades =
-    (has('SO13', 'SO18', 'SO20') || (has('SO12') && basics.length >= 2) || has('SO19')) &&
-    (has('SO10', 'SO12') ||
-      has('SO05', 'SO07', 'SO08') ||
-      live.filter((c) => ['SO01', 'SO15'].includes(c.id)).length >= 2)
+  const spendTrade = fresh
+    ? has('SO04') || basics.some((c) => paid(c) > 0)
+    : has('SO04', 'SO09', 'SO11', 'SO12', 'SO13', 'SO16', 'SO17', 'SO18', 'SO19', 'SO20')
+  const twoTrades = fresh
+    ? marketReady092(live, basics, paid, rel)
+    : (has('SO13', 'SO18', 'SO20') || (has('SO12') && basics.length >= 2) || has('SO19')) &&
+      (has('SO10', 'SO12') ||
+        has('SO05', 'SO07', 'SO08') ||
+        live.filter((c) => ['SO01', 'SO15'].includes(c.id)).length >= 2)
   return {
     d,
     live,
@@ -244,6 +314,7 @@ export function relicEligible091(s: Run091, id: string) {
     basics,
     subjects,
     canPair,
+    heat,
     heatCost,
     poison,
     erase,
@@ -260,6 +331,47 @@ export function relicEligible091(s: Run091, id: string) {
     basic = basics.length > 0
   const change = () =>
     s.stage > 1 && subjects.some((c) => subjects.some((y) => y.subject !== c.subject && pay(c, y)))
+  if (s.ruleset === 'run-0.9.2') {
+    switch (id) {
+      case 'R02':
+        return heat > 0
+      case 'R10': {
+        const warmed = supply092(d.live, true)
+        return d.live.some(
+          (c) =>
+            heatSpends.includes(c.id) &&
+            warmed >= (costlyHeat[c.id] ?? 1) &&
+            d.live.some(
+              (other) =>
+                other !== c &&
+                other.subject === 'SC' &&
+                !heatSpends.includes(other.id) &&
+                other.id !== 'SC06',
+            ),
+        )
+      }
+      case 'R12':
+        return (
+          s.hp > 6 &&
+          attacks.some((c) => c.subject === 'SC') &&
+          (has('SC01', 'SC04', 'SC05', 'SC11', 'SC13') || heat >= 3)
+        )
+      case 'R46':
+        return d.trade
+      case 'R47':
+        return has('SO02', 'SO14')
+      case 'R70':
+        return (
+          spendTrade &&
+          live.some((c) => paid(c) >= 2) &&
+          (has('SO15', 'SO13', 'SO14', 'HO15', 'MA17', 'SC17', 'HO20') ||
+            (basics.length >= 2 && d.trade) ||
+            live.some((c) => c.id === 'SO02' && !!c.upgrade))
+        )
+      case 'R77':
+        return basic && has('SO03', 'SO17', 'SO20')
+    }
+  }
   const trade = d.trade || (rel('R70') && has('SO06', 'SO16', 'SO19', 'SO20', 'HO15'))
   switch (id) {
     case 'R01':
@@ -305,7 +417,7 @@ export function relicEligible091(s: Run091, id: string) {
       return attack
     case 'R18':
       return canPair(
-        live.filter((c) => face091(c).kind === 'BLOCK'),
+        live.filter((c) => face091(c, s.ruleset === 'run-0.9.2').kind === 'BLOCK'),
         attacks,
       )
     case 'R19':
@@ -379,13 +491,15 @@ export function relicEligible091(s: Run091, id: string) {
     case 'R63':
       return d.installed && basic
     case 'R64':
-      return marked(singles.filter(replayable091))
+      return marked(singles.filter((c) => replayable091(c, s.ruleset === 'run-0.9.2')))
     case 'R65':
       return (
         s.stage > 1 &&
         basic &&
         canPair(
-          singles.filter((c) => c.subject && c.subject !== 'MU' && replayable091(c)),
+          singles.filter(
+            (c) => c.subject && c.subject !== 'MU' && replayable091(c, s.ruleset === 'run-0.9.2'),
+          ),
           basics,
         )
       )
@@ -445,7 +559,7 @@ export function internReady091(s: Run091, k: Subject07) {
         (has('BA02', 'EN07', 'EN02') || d.live.filter((c) => c.id === 'EN09' || c.id === 'KO02').length >= 2)
       )
     case 'SC':
-      return d.pay && heat >= 3 && has('SC10', 'SC12', 'SC20')
+      return (s.ruleset === 'run-0.9.2' || d.pay) && heat >= 3 && has('SC10', 'SC12', 'SC20')
     case 'TE':
       return d.installed
     case 'AR':

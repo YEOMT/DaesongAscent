@@ -105,7 +105,10 @@ function titleOf(s: CombatState, uid: string) {
   return cardsB[c.id].name + (c.upgrade ? ' +1' : '') + ' (' + uid + ')'
 }
 function show(s: CombatState, c: Command) {
+  if (c.kind === 'TRADE092') return '교역권 사용'
   if (c.kind === 'END_TURN') return '종료'
+  if (c.kind === 'DISCARD' && s.lesson09?.pending?.plan092)
+    return c.uids.length ? c.uids.join(' · ') : '선택 취소'
   if (c.kind === 'DISCARD')
     return c.uids.length ? c.uids.map((uid) => titleOf(s, uid)).join(' · ') + ' 버리기' : '버리기 생략'
   if (c.kind === 'EXCHANGE') return c.uid ? titleOf(s, c.uid) + ' 교환' : '교환 거절'

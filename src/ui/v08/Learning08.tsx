@@ -1,9 +1,9 @@
 import { useState, type CSSProperties } from 'react'
 import { RelicPicture } from '../Art041'
-import { relics091 } from '../../content/relics091'
-import { steps091 as entries } from '../../run/unlock08'
+import { relics092 } from '../../content/relics092'
+import { steps092 as entries } from '../../run/unlock08'
 import layout from '../../data08/layout.json'
-import { nodes08, parent08, route08, visible08 } from '../../run/study08'
+import { nodes092 as nodes08, parent092 as parent08, route08, visible08 } from '../../run/study08'
 import { useStudyCamera08, direction08, xy08 } from './studyCamera08'
 import { Cassette08, Symbol08, hue08, courseName08, useExit08, type StudyProps08 } from './StudyArt08'
 
@@ -128,7 +128,17 @@ export function Learning08({ study, send, busy, close, reduced }: StudyProps08) 
                 return (
                   <path
                     key={id}
-                    d={'M' + u + ' ' + v + ' L' + x + ' ' + y}
+                    d={
+                      'M' +
+                      u +
+                      ' ' +
+                      v +
+                      (id === 'PE' ? ' L 278 59 L 278 148 L 217 193' : '') +
+                      ' L' +
+                      x +
+                      ' ' +
+                      y
+                    }
                     className={lit ? 'path08' : ''}
                     stroke={lit ? '#ffda8e' : done ? tint(id) : near ? '#86d7c8' : '#4e6c7d'}
                     strokeWidth={lit ? 6 : done ? 4.5 : 3.3}
@@ -221,7 +231,7 @@ export function Learning08({ study, send, busy, close, reduced }: StudyProps08) 
             <span
               className="studied091"
               role="img"
-              aria-label={revealed.map((id) => relics091[id].name).join(', ')}
+              aria-label={revealed.map((id) => relics092[id].name).join(', ')}
             >
               {revealed.map((id) => (
                 <RelicPicture key={id} id={id} />

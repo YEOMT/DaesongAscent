@@ -1,8 +1,7 @@
-const newRelics091 = true
 import { Rev09 } from '../ui/Rev09'
 import { Home08 } from '../ui/v08/Home08'
 import { Learning08, Research08 } from '../ui/v08/Study08'
-import { start091, start09 } from '../run/engine'
+import { start092 } from '../run/engine'
 import { is08 } from '../run/types'
 import { editStudy08, selectSlot, type Exposure08, type Seat } from '../run/device'
 import type { StudyAction08 } from '../run/study08'
@@ -372,7 +371,7 @@ export function App() {
       return
     const n = setup?.recoveredSeed ?? freshSeed(run?.seed)
     const done = await persist(
-      (classic ? start071 : newRelics091 ? start091 : start09)(
+      (classic ? start071 : start092)(
         n,
         newRunId(),
         guest ? blankProfile(newRunId()) : profile,
@@ -582,7 +581,9 @@ export function App() {
         !classic &&
         !rehearse &&
         view !== 'lab' &&
-        (!inRun || run?.ruleset === 'run-0.9.0' || run?.ruleset === 'run-0.9.1')
+        (!inRun || run?.ruleset === 'run-0.9.2'
+          ? 'run-0.9.2'
+          : run?.ruleset === 'run-0.9.0' || run?.ruleset === 'run-0.9.1')
       }
     >
       <HeroProvider {...prefs}>

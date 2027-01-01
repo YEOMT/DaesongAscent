@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { enemyData, type CombatState, type Command } from '../core'
 import { face09 } from '../core/lesson09'
+import { row092 } from '../content/cards092'
+import { Glyph } from './Glyph'
 import { row09 } from '../content/cards09'
 import './selection09.css'
 const actions: Record<string, string> = {
@@ -37,7 +39,8 @@ const labels: Record<string, string> = {
 }
 export function Selection09({ s, submit }: { s: CombatState; submit: (c: Command) => void }) {
   const [chosen, set] = useState<string[]>([])
-  const { kind, candidates, min, max } = s.lesson09!.pending!
+  const { kind, candidates, min, max, plan092 } = s.lesson09!.pending!
+  if (plan092) return <SocietyChoice s={s} submit={submit} />
   const id = kind.slice(0, 4)
   function pick(u: string) {
     if (max === 1 && min === 1) {
@@ -84,6 +87,153 @@ export function Selection09({ s, submit }: { s: CombatState; submit: (c: Command
             선택 완료 {chosen.length} / {max}
           </button>
         )}
+      </section>
+    </div>,
+    document.body,
+  )
+}
+
+const steps092: Record<string, string> = {
+  sell: '버릴 기본기',
+  replace: '바꿀 기본기',
+  chip: '한 장 할인 또는 장날',
+  market: '종류마다 한 장씩 무료',
+  arm: '반장 완장 · 한 표 보태기',
+  tie: '동률 · 이길 쪽',
+  majority: '할인할 기본기',
+  minority: '무료로 쓸 기본기',
+  barter: '교역권 한 장 사용',
+  find: '가져올 기본기',
+  end: '놓을 자리',
+  opposite: '반대쪽 기본기',
+  drop: '버릴 카드',
+  take: '가져올 카드',
+  auction: '버릴 카드',
+  recover: '가져올 기본기',
+  align: '기본기를 모을 쪽',
+  center: '중앙에서 할인할 카드',
+  discount: '할인할 카드',
+}
+const action092: Record<string, string> = {
+  attack: '공격',
+  block: '방어',
+  pass: '넘기기',
+  market: '장날 · 3장',
+  left: '왼쪽',
+  right: '오른쪽',
+  echo: '기본기 한 번 더',
+}
+function SocietyChoice({ s, submit }: { s: CombatState; submit: (c: Command) => void }) {
+  const { kind, candidates, min, max, plan092 } = s.lesson09!.pending!
+  const { step, play, tally, choices } = plan092!
+  const [selected, mark] = useState<string[]>([])
+  const root = useRef<HTMLDivElement>(null)
+  const name =
+    kind === 'VOTE092'
+      ? '국민투표'
+      : kind === 'TRADE092'
+        ? '교역권 ' + s.dawn!.trade + '장'
+        : row092[kind].name
+  const up = play ? s.cards[play.uid]?.upgrade : 0
+  useEffect(() => {
+    const first = root.current?.querySelector<HTMLButtonElement>('button')
+    first?.focus({ preventScroll: true })
+    return () => {
+      requestAnimationFrame(() => {
+        if (document.querySelector('.choice09')) return
+        const nodes = document.querySelectorAll<HTMLElement>('.hand [data-uid]')
+        const source = play
+          ? [...nodes].find((el) => el.dataset.uid === play.uid)
+          : document.querySelector<HTMLElement>('[data-resource="trade"]')
+        ;(source ?? document.querySelector<HTMLElement>('[data-testid="end"]'))?.focus({
+          preventScroll: true,
+        })
+      })
+    }
+  }, [play])
+  const send = (uids: string[]) => submit({ kind: 'DISCARD', rev: s.rev, uids })
+  const choose = (u: string) => {
+    if (max === 1) send([u])
+    else
+      mark(
+        selected.includes(u)
+          ? selected.filter((x) => x !== u)
+          : selected.length < max
+            ? [...selected, u]
+            : selected,
+      )
+  }
+  return createPortal(
+    <div
+      className="choice09 civic092"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="civic092"
+      ref={root}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          send([])
+        }
+        if (e.key === 'Tab') {
+          const items = root.current!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+          if (document.activeElement === (e.shiftKey ? items[0] : items[items.length - 1])) {
+            e.preventDefault()
+            items[e.shiftKey ? items.length - 1 : 0]?.focus()
+          }
+        }
+      }}
+    >
+      <section>
+        <h2 id="civic092">{name}</h2>
+        <p>
+          {steps092[step]}{' '}
+          {tally && (
+            <span className="count092" aria-label={'공격 ' + tally.attack + '표, 방어 ' + tally.block + '표'}>
+              <Glyph icon="attack" />
+              {tally.attack} <Glyph icon="guard" />
+              {tally.block}
+            </span>
+          )}
+        </p>
+        {choices.some((x) => s.cards[x]) && (
+          <p className="prior092">
+            {choices
+              .filter((x) => s.cards[x])
+              .map((x) => face09(s, x).name)
+              .join(' · ')}
+          </p>
+        )}
+        <div>
+          {candidates.map((u) => {
+            const card = s.cards[u] ? face09(s, u) : undefined
+            return (
+              <button key={u} data-choice={u} aria-pressed={selected.includes(u)} onClick={() => choose(u)}>
+                {u === 'attack' || u === 'block' ? <Glyph icon={u === 'block' ? 'guard' : 'attack'} /> : null}
+                {card
+                  ? card.name + (s.cards[u].upgrade ? '+' : '')
+                  : u === 'draw'
+                    ? (up ? 3 : 2) + '장 뽑기'
+                    : action092[u]}
+                {card && (
+                  <small>
+                    정신력 {card.cost}
+                    {s.cards[u].processed ? ' · 가공' : ''}
+                  </small>
+                )}
+              </button>
+            )
+          })}
+        </div>
+        <footer>
+          <button onClick={() => send([])}>취소</button>
+          {max > 1 && (
+            <button className="primary" disabled={selected.length < min} onClick={() => send(selected)}>
+              선택 완료 {selected.length}/{max}
+            </button>
+          )}
+        </footer>
       </section>
     </div>,
     document.body,

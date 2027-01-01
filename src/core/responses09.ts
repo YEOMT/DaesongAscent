@@ -125,7 +125,8 @@ function historyCard(a: Actions09, id: string, target?: Enemy) {
     }
   }
   const erased = (amount = 0) => {
-    if (s.ruleset !== 'run-0.9.1' || s.phase === 'WON' || s.phase === 'LOST') return
+    if ((s.ruleset !== 'run-0.9.1' && s.ruleset !== 'run-0.9.2') || s.phase === 'WON' || s.phase === 'LOST')
+      return
     if (amount > 0 && s.hand.length < 9 && (s.draw.length || s.discard.length) && ordinaryProc091(a, 'R39'))
       a.draw(1)
     if (!e.hp) return
@@ -362,7 +363,7 @@ export function respondCard09(a: Actions09, id: string, e?: Enemy) {
             : Math.floor(block / 2)
       a.spendBlock(paid)
       a.hit(paid * (id === 'EN06' ? 1 : 2), e)
-      if (paid > 0 && s.ruleset === 'run-0.9.1') {
+      if (paid > 0 && (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2')) {
         const refund = ordinaryProc091(a, 'R07') ? 5 : 0
         if (refund) a.block(refund, false)
         if (paid >= 8 && ordinaryProc091(a, 'SP_EN')) a.delay(Math.min(8, paid - refund))

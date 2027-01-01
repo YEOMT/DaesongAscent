@@ -1,3 +1,4 @@
+import { fact09 } from './exam09'
 import { basic09, row09 } from '../content/cards09'
 import { face09, physical09, price09, type Action09, type Actions09 } from './lesson09'
 import { hit091, trigger091 } from './gifts091'
@@ -29,7 +30,8 @@ const limit: Record<string, number> = {
   R76: 2,
 }
 const owns = (s: CombatState, id: string) =>
-  s.ruleset === 'run-0.9.1' && (s.runConfig?.relics?.includes(id) || s.runConfig?.majorRelic === id)
+  (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2') &&
+  (s.runConfig?.relics?.includes(id) || s.runConfig?.majorRelic === id)
 const alive = (s: CombatState) => s.phase !== 'WON' && s.phase !== 'LOST'
 
 function ready(s: CombatState, id: string) {
@@ -48,7 +50,7 @@ export function ordinaryProc091(a: Actions09, id: string) {
 }
 
 export function ordinaryDiscount091(s: CombatState, uid: string) {
-  if (s.ruleset !== 'run-0.9.1' || !physical09(s, uid)) return 0
+  if ((s.ruleset !== 'run-0.9.1' && s.ruleset !== 'run-0.9.2') || !physical09(s, uid)) return 0
   const t = s.lesson09!.turn,
     { id, kind } = face09(s, uid)
   return (
@@ -228,6 +230,7 @@ export class Ordinary091 {
     const prev = plays.at(-2),
       prior = prev ? s.cards[prev].id : ''
     const basic = basic09(id)
+    if (heat > 0 && l.science092) fact09(s, 'spentHeat', heat)
     if (heat > 0) this.draw('R03')
     if (paidParts && p.parts < 6 && this.proc('R04')) a.change('parts', p.parts + 1)
     if (row09[id] && row09[prior] && prior.slice(0, 2) !== id.slice(0, 2) && (s.runConfig?.period ?? 0) > 20)
@@ -236,7 +239,7 @@ export class Ordinary091 {
       for (const e of s.enemies) if (e.hp && alive(s)) a.auto(e, Math.min(9, heat * 3), 'relic')
     }
     if (!alive(s)) return
-    if (hp > 0) {
+    if (hp > 0 && !l.science092) {
       k.paid091 = (k.paid091 ?? 0) + hp
       if (k.paid091 >= 6 && p.heat < 5 && this.proc('R12')) a.change('heat', Math.min(5, p.heat + 2))
     }
@@ -268,7 +271,15 @@ export class Ordinary091 {
     if (plays.length === 5) this.refill('R74')
     if (t.previousPaid091 === 0 && t.paid091 >= 2 && this.proc('R76')) a.block(6, false)
     t.previousPaid091 = t.paid091
-    if (heat >= 3 && s.dawn!.paidHealth) {
+    if (heat >= 3 && l.science092) {
+      const n = Math.min(5, l.science092.balance, p.maxHp - p.hp, 12 - (k.healed ?? 0))
+      if (n > 0 && this.proc('SP_SC')) {
+        l.science092.balance -= n
+        k.healed = (k.healed ?? 0) + n
+        a.change('hp', p.hp + n)
+        this.recovered(n)
+      }
+    } else if (heat >= 3 && s.dawn!.paidHealth) {
       const n = Math.min(5, s.dawn!.paidHealth, p.maxHp - p.hp, 12 - (k.healed ?? 0))
       if (n > 0 && this.proc('SP_SC')) {
         a.change('hp', p.hp + n)
@@ -300,7 +311,15 @@ export class Ordinary091 {
   firstHit(n: number, area: boolean) {
     if (!this.real) return n
     const { t, p } = this
-    const fixed = this.basicBonus() + spend(t, 'R59') + spend(t, 'R60') + spend(t, 'banner091')
+    const award =
+      this.l.science092 &&
+      this.l.science092.total >= 6 &&
+      row09[this.id] &&
+      this.id.startsWith('SC') &&
+      this.proc('R12')
+        ? 18
+        : 0
+    const fixed = award + this.basicBonus() + spend(t, 'R59') + spend(t, 'R60') + spend(t, 'banner091')
     const shirt = !t.firstHit091 && p.hp * 2 <= p.maxHp && n + fixed > 0 && this.proc('R66')
     t.firstHit091 = 1
     return hit091(this.s, n, area, fixed, shirt)

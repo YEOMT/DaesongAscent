@@ -1,3 +1,4 @@
+import { relics092 } from '../content/relics092'
 import { is091 } from './types'
 import { relics091 } from '../content/relics091'
 import outcomes from '../data07/event-outcomes.json'
@@ -8,7 +9,7 @@ import { reachable05, roll05 } from './map05'
 import { pool05, relicPool05, drawRelics05 } from './pool05'
 import { expose } from './profile'
 import { mayRemove, mayUpgrade } from './project'
-import { rarity06 } from './reward06'
+import { tier092 } from './reward06'
 import { addCard, validDeck } from './term'
 import type { Run07, Room05, EventId07 } from './types'
 
@@ -17,14 +18,14 @@ export const graduationEvent = (id: string): id is EventId07 => Object.hasOwn(ou
 const original = (c: RunCard) => c.type === 'subject' && !c.temporary && !c.copiedFrom
 const basic = (s: Run07) => s.deck.filter((c) => c.type === 'basic' && mayUpgrade(s, c.uid))
 const majorPool = (s: Run07, rarity: string) =>
-  s.major ? pool05(s, s.major).filter((id) => rarity06(id) === rarity) : []
+  s.major ? pool05(s, s.major).filter((id) => tier092(s, id) === rarity) : []
 function replacements(s: Run07, c: RunCard) {
   if (!original(c) || !c.subject || reserved06(s, c.uid) || 'processed' in c) return []
   const deck = s.deck.filter((x) => x.uid !== c.uid)
   return pool05(s, c.subject, deck).filter(
     (id) =>
       id !== (c.baseId ?? c.id) &&
-      rarity06(id) === rarity06(c.id) &&
+      tier092(s, id) === tier092(s, c.id) &&
       validDeck([...deck, { ...c, id, baseId: id }], s.ruleset),
   )
 }
@@ -168,7 +169,11 @@ export function settle07(s: Run07, r: Room05, id: EventId07, uid?: string) {
           const relic = before ?? drawRelics05(s, 1)[0]
           s.relics.push(relic)
           expose(s, [relic])
-          items.push((is091(s) ? relics091[relic].name : relics07[relic].name) + ' 획득')
+          items.push(
+            (is091(s)
+              ? (s.ruleset === 'run-0.9.2' ? relics092 : relics091)[relic].name
+              : relics07[relic].name) + ' 획득',
+          )
         } else s.won += 250
       } else remove(target!)
       break

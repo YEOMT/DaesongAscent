@@ -387,7 +387,11 @@ export function Battle(props: Props) {
     <main
       className="battle"
       data-tempo08={
-        s.ruleset === runRuleset08 || s.ruleset === runRuleset09 || s.ruleset === 'run-0.9.1' || undefined
+        s.ruleset === runRuleset08 ||
+        s.ruleset === runRuleset09 ||
+        s.ruleset === 'run-0.9.1' ||
+        s.ruleset === 'run-0.9.2' ||
+        undefined
       }
       data-gifts={!!s.gifts091 || undefined}
       data-mint-zone={place.zone}
@@ -403,6 +407,12 @@ export function Battle(props: Props) {
       ref={page}
       onClickCapture={(e) => {
         if (!s.gifts091 || busy || pending || ended) return
+        if (s.lesson09?.society092 && (e.target as Element).closest('[data-resource="trade"]')) {
+          e.stopPropagation()
+          help.close()
+          void submit({ kind: 'TRADE092', rev: s.rev })
+          return
+        }
         const b = (e.target as Element).closest<HTMLButtonElement>('button[data-relic]')
         const id = b?.dataset.relic
         if (!id || !manual091.includes(id) || b?.getAttribute('aria-disabled') === 'true') return

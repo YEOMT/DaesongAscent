@@ -1,6 +1,7 @@
+import { selection092, validSelection092 } from './society092'
 import { canRepeat091 } from './ordinary091'
 import { lock091, validUse091 } from './gifts091'
-import { price09, hp09 } from './lesson09'
+import { price09, hpCost09 } from './lesson09'
 import { row09, basic09 } from '../content/cards09'
 import { check09 } from './lesson09'
 import { effectiveCard, isCourseRuleset, isBuildRuleset } from '../content'
@@ -62,6 +63,17 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
   if (s.phase !== 'PLAYER' || (s.review && s.turn > 2)) return 'PHASE'
   if (c.rev !== s.rev) return 'STALE'
   const select = s.lesson09?.pending
+  if (select?.plan092) {
+    if (c.kind !== 'DISCARD' || Object.keys(c).length !== 3 || !Array.isArray(c.uids)) return 'CHOICE'
+    if (c.uids.length && select.plan092.play) {
+      const checked = validate(
+        { ...s, lesson09: { ...s.lesson09!, pending: undefined } },
+        { ...select.plan092.play, rev: s.rev },
+      )
+      if (checked) return checked
+    }
+    return validSelection092(s, c.uids) ? undefined : 'CHOICE'
+  }
   if (select)
     return c.kind === 'DISCARD' &&
       Object.keys(c).length === 3 &&
@@ -99,6 +111,10 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
     if (!('uid' in c)) return Object.keys(c).length === 2 ? undefined : 'CHOICE'
     return c.uid && s.hand.includes(c.uid) && Object.keys(c).length === 3 ? undefined : 'TARGET'
   }
+  if (c.kind === 'TRADE092')
+    return s.lesson09?.society092 && Object.keys(c).length === 2 && selection092(s)?.candidates.length
+      ? undefined
+      : 'CONDITION'
   if (c.kind === 'RELIC_USE') return validUse091(s, c) ? undefined : 'CONDITION'
   if (c.kind === 'EXCHANGE') return 'PHASE'
   if (c.kind === 'END_TURN') return Object.keys(c).length === 2 ? undefined : 'CHOICE'
@@ -120,7 +136,7 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
     const blood = price09(s, c.uid).blood ?? 0
     if (blood > 0) {
       const cost =
-        hp09[id] ??
+        hpCost09(s, id) ??
         (c.waive
           ? 0
           : battleCard(s, c.uid, c.mode).ops.reduce((sum, [op, n]) => sum + (op === 'pay' ? n : 0), 0))

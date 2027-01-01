@@ -2,7 +2,7 @@ import { plan, type EncounterId, type CombatState } from '../core'
 import data from '../data07/encounters07.json'
 import { roll05, sample05 } from './map05'
 import { pool05 } from './pool05'
-import { rarity06 } from './reward06'
+import { tier092 } from './reward06'
 import { is08, type Run07 } from './types'
 
 export function formation07(s: Run07, kind: 'intro' | 'battle' | 'exam' | 'elite'): EncounterId {
@@ -50,7 +50,7 @@ export function offerFifth(s: Run07) {
   const outside = pool05(s, secondary)
   const rest = s.enrolled.flatMap((k) => pool05(s, k))
   const slots = [primary, primary, outside]
-  const rare = (id: string) => ['전설', '희귀'].includes(rarity06(id))
+  const rare = (id: string) => ['전설', '희귀'].includes(tier092(s, id))
   const target =
     s.rareDrought >= data.economy.rareAfterMisses ? slots.findIndex((pool) => pool.some(rare)) : -1
   const offered: string[] = []

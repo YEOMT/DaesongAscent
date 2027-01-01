@@ -48,14 +48,17 @@ export function scene(
   committed?: CombatState,
   pulseDevice?: (milliseconds: number | number[]) => void,
 ) {
-  const { cuts, duration, frames, cues, transfers, activations, reactions } = storyboard(
+  const { cuts, duration, frames, cues, transfers, activations, reactions, overheat092 } = storyboard(
     before,
     events,
     committed,
   )
   const flash = dawnSchedule(before, frames, cuts, committed)
   const modern =
-    before.ruleset === runRuleset08 || before.ruleset === runRuleset09 || before.ruleset === 'run-0.9.1'
+    before.ruleset === runRuleset08 ||
+    before.ruleset === runRuleset09 ||
+    before.ruleset === 'run-0.9.1' ||
+    before.ruleset === 'run-0.9.2'
   const watch = impactClock08()
   const promise = resolution(before, events)
   const gradeCues = gradeCues09(cuts, before, events)
@@ -149,7 +152,10 @@ export function scene(
     cheap = false,
     previous = 0
   let pinned: HTMLElement | null | undefined
+  const warmBar = overheat092 === undefined ? null : page?.querySelector<HTMLElement>('.fighter.player .life')
   function clear() {
+    warmBar?.style.removeProperty('filter')
+    warmBar?.style.removeProperty('outline')
     Object.values(actors).forEach((actor) => actor.reset())
     if (room) {
       room.style.removeProperty('translate')
@@ -226,6 +232,11 @@ export function scene(
       if (play) play(cue)
     }
     clear()
+    if (warmBar && overheat092 !== undefined && ms >= overheat092 && ms < overheat092 + 180) {
+      const pulse = reduced ? 0.75 : Math.sin((Math.PI * (ms - overheat092)) / 180)
+      warmBar.style.outline = '2px solid rgba(229,89,46,' + pulse + ')'
+      if (!reduced) warmBar.style.filter = 'brightness(' + (1 + pulse * 0.45) + ')'
+    }
     const cut = cuts.find((c) => ms >= c.start && ms < c.end)
     const display = frames[lastFrame]?.[1] ?? before
     for (const actor of Object.values(actors)) actor.elite?.sync(display, ms, cut, reduced, flash)
@@ -1025,7 +1036,8 @@ export function animateBattle(
         (pace &&
         before.ruleset !== runRuleset08 &&
         before.ruleset !== runRuleset09 &&
-        before.ruleset !== 'run-0.9.1'
+        before.ruleset !== 'run-0.9.1' &&
+        before.ruleset !== 'run-0.9.2'
           ? Math.min(delta, 50)
           : delta) * current.speed
       previous = time
@@ -1044,7 +1056,12 @@ export function animateBattle(
   }
   if (document.hidden || !stage.isConnected) skip()
   else if (!options.speed) {
-    if (before.ruleset === runRuleset08 || before.ruleset === runRuleset09 || before.ruleset === 'run-0.9.1')
+    if (
+      before.ruleset === runRuleset08 ||
+      before.ruleset === runRuleset09 ||
+      before.ruleset === 'run-0.9.1' ||
+      before.ruleset === 'run-0.9.2'
+    )
       skip()
     else
       try {

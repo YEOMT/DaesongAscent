@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import pool from '../../data08/pool.json'
 import research from '../../data08/research.json'
-import { activeRelics091, gifts091, relics091 } from '../../content/relics091'
+import { gifts091 } from '../../content/relics091'
+import { activeRelics092, relics092 } from '../../content/relics092'
+import progression from '../../data092/progression092.json'
 import unlocks from '../../data091/unlocks091.json'
-import { capacity091, visible08, type Study08 } from '../../run/study08'
+import { capacity092, visible08, type Study08 } from '../../run/study08'
 import { Decoration08, cardView } from '../Card041'
 import { CardInfo } from '../CardInfo'
 import { CardPicture, RelicPicture } from '../Art041'
@@ -21,9 +23,10 @@ import {
   type StudyProps08,
 } from './StudyArt08'
 
-import { rules091 as rules } from '../../run/types'
+import { rules092 as rules } from '../../run/types'
 type Course = (typeof courses08)[number]
 const courseIds = (key: Course) => {
+  if (key === 'SO' || key === 'SC') return Object.values(progression.pool[key]).flat()
   const s = pool.subjects[key]
   return [...s.base, ...s.common, ...s.advanced, ...s.rare, ...s.legendary]
 }
@@ -31,7 +34,7 @@ const groups = {
   cards: courses08.flatMap(courseIds),
   basics: pool.baseCards,
   fusions: pool.fusions.map((f) => f.id),
-  relics: activeRelics091,
+  relics: activeRelics092,
 }
 type Page = keyof typeof groups
 const names = { cards: '교과 카드', basics: '기본기', fusions: '융합', relics: '유물' }
@@ -39,21 +42,21 @@ function filterRelics(key: string) {
   if (key === 'all') return groups.relics
   if (key === 'event') return pool.eventRelics
   if (key === 'boss') return gifts091
-  if (key === 'base') return activeRelics091.filter((id) => relics091[id].subject === '공통')
+  if (key === 'base') return activeRelics092.filter((id) => relics092[id].subject === '공통')
   const packs: Record<string, string[]> = unlocks.normal
-  return [...packs[key + '.relic'], 'SP_' + key]
+  return [...(key === 'SO' ? progression.soRelic : packs[key + '.relic']), 'SP_' + key]
 }
-const isRelic = (id: string) => Object.hasOwn(relics091, id)
+const isRelic = (id: string) => Object.hasOwn(relics092, id)
 const title = (id: string) => (isRelic(id) ? relicName(id, rules) : cardName(id, rules))
 function Prototype08({ id, show }: { id: string; show: () => void }) {
   const relic = isRelic(id)
   const [a, b] = id.split('_')
-  const course = relic ? courses08.find((k) => courseName08(k) === relics091[id].subject) : a.slice(0, 2)
+  const course = relic ? courses08.find((k) => courseName08(k) === relics092[id].subject) : a.slice(0, 2)
   const color = hue08(course ?? 'BA')
   const background = b && !relic ? 'linear-gradient(122deg,' + color + ' 50%,' + hue08(b) + ' 50%)' : color
   const grade = relic ? undefined : cardView({ id, ruleset: rules }).row.rarity
   const label = relic
-    ? title(id) + ' · ' + relics091[id].subject + ' 유물'
+    ? title(id) + ' · ' + relics092[id].subject + ' 유물'
     : cardView({ id, ruleset: rules }).label
   return (
     <button type="button" aria-label={label} onClick={show} data-grade={grade}>
@@ -85,7 +88,7 @@ function Info({ study, id, close }: { study: Study08; id: string; close: () => v
         <div className="relicDetail08">
           <RelicPicture id={id} />
           <b>
-            {relics091[id].subject} · {relics091[id].limit}
+            {relics092[id].subject} · {relics092[id].limit}
           </b>
           <Rich text={relicView(id, rules).effectText} />
         </div>
@@ -135,7 +138,7 @@ function Progress({ study, reduced }: Pick<StudyProps08, 'study' | 'reduced'>) {
   const previous = useRef(research.milestones.some((m) => m.at <= rp && !claimed.includes(m.id)) ? 0 : rp)
   const meter = useRef<HTMLDivElement>(null)
   const next = research.milestones.find((m) => m.at > rp)
-  const max = next?.at ?? capacity091,
+  const max = next?.at ?? capacity092,
     fill = (100 * rp) / max + '%'
   useEffect(() => {
     const reached = research.milestones.some((m) => m.at > previous.current && m.at <= rp)

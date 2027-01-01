@@ -64,8 +64,10 @@ test(
     const awarded = await read(page)
     expect(awarded.profile.xp).toMatchObject({ MA: 18, AR: 16, HI: 0, HO: 0, ET: 0, SO: 0 })
     expect(awarded.profile).toMatchObject({ graduated: [], graduations: 0 })
-    expect(awarded.profile.rev).toBe(intro.profile.rev + 1)
-    expect(awarded.keys).toHaveLength(8)
+    expect(before.profile.rev).toBe(intro.profile.rev + 1)
+    expect(awarded.profile.rev).toBe(before.profile.rev + 1)
+    expect(awarded.keys).toContainEqual([awarded.profile.profileId, 'migration', '0.9.2'])
+    expect(awarded.keys).toHaveLength(8 + 1)
     expect(awarded.run.unlockedCardIds).not.toContain('MA20')
     expect(awarded.profile.newlyAvailable).toContain('MA20')
     const card = awarded.run.reward61!.cards[0]
@@ -81,13 +83,16 @@ test(
     expect(accepted.run.deck).toHaveLength(awarded.run.deck.length + 1)
     expect(accepted.profile).toEqual(awarded.profile)
     await install(page, exam)
+    const migrated = await read(page)
+    expect(migrated.profile.rev).toBe(exam.profile.rev + 1)
     await play(exam)
     await expect(page.getByRole('heading', { name: '80층 수료' })).toBeVisible()
     const result = await read(page)
     expect(result.profile.xp).toMatchObject({ MA: 18, AR: 18 })
-    expect(result.profile.rev).toBe(exam.profile.rev + 1)
+    expect(result.profile.rev).toBe(migrated.profile.rev + 1)
     expect(result.profile).toMatchObject({ graduated: [], graduations: 0 })
-    expect(result.keys).toHaveLength(10)
+    expect(result.keys).toContainEqual([result.profile.profileId, 'migration', '0.9.2'])
+    expect(result.keys).toHaveLength(10 + 1)
     for (const [k, points] of [
       ['MA', 0],
       ['AR', 2],

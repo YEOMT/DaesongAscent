@@ -51,10 +51,38 @@ async function beforeDefeat(page: Page) {
       enginePath = '/src/run/engine.ts'
     const { loadDevice, commitDevice } = (await import(devicePath)) as typeof import('../src/run/device')
     const { start08, advanceRun } = (await import(enginePath)) as typeof import('../src/run/engine')
-    let d = await loadDevice(2)
-    if (!(await commitDevice(d, start08(8, 'other-seat', d.profile)))) throw Error('두 번째 자리 생성 실패')
-    d = await loadDevice(1)
-    let s = start08(1, 'receipt08', d.profile)
+    // Restore both slots as 0.8 runs, before a modern account can purchase PE.
+    const profilePath = '/src/run/profile.ts',
+      studyPath = '/src/run/study08.ts',
+      savePath = '/src/run/save.ts'
+    const { blankProfile } = (await import(profilePath)) as typeof import('../src/run/profile')
+    const { blankStudy08 } = (await import(studyPath)) as typeof import('../src/run/study08')
+    const { exportRun } = (await import(savePath)) as typeof import('../src/run/save')
+    const profile = { ...blankProfile('receipt-owner08'), study: blankStudy08() }
+    const second = start08(8, 'other-seat', profile)
+    let s = start08(1, 'receipt08', profile)
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open('daesongAscent')
+      req.onerror = () => reject(req.error)
+      req.onsuccess = () => {
+        const db = req.result
+        const tx = db.transaction(['profile', 'activeRun'], 'readwrite')
+        tx.objectStore('profile').put(profile, 'current')
+        for (const [seat, run] of [
+          ['current', s],
+          ['slot2', second],
+        ] as const)
+          tx.objectStore('activeRun').put({ raw: exportRun(run), runId: run.runId, rev: 0 }, seat)
+        tx.onabort = () => reject(tx.error)
+        tx.oncomplete = () => {
+          db.close()
+          resolve()
+        }
+      }
+    })
+    let d = await loadDevice(1)
+    if (d.slot.raw !== exportRun(s) || d.other?.slot.raw !== exportRun(second))
+      throw Error('0.8 두 자리 복구 실패')
     async function commit(next: Run08) {
       const saved = await commitDevice(d, next)
       if (!saved) throw Error('저장 충돌 ' + next.rev)
@@ -66,7 +94,6 @@ async function beforeDefeat(page: Page) {
       if (!r.ok) throw Error(s.phase + ' ' + r.error)
       await commit(r.state as Run08)
     }
-    await commit(s)
     await step({ kind: 'CHOOSE_SUBJECT', subject: 'MA' })
     await step({ kind: 'COMMIT_COURSE', id: 'MA01', tutorial: false })
     for (const uid of ['r003', null, 'r007', 'r002', 'r003', null, 'r001', 'r002']) {
@@ -85,7 +112,8 @@ async function beforeDefeat(page: Page) {
     for (let rev = 0; rev < 10; rev++) await step({ kind: 'COMBAT', command: { kind: 'END_TURN', rev } })
   })
   const staged = await records(page)
-  expect(staged.receipts).toEqual([])
+  expect(staged.keys).toEqual([[staged.profile.profileId, 'migration', '0.9.2']])
+  expect(staged.receipts).toEqual([{ origin: 'legacy', pe: true, ho: false, so19: false, refund: 0 }])
   expect(staged.profile.study?.lp).toBe(0)
   expect(JSON.parse(staged.current.raw)).toMatchObject({
     phase: 'BATTLE',
@@ -173,8 +201,8 @@ for (const forfeited of [false, true]) {
         expect(settled.profile.study?.lp).toBe(1)
         expect(settled.profile.rev).toBe(prev.profile.rev + 1)
       }
-      expect(settled.keys).toEqual([[prev.profile.profileId, prev.current.runId, 'learning']])
-      expect(settled.receipts).toEqual([forfeited ? { forfeited: true } : { points: 1 }])
+      expect(settled.keys).toEqual([...prev.keys, [prev.profile.profileId, prev.current.runId, 'learning']])
+      expect(settled.receipts).toEqual([...prev.receipts, forfeited ? { forfeited: true } : { points: 1 }])
       expect(settled.second).toEqual(prev.second)
       await restore(page, prev.current)
       const restored = await finish(page)

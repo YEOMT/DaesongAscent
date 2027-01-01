@@ -23,7 +23,8 @@ export function locationFor(state?: CombatState, run?: RunState) {
     combat?.ruleset === runRuleset071 ||
     combat?.ruleset === runRuleset08 ||
     combat?.ruleset === runRuleset09 ||
-    combat?.ruleset === 'run-0.9.1'
+    combat?.ruleset === 'run-0.9.1' ||
+    combat?.ruleset === 'run-0.9.2'
       ? 'graduation'
       : (run && is06(run)) || combat?.ruleset === runRuleset06
         ? 'festival'
