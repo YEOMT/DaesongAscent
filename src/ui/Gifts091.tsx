@@ -1,7 +1,8 @@
+import { regular094 } from '../content/cards094'
 import { playSfx } from '../audio/sound'
 import { useState, useEffect, useEffectEvent } from 'react'
 import type { RunCard, CombatState, Command } from '../core'
-import { relics091 } from '../content/relics091'
+import { relicListing } from './v09/revision'
 import { row09, regular09 } from '../content/cards09'
 import { regular093 } from '../content/cards093'
 import { regular092 } from '../content/cards092'
@@ -35,8 +36,18 @@ export function useGiftBack091(active: boolean, cancel: () => void) {
   }, [active])
 }
 const regular = (ruleset?: string) =>
-  ruleset === 'run-0.9.3' ? regular093 : ruleset === 'run-0.9.2' ? regular092 : regular09
+  ruleset === 'run-0.9.4'
+    ? regular094
+    : ruleset === 'run-0.9.3'
+      ? regular093
+      : ruleset === 'run-0.9.2'
+        ? regular092
+        : regular09
 function flipped(c: RunCard, ruleset?: string) {
+  if (ruleset === 'run-0.9.4') {
+    const cost = regular094(c.id, c.upgrade).cost
+    return cost <= 1 ? 3 : cost === 2 ? 2 : 1
+  }
   const base = regular(ruleset)(c.id).cost
   return Math.max(0, 3 - base - (base - regular(ruleset)(c.id, c.upgrade).cost))
 }
@@ -164,7 +175,7 @@ export function ExamGifts091({ s, send }: { s: Run091; send: (a: RunAction) => v
       </h1>
       <div className="gift-options091">
         {s.relicOffer.map((id) => {
-          const row = relics091[id]
+          const row = relicListing(s.ruleset)[id]
           return (
             <section key={id} data-gift={id}>
               <button className="gift-body091" data-testid={'relic-' + id} onClick={() => choose(id)}>
@@ -194,7 +205,9 @@ export function ExamGifts091({ s, send }: { s: Run091; send: (a: RunAction) => v
           title={instructions[pick] + ' · ' + uids.length + '/' + giftCount091(s, pick)}
           close={() => select(undefined)}
         >
-          {s.ruleset === 'run-0.9.3' && special093[pick] && <p>{special093[pick]}</p>}
+          {(s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && special093[pick] && (
+            <p>{special093[pick]}</p>
+          )}
           {pick === 'B22' && s.floor === 20 && <p>21층에서 받은 첫 카드와 짝을 이룹니다.</p>}
           <CardPick091
             ruleset={s.ruleset}
@@ -214,7 +227,7 @@ export function ExamGifts091({ s, send }: { s: Run091; send: (a: RunAction) => v
         </Modal>
       )}
       {info && (
-        <Modal title={relics091[info].name} close={() => detail(undefined)}>
+        <Modal title={relicListing(s.ruleset)[info].name} close={() => detail(undefined)}>
           <div className="info091">
             <RelicPicture id={info} />
             <strong>
@@ -226,11 +239,13 @@ export function ExamGifts091({ s, send }: { s: Run091; send: (a: RunAction) => v
                 s.ruleset,
               )}
             </strong>
-            <p>{relics091[info].effect}</p>
-            <p className="tradeoff091">{relics091[info].cost}</p>
+            <p>{relicListing(s.ruleset)[info].effect}</p>
+            <p className="tradeoff091">{relicListing(s.ruleset)[info].cost}</p>
             <p>
-              {s.ruleset === 'run-0.9.3'
-                ? (special093[info] ?? details091[info]?.replace('독', '쇠퇴'))
+              {s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4'
+                ? s.ruleset === 'run-0.9.4'
+                  ? relicListing(s.ruleset)[info].limit
+                  : (special093[info] ?? details091[info]?.replace('독', '쇠퇴'))
                 : details091[info]}
             </p>
             {info === 'B13' && (
@@ -267,7 +282,8 @@ export function RelicUse091({
 }) {
   const [marked, set] = useState<string[]>([])
   const candidates = giftOptions091(s, id)
-  const max = id === 'B16' ? Math.min(3, 7 - s.student.energy) : id === 'B20' ? 2 : 1
+  const max =
+    id === 'B16' ? (s.ruleset === 'run-0.9.4' ? 2 : Math.min(3, 7 - s.student.energy)) : id === 'B20' ? 2 : 1
   const send = (uids: string[]) => {
     const command = { kind: 'RELIC_USE' as const, rev: s.rev, id, uids }
     if (!validUse091(s, command)) return
@@ -277,7 +293,11 @@ export function RelicUse091({
   const label = ({ uid, id: cid }: RunCard) => {
     const p = price09(s, uid)
     if (id === 'B18') {
-      const hp = 5 * (p.paid - s.student.energy) + (hpCost09(s, cid) ?? 0)
+      const cost = cid === 'EN_SC' && s.lesson09?.v094 ? 4 : (hpCost09(s, cid) ?? 0)
+      const shortfall = 5 * (p.paid - s.student.energy)
+      if (s.lesson09?.v094 && cost && s.advanced?.valve)
+        return '대납 체력 −' + shortfall + ' · 카드 체력 ' + cost + ' 면제 가능'
+      const hp = shortfall + cost
       return '체력 −' + hp + ' → ' + (s.student.hp - hp)
     }
     if (id === 'R32') return '식 ' + p.base + ' → ' + s.lesson09!.expression.at(-1)
@@ -285,9 +305,9 @@ export function RelicUse091({
     return ''
   }
   return (
-    <Modal title={relics091[id].name} close={close}>
+    <Modal title={relicListing(s.ruleset)[id].name} close={close}>
       <p>
-        {relics091[id].effect} {relics091[id].cost}
+        {relicListing(s.ruleset)[id].effect} {relicListing(s.ruleset)[id].cost}
       </p>
       <CardPick091
         ruleset={s.ruleset}
@@ -301,7 +321,10 @@ export function RelicUse091({
         }}
       />
       {max > 1 && (
-        <button disabled={!marked.length} onClick={() => send(marked)}>
+        <button
+          disabled={id === 'B16' && s.ruleset === 'run-0.9.4' ? marked.length !== 2 : !marked.length}
+          onClick={() => send(marked)}
+        >
           선택 확정 · {marked.length}/{max}
         </button>
       )}

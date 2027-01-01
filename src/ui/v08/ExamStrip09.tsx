@@ -1,5 +1,5 @@
 import revision from '../../data093/exams093.json'
-import { passed09, type Exam09 } from '../../core/exam09'
+import { paper094, passed09, type Exam09 } from '../../core/exam09'
 import updates from '../../data092/exams092.json'
 import exams from '../../data09/exams.json'
 import { Glyph } from '../Glyph'
@@ -64,6 +64,65 @@ function progress(q: Exam09, current?: boolean) {
 
 export function ExamStrip09({ exam: q, turn, current }: { current?: boolean; exam: Exam09; turn: number }) {
   const p = q.pending
+  if (q.floor094) {
+    const paper = paper094(q.floor094, q.code)
+    const fallback = turn >= 7 && !q.backupSpent && !p
+    return (
+      <div className="exam-hint08 exam09 exam094" role="status" aria-atomic="true">
+        <div className="exam-row081" title={paper.condition}>
+          <Glyph icon={icons[q.code]} />
+          {p ? (
+            <>
+              <b className="stamp093" data-ok={p.ok}>
+                {p.ok ? '통과' : '미달'}
+              </b>
+              <b>{p.ok ? '뽑기 +1' : '대비 방어 ' + p.reserve}</b>
+              <Glyph icon="attack" />
+              <b>{p.ok ? '6' : '20×3'}</b>
+            </>
+          ) : (
+            <>
+              <b data-ok={passed09(q)}>{progress(q, true)}</b>
+              <span>{turn + (3 - (turn % 4))}턴 제출</span>
+              {fallback && (
+                <span
+                  className="answer094"
+                  aria-label={
+                    '대체 답안 · ' + (q.twoKindsInTurn ? '같은 턴 두 종류 달성' : '같은 턴 두 종류 필요')
+                  }
+                >
+                  {['펜', '교과서', '필통'].map((title, i) => (
+                    <i key={title} data-ok={!!((q.cycleMask ?? 0) & (1 << i))} title={title}>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="16"
+                        height="16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinejoin="round"
+                      >
+                        <path
+                          d={
+                            [
+                              'M3 21L4 16L17 3L21 7L8 20ZM14 6L18 10M5 15L9 19',
+                              'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
+                              'M4 6H20Q22 6 22 9V16Q22 18 20 18H4Q2 18 2 16V9Q2 6 4 6ZM2 11H22M7 11V14',
+                            ][i]
+                          }
+                        />
+                      </svg>
+                    </i>
+                  ))}
+                  <i data-ok={q.twoKindsInTurn}>×2</i>
+                </span>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    )
+  }
   const course = current && revision.find((e) => e.code === q.code)
   if (course)
     return (

@@ -1,4 +1,4 @@
-import { price09 } from './lesson09'
+import { physical09, price09 } from './lesson09'
 import { row09, basic09 } from '../content/cards09'
 import { effectiveCard, type Card } from '../content'
 import type { CardRole, CombatState, FestivalState } from './types'
@@ -41,6 +41,7 @@ export function target06(s: CombatState, uid: string, card: Card) {
       return { ...card, kind: 'BLOCK' as const, target: 'self' as const, cost: paid }
     if (
       basic09(card.id) &&
+      (!s.lesson09.v094 || physical09(s, uid)) &&
       (!s.lesson09.taped || s.lesson09.taped.uid === uid) &&
       s.lesson09.paint === 'AR16'
     )
@@ -55,7 +56,9 @@ export function target06(s: CombatState, uid: string, card: Card) {
 }
 export function discountTargets06(s: CombatState) {
   return s.hand.filter(
-    (uid) => (s.ruleset !== 'run-0.9.3' || s.cards[uid].id !== 'PE08') && cost06(s, uid).paid > 0,
+    (uid) =>
+      ((s.ruleset !== 'run-0.9.3' && s.ruleset !== 'run-0.9.4') || s.cards[uid].id !== 'PE08') &&
+      cost06(s, uid).paid > 0,
   )
 }
 export const settlement06 = (id: string) =>
@@ -234,7 +237,8 @@ export function action06(s: CombatState, card: Card, base: number): Action06 {
     case 'MA_TE':
       return { block: a, addParts: Math.min(n, b, (s.lesson09 ? 6 : 4) - p.parts) }
     case 'MA_PE':
-      if (s.ruleset === 'run-0.9.3') return { hits: [a + b * n + (studied093(s, 'PE') ? 6 : 0)] }
+      if (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4')
+        return { hits: [a + b * n + (studied093(s, 'PE') ? 6 : 0)] }
       return { hits: [a + b * n + (p.momentum ? c : 0)], spendMomentum: p.momentum ? 1 : 0 }
     case 'MA_MU':
       return { hits: [a + b * n], active: third && !!n }
@@ -257,7 +261,8 @@ export function action06(s: CombatState, card: Card, base: number): Action06 {
     case 'AR_TE':
       return { block: a, parts: f.color && p.parts ? 1 : 0, preserve: f.color && p.parts ? 1 : 0 }
     case 'AR_PE':
-      if (s.ruleset === 'run-0.9.3') return { block: a, nextStrike093: red ? 4 : 0, dodge: blue ? 1 : 0 }
+      if (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4')
+        return { block: a, nextStrike093: red ? 4 : 0, dodge: blue ? 1 : 0 }
       return {
         block: a,
         momentum: red ? Math.min((s.lesson09 ? 4 : 3) - p.momentum, b) : 0,

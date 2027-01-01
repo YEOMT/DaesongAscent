@@ -1,3 +1,4 @@
+import { name094 } from '../content/wall094'
 import { RelicUse091, useGiftBack091 } from './Gifts091'
 import { manual091 } from '../core/gifts091'
 import { Selection09 } from './Selection09'
@@ -78,7 +79,11 @@ type Props = SettingsProps & {
 function narration(s: CombatState, events: readonly CombatEvent[]) {
   const actor = (id: string) => {
     const foe = s.enemies.find((x) => x.instanceId === id)
-    return id === 'student' ? '학생' : foe ? enemies[foe.id].name : '적'
+    return id === 'student'
+      ? '학생'
+      : foe
+        ? (name094(s.config.encounter, foe.id) ?? enemies[foe.id].name)
+        : '적'
   }
   return events
     .map((e) =>
@@ -392,6 +397,7 @@ export function Battle(props: Props) {
         s.ruleset === 'run-0.9.1' ||
         s.ruleset === 'run-0.9.2' ||
         s.ruleset === 'run-0.9.3' ||
+        s.ruleset === 'run-0.9.4' ||
         undefined
       }
       data-gifts={!!s.gifts091 || undefined}
@@ -619,7 +625,7 @@ export function Battle(props: Props) {
                 const direct = current ? hits.filter((h) => h.direct).map((h) => h.raw) : []
                 const estimate = direct.length ? strike(direct) : undefined
                 const hidden = !e.hp && (e.id === 'piece' || !busy || oldDead.current.includes(id))
-                const name = enemies[e.id].name
+                const name = name094(s.config.encounter, e.id) ?? enemies[e.id].name
                 const now = current ? currentLabel(s, e) : undefined
                 const label = now?.label ?? intentCopy(s, e).label
                 return (

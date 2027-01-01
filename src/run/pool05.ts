@@ -1,9 +1,11 @@
+import { roll05 as roll094 } from './map05'
+import { relicRoll094 } from './weights094'
 import { is091 } from './types'
 import { relicEligible091 } from './eligibility091'
 import dawn from '../data07/cards07.json'
 import { dawnRelic, poisonSource } from './capabilities07'
 import { pairs05, pairs06, pairs07 } from '../content/advanced'
-import { partner08, partner092, partner093 } from './unlock08'
+import { partner08, partner092, partner093, partner094 } from './unlock08'
 import { manuscriptSources, usable05 } from './capabilities05'
 import { effectiveCard } from '../core'
 import course from '../data05/cards05.json'
@@ -62,6 +64,7 @@ export function refreshLink05(s: PageRun) {
   s.activeLink = s.selectedLink && linkOptions05(s).includes(s.selectedLink) ? s.selectedLink : false
 }
 export function partner05(s: PageRun) {
+  if (s.ruleset === 'run-0.9.4' && s.starterId) return partner094(s.starterId) ?? ''
   if (s.ruleset === 'run-0.9.3' && s.starterId) return partner093(s.starterId) ?? ''
   if (s.ruleset === 'run-0.9.2' && s.starterId) return partner092(s.starterId) ?? ''
   if (is08(s) && s.starterId && (is09(s) || s.starterId !== 'TE05')) return partner08(s.starterId) ?? ''
@@ -179,6 +182,20 @@ export function relicPool05(s: PageRun) {
 export function drawRelics05(s: PageRun, count = 2) {
   const pool = relicPool05(s)
   const priority = s.remainingPriority.find((id) => pool.includes(id))
+  if (s.ruleset === 'run-0.9.4' && pool.some((id) => ['R78', 'R79', 'R80'].includes(id))) {
+    const chosen = priority ? [priority] : []
+    while (chosen.length < count && chosen.length < pool.length) {
+      const left = pool.filter((id) => !chosen.includes(id))
+      chosen.push(
+        relicRoll094(
+          left,
+          (id) => id,
+          (n) => roll094(s, 'relic', chosen.length, n),
+        ),
+      )
+    }
+    return chosen
+  }
   return priority
     ? [
         priority,

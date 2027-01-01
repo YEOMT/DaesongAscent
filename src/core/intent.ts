@@ -1,3 +1,4 @@
+import { wallAction094 } from './wall094'
 import { milkLabels071, eventRelics071 } from '../content/catalog071'
 import { intent07 } from './exam07'
 import { examHits09, examMove09 } from './exam09'
@@ -17,6 +18,7 @@ export function loopOf(s: CombatState, e: Enemy) {
 
 export const labels: Record<Move, string> = {
   ...moveNames,
+  wall094: '공격',
   ...milkLabels071,
   ...regularMoves,
   prepare: '준비',
@@ -116,6 +118,11 @@ function current(s: CombatState, e: Enemy, move: Move | null, turn: number, coun
       block = dawn.block
     }
   }
+  if (move === 'wall094' && e.hp) {
+    const a = wallAction094(s, e)!
+    base = a.hits
+    block = a.block ?? 0
+  }
   const d = s.dawn
   const rebound =
     e.id === 'lastBell' &&
@@ -205,7 +212,7 @@ export interface IntentCandidate {
 }
 function candidates(s: CombatState, e: Enemy): IntentCandidate[] {
   if (e.sleeping && e.hp) return [{ move: 'fizz', hits: current(s, e, 'fizz', s.turn + 1).hits, block: 0 }]
-  if (!e.intent || scripted06(s)) return []
+  if (!e.intent || e.intent === 'wall094' || scripted06(s)) return []
   const b = isCourseRuleset(s.ruleset)
   const move = e.intent
   const next = nextMove(s, e)

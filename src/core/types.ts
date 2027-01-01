@@ -78,6 +78,7 @@ export interface Exam06 {
   solved?: boolean
 }
 export interface FestivalState {
+  mathTarget094?: number
   length: number
   end?: number
   previous?: number
@@ -136,6 +137,7 @@ export interface RelicState071 {
   used: string[]
 }
 export type EncounterId =
+  | import('../content/wall094').WallEncounter
   | 'MILK071'
   | DawnEncounter
   | FestivalEncounter
@@ -174,6 +176,7 @@ export type EnemyId =
   | 'music'
   | 'stand'
 export type Move =
+  | 'wall094'
   | 'milkStraw'
   | 'milkFold'
   | 'milkKick'
@@ -258,6 +261,8 @@ export interface RunBattleConfig {
   cash091?: number
   bindings091?: Partial<Record<string, string[]>>
   openingEnergy?: number
+  focus094?: number
+  night094?: boolean
   riskBlock?: boolean
   deck: RunCard[]
   encounter: EncounterId | 'EXAM'
@@ -371,6 +376,7 @@ export interface Enemy {
   disrupted: boolean
   fallen: boolean
   tally?: number
+  roundHp094?: number
   fare?: number
   marked?: string
   dust?: 'pending' | 'cancelled'
@@ -403,6 +409,7 @@ export interface PhysicalCard {
   holdUsed?: boolean
   temporaryUpgrade?: boolean
   discount?: number
+  source094?: string
 }
 export interface AdvancedState {
   manuscript?: Manuscript
@@ -514,6 +521,7 @@ export type CombatEvent = {
 } & (
   | {
       type: 'CARD_PLAYED'
+      payment094?: import('./economy094').Price094
       social092?: string[]
       uid: string
       cardId: string

@@ -23,10 +23,12 @@ export const rules071 = 'run-0.7.1'
 export const rules08 = 'run-0.8.0'
 export const rules09 = 'run-0.9.0'
 export const rules091 = 'run-0.9.1'
+export const rules094 = 'run-0.9.4'
+export const is094 = (s: RunState): s is Run094 => s.ruleset === rules094
 export const rules093 = 'run-0.9.3'
 export const is093 = (s: RunState): s is Run093 => s.ruleset === rules093
 export const rules092 = 'run-0.9.2'
-export const is092 = (s: RunState): s is Run092 => s.ruleset === rules092 || is093(s)
+export const is092 = (s: RunState): s is Run092 => s.ruleset === rules092 || is093(s) || is094(s)
 export const is091 = (s: RunState): s is Run091 => s.ruleset === rules091 || is092(s)
 export const is09 = (s: RunState): s is Run09 => s.ruleset === rules09 || is091(s)
 export const is08 = (s: RunState): s is Run08 => s.ruleset === rules08 || is09(s)
@@ -61,7 +63,8 @@ export const isCourseRun = (state: { ruleset: string }) =>
   state.ruleset === rules09 ||
   state.ruleset === rules091 ||
   state.ruleset === rules092 ||
-  state.ruleset === rules093
+  state.ruleset === rules093 ||
+  state.ruleset === rules094
 export type RunRuleset =
   | typeof rulesA
   | typeof rulesB
@@ -77,6 +80,7 @@ export type RunRuleset =
   | typeof rules091
   | typeof rules092
   | typeof rules093
+  | typeof rules094
 export type Period = (typeof periods)[number] | 21 | 24 | 27 | 30 | 33 | 37 | 40
 export type Route = 'NOISE' | 'BROADCAST' | 'GRADING' | 'CAMPUS' | 'STREET'
 export type RegularEncounters = { four: 'RUSH' | 'M02' | 'M05' | 'M07'; elite: 'BROADCAST' | 'GRADING' }
@@ -160,6 +164,7 @@ export type Offer = {
   key?: string
   tiers?: (string | null)[]
   trial09?: string
+  trialRoll094?: number
 }
 export type RunState = {
   schemaVersion: 1
@@ -304,7 +309,8 @@ export type EventId06 = keyof typeof import('../data06/event-scenes.json')
 export type EventId07 = keyof typeof import('../data07/event-scenes.json')
 export type EventId071 = keyof typeof import('../data071/event-scenes.json')
 export type EventId08 = 'E97' | 'E98' | 'E99' | 'E100'
-export type SceneId = EventId05 | EventId06 | EventId07 | EventId071 | EventId08
+export type EventId094 = 'E101' | 'E102' | 'E103' | 'E104'
+export type SceneId = EventId094 | EventId05 | EventId06 | EventId07 | EventId071 | EventId08
 export type Room05 = Omit<SchoolRoom, 'step' | 'eventId'> & {
   step: SchoolRoom['step'] | 'target'
   eventId?: SceneId
@@ -450,7 +456,11 @@ export type Run071 = DawnBase & {
   thread: { chain: string; stage: number; next: EventId071; flags: string[] } | null
   lastWinTurn: number
 }
-export type Ledger08 = { floor: number; type: 'clear' | 'elite' | 'riskPaid' | 'boss'; eventId?: EventId08 }
+export type Ledger08 = {
+  floor: number
+  type: 'clear' | 'elite' | 'riskPaid' | 'boss' | 'once094:firstExam'
+  eventId?: EventId08
+}
 type LearningRun = Omit<Run071, 'ruleset' | 'catalogVersion' | 'graphVersion'> & {
   graphVersion: 5
   learned: string[]
@@ -477,6 +487,16 @@ type GiftRun = LearningRun & {
   bindings091: Partial<Record<string, string[]>>
   teacherCursor091: number
 }
+export type Run094 = GiftRun & {
+  ruleset: typeof rules094
+  catalogVersion: '09.5'
+  night094?: boolean
+  firstExamDue094: boolean
+  nightChecked094?: boolean
+  reserveNext094?: boolean
+  transfer092: import('./unlock08').Transfer092
+  focus094: number
+}
 export type Run093 = GiftRun & {
   ruleset: typeof rules093
   catalogVersion: '09.4'
@@ -484,6 +504,7 @@ export type Run093 = GiftRun & {
 }
 export type Run092 =
   | Run093
+  | Run094
   | (GiftRun & {
       ruleset: typeof rules092
       catalogVersion: '09.3'

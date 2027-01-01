@@ -351,7 +351,7 @@ export function ripple093(t: number) {
 export function prepare093(cut: Cut, s: CombatState): Draw | undefined {
   const { action, id, hits, entries } = cut
   if (
-    s.ruleset !== 'run-0.9.3' ||
+    (s.ruleset !== 'run-0.9.3' && s.ruleset !== 'run-0.9.4') ||
     !motifs093[id] ||
     ('cancelled' in action && action.cancelled) ||
     !(action.type === 'CARD_PLAYED' || (action.type === 'TRIGGERED' && id === 'EN11'))

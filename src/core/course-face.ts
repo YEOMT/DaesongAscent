@@ -105,7 +105,7 @@ export function courseFace(
     case 'TE_EN': {
       const used = Math.min(p.block + a, x)
       block(a)
-      const hit = damage(['hit', used])
+      const hit = fusionPreview093(s, uid, target)?.hits[0] ?? damage(['hit', used])
       icon('blade', hit)
       summary = '방어 ' + a + ' 획득 · 방어 ' + used + ' 소모 · ' + hit + ' 피해'
       context = '남는 방어 ' + (p.block + a - used) + ' · 다음 턴 방어 +' + used
@@ -282,11 +282,13 @@ export function courseFace(
     case 'SC04':
     case 'SC05': {
       const optional = id === 'SC05'
+      const fused = s.lesson09?.v094 && id === 'EN_SC'
       const free = optional ? damage(battleCard(s, uid, 'free').ops[0]) : 0
-      const paid = optional && waive ? free : damage(second)
+      const paid =
+        optional && waive ? free : (fusionPreview093(s, uid, target, mode, waive)?.hits[0] ?? damage(second))
       const canPay = p.hp > a
-      const heat = paymentHeat(first, p.heat)
-      const gain = heat ? '열 +' + heat : '열 상한 3'
+      const heat = fused ? 0 : paymentHeat(first, p.heat)
+      const gain = fused ? '' : heat ? '열 +' + heat : '열 상한 3'
       icon(
         'blade',
         optional && mode !== 'paid' ? (mode === 'free' || !canPay ? free : free + '~' + paid) : paid,
@@ -294,7 +296,7 @@ export function courseFace(
       icon('hp_cost', '−' + a, !canPay || mode === 'free' || waive)
       if (b && id === 'SC04' && canPay && heat && !waive) icon('heat', '+' + heat)
       if (canPay && mode !== 'free' && !waive)
-        formulas.push((optional ? '유료 선택 시 ' : '') + '체력 −' + a + ' · ' + gain)
+        formulas.push((optional ? '유료 선택 시 ' : '') + '체력 −' + a + (gain ? ' · ' + gain : ''))
       summary = optional
         ? '피해 ' + amount(free) + ' 준다. 체력 ' + amount(a) + ' 내면 ' + amount(paid) + ' 준다.'
         : '체력 ' + amount(a) + ' 내고 피해 ' + amount(paid) + ' 준다.'
@@ -309,7 +311,8 @@ export function courseFace(
             : heat
               ? '체력 지불 시 ' + gain + '.'
               : '열이 가득 차서 더 오르지 않는다.'
-      if (id === 'EN_SC' && canPay) context = '한 타 이상을 전부 방어로 막으면 체력 ' + a + ' 환급 · ' + gain
+      if (id === 'EN_SC' && canPay)
+        context = '한 타 이상을 전부 방어로 막으면 체력 ' + a + ' 환급' + (gain ? ' · ' + gain : '')
       if (s.advanced?.valve && mode !== 'free') {
         context = waive
           ? '체력 지불 없음 · 열 획득 없음'

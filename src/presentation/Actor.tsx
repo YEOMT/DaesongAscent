@@ -1,3 +1,5 @@
+import { wall094 } from '../content/wall094'
+import { Wall094 } from './Wall094'
 import visual from '../data07/visual07.json'
 import { DawnFlash, dawnAttributes } from './rework7Dawn'
 import { motion07 } from './dawn'
@@ -146,6 +148,7 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
   const actor = heroKey(kind, skin)
   const encounter = state?.config.encounter
   const enemy = state?.enemies.find((e) => e.instanceId === id)
+  const wall = enemy && encounter && wall094(encounter) ? encounter : undefined
   const ascent = isAscentRuleset(state?.ruleset)
   const current = ascent && state && enemy?.intent && enemy.hp ? currentIntent(state, enemy) : undefined
   const action = !ascent && state && enemy?.intent && enemy.hp ? plan(state, enemy) : undefined
@@ -256,7 +259,10 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
             </g>
           )}
           <g data-art="" clipPath={faculty ? 'url(#' + clip + ')' : undefined}>
-            <Frame actor={actor} encounter={encounter} />
+            {(!wall || wall === 'CAM94' || actor === 'senior') && (
+              <Frame actor={actor} encounter={encounter} />
+            )}
+            {wall && enemy && <Wall094 encounter={wall} e={enemy} />}
           </g>
           <DawnFlash state={state} actor={actor} />
           {kind === 'student' && <Props girl={actor === 'girl'} />}

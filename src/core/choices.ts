@@ -1,3 +1,6 @@
+import { hpCost09, overflow094 } from './lesson09'
+import { courseFace09 } from './face09'
+import { fusionPreview093 } from './fusionPreview093'
 import { effectiveCard, isCourseRuleset, primeFactor, runRulesetC } from '../content'
 import { battleCard, playOptions, validate } from './command'
 import { paymentHeat, powerOf, rawPower } from './power'
@@ -85,7 +88,7 @@ export function choiceInfo(
     if (kind === 'pay' && waive) cost = '체력 지불 면제'
     else if (kind === 'pay') {
       hpCost = a
-      heatGain = legal ? paymentHeat(op, p.heat) : 0
+      heatGain = legal && !(s.lesson09?.v094 && card.id === 'EN_SC') ? paymentHeat(op, p.heat) : 0
       cost = '체력 −' + a
     } else if (kind === 'cool' || kind === 'arch') {
       cost = (kind === 'cool' ? '열 ' : '부품 ') + (spend ?? 0)
@@ -128,9 +131,44 @@ export function choiceInfo(
     damage = face.hits[0] ?? face.all[0] ?? 0
     block = face.block
   }
-  if (s.lesson09 && card.id === 'PE14') {
+  if (s.lesson09?.v094 && ['TE_EN', 'EN_SC', 'EN_PE', 'SC_PE'].includes(card.id)) {
+    damage = fusionPreview093(s, uid, target, mode, waive)?.hits[0] ?? damage
+  }
+  if (s.lesson09 && !s.lesson09.v094 && card.id === 'PE14') {
     damage = Math.floor((9 + (spend ? 10 : 0)) * opening)
     cost = '기세 ' + (spend ?? 0)
+  }
+  if (s.lesson09?.v094 && (card.id === 'HO01' || card.id === 'HO19')) {
+    cost = '정신력 ' + spend + ' 보관'
+    if (card.id === 'HO01') block = s.cards[uid].upgrade ? 10 : 6
+    const excess = overflow094(s, uid, spend)
+    const effect = excess
+      ? '상한 초과 ' + excess
+      : block
+        ? '방어 ' + block
+        : spend && spend >= 2
+          ? '다음 턴 뽑기 +' + (s.cards[uid].upgrade ? 3 : 2)
+          : '다음 턴 반환'
+    return { legal, cost, effect, label: cost + ' · ' + effect, damage, block, heatGain, hpCost }
+  }
+  if (s.lesson09?.v094 && hpCost09(s, card.id) && waive !== undefined) {
+    const face = courseFace09(s, uid, spend, target, waive)
+    const hits = face.effects.find((e) => e.hits074)?.hits074
+    hpCost = waive ? 0 : hpCost09(s, card.id)!
+    cost = waive ? '체력 지불 면제' : '체력 −' + hpCost
+    const effect = hits ? hits.join('+') + ' 피해' : ''
+    damage = hits?.reduce((x, y) => x + y, 0) ?? 0
+    heatGain = card.id === 'SC01' && legal && p.heat < 5 ? 1 : 0
+    return {
+      legal,
+      cost,
+      effect,
+      label: [cost, effect].filter(Boolean).join(' · '),
+      damage,
+      block,
+      heatGain,
+      hpCost,
+    }
   }
   const effect = damage ? damage + ' 피해' : '방어 ' + block
   const label = [cost, effect, heatGain ? '열 +' + heatGain : ''].filter(Boolean).join(' · ')
@@ -142,7 +180,8 @@ export function choiceInfo(
 export function advancedChoices(s: CombatState, uid: string, target?: string) {
   const card = battleCard(s, uid)
   const id = card.id
-  const payment = !!s.advanced?.valve && card.ops.some(([op]) => op === 'pay')
+  const payment =
+    !!s.advanced?.valve && ((s.lesson09?.v094 && hpCost09(s, id)) || card.ops.some(([op]) => op === 'pay'))
   const out: {
     mode?: Mode
     waive?: boolean

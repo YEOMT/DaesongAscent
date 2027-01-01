@@ -54,8 +54,10 @@ export function face06(s: CombatState, uid: string, target?: string) {
   const hits = projected && action.hits ? projected.hits : damage(action.hits, false),
     all = projected && action.all ? projected.hits : damage(action.all, true)
   const others =
-    projected?.others ??
-    (action.others && living.length > 1 ? rawPower(action.others, attackBonus(s), 1, prime, 1) : 0)
+    s.lesson09?.v094 && !action.others
+      ? 0
+      : (projected?.others ??
+        (action.others && living.length > 1 ? rawPower(action.others, attackBonus(s), 1, prime, 1) : 0))
   const block = projected?.block ?? action.block ?? 0,
     draw = action.draw ?? 0
   const details: string[] = []
@@ -71,12 +73,21 @@ export function face06(s: CombatState, uid: string, target?: string) {
       if (x.length === 1 && x[0]) all.push(x[0])
       else details.push('적별 피해 ' + x.join(' / '))
     }
-    if (action.poison) details.push((s.ruleset === 'run-0.9.3' ? '쇠퇴 +' : '독 +') + action.poison)
+    if (action.poison)
+      details.push(
+        (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4' ? '쇠퇴 +' : '독 +') + action.poison,
+      )
     if (action.spend) details.push('독 −' + action.spend)
     if (action.poisonOthers) details.push('다른 적 독 +' + action.poisonOthers)
     if (action.killPoison) details.push('처치 시 다른 적 독 +' + action.killPoison)
     if (action.store) details.push('남은 정신력 1 보관')
-    if (action.fill) details.push('도시락 +' + Math.min(2 - d.lunch, action.fill))
+    if (action.fill)
+      details.push(
+        s.lesson09?.v094
+          ? '정신력 ' + action.fill + ' 보관'
+          : '도시락 +' + Math.min(2 - d.lunch, action.fill),
+      )
+    if (s.lesson09?.v094 && action.stop) details.push('멈추면 다음 턴 방어 6')
     if (action.lunch) details.push('도시락 −' + action.lunch)
     if (action.reserveLunch) details.push('다음 턴 도시락 +' + action.reserveLunch)
     if (action.refund) details.push('정신력 +1')

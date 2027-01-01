@@ -1,3 +1,4 @@
+import { exhaust094, regular094 } from '../content/cards094'
 import { effectiveCard } from '../content'
 import { catalog093, exhaust093, row093, regular093 } from '../content/cards093'
 import { risk093 } from '../data093/progression093.json'
@@ -77,7 +78,14 @@ export function supply092(live: readonly RunCard[], warmer: boolean) {
   const high = repeat + once + Number(warmer && canStart)
   return Math.min(5, high + (experiment ? Math.max(0, Math.min(3, high) - 1) + repeat : 0))
 }
-function sources(deck: readonly RunCard[], hp: number, relics: string[], modern = false, revised = false) {
+function sources(
+  deck: readonly RunCard[],
+  hp: number,
+  relics: string[],
+  modern = false,
+  revised = false,
+  latest = false,
+) {
   const live = deck.filter(
     (c) =>
       !c.temporary &&
@@ -89,6 +97,7 @@ function sources(deck: readonly RunCard[], hp: number, relics: string[], modern 
   const basic = live.filter((c) => c.type === 'basic').length
   const costs = live.map(
     (c) =>
+      (latest ? effectiveCard(c.id, c.upgrade, undefined, 'run-0.9.4').cost : undefined) ??
       (revised && c.type === 'fusion' ? effectiveCard(c.id, 0, undefined, 'run-0.9.3').cost : undefined) ??
       (revised && catalog093[c.id] ? regular093(c.id, c.upgrade).cost : undefined) ??
       (modern && row092[c.id] ? (c.upgrade ? row092[c.id].upgradeCost : row092[c.id].cost) : undefined) ??
@@ -143,7 +152,7 @@ function sources(deck: readonly RunCard[], hp: number, relics: string[], modern 
         if (c.id === 'HI14') return poison
         if (c.subject === 'SC' && minimumHeat092(c.id) > capacity) return false
         if (c.subject === 'EN' && !guard) return false
-        return regular093(c.id, c.upgrade).kind === 'ATTACK'
+        return (latest ? regular094 : regular093)(c.id, c.upgrade).kind === 'ATTACK'
       })
     : []
   const single = revised
@@ -271,7 +280,7 @@ function possible(s: Run09, id: string, d: Sources) {
     attack,
     draw,
   } = d
-  if (s.ruleset === 'run-0.9.3') {
+  if (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') {
     if (id.startsWith('HI')) return producer093.has(id) || (poison && (id !== 'HI13' || s.floor < 99))
     if (id.startsWith('PE')) {
       switch (id) {
@@ -283,7 +292,12 @@ function possible(s: Run09, id: string, d: Sources) {
         case 'PE15':
           return d.directCards.some((c) => costs[live.indexOf(c)] > 0)
         case 'PE17':
-          return d.directCards.some((c) => !c.copiedFrom && !exhaust093(c.id) && c.id !== 'PE08')
+          return d.directCards.some(
+            (c) =>
+              !c.copiedFrom &&
+              !(s.ruleset === 'run-0.9.4' ? exhaust094 : exhaust093)(c.id) &&
+              c.id !== 'PE08',
+          )
         default:
           return true
       }
@@ -295,7 +309,7 @@ function possible(s: Run09, id: string, d: Sources) {
     if (id === 'KO06') return discard
     if (row093[id]) return true
   }
-  if ((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && row092[id]) {
+  if ((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && row092[id]) {
     if (s.hp <= row092[id].hpCost || minimumHeat092(id) > d.capacity) return false
     const voters = has('SO03', 'SO17', 'SO20')
     switch (id) {
@@ -320,8 +334,9 @@ function possible(s: Run09, id: string, d: Sources) {
       case 'SO08':
         return live.some(
           (c) =>
-            !(s.ruleset === 'run-0.9.3' ? exhaust093(c.id) : row092[c.id]?.exhaust) &&
-            costs[live.indexOf(c)] > 0,
+            !(s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4'
+              ? (s.ruleset === 'run-0.9.4' ? exhaust094 : exhaust093)(c.id)
+              : row092[c.id]?.exhaust) && costs[live.indexOf(c)] > 0,
         )
       case 'SO09':
         return basic >= 2 && live.length >= 3
@@ -525,11 +540,12 @@ export function availability(s: Run09, deck: RunCard[]) {
     deck,
     s.hp,
     s.relics,
-    s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3',
-    s.ruleset === 'run-0.9.3',
+    s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4',
+    s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4',
+    s.ruleset === 'run-0.9.4',
   )
   if (
-    s.ruleset === 'run-0.9.3' &&
+    (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') &&
     deck.some(
       (c) =>
         c.type === 'fusion' &&
@@ -542,14 +558,20 @@ export function availability(s: Run09, deck: RunCard[]) {
     )
   )
     d.poison = true
-  if (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') {
+  if (
+    s.ruleset === 'run-0.9.1' ||
+    s.ruleset === 'run-0.9.2' ||
+    s.ruleset === 'run-0.9.3' ||
+    s.ruleset === 'run-0.9.4'
+  ) {
     if (
       s.relics.includes('R62') &&
       d.heat &&
       d.live.some(
         (c) =>
           (hasHeatCost(c.id) || c.id === 'SC14') &&
-          (s.ruleset !== 'run-0.9.3' || (minimumHeat092(c.id) <= d.capacity && (c.id !== 'SC14' || d.pen))),
+          ((s.ruleset !== 'run-0.9.3' && s.ruleset !== 'run-0.9.4') ||
+            (minimumHeat092(c.id) <= d.capacity && (c.id !== 'SC14' || d.pen))),
       )
     )
       d.poison = true
@@ -558,7 +580,13 @@ export function availability(s: Run09, deck: RunCard[]) {
   const usable = d.singles.filter((c) => s.enrolled.includes(c.subject!) && possible(s, c.id, d))
   const courses = new Set(usable.map((c) => c.subject))
   const multiple = s.stage > 1 && courses.size >= 2
-  if (s.ruleset !== 'run-0.9.2' && s.ruleset !== 'run-0.9.3' && multiple && d.has('SO08', 'SO05'))
+  if (
+    s.ruleset !== 'run-0.9.2' &&
+    s.ruleset !== 'run-0.9.3' &&
+    s.ruleset !== 'run-0.9.4' &&
+    multiple &&
+    d.has('SO08', 'SO05')
+  )
     d.trade = true
   const ready = (id: string) => {
     if (!Object.hasOwn(cards, id)) return false
@@ -566,7 +594,10 @@ export function availability(s: Run09, deck: RunCard[]) {
     if (!s.enrolled.includes(k) || !s.unlock08.subjects.includes(k)) return false
     if (
       mixed.has(id) &&
-      !((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && k === 'SO') &&
+      !(
+        (s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') &&
+        k === 'SO'
+      ) &&
       (!multiple || !courses.has(k))
     )
       return false
@@ -601,7 +632,11 @@ export function trialOffer09(s: Run09, id: string) {
     s.unlockedCardIds.includes(id)
   )
     return false
-  return Object.values(riskPair09(s.enrolled[0], s.ruleset === 'run-0.9.3')).includes(id) && ready09(s, id)
+  return (
+    Object.values(riskPair09(s.enrolled[0], s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4')).includes(
+      id,
+    ) && ready09(s, id)
+  )
 }
 
 export function validDeck09(deck: readonly RunCard[], revised = false) {

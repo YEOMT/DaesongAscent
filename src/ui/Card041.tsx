@@ -56,7 +56,8 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
     s.ruleset === runRuleset09 ||
     s.ruleset === 'run-0.9.1' ||
     s.ruleset === 'run-0.9.2' ||
-    s.ruleset === 'run-0.9.3'
+    s.ruleset === 'run-0.9.3' ||
+    s.ruleset === 'run-0.9.4'
       ? row.subject + ' · '
       : '') +
     print.name +
@@ -84,7 +85,8 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
     s.ruleset === runRuleset09 ||
     s.ruleset === 'run-0.9.1' ||
     s.ruleset === 'run-0.9.2' ||
-    s.ruleset === 'run-0.9.3'
+    s.ruleset === 'run-0.9.3' ||
+    s.ruleset === 'run-0.9.4'
       ? ''
       : row.subject,
     '정신력 ' + live.cost,
@@ -178,7 +180,8 @@ export function CardSummary(props: CardIdentity) {
         view.ruleset === runRuleset09 ||
         view.ruleset === 'run-0.9.1' ||
         view.ruleset === 'run-0.9.2' ||
-        view.ruleset === 'run-0.9.3') &&
+        view.ruleset === 'run-0.9.3' ||
+        view.ruleset === 'run-0.9.4') &&
         view.row.subject + ' · ' + view.row.rarity + ' · '}
       <Effect kind="flow">정신력 {view.cost}</Effect> · {view.role} · {view.target}
       {view.state === '임시' && ' · 임시 강화'}
@@ -272,7 +275,8 @@ export function Card041({
       ruleset === runRuleset09 ||
       ruleset === 'run-0.9.1' ||
       ruleset === 'run-0.9.2' ||
-      ruleset === 'run-0.9.3') &&
+      ruleset === 'run-0.9.3' ||
+      ruleset === 'run-0.9.4') &&
     !mini
   ) {
     const colors: Readonly<Record<string, string>> = palette08
@@ -281,6 +285,7 @@ export function Card041({
         ruleset !== 'run-0.9.1' &&
         ruleset !== 'run-0.9.2' &&
         ruleset !== 'run-0.9.3' &&
+        ruleset !== 'run-0.9.4' &&
         (id === 'EN06' || id === 'KO19')) ||
       id === 'EN_PE' ||
       role.includes('·')

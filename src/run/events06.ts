@@ -74,6 +74,7 @@ export function eligible06(s: FestivalRun, id: EventId06, spending = reachable05
     case 'E13':
       return spending && printer(s).length >= 2
     case 'E18':
+      if (s.ruleset === 'run-0.9.4') return spending && s.won >= 400
       return spending && s.won >= 400 && s.deck.filter((c) => regular(s, c)).length >= 4
     case 'E24':
       return (
@@ -95,7 +96,11 @@ export function eligible06(s: FestivalRun, id: EventId06, spending = reachable05
     case 'E30':
       return spending && s.hp >= 5 && futureNormal(s) && targets(s, id).length > 0
     case 'E37':
-      return s.local < 20 && targets(s, id).length > 0
+      return (
+        (s.ruleset !== 'run-0.9.4' || (s.pendingEffects.hand ?? 0) <= 2) &&
+        s.local < 20 &&
+        targets(s, id).length > 0
+      )
   }
 }
 export function branch06(id: EventId06, option: 'A' | 'B', draw: number) {
@@ -192,7 +197,7 @@ export function settle06(s: FestivalRun, r: Room05, id: EventId06, targetUid?: s
       break
     }
     case 'E18':
-      s.won += a ? [2000, 250, -400][branch] : 200
+      s.won += a ? [2000, 250, -400][branch] : s.ruleset === 'run-0.9.4' ? 50 : 200
       break
     case 'E24':
       if (a) {
@@ -228,9 +233,14 @@ export function settle06(s: FestivalRun, r: Room05, id: EventId06, targetUid?: s
     case 'E37':
       if (a) {
         const e = s.pendingEffects
-        e.energy = (e.energy ?? 0) + 2
+        if (s.ruleset === 'run-0.9.4') s.pendingEffects.hand = (s.pendingEffects.hand ?? 0) + 2
+        else e.energy = (e.energy ?? 0) + 2
         e.energy2 = (e.energy2 ?? 0) - 1
-        items.push('다음 전투 · 첫 턴 정신력 +2 · 둘째 턴 −1')
+        items.push(
+          s.ruleset === 'run-0.9.4'
+            ? '첫 손 +2장 · 둘째 턴 정신력 −1'
+            : '다음 전투 · 첫 턴 정신력 +2 · 둘째 턴 −1',
+        )
       } else {
         s.deck = s.deck.filter((c) => c.uid !== selected!.uid)
         items.push(cards[selected!.id].name + ' 제거')

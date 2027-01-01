@@ -129,7 +129,7 @@ export function resolveGesture(
     // remain independent of the target until the player chooses a chip.
     const valid = playOptions(s, uid).filter(
       (cmd) =>
-        (cmd.target ?? 'student') === dest &&
+        ((s.lesson09?.v094 && t === 'all') || (cmd.target ?? 'student') === dest) &&
         branches.some((b) => b.mode === cmd.mode && b.waive === cmd.waive) &&
         !validate(s, cmd),
     )

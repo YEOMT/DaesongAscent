@@ -1,9 +1,8 @@
 import { selection092, validSelection092 } from './society092'
 import { canRepeat091 } from './ordinary091'
 import { lock091, validUse091 } from './gifts091'
-import { face09, price09, hpCost09 } from './lesson09'
+import { face09, price09, hpCost09, check09, lunchChoices094, validSharing094 } from './lesson09'
 import { row09, basic09 } from '../content/cards09'
-import { check09 } from './lesson09'
 import { effectiveCard, isCourseRuleset, isBuildRuleset } from '../content'
 import { target06, exchangeOptions06 } from './festival06'
 import { target05, retainable } from './ascent05'
@@ -13,7 +12,9 @@ import type { CombatState, Command, ErrorCode, Mode, PlayCommand } from './types
 export function battleCard(s: CombatState, uid: string, mode?: Mode) {
   const { id, upgrade } = s.cards[uid]
   const card =
-    s.ruleset === 'run-0.9.3' && id === 'KO05' ? face09(s, uid) : effectiveCard(id, upgrade, mode, s.ruleset)
+    (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && id === 'KO05'
+      ? face09(s, uid)
+      : effectiveCard(id, upgrade, mode, s.ruleset)
   const resolved = card.ops[0][0] === 'ascent' ? target05(s, uid, card) : card
   if (s.festival) return target06(s, uid, resolved)
   if (resolved !== card) return resolved
@@ -37,8 +38,10 @@ export function cardKind(s: CombatState, uid: string, target?: string, mode?: Mo
 
 // An empty list means that spend must be absent. [0] requires explicit zero.
 export function choices(s: CombatState, uid: string): number[] {
+  if (s.lesson09?.v094 && ['HO01', 'HO19'].includes(s.cards[uid].id)) return lunchChoices094(s, uid)
   if (
     s.ruleset !== 'run-0.9.3' &&
+    s.ruleset !== 'run-0.9.4' &&
     s.lesson09 &&
     s.cards[uid].id === 'PE14' &&
     !s.student.lastLoss &&
@@ -89,7 +92,8 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
       c.uids.length >= select.min &&
       c.uids.length <= select.max &&
       new Set(c.uids).size === c.uids.length &&
-      Array.from(c.uids).every((u) => select.candidates.includes(u))
+      Array.from(c.uids).every((u) => select.candidates.includes(u)) &&
+      (select.kind !== 'ET04' || validSharing094(s, c.uids))
       ? undefined
       : 'CHOICE'
   const pending = s.festival?.pending
@@ -144,7 +148,7 @@ export function validate(s: CombatState, c: Command): ErrorCode | undefined {
     const blood = price09(s, c.uid).blood ?? 0
     if (blood > 0) {
       const cost =
-        hpCost09(s, id) ??
+        (s.lesson09?.v094 && c.waive ? 0 : hpCost09(s, id)) ??
         (c.waive
           ? 0
           : battleCard(s, c.uid, c.mode).ops.reduce((sum, [op, n]) => sum + (op === 'pay' ? n : 0), 0))
@@ -229,6 +233,10 @@ export function playOptions(s: CombatState, onlyUid?: string): PlayCommand[] {
           if (e.hp)
             for (const spend of choices(s, uid).length ? choices(s, uid) : [undefined])
               result.push({ ...c, target: e.instanceId, ...(spend === undefined ? {} : { spend }) })
+      } else if (s.lesson09.v094 && (card.id === 'HO01' || card.id === 'HO19')) {
+        const opts = lunchChoices094(s, uid)
+        if (opts.length) for (const spend of opts) result.push({ ...c, spend })
+        else result.push(c)
       } else result.push(c)
       continue
     }
@@ -260,6 +268,7 @@ export function playOptions(s: CombatState, onlyUid?: string): PlayCommand[] {
   }
   if (s.advanced?.valve)
     return result.flatMap((c) =>
+      (s.lesson09?.v094 && hpCost09(s, s.cards[c.uid].id)) ||
       battleCard(s, c.uid, c.mode).ops.some(([op]) => op === 'pay')
         ? [
             { ...c, waive: true },

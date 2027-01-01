@@ -29,7 +29,12 @@ export function candidates08(
   return pick
 }
 
-export function makePage08(seed: number, stage: number, candidates?: readonly Subject07[]): Node05[][] {
+export function makePage08(
+  seed: number,
+  stage: number,
+  candidates?: readonly Subject07[],
+  final094 = false,
+): Node05[][] {
   if (
     !Number.isInteger(seed) ||
     seed < 0 ||
@@ -41,13 +46,17 @@ export function makePage08(seed: number, stage: number, candidates?: readonly Su
     throw Error('지도 번호가 잘못됐습니다.')
   const draw = (key: string, i: number, max: number) =>
     roll05({ seed, stage: stage as Run08['stage'], currentNode: 'map08' }, key, i, max)
-  const pin = stage === 1 ? (candidates ?? candidates08(seed, 1, ['KO', 'EN', 'MA', 'SC', 'PE'])) : undefined
+  const pin =
+    stage === 1
+      ? (candidates ??
+        candidates08(seed, 1, final094 ? ['KO', 'EN', 'MA', 'SO', 'SC'] : ['KO', 'EN', 'MA', 'SC', 'PE']))
+      : undefined
   if (pin && (pin.length !== 3 || new Set(pin).size !== 3))
     throw Error('첫 지도에는 교과 세 개가 필요합니다.')
   const rows = [
     pin ? 'III' : 'I',
     'BQS',
-    'QSM',
+    final094 && stage === 1 ? 'QS' : 'QSM',
     'BBB',
     'QL',
     'BEB',
@@ -55,7 +64,7 @@ export function makePage08(seed: number, stage: number, candidates?: readonly Su
     'MSM',
     'BQ',
     'BEB',
-    'QHSM',
+    final094 && stage === 1 ? 'QHS' : 'QHSM',
     ...(stage === 5
       ? ['SQ', 'BEB', 'MS', 'BQB', 'ML', 'D', 'X', 'X', 'X']
       : ['SL', 'BQB', 'MQ', 'BEB', 'SQ', 'BQB', 'ML', 'D', 'X']),

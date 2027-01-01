@@ -1,3 +1,4 @@
+import { relicRoll094 } from './weights094'
 import { row093 } from '../content/cards093'
 import { row092 } from '../content/cards092'
 import { is091 } from './types'
@@ -205,8 +206,11 @@ export function offer071({
     cards.push(card?.id ?? 'VOUCHER-' + i)
     actual.push(card?.rarity ?? null)
   }
+  let trialRoll094: number | undefined
   const trial09 =
-    rev09 && combat && source === 'elite' ? promote09(rev09.state, cards, actual, rev09.bonus) : undefined
+    rev09 && combat && source === 'elite'
+      ? promote09(rev09.state, cards, actual, () => (trialRoll094 = rev09.bonus()))
+      : undefined
   const shownLegend = actual.includes(tiers[3])
   const shownRare = shownLegend || actual.includes(tiers[2])
   const next = (n: number, shown: boolean, possible: boolean, cap: number) =>
@@ -216,6 +220,7 @@ export function offer071({
     tiers: actual,
     sampled,
     ...(trial09 ? { trial09 } : {}),
+    ...(rev09?.state.ruleset === 'run-0.9.4' && trialRoll094 !== undefined ? { trialRoll094 } : {}),
     guaranteeIndex,
     rareDrought: next(rareDrought, shownRare, rareSlots.length > 0, rev09 ? 7 : rules071.rare.maxCount),
     legendaryMiss: next(legendaryMiss, shownLegend, canLegend, rev09 ? 11 : rules071.legendary.maxCount),
@@ -230,9 +235,10 @@ function draw(s: RunStory, source: Source, slots: Slot[], key: string) {
       subject,
       rarity: tier092(s, id),
       build:
-        s.ruleset === 'run-0.9.3' && row093[id]
+        (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && row093[id]
           ? row093[id].track
-          : (s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && row092[id]
+          : (s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') &&
+              row092[id]
             ? row092[id].track
             : build05(id),
     })),
@@ -304,6 +310,7 @@ export function reward071(s: RunStory, elite: boolean): Offer {
     cards: order.map((i) => proposal.cards[i]),
     tiers: order.map((i) => proposal.tiers[i]),
     ...(proposal.trial09 ? { trial09: proposal.trial09 } : {}),
+    ...(proposal.trialRoll094 !== undefined ? { trialRoll094: proposal.trialRoll094 } : {}),
   }
   if (is09(s)) s.offer = offer
   return offer
@@ -355,7 +362,13 @@ export function eliteRelics071(
     prefer((row) => !previous.includes(row.id))
     if (!picked.length) prefer((row) => row.relevant)
     else if (picked[0].subject) prefer((row) => !!row.subject && row.subject !== picked[0].subject)
-    const winner = options[index071(roll, options.length)]
+    const winner = options.some((x) => ['R78', 'R79', 'R80'].includes(x.id))
+      ? relicRoll094(
+          options,
+          (r) => r.id,
+          (n) => index071(roll, n),
+        )
+      : options[index071(roll, options.length)]
     picked.push(winner)
     left = left.filter((row) => row.id !== winner.id)
   }

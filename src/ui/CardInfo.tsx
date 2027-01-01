@@ -148,7 +148,8 @@ export function CardInfo({
       ruleset === runRuleset09 ||
       ruleset === 'run-0.9.1' ||
       ruleset === 'run-0.9.2' ||
-      ruleset === 'run-0.9.3'
+      ruleset === 'run-0.9.3' ||
+      ruleset === 'run-0.9.4'
     const view = s && uid && s.hand.includes(uid) ? live041(s, uid, aim ?? { uid }) : undefined
     const base = uid && s?.festival && physical ? cost06(s, uid).base : undefined
     const marker = uid ? s?.enemies.find((e) => e.hp && e.marked === uid) : undefined
@@ -168,7 +169,7 @@ export function CardInfo({
         {view && (
           <p className="formula" data-live-card={uid}>
             지금 · <Effect kind="flow">정신력 {view.cost}</Effect>
-            {!(s?.ruleset === 'run-0.9.3' && id === 'PE08') &&
+            {!((s?.ruleset === 'run-0.9.3' || s?.ruleset === 'run-0.9.4') && id === 'PE08') &&
               base !== undefined &&
               base !== view.cost &&
               ' (기본 비용 ' + base + ')'}{' '}

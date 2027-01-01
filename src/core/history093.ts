@@ -15,7 +15,7 @@ export function boost093(s: CombatState, amount: number, promised = false) {
   bank[key] = (bank[key] ?? 0) + amount
 }
 export function takeBoost093(s: CombatState) {
-  if (s.ruleset !== 'run-0.9.3') return 0
+  if (s.ruleset !== 'run-0.9.3' && s.ruleset !== 'run-0.9.4') return 0
   const bank = s.lesson09!.bank
   let amount = 0
   for (const turn of [s.turn, s.turn + 1]) {
@@ -32,6 +32,8 @@ export function canHistory093(s: CombatState, id: string, target?: Enemy) {
     case 'HI04':
     case 'HI05':
     case 'HI08':
+      if (s.lesson09?.v094 && id === 'HI08') return true
+      return level(target) > 0
     case 'HI12':
     case 'HI17':
     case 'HI19':
@@ -92,6 +94,7 @@ function pulse(a: Actions09, e: Enemy, n: number, kind: 'natural' | 'repeat' | '
 export function historyCard093(a: Actions09, id: string, target?: Enemy) {
   const { s, uid } = a
   const up = s.cards[uid].upgrade ?? 0
+  const wall = s.lesson09?.v094
   const live = living(s)
   const e = target!,
     other = live.find((v) => v !== e)
@@ -104,12 +107,12 @@ export function historyCard093(a: Actions09, id: string, target?: Enemy) {
   const repeat = (enemy: Enemy, n: number) => pulse(a, enemy, n, 'repeat', uid)
   switch (id) {
     case 'HI01':
-      increase(e, 3 + up)
+      increase(e, (wall ? 4 : 3) + up)
       a.draw(1)
       break
     case 'HI02':
-      increase(e, 3 + 2 * up)
-      if (other) increase(other, 2)
+      increase(e, wall ? 4 + up : 3 + 2 * up)
+      if (other) increase(other, wall ? 3 + up : 2)
       break
     case 'HI03':
       increase(e, 5 + 2 * up)
@@ -118,16 +121,21 @@ export function historyCard093(a: Actions09, id: string, target?: Enemy) {
       repeat(e, level(e) + 3 * up)
       break
     case 'HI05':
-      if (other) increase(other, Math.min(5, level(e)))
-      else increase(e, 2 + 2 * up)
+      if (other) increase(other, Math.min(5 + (wall ? 2 * up : 0), level(e)))
+      else increase(e, 2 + (wall ? 1 : 2) * up)
       break
     case 'HI06':
-      for (const v of live) if (level(v) > 0) (v.decline093 ??= {}).extra ??= uid
+      for (const v of live)
+        if (level(v) > 0 && !v.decline093?.extra) {
+          if (wall && up) increase(v, 1)
+          ;(v.decline093 ??= {}).extra = uid
+        }
       break
     case 'HI07':
-      increase(e, 2 + up)
+      increase(e, (wall ? 3 : 2) + up)
       break
     case 'HI08': {
+      if (wall) increase(e, 2)
       const d = (e.decline093 ??= {})
       d.hold = Math.max(d.hold ?? 0, 3 + 2 * up)
       break
@@ -136,10 +144,10 @@ export function historyCard093(a: Actions09, id: string, target?: Enemy) {
       ;((e.decline093 ??= {}).annals ??= []).push(3 + up)
       break
     case 'HI10':
-      increase(e, e.block ? 6 + 2 * up : 3)
+      increase(e, (e.block ? 6 + 2 * up : 3) + Number(!!wall))
       break
     case 'HI11':
-      increase(e, 4 + 2 * up + 2 * (s.lesson09!.bank.fallen093 ?? 0))
+      increase(e, (wall ? 5 : 4) + 2 * up + 2 * (s.lesson09!.bank.fallen093 ?? 0))
       break
     case 'HI12':
       increase(e, Math.min(12 + 6 * up, level(e)))
@@ -154,7 +162,7 @@ export function historyCard093(a: Actions09, id: string, target?: Enemy) {
       repeat(e, live.reduce((n, v) => n + level(v), 0) * (2 + up))
       break
     case 'HI15':
-      for (const v of live) increase(v, 1 + up)
+      for (const v of live) increase(v, (wall ? 3 : 1) + up)
       break
     case 'HI16':
       increase(e, level(e) ? 7 + 2 * up : 3)
@@ -163,7 +171,7 @@ export function historyCard093(a: Actions09, id: string, target?: Enemy) {
       a.block(Math.min(8 + up * 3, level(e)))
       break
     case 'HI18':
-      increase(e, 4 + up * 3)
+      increase(e, wall ? 6 + 2 * up : 4 + up * 3)
       repeat(e, level(e))
       break
     case 'HI19': {

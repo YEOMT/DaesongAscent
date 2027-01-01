@@ -129,7 +129,9 @@ function Sheet({
 }
 export function RelicPicture({ id, used = false, lazy }: { id: string; used?: boolean; lazy?: boolean }) {
   const current = useRev09()
-  const row = (current === 'run-0.9.3' ? sources093.get(id) : undefined) ?? sources092.get(id)
+  const row =
+    (current === 'run-0.9.3' || current === 'run-0.9.4' ? sources093.get(id) : undefined) ??
+    sources092.get(id)
   const cell = row?.viewBox ? { ...row, width: 1254, height: 1254 } : relicCell091(id)
   if (cell) return <Sheet kind="relic" id={id} used={used} cell={cell} />
   const art = row ? row.path.replace(/^relics\//, '').replace(/\.svg$/, '') : relicArt091(id)

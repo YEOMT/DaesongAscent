@@ -1,6 +1,7 @@
+import { canDiscount094, energy094, price094 } from './economy094'
 import { row092 } from '../content/cards092'
 import { selection092, societyCard092 } from './society092'
-import { giftPrice091 } from './gifts091'
+import { bonusEnergy091, has091, giftPrice091 } from './gifts091'
 import { ordinaryDiscount091 } from './ordinary091'
 import { effectiveCard } from '../content'
 import { basic09, paint09, row09 } from '../content/cards09'
@@ -46,6 +47,7 @@ export type Selection09 = {
   max: number
 }
 export interface Lesson09 {
+  v094?: boolean
   society092?: import('./society092').Society092
   science092?: {
     last: number
@@ -73,7 +75,7 @@ export interface Lesson09 {
   devices: { uid: string; remaining: number; power: number; target?: string }[]
   paint?: string
   palette: string[]
-  taped?: { paint: string; uid: string }
+  taped?: { paint: string; uid: string; up?: number }
   stored: { uid: string; off: number; kind: string }[]
   stash: string[]
   copies: Record<string, number>
@@ -107,7 +109,7 @@ export function lesson09(): Lesson09 {
   }
 }
 export function beat09(l: Lesson09) {
-  if (l.turn.MU13) return 3
+  if (l.turn.MU13 || l.turn.forceBeat094) return 3
   return l.turn.MU12 && l.beat > 1 ? 5 - l.beat : l.beat
 }
 export const physical09 = (s: CombatState, uid: string) => !Object.hasOwn(s.lesson09!.copies, uid)
@@ -115,14 +117,25 @@ export const original09 = (s: CombatState, uid: string) => physical09(s, uid) &&
 export function face09(s: CombatState, uid: string) {
   const { id, upgrade } = s.cards[uid]
   const c = effectiveCard(id, upgrade, undefined, s.ruleset)
-  return s.ruleset === 'run-0.9.3' && id === 'KO05' && s.lesson09!.lastBlock > 0
+  return (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') &&
+    id === 'KO05' &&
+    s.lesson09!.lastBlock > 0
     ? { ...c, kind: 'ATTACK' as const, target: 'one' as const }
     : c
 }
 export function price09(
   s: CombatState,
   uid: string,
-): { base: number; paid: number; discount?: number; due?: number; blood?: number; social092?: boolean } {
+): {
+  base: number
+  paid: number
+  discount?: number
+  due?: number
+  blood?: number
+  social092?: boolean
+  source094?: string
+} {
+  if (s.ruleset === 'run-0.9.4') return price094(s, uid)
   const l = s.lesson09!,
     t = l.turn,
     c = face09(s, uid)
@@ -173,7 +186,10 @@ export const hp09: Record<string, number> = {
   SC20: 6,
 }
 export function hpCost09(s: CombatState, id: string) {
-  return (s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && row092[id] ? row092[id].hpCost : hp09[id]
+  if (s.lesson09?.v094) return id === 'SC01' ? 4 : id === 'SC12' ? 8 : id === 'SC20' ? 5 : undefined
+  return (s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && row092[id]
+    ? row092[id].hpCost
+    : hp09[id]
 }
 export const heat09: Record<string, number> = { SC02: 1, SC07: 2, SC12: 3, SC17: 1, SC19: 2 }
 export const parts09: Record<string, number> = {
@@ -209,14 +225,63 @@ export const device09: Record<string, number> = {
 }
 export const subject09 = (s: CombatState, u: string) =>
   original09(s, u) ? s.cards[u].id.slice(0, 2) : basic09(s.cards[u].id) ? 'BA' : ''
+export function basicInk094(s: CombatState, uid: string) {
+  const l = s.lesson09!
+  if (!l.v094 || !basic09(s.cards[uid].id) || !physical09(s, uid) || (l.taped && l.taped.uid !== uid))
+    return false
+  return l.paint === 'AR03' || (s.cards[uid].id !== 'BA02' && (l.paint === 'AR01' || l.paint === 'AR02'))
+}
+
+export function basicAdd094(s: CombatState, uid: string) {
+  if (!s.lesson09?.v094 || !basic09(s.cards[uid].id) || !physical09(s, uid)) return 0
+  const t = s.lesson09.turn
+  return t.ethics094 ? 5 : t.home094 ? 4 : 0
+}
+
+export function lunchChoices094(s: CombatState, uid: string) {
+  const id = s.cards[uid].id
+  if (!s.lesson09?.v094 || (id !== 'HO01' && id !== 'HO19')) return []
+  const left = s.student.energy - price09(s, uid).paid
+  return [1, 2, 3].slice(0, Math.max(0, Math.min(left, id === 'HO01' ? 2 : 3, 3 - s.dawn!.lunch)))
+}
+
+// The warning assumes no further spending. Project queued bonuses on a local
+// gift ledger so reading a card cannot redeem a per-turn or per-battle trigger.
+export function overflow094(s: CombatState, uid: string, amount = 0) {
+  if (!s.lesson09?.v094 || !s.gifts091) return 0
+  const id = s.cards[uid].id
+  const left = s.student.energy - price09(s, uid).paid
+  if (id === 'SO12') return Math.max(0, left + 3 - 7)
+  if (!['HO01', 'HO14', 'HO19'].includes(id)) return 0
+  const next = s.turn + 1
+  const g = s.gifts091
+  const after = {
+    ...s,
+    gifts091: { ...g, played: g.played + 1, counts: { ...g.counts }, last: { ...g.last } },
+  }
+  const fuel =
+    energy094(s.runConfig?.focus094, next) +
+    bonusEnergy091(after, next) +
+    (s.advanced?.nextEnergy ?? 0) +
+    (s.turn === 1 ? (s.runConfig?.effects?.energy2 ?? 0) : 0)
+  const carry = has091(s, 'R80') ? Math.min(2, Math.max(0, left - amount)) : 0
+  const due = (s.lesson09.bank['due/' + next] || 0) + (s.lesson09.bank['HO14/' + next] || 0)
+  const queued = amount + s.dawn!.lunch + due + Number(id === 'HO14')
+  return Math.min(queued, Math.max(0, fuel + carry + queued - 7))
+}
+
+export function validSharing094(s: CombatState, uids: string[], uid = s.lesson09?.source) {
+  return !s.lesson09?.v094 || !!(uid && s.cards[uid].upgrade) || uids.some((u) => canDiscount094(s, u))
+}
+
 export function picks09(s: CombatState, id: string, source: string) {
-  if (s.ruleset === 'run-0.9.3' && id === 'MA15') return undefined
+  if ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && id === 'MA15') return undefined
   const l = s.lesson09!,
     hand = s.hand.filter((u) => u !== source),
     isBasic = (u: string) => basic09(s.cards[u].id),
-    ba = hand.filter(isBasic),
+    ba = hand.filter((u) => isBasic(u) && (!l.v094 || physical09(s, u))),
     raw = ba.filter((u) => !l.marks[u] && physical09(s, u))
-  if (s.ruleset === 'run-0.9.3' && id.startsWith('PE')) {
+  if ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && id.startsWith('PE')) {
     const fixed = (u: string) => physical09(s, u) && s.cards[u].id !== 'PE08'
     if (id === 'PE17')
       return s.discard.filter((u) => {
@@ -233,7 +298,7 @@ export function picks09(s: CombatState, id: string, source: string) {
     if (id === 'PE13' || id === 'PE15')
       return hand.filter((u) => {
         if (!fixed(u) || face09(s, u).kind !== 'ATTACK') return false
-        if (id === 'PE13') return price09(s, u).paid > 0
+        if (id === 'PE13') return !!l.v094 || price09(s, u).paid > 0
         return (
           price09(s, u).base > 0 &&
           !s.cards[u].held &&
@@ -260,12 +325,16 @@ export function picks09(s: CombatState, id: string, source: string) {
     case 'HO20':
     case 'AR10':
     case 'SO03':
-      return hand.filter((u) => physical09(s, u) || ['KO03', 'KO16', 'SO03', 'MA15'].includes(id))
+      return hand.filter(
+        (u) => physical09(s, u) || (id === 'KO16' && !l.v094) || ['KO03', 'SO03', 'MA15'].includes(id),
+      )
     case 'KO06':
     case 'HO09':
       return l.thrown.filter((u) => s.discard.includes(u) && !l.returned.includes(u))
     case 'MA03':
-      return hand.filter((u) => face09(s, u).cost === 2)
+      return hand.filter(
+        (u) => face09(s, u).cost === 2 && (!l.v094 || (physical09(s, u) && canDiscount094(s, u))),
+      )
     case 'MA04':
     case 'TE01':
     case 'TE17':
@@ -284,12 +353,14 @@ export function picks09(s: CombatState, id: string, source: string) {
       return hand.filter(
         (u) =>
           face09(s, u).kind === 'ATTACK' &&
-          (id !== 'MA17' || face09(s, u).cost === 3) &&
+          (id !== 'MA17' ||
+            (face09(s, u).cost === 3 &&
+              (!l.v094 || (physical09(s, u) && (l.expression.at(-1) === 1 || canDiscount094(s, u)))))) &&
           (id !== 'PE13' || price09(s, u).paid > 0),
       )
     case 'TE05':
     case 'TE19':
-      return raw
+      return raw.filter((u) => !l.v094 || id !== 'TE19' || face09(s, u).cost >= 2)
     case 'TE13':
       return raw.filter((u) => s.cards[u].id === 'BA02')
     case 'TE15':
@@ -307,9 +378,11 @@ export function picks09(s: CombatState, id: string, source: string) {
     case 'AR18':
       return s.discard.filter((u) => paint09.has(s.cards[u].id) && !s.cards[u].exhaust)
     case 'HO06':
-      return l.stored.filter((r) => r.kind === 'HO03').map((r) => r.uid)
+      return l.stored
+        .filter((r) => r.kind === 'HO03' || (l.v094 && ['HO18', 'HO20'].includes(r.kind)))
+        .map((r) => r.uid)
     case 'HO17':
-      return s.discard.filter((u) => isBasic(u) && l.previous.includes(u))
+      return s.discard.filter((u) => isBasic(u) && l.previous.includes(u) && (!l.v094 || physical09(s, u)))
     case 'SO07':
     case 'MU06':
       return s.discard.some(isBasic) ? ba : []
@@ -339,18 +412,34 @@ export function check09(s: CombatState, c: PlayCommand): ErrorCode | undefined {
     e = s.enemies.find((v) => v.instanceId === target && v.hp),
     a = l.expression,
     b = beat09(l)
-  if ('mode' in c || 'targetUid' in c || 'waive' in c) return 'CHOICE'
-  if (s.ruleset !== 'run-0.9.3' && id === 'PE14' && !p.lastLoss && p.momentum) {
+  if ('mode' in c || 'targetUid' in c) return 'CHOICE'
+  const valve = l.v094 && s.advanced?.valve && hpCost09(s, id)
+  if (valve ? typeof c.waive !== 'boolean' : 'waive' in c) return 'CHOICE'
+  if (l.v094 && (id === 'HO01' || id === 'HO19')) {
+    const opts = lunchChoices094(s, uid)
+    if (!opts.length) return 'CONDITION'
+    if (!opts.includes(c.spend ?? (opts.length === 1 ? 1 : 0))) return 'CHOICE'
+  } else if (
+    s.ruleset !== 'run-0.9.3' &&
+    s.ruleset !== 'run-0.9.4' &&
+    id === 'PE14' &&
+    !p.lastLoss &&
+    p.momentum
+  ) {
     if (c.spend !== 1 && c.spend !== 0) return 'CHOICE'
   } else if ('spend' in c) return 'CHOICE'
   const card = face09(s, uid)
-  const swap = basic09(id) && (!l.taped || l.taped.uid === uid) && l.paint === 'AR16',
+  const swap =
+      basic09(id) &&
+      (!l.v094 || physical09(s, uid)) &&
+      (!l.taped || l.taped.uid === uid) &&
+      l.paint === 'AR16',
     defense = id === 'KO05' && !l.lastBlock
   if ((swap ? id === 'BA02' : card.target === 'one' && !defense) ? !e : 'target' in c) return 'TARGET'
   if (price09(s, uid).paid > p.energy) return 'ENERGY'
   if (p.attackLocked && (swap ? id === 'BA02' : card.kind === 'ATTACK' && !defense)) return 'CONDITION'
-  if (p.hp <= (hpCost09(s, id) || 0)) return 'HP_COST'
-  if (s.ruleset === 'run-0.9.3' && id.startsWith('PE')) {
+  if (!c.waive && p.hp <= (hpCost09(s, id) || 0)) return 'HP_COST'
+  if ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && id.startsWith('PE')) {
     if (id === 'PE08' && !p.energy) return 'ENERGY'
     return picks09(s, id, uid)?.length === 0 ? 'CONDITION' : undefined
   }
@@ -362,19 +451,22 @@ export function check09(s: CombatState, c: PlayCommand): ErrorCode | undefined {
   if (
     p.heat < (heat09[id] || 0) ||
     p.momentum < (momentum09[id] || 0) ||
-    p.parts < (parts09[id] || 0) ||
+    p.parts < (parts09[id] || 0) - Number(!!l.v094 && id === 'TE20' && !!s.cards[uid].upgrade) ||
     d.trade < (trade09[id] || 0)
   )
     return 'CONDITION'
   const opts = picks09(s, id, uid)
-  if (s.ruleset === 'run-0.9.3' && id === 'MA15' && a.length < 2) return 'CONDITION'
+  if ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && id === 'MA15' && a.length < 2)
+    return 'CONDITION'
   if (opts && opts.length < (id === 'MA15' ? 2 : 1)) return 'CONDITION'
   const last = l.records.at(-1)
   if (
-    (['KO08', 'SO12'].includes(id) && s.played.length) ||
+    (['KO08', 'SO12'].includes(id) && (l.v094 ? s.played.some((u) => physical09(s, u)) : s.played.length)) ||
+    (l.v094 && id === 'SC18' && p.heat >= 5) ||
     (id === 'KO08' && !s.draw.length) ||
     (id === 'KO11' && (t.KO11 || s.hand.length < 2)) ||
-    ((id === 'KO17' || (id === 'KO19' && s.ruleset !== 'run-0.9.3')) && s.hand.length > 2) ||
+    ((id === 'KO17' || (id === 'KO19' && s.ruleset !== 'run-0.9.3' && s.ruleset !== 'run-0.9.4')) &&
+      s.hand.length > 2) ||
     (id === 'KO18' && !t.extra) ||
     (['MA10', 'MA12', 'MA19'].includes(id) && !a.length) ||
     (['MA07', 'MA20'].includes(id) && a.length < 2) ||

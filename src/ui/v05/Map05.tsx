@@ -26,10 +26,12 @@ type Page = ReturnType<typeof publicMap05>
 export function Map05({
   page,
   modern = false,
+  final094 = false,
   enter,
   reduced,
 }: {
   modern?: boolean
+  final094?: boolean
   page: Page
   enter: (id: string) => void
   reduced: boolean
@@ -164,6 +166,11 @@ export function Map05({
             <button
               key={n.id}
               data-node={n.id}
+              title={
+                final094 && n.floor === 10 && n.kind === 'elite'
+                  ? '축구화 · 빗자루 · 유물 선택 · 학습 +2'
+                  : undefined
+              }
               className="pin05"
               data-testid={n.subject ? 'course-' + n.subject : undefined}
               data-course={n.subject}
@@ -180,7 +187,13 @@ export function Map05({
               aria-label={
                 n.subject
                   ? subjects[n.subject] + (n.access === 'next' ? ' 수업 미리보기' : ' 수업')
-                  : n.floor + '층, ' + (modern && n.kind === 'elite' ? '위험 전투' : rooms[n.kind])
+                  : n.floor +
+                    '층, ' +
+                    (modern && n.kind === 'elite'
+                      ? final094 && n.floor === 10
+                        ? '위험 전투 · 축구화 · 빗자루 · 유물 선택 · 학습 +2'
+                        : '위험 전투'
+                      : rooms[n.kind])
               }
               disabled={n.access !== 'next'}
               onClick={() => enter(n.id)}
@@ -245,10 +258,14 @@ export function Map05({
           <span>
             {start}~{start + page.length - 1}층
           </span>
-          <span>
-            <MintIcon name="Room.unknown" size={17} />
-            {rooms.unknown}
-          </span>
+          {final094 && current.floor === 9 ? (
+            <span className="elite094">축구화 · 빗자루 / 유물 선택 · 학습 +2</span>
+          ) : (
+            <span>
+              <MintIcon name="Room.unknown" size={17} />
+              {rooms.unknown}
+            </span>
+          )}
           <button className="locate05" aria-label="현재 위치" onClick={() => locate(true)}>
             <MintIcon name="Icon.target" />
             {current.floor}층

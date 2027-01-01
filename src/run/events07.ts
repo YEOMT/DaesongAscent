@@ -1,3 +1,4 @@
+import { relics094 } from '../content/relics094'
 import { relics093 } from '../content/relics093'
 import { relics092 } from '../content/relics092'
 import { is091 } from './types'
@@ -64,13 +65,13 @@ export function eligible07(s: Run07, id: EventId07, spending = reachable05(s, 's
     case 'E53':
       return s.hp < 80 && 5 + (s.pendingEffects.hand ?? 0) < 9
     case 'E54':
-      return spending && targets(s, id, 'B').length > 0
+      return (s.ruleset === 'run-0.9.4' || spending) && targets(s, id, 'B').length > 0
     case 'E55':
       return s.stage === 5 && s.won >= 400 && targets(s, id, 'A').length > 0 && targets(s, id, 'B').length > 0
     case 'E56':
       return s.stage === 5 && s.hp >= 6 && majorPool(s, '희귀').length > 0
     case 'E57':
-      return s.stage === 5 && spending && majorPool(s, '전설').length > 0
+      return s.stage === 5 && (s.ruleset === 'run-0.9.4' || spending) && majorPool(s, '전설').length > 0
     case 'E58':
       return s.stage === 5 && s.hp < 80 && targets(s, id, 'A').length > 0
   }
@@ -172,9 +173,13 @@ export function settle07(s: Run07, r: Room05, id: EventId07, uid?: string) {
           expose(s, [relic])
           items.push(
             (is091(s)
-              ? (s.ruleset === 'run-0.9.3' ? relics093 : s.ruleset === 'run-0.9.2' ? relics092 : relics091)[
-                  relic
-                ].name
+              ? (s.ruleset === 'run-0.9.4'
+                  ? relics094
+                  : s.ruleset === 'run-0.9.3'
+                    ? relics093
+                    : s.ruleset === 'run-0.9.2'
+                      ? relics092
+                      : relics091)[relic].name
               : relics07[relic].name) + ' 획득',
           )
         } else s.won += 250
@@ -185,7 +190,8 @@ export function settle07(s: Run07, r: Room05, id: EventId07, uid?: string) {
       if (!a) hand(1)
       break
     case 'E54':
-      if (a) s.won += 300
+      if (a && s.ruleset === 'run-0.9.4') items.push('변화 없음')
+      else if (a) s.won += 300
       else if (branch === 0) {
         addCard(s, target!.id, id, target!.upgrade, { copiedFrom: target!.uid })
         items.push(cards[target!.id].name + (target!.upgrade ? ' +' : '') + ' 사본 1장')
@@ -208,7 +214,8 @@ export function settle07(s: Run07, r: Room05, id: EventId07, uid?: string) {
       }
       break
     case 'E57':
-      if (a) s.won += 450
+      if (a && s.ruleset === 'run-0.9.4') items.push('변화 없음')
+      else if (a) s.won += 450
       else if (branch === 0) receive('전설')
       else blank()
       break
@@ -226,7 +233,10 @@ export function settle07(s: Run07, r: Room05, id: EventId07, uid?: string) {
   if (s.won !== money) items.unshift(delta(s.won - money) + '원')
   if (s.hp !== before) items.unshift('체력 ' + delta(s.hp - before))
   r.result = items.join(' · ')
-  r.line = outcomes[id][choice][branch].after
+  r.line =
+    s.ruleset === 'run-0.9.4' && a && (id === 'E54' || id === 'E57')
+      ? '걸음을 옮겼다.'
+      : outcomes[id][choice][branch].after
   r.paid = true
   r.step = 'receipt'
   s.eventHistory.push({ id, choice, outcomeId: branch, line: r.line, result: r.result, visitId: r.visitId })

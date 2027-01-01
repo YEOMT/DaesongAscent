@@ -11,6 +11,9 @@ import {
   type FaceEffect,
 } from '../core'
 import { unspent } from '../content/advanced'
+import { summary094 } from './v09/copy094'
+import { exhaust094 } from '../content/cards094'
+import { overflow094 } from '../core/lesson09'
 import { summary093 } from './v09/copy093'
 import { exhaust093, row093 } from '../content/cards093'
 import { fusion093 } from '../content/fusion093'
@@ -528,11 +531,15 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
           : face.locked
             ? '조건 미충족'
             : ''
+    const wall = !!s.lesson09?.v094
     const lines = row09[card.id]
-      ? (current093(s.ruleset) ? summary093 : current092(s.ruleset) ? summary092 : summary09)(
-          card.id,
-          !!physical.upgrade,
-        )
+      ? (wall
+          ? summary094
+          : current093(s.ruleset)
+            ? summary093
+            : current092(s.ruleset)
+              ? summary092
+              : summary09)(card.id, !!physical.upgrade)
       : cardView({ ...physical, ruleset: s.ruleset }).hand
     const rows = lines.map(authored)
     const direct = face.effects.find((e) => e.hits074?.length)
@@ -545,7 +552,79 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
         direct && hit(value, card.target === 'all' ? '전체 ' : ''),
         guard && part('guard', '방어 ' + guard.value),
       )
-      if (current093(s.ruleset) && (row093[card.id] || fusion093[card.id])) {
+      if (wall && row09[card.id]) {
+        if (card.id === 'KO05') rows.splice(0, rows.length, result, authored('1장 뽑기'))
+        else if (card.id === 'KO07') {
+          rows.splice(0, rows.length, result)
+          if (s.hand.length > 3) rows.push([flow('한 장 버리기')])
+        } else if (card.id === 'PE04')
+          rows.splice(0, rows.length, result, [part('control', '이번 턴 공격 끝')])
+        else if (card.id === 'PE06' || card.id === 'SC19' || card.id === 'SC20') rows[1] = result
+        else if (
+          [
+            'PE02',
+            'PE08',
+            'PE10',
+            'PE20',
+            'HI14',
+            'HI17',
+            'KO19',
+            'MA01',
+            'MA02',
+            'MA05',
+            'MA06',
+            'MA07',
+            'MA11',
+            'MA13',
+            'MA14',
+            'MA16',
+            'MA18',
+            'MA19',
+            'MA20',
+            'MA10',
+            'EN12',
+            'EN09',
+            'EN02',
+            'EN07',
+            'SC08',
+            'SC09',
+            'SC10',
+          ].includes(card.id)
+        )
+          rows.splice(0, rows.length, result)
+        else if (
+          [
+            'KO01',
+            'KO02',
+            'KO04',
+            'KO18',
+            'PE01',
+            'PE03',
+            'PE07',
+            'PE09',
+            'PE14',
+            'PE16',
+            'PE18',
+            'PE19',
+            'SC01',
+            'SC02',
+            'SC04',
+            'SC11',
+            'SC12',
+            'SC13',
+          ].includes(card.id)
+        )
+          rows[0] = result
+        else if (['EN03', 'EN06', 'EN18'].includes(card.id)) {
+          const used =
+            card.id === 'EN03'
+              ? s.student.block
+              : card.id === 'EN06'
+                ? Math.min(physical.upgrade ? 20 : 14, s.student.block)
+                : Math.floor(s.student.block / 2)
+          rows.splice(0, rows.length, result, authored('[guard|방어 −' + used + ']'))
+        }
+      } else if (current093(s.ruleset) && (row093[card.id] || fusion093[card.id])) {
         if (card.id === 'KO05') rows.splice(0, 2, result, authored('1장 뽑기'))
         else if (card.id === 'PE02' || card.id === 'KO19' || card.id === 'HI_EN' || card.id === 'HI14')
           rows.splice(0, 2, result)
@@ -581,6 +660,10 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
         if (card.id === 'BA03' && direct) rows.push([part('debuff', '빈틈 ' + card.ops[1][1])])
       }
     }
+    if (wall && !reason && ['SO12', 'HO14', 'HO01', 'HO19'].includes(card.id)) {
+      const excess = overflow094(s, uid, a.spend ?? Number(card.id === 'HO01' || card.id === 'HO19'))
+      if (excess) rows.splice(1, 0, [part('pay', '상한 초과 ' + excess)])
+    }
     return {
       rows,
       cost: card.cost,
@@ -593,7 +676,13 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
       context,
       exhaust074:
         !!physical.exhaust ||
-        (current093(s.ruleset) ? exhaust093 : current092(s.ruleset) ? exhaust092 : exhaust09)(card.id),
+        (wall
+          ? exhaust094
+          : current093(s.ruleset)
+            ? exhaust093
+            : current092(s.ruleset)
+              ? exhaust092
+              : exhaust09)(card.id),
     }
   }
   const entry = cardUI[card.id]

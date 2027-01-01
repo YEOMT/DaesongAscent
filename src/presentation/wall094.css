@@ -1,0 +1,11 @@
+
+[data-foe094] .snap094 {opacity:0}
+[data-frame=attack] [data-foe094] .snap094 {opacity:1}
+[data-frame=attack] .mic094 {transform-origin:131px 151px; transform:rotate(-29deg)}
+[data-frame=attack] .shoe094 {transform-origin:128px 176px;transform:rotate(26deg) translateY(-15px)}
+[data-frame=attack] .rope094 {transform-origin:130px 114px; transform:scaleY(-.86)}
+[data-frame=attack] .script094 {transform:translate(-21px,3px)}
+[data-frame=attack] .clock094 {transform-origin:125px 68px; transform:rotate(130deg)}
+[data-frame=attack] .chalk094 {transform:translate(-28px,-15px)}
+[data-frame=attack] .curtain094 {transform-origin:128px 65px;transform:scaleY(.55)}
+[data-frame=hurt] [data-foe094] {transform-origin:128px 180px;transform:rotate(9deg)}

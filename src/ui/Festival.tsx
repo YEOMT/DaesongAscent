@@ -269,10 +269,10 @@ export function FacultyMarks({ s, e }: { s: CombatState; e: Enemy }) {
     return (
       <span className="status06" role="img" aria-label={'지불 ' + paid} data-ruler={Math.min(5, paid)}>
         <Glyph icon={preparing ? 'question06' : 'ma06'} />
-        {[1, 2, 3, 4].map((n) => (
+        {[1, 2, 3, 4].slice(0, f.mathTarget094 ?? 4).map((n) => (
           <i key={n} data-filled={paid >= n} />
         ))}
-        {paid > 4 && <b>›</b>}
+        {f.mathTarget094 === 0 ? <b>보류</b> : paid > (f.mathTarget094 ?? 4) && <b>›</b>}
       </span>
     )
   if (subject === 'AR')

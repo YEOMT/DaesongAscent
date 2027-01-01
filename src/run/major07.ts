@@ -33,10 +33,10 @@ export function majorOptions(s: Run07, subject: Subject07) {
   return {
     intern:
       ok &&
-      ((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') &&
+      ((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') &&
       (subject === 'SC' ||
         subject === 'SO' ||
-        (s.ruleset === 'run-0.9.3' && (subject === 'PE' || subject === 'HI')))
+        ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && (subject === 'PE' || subject === 'HI')))
         ? internReady091(s, subject)
         : is091(s) || !is09(s) || subject !== 'SO' || relicEligible09(s, 'SP_SO')),
     edit: editable.length > 0,

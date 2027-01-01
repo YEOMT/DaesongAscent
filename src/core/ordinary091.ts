@@ -2,6 +2,7 @@ import { fact09 } from './exam09'
 import { basic09, row09 } from '../content/cards09'
 import { face09, physical09, price09, type Action09, type Actions09 } from './lesson09'
 import { hit091, trigger091 } from './gifts091'
+import { attachDiscount094, canDiscount094 } from './economy094'
 import type { CombatState, Enemy } from './types'
 
 const limit: Record<string, number> = {
@@ -30,7 +31,10 @@ const limit: Record<string, number> = {
   R76: 2,
 }
 const owns = (s: CombatState, id: string) =>
-  (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') &&
+  (s.ruleset === 'run-0.9.1' ||
+    s.ruleset === 'run-0.9.2' ||
+    s.ruleset === 'run-0.9.3' ||
+    s.ruleset === 'run-0.9.4') &&
   (s.runConfig?.relics?.includes(id) || s.runConfig?.majorRelic === id)
 const alive = (s: CombatState) => s.phase !== 'WON' && s.phase !== 'LOST'
 
@@ -51,7 +55,10 @@ export function ordinaryProc091(a: Actions09, id: string) {
 
 export function ordinaryDiscount091(s: CombatState, uid: string) {
   if (
-    (s.ruleset !== 'run-0.9.1' && s.ruleset !== 'run-0.9.2' && s.ruleset !== 'run-0.9.3') ||
+    (s.ruleset !== 'run-0.9.1' &&
+      s.ruleset !== 'run-0.9.2' &&
+      s.ruleset !== 'run-0.9.3' &&
+      s.ruleset !== 'run-0.9.4') ||
     !physical09(s, uid)
   )
     return 0
@@ -121,6 +128,31 @@ export class Ordinary091 {
     this.proc(id)
     if (p.energy < 7) a.change('energy', p.energy + 1)
   }
+  // Only the part actually paid in energy can be refunded. Independent
+  // draws may still spend their own relic's charge after that amount is exhausted.
+  private refund094(id: string, draw = false) {
+    const c = this.s.gifts091!.current
+    if (!c || !ready(this.s, id)) return
+    const pulled = draw && this.a.draw(1).length > 0
+    const used = c.refunded094 ?? 0
+    const refund = (c.paid094 ?? 0) > used && this.p.energy < 7
+    if (!pulled && !refund) return
+    this.proc(id)
+    if (refund) {
+      c.refunded094 = used + 1
+      const before = this.p.energy
+      this.p.energy++
+      this.a.events.push({
+        type: 'RESOURCE_CHANGED',
+        resource: 'energy',
+        source: 'student',
+        target: 'student',
+        relicId: id,
+        before,
+        after: this.p.energy,
+      })
+    }
+  }
   private mostExpensive(id: string, basic: boolean, off: number) {
     const { s } = this
     if (!ready(s, id)) return
@@ -128,17 +160,19 @@ export class Ordinary091 {
       cost = 0
     for (const u of s.hand) {
       if (!physical09(s, u) || (basic && !basic09(s.cards[u].id))) continue
-      if (s.ruleset === 'run-0.9.3' && s.cards[u].id === 'PE08') continue
+      if (s.ruleset === 'run-0.9.4' && !canDiscount094(s, u, off)) continue
+      if ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && s.cards[u].id === 'PE08') continue
       const { paid } = price09(s, u)
       if (paid > cost) {
         cost = paid
         top = u
       }
     }
-    if (top && this.proc(id)) this.discount(top, off)
+    if (top && this.proc(id)) this.discount(top, off, id)
   }
-  private discount(u: string, n: number) {
+  private discount(u: string, n: number, id = 'KO14') {
     const { s } = this
+    if (s.ruleset === 'run-0.9.4') return attachDiscount094(s, u, n, id)
     s.cards = { ...s.cards, [u]: { ...s.cards[u], discount: (s.cards[u].discount || 0) + n } }
   }
   // Draws recorded on the command include card, equipment and reward effects.
@@ -149,13 +183,13 @@ export class Ordinary091 {
     const write = (uids: string[]) => {
       if (!t.writing093) return
       for (const u of uids) {
-        if ((t.written093 || 0) >= 5) break
+        if ((t.written093 || 0) >= (s.ruleset === 'run-0.9.4' ? t.writing093 : 5)) break
         if (
           !s.hand.includes(u) ||
           !physical09(s, u) ||
           t['written093/' + u] ||
           face09(s, u).variableCost ||
-          price09(s, u).paid <= 0
+          (s.ruleset === 'run-0.9.4' ? !canDiscount094(s, u) : price09(s, u).paid <= 0)
         )
           continue
         t['written093/' + u] = 1
@@ -235,11 +269,16 @@ export class Ordinary091 {
       delete t.R44
       delete t.R57
     }
-    const x = this.s.ruleset === 'run-0.9.3' && id === 'PE08'
+    const x = (this.s.ruleset === 'run-0.9.3' || this.s.ruleset === 'run-0.9.4') && id === 'PE08'
     if (row09[id] && !x) delete t.R55
     if (attack) {
       t.attack091 = 1
-      if (this.s.ruleset === 'run-0.9.3' && t.empty091 && this.proc('R17')) this.a.block(7, false)
+      if (
+        (this.s.ruleset === 'run-0.9.3' || this.s.ruleset === 'run-0.9.4') &&
+        t.empty091 &&
+        this.proc('R17')
+      )
+        this.a.block(7, false)
       if (!x && spend(t, 'R69')) t.banner091 = 10
     }
   }
@@ -272,20 +311,34 @@ export class Ordinary091 {
       if (k.paid091 >= 6 && p.heat < 5 && this.proc('R12')) a.change('heat', Math.min(5, p.heat + 2))
     }
     if (basic && l.marks[this.uid]) this.draw('R14', 2)
-    if (s.ruleset === 'run-0.9.3') {
-      if (attack && t.volley093) this.refill('R18')
-      if (id !== 'PE05') t.volley093 = Number(s.gifts091?.current?.role === 'BLOCK')
+    if (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') {
+      if (attack && t.volley093) {
+        if (s.ruleset === 'run-0.9.4') this.refund094('R18', true)
+        else this.refill('R18')
+      }
+      if (id !== 'PE05' || (s.ruleset === 'run-0.9.4' && prior === 'PE05'))
+        t.volley093 = Number(s.gifts091?.current?.role === 'BLOCK')
     } else {
       if (comeback && attack && this.proc('R17')) a.block(7, false)
       if (attack && prev && face09(s, prev).kind === 'BLOCK') this.refill('R18')
     }
     if (basic) this.draw('R20')
-    if (t.empty091 && p.energy < 7 && this.proc('R23')) a.change('energy', p.energy + 1)
+    if (s.ruleset === 'run-0.9.4') {
+      if (t.empty091) this.refund094('R23')
+    } else if (t.empty091 && p.energy < 7 && this.proc('R23')) a.change('energy', p.energy + 1)
     if (row09[id] && t.settledAt === s.played.length) {
       if (this.proc('R31')) a.block(4, false)
-      if (discount > 0) this.refill('R33')
+      if (discount > 0) {
+        if (s.ruleset === 'run-0.9.4') {
+          if (attack && id.startsWith('MA')) this.refund094('R33', true)
+        } else this.refill('R33')
+      }
       if (this.proc('R61')) k.R61 = l.expression.at(-1)!
       if (this.proc('SP_MA')) s.dawn!.math = true
+    }
+    if (s.ruleset === 'run-0.9.4') {
+      if (t.paid091 && s.gifts091!.current?.role === 'SKILL') this.refund094('R53')
+      if (t.paid091 >= 3) this.refund094('R79')
     }
     if (basic && t.painted) this.draw('R35')
     if (plays.length === 1 && basic && this.proc('R55')) t.R55 = 1
@@ -297,7 +350,7 @@ export class Ordinary091 {
     if (heat > 0 && this.proc('R62')) {
       const attacked = l.records.at(-1)?.target
       const e = s.enemies.find((v) => v.hp && v.instanceId === attacked) ?? s.enemies.find((v) => v.hp)!
-      if (s.ruleset === 'run-0.9.3') a.poison(e, Math.min(3, heat))
+      if (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') a.poison(e, Math.min(3, heat))
       else {
         e.poison = (e.poison ?? 0) + Math.min(3, heat)
         a.marker('POISON', e.poison, e.instanceId)
@@ -330,7 +383,7 @@ export class Ordinary091 {
         }
       }
     }
-    if (s.ruleset !== 'run-0.9.3' && momentum >= 3 && this.proc('SP_PE')) {
+    if (s.ruleset !== 'run-0.9.3' && s.ruleset !== 'run-0.9.4' && momentum >= 3 && this.proc('SP_PE')) {
       a.nextDraw(1)
       a.nextEnergy(1)
     }
@@ -371,7 +424,7 @@ export class Ordinary091 {
     const { s, t, a } = this
     if (!this.real || !alive(s)) return
     const killed = before > 0 && e.hp === 0
-    if (before - e.hp >= 15 && this.proc('R71')) a.nextEnergy(2)
+    if (before - e.hp >= 15 && this.proc('R71')) a.nextEnergy(s.ruleset === 'run-0.9.4' ? 1 : 2)
     if (!first) return
     if (single && t.painted && !this.l.records.at(-1)?.excluded) {
       const target = other ?? e
@@ -415,6 +468,7 @@ export class Ordinary091 {
     else if (!this.k.R63 && this.proc('R63')) this.k.R63 = 6
   }
   emptyLunch(n: number, moved = false) {
+    if (n && !this.s.dawn!.lunch) delete this.k.refilled094
     if (n >= 2 && !moved && this.proc('R42')) {
       for (const e of this.s.enemies) if (e.hp && alive(this.s)) this.a.auto(e, 7, 'relic')
     }
@@ -435,7 +489,11 @@ export class Ordinary091 {
   }
   carry() {
     const { a, p } = this
-    const remaining = Math.min(6, this.s.ruleset === 'run-0.9.3' ? p.block : p.amplifiable, p.block)
+    const remaining = Math.min(
+      6,
+      this.s.ruleset === 'run-0.9.3' || this.s.ruleset === 'run-0.9.4' ? p.block : p.amplifiable,
+      p.block,
+    )
     if (remaining > 0 && this.proc('R56')) a.delay(remaining)
     if (ready(this.s, 'R60')) {
       const hit = a.events.find((v) => v.type === 'DAMAGE' && v.cause === 'counter' && v.damage > 0 && v.uid)
@@ -452,7 +510,10 @@ export class Ordinary091 {
     for (const id of ['R44', 'R60', 'R69']) if (k[id]) t[id] = spend(k, id)
     if (k.refillLunch091 === this.s.turn) {
       const d = this.s.dawn!
-      if (d.lunch < 3) this.a.marker('LUNCH', ++d.lunch)
+      if (d.lunch < 3) {
+        this.a.marker('LUNCH', ++d.lunch)
+        if (this.s.ruleset === 'run-0.9.4') k.refilled094 = 1
+      }
       delete k.refillLunch091
     }
   }

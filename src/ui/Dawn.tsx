@@ -127,7 +127,7 @@ export function Question07({ s, e }: { s: CombatState; e: Enemy }) {
 export function Record07({ s, e }: { s: CombatState; e: Enemy }) {
   const d = s.dawn
   if (!d) return null
-  const current = s.ruleset === 'run-0.9.3'
+  const current = s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4'
   const [a, b] = e.timeline ?? [0, 0]
   const camera = e.id === 'gradCamera' && !d.soloSince && (s.turn - 1) % 3 === 0
   return (

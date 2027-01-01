@@ -1,3 +1,5 @@
+import { name094 } from './wall094'
+import { regular094, row094, adjust094 } from './cards094'
 import { regular093 } from './cards093'
 import { fusion093 } from './fusion093'
 import { regular092 } from './cards092'
@@ -45,6 +47,7 @@ export {
   runRuleset091,
   runRuleset092,
   runRuleset093,
+  runRuleset094,
   isDawnRuleset,
   isFestivalRuleset,
   isAscentRuleset,
@@ -390,6 +393,8 @@ const elite = {
 }
 
 export function enemyData(id: EnemyId, ruleset: string, encounter: string): EnemyData {
+  const name = name094(encounter, id)
+  if (name) return { ...courses[id], name }
   if (!isCourseRuleset(ruleset)) return enemies[id]
   if (encounter === 'BROADCAST' && (id === 'scooter' || id === 'speaker')) return elite[id]
   return courses[id]
@@ -474,6 +479,8 @@ export const upgrades: Record<string, Card> = {
 }
 
 export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode, ruleset?: string): Card {
+  if (ruleset === 'run-0.9.4')
+    return row094[id] ? regular094(id, upgrade) : adjust094(effectiveCard(id, upgrade, mode, 'run-0.9.3'))
   if (ruleset === 'run-0.9.3') {
     if (row09[id]) return regular093(id, upgrade)
     const f = fusion093[id]

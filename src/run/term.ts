@@ -80,8 +80,14 @@ export function qualified(deck: readonly RunCard[], subject: Subject07) {
   return new Set(deck.filter((c) => original(c) && c.subject === subject).map((c) => c.baseId ?? c.id)).size
 }
 export function validDeck(deck: readonly RunCard[], ruleset: string = rules03) {
-  if (ruleset === rules09 || ruleset === rules091 || ruleset === 'run-0.9.2' || ruleset === 'run-0.9.3')
-    return validDeck09(deck, ruleset === 'run-0.9.3')
+  if (
+    ruleset === rules09 ||
+    ruleset === rules091 ||
+    ruleset === 'run-0.9.2' ||
+    ruleset === 'run-0.9.3' ||
+    ruleset === 'run-0.9.4'
+  )
+    return validDeck09(deck, ruleset === 'run-0.9.3' || ruleset === 'run-0.9.4')
   const cards = deck.filter(normal)
   if (
     ruleset === rules05 ||

@@ -1,3 +1,4 @@
+import { name094 } from '../content/wall094'
 import { fusion093 } from '../content/fusion093'
 import { subjects } from './common'
 import { Heat092 } from './v09/Hud092'
@@ -183,7 +184,11 @@ function CurrentEffects({ s }: { s: CombatState }) {
     ' ',
   ])
   const linkHelp = link
-    ? authored((s.ruleset === 'run-0.9.3' ? fusion093[link]?.link : undefined) ?? pairs07[link]?.link ?? '')
+    ? authored(
+        (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4' ? fusion093[link]?.link : undefined) ??
+          pairs07[link]?.link ??
+          '',
+      )
     : []
   const timing: Line = []
   const prep = s.lesson09?.turn
@@ -281,19 +286,21 @@ function CurrentEffects({ s }: { s: CombatState }) {
               ? !validUse091(s, { kind: 'RELIC_USE', rev: s.rev, id, uids: [] })
               : !giftOptions091(s, id).length)
           const extra =
-            g && id === 'B12'
-              ? '잔액 ' + ((s.runConfig?.cash091 ?? 0) - (s.spent091 ?? 0)) + '원'
-              : g && id === 'B17'
-                ? g.lastSubjects.map((k) => subjects[k]).join(' → ')
-                : g
-                  ? deckInfo091(
-                      id,
-                      s.runConfig!.deck,
-                      s.runConfig!.bindings091?.B19,
-                      s.runConfig!.cash091,
-                      s.ruleset,
-                    )
-                  : ''
+            g && id === 'B25'
+              ? '충전 ' + (g.cassette094 ?? 1) + '/2'
+              : g && id === 'B12'
+                ? '잔액 ' + ((s.runConfig?.cash091 ?? 0) - (s.spent091 ?? 0)) + '원'
+                : g && id === 'B17'
+                  ? g.lastSubjects.map((k) => subjects[k]).join(' → ')
+                  : g
+                    ? deckInfo091(
+                        id,
+                        s.runConfig!.deck,
+                        s.runConfig!.bindings091?.B19,
+                        s.runConfig!.cash091,
+                        s.ruleset,
+                      )
+                    : ''
           const detail = g ? extra : used || isAscentRuleset(s.ruleset) ? '' : missingPrerequisite(s, id)
           const title = g
             ? relic.displayName +
@@ -328,6 +335,11 @@ function CurrentEffects({ s }: { s: CombatState }) {
             >
               <span data-surface="light">
                 <RelicPicture id={id} used={used} />
+                {g && id === 'B25' && (
+                  <b className="mixer091" aria-hidden>
+                    {g.cassette094 ? '●○' : '○○'}
+                  </b>
+                )}
                 {id === 'B17' && !!g?.lastSubjects.length && (
                   <b className="mixer091" aria-hidden="true">
                     {[...g.lastSubjects]
@@ -416,7 +428,7 @@ export function Meters({ s, forecast }: { s: CombatState; forecast?: Spent }) {
         )
       )}
 
-      {s.ruleset === 'run-0.9.3' && !!s.lesson09?.bank.strength093 && (
+      {(s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && !!s.lesson09?.bank.strength093 && (
         <button
           type="button"
           className="status"
@@ -433,6 +445,7 @@ export function Meters({ s, forecast }: { s: CombatState; forecast?: Spent }) {
         </button>
       )}
       {s.ruleset !== 'run-0.9.3' &&
+        s.ruleset !== 'run-0.9.4' &&
         !!p.momentum &&
         (isCourseRuleset(s.ruleset) || Object.values(s.cards).some((c) => c.id === 'PE04')) &&
         status(
@@ -512,6 +525,7 @@ export function Resources({ s, forecast }: { s: CombatState; forecast?: Spent })
       {p.launcher && status('launcher', p.launcher.amount, 'counter')}
       {b &&
         s.ruleset !== 'run-0.9.3' &&
+        s.ruleset !== 'run-0.9.4' &&
         hasSubject(s, 'PE') &&
         comeback(p) &&
         status(
@@ -834,6 +848,9 @@ export function Intent05({
           <span className="move-symbol" data-cut={cancelled || undefined}>
             <Glyph icon={icon} />
           </span>
+          {s.ruleset === 'run-0.9.4' && s.config.encounter === 'CAMPUS_TEAM' && e.id === 'cleat' && (
+            <Glyph icon={cancelled ? 'broken' : 'chain'} />
+          )}
           {hit && <Effect kind="hit">{value}</Effect>}
           {penalty && (
             <span className="penalty09" aria-hidden="true">
@@ -896,7 +913,7 @@ function Status05({
 }
 
 function Confirmed({ e, s }: { e: Enemy; s: CombatState }) {
-  const target = enemies[e.id].name
+  const target = name094(s.config.encounter, e.id) ?? enemies[e.id].name
   const kind = e.id === 'korean' ? e.recordedKind : e.id === 'music' ? e.thirdKind : undefined
   const role = kind === 'ATTACK' ? '공격' : kind === 'BLOCK' ? '방어' : '유틸'
   return (

@@ -351,7 +351,8 @@ function cutOf(
       before.ruleset === runRuleset09 ||
       before.ruleset === 'run-0.9.1' ||
       before.ruleset === 'run-0.9.2' ||
-      before.ruleset === 'run-0.9.3',
+      before.ruleset === 'run-0.9.3' ||
+      before.ruleset === 'run-0.9.4',
     ...(before.lesson09 ? { lesson09: true } : {}),
     ...(actor ? { actingKind: actor.id } : {}),
     spentParts,

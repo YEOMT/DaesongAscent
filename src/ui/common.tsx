@@ -1,3 +1,4 @@
+import { labels094 } from '../content/wall094'
 import { Effect } from './Effects'
 import icons from './mintCassette/integration/icons.json'
 import { cardName } from './catalog041'
@@ -28,6 +29,7 @@ export const deckNames = {
 }
 export const subjects: Record<string, string> = { ...deckNames, BA: '기본' }
 export const encounterNames = {
+  ...labels094,
   CAMPUS_TEAM: '복도 당번',
   FIELD_TEAM: '운동장 순찰',
   STREET_TEAM: '하굣길 소동',

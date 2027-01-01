@@ -60,7 +60,8 @@ export function scene(
     before.ruleset === runRuleset09 ||
     before.ruleset === 'run-0.9.1' ||
     before.ruleset === 'run-0.9.2' ||
-    before.ruleset === 'run-0.9.3'
+    before.ruleset === 'run-0.9.3' ||
+    before.ruleset === 'run-0.9.4'
   const watch = impactClock08()
   const promise = resolution(before, events)
   const gradeCues = gradeCues09(cuts, before, events)
@@ -137,7 +138,7 @@ export function scene(
       ['BLANK', 'CRAMP', 'MED', 'BURNT'].includes(before.cards[event.uid].id),
   )
   const comebackAt =
-    before.ruleset === 'run-0.9.3' || comeback(before.student)
+    before.ruleset === 'run-0.9.3' || before.ruleset === 'run-0.9.4' || comeback(before.student)
       ? undefined
       : frames.find(([, s]) => comeback(s.student))?.[0]
   const comebackCut = comebackAt === undefined ? undefined : cuts.find((c) => c.end >= comebackAt)
@@ -724,6 +725,7 @@ export function scene(
     }
     if (
       before.ruleset !== 'run-0.9.3' &&
+      before.ruleset !== 'run-0.9.4' &&
       !reduced &&
       first &&
       age >= 0 &&
@@ -757,7 +759,7 @@ export function scene(
       const target = targetOf(hit)
       const elapsed = elapsedOf(hit)
       if (
-        before.ruleset === 'run-0.9.3' &&
+        (before.ruleset === 'run-0.9.3' || before.ruleset === 'run-0.9.4') &&
         !reduced &&
         hit.cause === 'poison' &&
         elapsed >= 0 &&
@@ -1058,7 +1060,8 @@ export function animateBattle(
         before.ruleset !== runRuleset09 &&
         before.ruleset !== 'run-0.9.1' &&
         before.ruleset !== 'run-0.9.2' &&
-        before.ruleset !== 'run-0.9.3'
+        before.ruleset !== 'run-0.9.3' &&
+        before.ruleset !== 'run-0.9.4'
           ? Math.min(delta, 50)
           : delta) * current.speed
       previous = time
@@ -1082,7 +1085,8 @@ export function animateBattle(
       before.ruleset === runRuleset09 ||
       before.ruleset === 'run-0.9.1' ||
       before.ruleset === 'run-0.9.2' ||
-      before.ruleset === 'run-0.9.3'
+      before.ruleset === 'run-0.9.3' ||
+      before.ruleset === 'run-0.9.4'
     )
       skip()
     else

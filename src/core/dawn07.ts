@@ -47,7 +47,7 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
     id = card.id
   const live = s.enemies.filter((x) => x.hp),
     many = live.length > 1
-  const rev = s.ruleset === 'run-0.9.3'
+  const rev = s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4'
   const h = rev ? (e?.poison ?? 0) : history(e),
     both = !!e?.timeline?.every(Boolean),
     poison = e?.poison ?? 0
@@ -57,6 +57,7 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
   const color = effectiveColor06(s, id),
     red = color === 'ATTACK',
     blue = color === 'BLOCK'
+  const room = s.ruleset === 'run-0.9.4' ? Math.max(0, Math.min(3 - l, p.energy - card.cost)) : 3
   const refund = !!l && !d.refund && p.energy - card.cost < 7
   const n = f.length,
     available = () => !!e && plan(s, e).hits.some((x) => x > 0)
@@ -263,18 +264,23 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
       }
     case 'HO_KO':
       return draft && (l < (s.lesson09 ? 3 : 2) || draft.kind === 'ATTACK')
-        ? { block: a, erase: draft, fill: 1, hits: draft.kind === 'ATTACK' ? [b] : [] }
+        ? { block: a, erase: draft, fill: Math.min(room, 1), hits: draft.kind === 'ATTACK' ? [b] : [] }
         : { block: a }
     case 'HO_MA':
       return { block: a, lunch: l ? 1 : 0, discount: l ? b : 0 }
     case 'HO_EN':
       return { block: a, lunch: l ? 1 : 0, delay: l ? b : 0 }
     case 'HO_SC':
-      return { all: [a + (p.heat ? b : 0)], heat: p.heat ? 1 : 0, fill: p.heat ? 1 : 0 }
+      return { all: [a + (p.heat ? b : 0)], heat: p.heat ? 1 : 0, fill: p.heat && room ? 1 : 0 }
     case 'HO_TE':
       return p.parts && l ? { hits: hits(a, 4), lunch: 1, parts: 1 } : { hits: [a, a] }
     case 'HO_AR':
-      return { block: a, hits: red && l ? [b] : [], lunch: red && l ? 1 : 0, fill: color === 'SKILL' ? 1 : 0 }
+      return {
+        block: a,
+        hits: red && l ? [b] : [],
+        lunch: red && l ? 1 : 0,
+        fill: color === 'SKILL' && room ? 1 : 0,
+      }
     case 'HO_MU':
       return { hits: hits(a, third && l ? 5 : 3), lunch: third && l ? 1 : 0 }
     case 'HO_PE':
@@ -372,7 +378,7 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
     case 'HO_ET':
       return { block: a, hits: l ? [l * b] : [], lunch: l, reward: l >= 2 ? 1 : 0 }
     case 'HO_SO': {
-      const trade = Math.min(r, 2, (s.lesson09 ? 3 : 2) - l)
+      const trade = Math.min(r, 2, room, (s.lesson09 ? 3 : 2) - l)
       return { block: a, trade, fill: trade, draw: l === (s.lesson09 ? 3 : 2) ? 1 : 0 }
     }
     case 'ET_SO':

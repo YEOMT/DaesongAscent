@@ -127,7 +127,10 @@ export function useAim(
     report(undefined)
   }, [release, set])
   const blocked = () =>
-    busy || !!page.current?.closest('[hidden]') || !!document.querySelector('dialog[open]')
+    busy ||
+    !!(s.lesson09?.v094 && s.lesson09.pending) ||
+    !!page.current?.closest('[hidden]') ||
+    !!document.querySelector('dialog[open]')
   function detail(uid: string) {
     if (blocked()) return
     inspect(uid)

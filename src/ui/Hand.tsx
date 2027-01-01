@@ -526,14 +526,18 @@ export function Hand({
                   <span data-tone="resource">
                     <Glyph
                       icon={
-                        s.lesson09 && s.cards[aim.uid].id === 'PE14'
-                          ? 'momentum'
-                          : s.cards[aim.uid].id.startsWith('TE')
-                            ? 'parts'
-                            : 'heat'
+                        s.lesson09?.v094 && s.cards[aim.uid].id.startsWith('HO')
+                          ? 'Room.lunch'
+                          : s.lesson09 && s.cards[aim.uid].id === 'PE14'
+                            ? 'momentum'
+                            : s.cards[aim.uid].id.startsWith('TE')
+                              ? 'parts'
+                              : 'heat'
                       }
                     />
-                    {n === 0 ? '사용 안 함' : n + ' 사용'}
+                    {n === 0
+                      ? '사용 안 함'
+                      : n + (s.lesson09?.v094 && s.cards[aim.uid].id.startsWith('HO') ? ' 보관' : ' 사용')}
                   </span>
                 ) : mode === 'paid' ? (
                   <span data-tone="pay">

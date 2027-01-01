@@ -1,3 +1,4 @@
+import { newEvent094, event094, night094 } from './events094'
 import { transformAllowed091 } from './gifts091'
 import { is091 } from './types'
 import { isRiskEvent08, riskCandidates08, riskStep08 } from './events08'
@@ -100,7 +101,7 @@ export function openSchool05(s: PageRun, kind: Room05['kind']) {
   switch (kind) {
     case 'event': {
       const canFight = isStoryRun(s) && questionBattle(s)
-      const id = isStoryRun(s)
+      let id = isStoryRun(s)
         ? prospective071(
             s,
             canFight,
@@ -108,6 +109,11 @@ export function openSchool05(s: PageRun, kind: Room05['kind']) {
           )
         : sample05(s, 'scene', candidates05(s), 1)[0]
       if (!id) throw Error('유효한 사건이 없습니다.')
+      if (s.ruleset === 'run-0.9.4') {
+        const single = isStory071(id) ? rules071.stories[id].kind === 'single' : !isRiskEvent08(id)
+        if (single && night094(s)) id = 'E104'
+        if (newEvent094(id)) r.canFight = canFight
+      }
       if (isStoryRun(s) && isStory071(id)) {
         arrive071(s, r, id, canFight)
         break
@@ -159,6 +165,8 @@ export function openSchool05(s: PageRun, kind: Room05['kind']) {
 export function schoolStep05(s: PageRun, a: SchoolAction): 'done' | 'stay' | 'fight' | false {
   const r = s.room
   if (!r || s.phase !== 'SCHOOL' || r.visitId !== a.visitId || s.visitId !== a.visitId) return false
+  if (s.ruleset === 'run-0.9.4' && r.kind === 'event' && r.eventId && newEvent094(r.eventId))
+    return event094(s, r, r.eventId, a)
   if (is08(s) && r.kind === 'event' && r.eventId && isRiskEvent08(r.eventId))
     return riskStep08(s, r, r.eventId, a)
   if (isStoryRun(s) && r.kind === 'event' && r.eventId && isStory071(r.eventId))

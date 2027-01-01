@@ -1,16 +1,10 @@
+import { activeRelics094, gifts094 } from '../content/relics094'
+import { snapshot094, steps094 } from './unlock08'
 import learning from '../data08/learning.json'
 import layout from '../data08/layout.json'
 import pool from '../data08/pool.json'
 import research from '../data08/research.json'
-import {
-  free092,
-  newTransfer092,
-  snapshot092,
-  steps092,
-  type Transfer092,
-  snapshot091,
-  steps091,
-} from './unlock08'
+import { free092, newTransfer092, type Transfer092, snapshot091, steps091 } from './unlock08'
 import unlocks from '../data091/unlocks091.json'
 import { activeRelics091, gifts091 } from '../content/relics091'
 import { activeRelics092 } from '../content/relics092'
@@ -18,6 +12,7 @@ import { activeRelics092 } from '../content/relics092'
 export type Study08 = {
   version?: '0.9.2'
   transfer092?: Transfer092
+  firstExam094?: (1 | 2)[]
   lp: number
   owned: string[]
   rp: number
@@ -27,7 +22,10 @@ export type Study08 = {
   cover: string
 }
 export type StudyAction08 = { kind: 'BUY' | 'CLAIM' | 'EQUIP'; id: string }
-export type LearningEntry08 = { floor: number; type: 'clear' | 'elite' | 'boss' | 'riskPaid' }
+export type LearningEntry08 = {
+  floor: number
+  type: 'clear' | 'elite' | 'boss' | 'riskPaid' | 'once094:firstExam'
+}
 
 export function blankStudy08(): Study08 {
   return {
@@ -60,6 +58,10 @@ export function due08(log: readonly LearningEntry08[]) {
     counted.add(key)
     const stage = Math.floor((floor - 1) / 20)
     switch (type) {
+      case 'once094:firstExam':
+        if (floor !== 20) throw Error('최초 시험 층 오류')
+        credits.milestones++
+        break
       case 'clear':
         if (rules.milestones[stage].includes(floor)) credits.milestones += rules.milestoneReward
         break
@@ -82,7 +84,7 @@ export function due08(log: readonly LearningEntry08[]) {
 }
 
 export const nodes08 = new Map(steps091.map((n) => [n.id, n]))
-export const nodes092 = new Map(steps092.map((n) => [n.id, n]))
+export const nodes092 = new Map(steps094.map((n) => [n.id, n]))
 export function parent092(id: string) {
   if (id === 'SO') return 'mind'
   return nodes092.get(id)?.parent ?? parent08(id)
@@ -106,13 +108,14 @@ export function route08(s: Study08, id: string) {
 
 const ids = new Map([
   ...Object.keys(pool.cards).map((id) => [id, research.key + '/card/' + id] as const),
-  ...[...activeRelics092, ...Object.keys(unlocks.legacyReplacement)].map(
+  ...[...activeRelics094, ...Object.keys(unlocks.legacyReplacement)].map(
     (id) => [id, research.key + '/relic/' + id] as const,
   ),
 ])
 const raw = new Map([...ids].map(([id, key]) => [key, id]))
 const legacyIds = new Set([...Object.keys(pool.cards), ...Object.keys(pool.relics)])
-const acquiredOnly = new Set([...pool.baseCards, ...unlocks.discoverOnAcquire])
+const acquiredOnly = new Set([...pool.baseCards, ...unlocks.discoverOnAcquire, ...gifts094])
+export const capacity094 = Object.keys(pool.cards).length + activeRelics094.length
 export const capacity092 = Object.keys(pool.cards).length + activeRelics092.length
 export const capacity091 = Object.keys(pool.cards).length + activeRelics091.length
 
@@ -123,7 +126,7 @@ const families = new Map(
 const score = (known: Iterable<string>) => new Set(Array.from(known, (key) => families.get(key) ?? key)).size
 
 function rights08(s: Study08) {
-  const rights = s.transfer092 ? snapshot092(s.owned, s.transfer092) : snapshot091(s.owned)
+  const rights = s.transfer092 ? snapshot094(s.owned, s.transfer092) : snapshot091(s.owned)
   const legacy = Object.entries(unlocks.legacyReplacement)
     .filter(([, next]) => rights.relics.includes(next))
     .map(([old]) => old)
@@ -133,7 +136,7 @@ function rights08(s: Study08) {
     ...rights.fusions,
     ...rights.relics,
     ...legacy,
-    ...gifts091,
+    ...(s.transfer092 ? gifts094 : gifts091),
     ...pool.eventRelics,
     ...rights.subjects.map((k) => 'SP_' + k),
   ])
@@ -176,9 +179,16 @@ export function validateStudy08(s: Study08) {
     !uniqueList(s.discoveries) ||
     !uniqueList(s.pending) ||
     s.rp !== score(s.discoveries) ||
-    s.rp > (s.transfer092 ? capacity092 : capacity091)
+    s.rp > (s.transfer092 ? capacity094 : capacity091)
   )
     throw Error('발견 기록 오류')
+  if (
+    s.firstExam094 !== undefined &&
+    (!Array.isArray(s.firstExam094) ||
+      s.firstExam094.some((v) => v !== 1 && v !== 2) ||
+      new Set(s.firstExam094).size !== s.firstExam094.length)
+  )
+    throw Error('최초 시험 기록 오류')
   const rights = rights08(s)
   if (
     s.discoveries.some((key) => !rights.has(raw.get(key) ?? '')) ||

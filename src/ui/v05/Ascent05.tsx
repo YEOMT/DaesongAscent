@@ -1,3 +1,4 @@
+import { name094 } from '../../content/wall094'
 import { ExamGifts091, CardPick091 } from '../Gifts091'
 import { is091, replacement091, mustTake091 } from '../../run'
 import palette from '../../data08/palette.json'
@@ -330,7 +331,8 @@ export function Ascent05({
                   '과열'
                 ) : (
                   <>
-                    {enemies[s.result.source].name} · {actionName(s.ruleset, s.result.move)}
+                    {name094(s.encounter ?? '', s.result.source) ?? enemies[s.result.source].name} ·{' '}
+                    {actionName(s.ruleset, s.result.move)}
                   </>
                 )}
                 {lastBlow(s.events)}
@@ -439,6 +441,7 @@ export function Ascent05({
               <>
                 <div style={{ display: 'contents' }} inert={first && phase === 'STARTER'}>
                   <Map05
+                    final094={s.ruleset === 'run-0.9.4'}
                     modern={is08(s)}
                     page={publicMap05(s)}
                     reduced={reduced}

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { enemyData, type CombatState, type Command } from '../core'
-import { face09 } from '../core/lesson09'
+import { face09, price09, validSharing094 } from '../core/lesson09'
+import { row094, description094 } from '../content/cards094'
 import { row093 } from '../content/cards093'
 import { row092 } from '../content/cards092'
 import { Glyph } from './Glyph'
@@ -43,6 +44,9 @@ export function Selection09({ s, submit }: { s: CombatState; submit: (c: Command
   const { kind, candidates, min, max, plan092 } = s.lesson09!.pending!
   if (plan092) return <SocietyChoice s={s} submit={submit} />
   const id = kind.slice(0, 4)
+  const wall = s.lesson09!.v094
+  const row = wall ? row094[id] : s.ruleset === 'run-0.9.3' ? (row093[id] ?? row09[id]) : row09[id]
+  const plus = s.lesson09!.turn['up/' + id] || 0
   function pick(u: string) {
     if (max === 1 && min === 1) {
       send([u])
@@ -57,18 +61,18 @@ export function Selection09({ s, submit }: { s: CombatState; submit: (c: Command
     <div className="choice09" role="dialog" aria-modal="true" aria-labelledby="ask09">
       <section>
         <h2 id="ask09">
-          {(s.ruleset === 'run-0.9.3' ? (row093[id] ?? row09[id]) : row09[id]).name}{' '}
-          {kind.endsWith('aim') && <small> · 작동 대상</small>}
+          {row.name}
+          {wall && plus ? '+' : ''} {kind.endsWith('aim') && <small> · 작동 대상</small>}
           {actions[kind] && <small> · {actions[kind]}</small>}
         </h2>
-        <p>{(s.ruleset === 'run-0.9.3' ? (row093[id] ?? row09[id]) : row09[id]).effect}</p>
+        <p>{wall ? description094(id, plus) : row.effect}</p>
         <div>
           {candidates.map((u, i) => {
             const card = s.cards[u] && face09(s, u),
               enemy = s.enemies.find((v) => v.instanceId === u),
               order = chosen.indexOf(u) + 1
             return (
-              <button key={u} autoFocus={!i} aria-pressed={!!order} onClick={() => pick(u)}>
+              <button key={u} data-choice={u} autoFocus={!i} aria-pressed={!!order} onClick={() => pick(u)}>
                 {order > 0 && <b>{order} · </b>}
                 {card
                   ? card.name + (s.cards[u].upgrade ? '+' : '')
@@ -76,7 +80,8 @@ export function Selection09({ s, submit }: { s: CombatState; submit: (c: Command
                     (enemy ? enemyData(enemy.id, s.ruleset, s.config.encounter).name + ' · ' + enemy.hp : u))}
                 {card && (
                   <small>
-                    {card.variableCost ?? card.cost} 정신력{s.cards[u].processed ? ' · 가공' : ''}
+                    {card.variableCost ?? (wall && s.hand.includes(u) ? price09(s, u).paid : card.cost)}{' '}
+                    정신력{s.cards[u].processed || (wall && s.lesson09!.marks[u]) ? ' · 가공' : ''}
                     {s.hand.includes(u) ? ' · 손 ' + (s.hand.indexOf(u) + 1) : ''}
                   </small>
                 )}
@@ -85,7 +90,11 @@ export function Selection09({ s, submit }: { s: CombatState; submit: (c: Command
           })}
         </div>
         {(max !== 1 || min !== 1) && (
-          <button className="primary" disabled={chosen.length < min} onClick={() => send(chosen)}>
+          <button
+            className="primary"
+            disabled={chosen.length < min || (kind === 'ET04' && !validSharing094(s, chosen))}
+            onClick={() => send(chosen)}
+          >
             선택 완료 {chosen.length} / {max}
           </button>
         )}
@@ -134,12 +143,14 @@ function SocietyChoice({ s, submit }: { s: CombatState; submit: (c: Command) => 
   const { step, play, tally, choices } = plan092!
   const [selected, mark] = useState<string[]>([])
   const root = useRef<HTMLDivElement>(null)
+  const wall = s.lesson09!.v094
   const name =
     kind === 'VOTE092'
       ? '국민투표'
       : kind === 'TRADE092'
         ? '교역권 ' + s.dawn!.trade + '장'
-        : (s.ruleset === 'run-0.9.3' ? (row093[kind] ?? row092[kind]) : row092[kind]).name
+        : (wall ? row094[kind] : s.ruleset === 'run-0.9.3' ? (row093[kind] ?? row092[kind]) : row092[kind])
+            .name
   const up = play ? s.cards[play.uid]?.upgrade : 0
   useEffect(() => {
     const first = root.current?.querySelector<HTMLButtonElement>('button')
@@ -194,7 +205,9 @@ function SocietyChoice({ s, submit }: { s: CombatState; submit: (c: Command) => 
       <section>
         <h2 id="civic092">{name}</h2>
         <p>
-          {steps092[step]}{' '}
+          {s.ruleset === 'run-0.9.4' && step === 'market'
+            ? '장날 · 다른 기본기 두 종류 −1, 첫 피해·방어 +5'
+            : steps092[step]}{' '}
           {tally && (
             <span className="count092" aria-label={'공격 ' + tally.attack + '표, 방어 ' + tally.block + '표'}>
               <Glyph icon="attack" />
@@ -220,11 +233,14 @@ function SocietyChoice({ s, submit }: { s: CombatState; submit: (c: Command) => 
                 {card
                   ? card.name + (s.cards[u].upgrade ? '+' : '')
                   : u === 'draw'
-                    ? (up ? 3 : 2) + '장 뽑기'
-                    : action092[u]}
+                    ? (up ? 3 : 2) + Number(!!wall) + '장 뽑기'
+                    : wall && u === 'echo' && up
+                      ? '기본기 두 번 더'
+                      : action092[u]}
                 {card && (
                   <small>
-                    정신력 {card.variableCost ?? card.cost}
+                    정신력{' '}
+                    {card.variableCost ?? (wall && s.hand.includes(u) ? price09(s, u).paid : card.cost)}
                     {s.cards[u].processed ? ' · 가공' : ''}
                   </small>
                 )}
