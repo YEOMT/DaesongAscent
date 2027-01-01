@@ -1,4 +1,5 @@
 import { passed09, type Exam09 } from '../../core/exam09'
+import updates from '../../data092/exams092.json'
 import exams from '../../data09/exams.json'
 import { Glyph } from '../Glyph'
 import './exam09.css'
@@ -28,6 +29,16 @@ function progress(q: Exam09) {
     case 'MA':
       return '식 완성 ' + v('mathBonus') + '/1'
     case 'SC':
+      if (q.science092)
+        return (
+          '발열 ' +
+          Number(v('heatRaised') > 0) +
+          '/1 · 냉각 ' +
+          Number(v('spentHeat') > 0) +
+          '/1 또는 과열 ' +
+          v('overheated') +
+          '/3'
+        )
       return '지불 ' + v('paidLife') + (v('spentHeat') ? '/2' : '/4') + ' · 열 사용 ' + v('spentHeat') + '/1'
     case 'HI':
       return '자연 독 ' + v('poisonTurns') + '/2'
@@ -44,6 +55,8 @@ function progress(q: Exam09) {
     case 'ET':
       return '약속 ' + v('promiseTurns') + '/2 · 신뢰 사용 ' + v('spentAfterKept') + '/1'
     case 'SO':
+      if (q.society092)
+        return '사회 적용 ' + Number(v('socialBasic') > 0) + '/1 · 기본기 ' + v('realBasics') + '/2'
       return '거래 ' + Number(!!v('trade')) + '/1 → 기본기 ' + v('basicSinceTrade') + '/2'
   }
 }
@@ -51,7 +64,8 @@ function progress(q: Exam09) {
 export function ExamStrip09({ exam: q, turn }: { exam: Exam09; turn: number }) {
   const p = q.pending
   const date = turn % 4 === 3 ? '이번 턴 제출' : '제출까지 ' + (3 - (turn % 4)) + '턴'
-  const title = exams[q.code].line
+  const title =
+    q.science092 || q.society092 ? updates.find((row) => row.code === q.code)!.line : exams[q.code].line
   const result = p?.ok ? '통과 · 정신력 +1 · 추가 뽑기 1' : '미달 · 대비 방어 ' + (p?.reserve ?? 0)
   return (
     <div className="exam-hint08 exam09" role="status" aria-atomic="true">

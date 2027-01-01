@@ -54,6 +54,10 @@ function recordedHits(events: readonly CombatEvent[], from: number) {
   return hits
 }
 export function lastBlow(events: readonly CombatEvent[]) {
+  const fatal = events.findLast(
+    (e) => e.type === 'RESOURCE_CHANGED' && e.source === 'overheat' && e.resource === 'hp' && e.after === 0,
+  )
+  if (fatal?.type === 'RESOURCE_CHANGED') return ' · 잔열로 체력 −' + fatal.before
   const index = events.findLastIndex((e) => e.type === 'ENEMY_ACTED')
   if (index < 0) return ''
   const hits = recordedHits(events, index)
@@ -277,9 +281,12 @@ function logLine(e: CombatEvent, state: CombatState, events: readonly CombatEven
         <>
           {name(e.target)}{' '}
           <Effect kind={kind}>
+            {e.source === 'overheat' ? '과열 · ' : e.source === 'cooling' ? '자연 냉각 · ' : ''}
             {resources[e.resource]}{' '}
-            {e.resource === 'hp' ? Math.abs(delta) + (delta > 0 ? ' 회복' : ' 지불') : ''} {Number(e.before)}{' '}
-            → {Number(e.after)}
+            {e.resource === 'hp'
+              ? Math.abs(delta) + (delta > 0 ? ' 회복' : e.source === 'overheat' ? ' 손실' : ' 지불')
+              : ''}{' '}
+            {Number(e.before)} → {Number(e.after)}
           </Effect>
         </>
       )

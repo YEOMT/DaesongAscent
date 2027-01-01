@@ -11,6 +11,14 @@ import {
   trigger091,
   wallet091,
 } from './gifts091'
+import {
+  beginSocietyPlay092,
+  afterSocietyPlay092,
+  routeReady092,
+  selection092,
+  spendTrade092,
+  societyCard092,
+} from './society092'
 import { physical09 } from './lesson09'
 const revisedTriggers091 = new Set(
   'R03 R04 R05 R06 R07 R08 R11 R12 R14 R15 R17 R18 R20 R23 R25 R26 R27 R29 R30 R31 R32 R33 R34 R35 R36 R39 R41 R42 R44 SP_KO SP_MA SP_EN SP_SC SP_TE SP_AR SP_MU SP_PE SP_HI SP_HO'.split(
@@ -19,6 +27,7 @@ const revisedTriggers091 = new Set(
 )
 import { LessonBattle } from './battle09'
 import { basic09, row09 } from '../content/cards09'
+import { cool092 } from './science092'
 import { fact09 } from './exam09'
 import { beat09 } from './lesson09'
 import { relicStep071, type StorySignal071 } from './relics071'
@@ -356,6 +365,18 @@ class Resolution {
     if (d.trade === before) return false
     if (this.s.lesson09) fact09(this.s, 'trade')
     this.marker('TRADE', d.trade)
+    if (this.s.lesson09?.society092) {
+      const spent = before - d.trade
+      if (spent < 0 && this.relic('R46') && d.trade < 3) {
+        d.trade++
+        this.marker('TRADE', d.trade)
+      }
+      if (spent > 0) {
+        d.flags.push('trade')
+        if (spent === 3 && this.relic('SP_SO')) d.nextTrade = 1
+      }
+      return true
+    }
     if (change > 0 && this.relic('R46')) this.block(4, false)
     if (change < 0) {
       d.flags.push('trade')
@@ -1362,7 +1383,7 @@ class Resolution {
     if (p.hp * 2 <= p.maxHp && (p.hp + amount) * 2 > p.maxHp && this.link('SC_PE')) this.block(5, false)
     if (this.link('TE_SC')) a.upgradeDraw = true
     if (this.link('EN_SC')) a.exchange = true
-    if (this.relic('R02')) this.block(3, false)
+    if (!s.lesson09?.science092 && this.relic('R02')) this.block(3, false)
   }
 
   private clearUpgrade(uid: string) {
@@ -1984,7 +2005,23 @@ class Resolution {
     lesson.extra(this.events.filter((v) => v.type === 'DRAW').length)
     if (s.lesson09!.turn.stop && !s.lesson09!.pending && s.phase === 'PLAYER') this.endTurn()
   }
-  play(c: Play) {
+  society092(play?: Play, uids?: string[]) {
+    const { s } = this,
+      l = s.lesson09!,
+      prev = l.pending?.plan092
+    delete l.pending
+    if (uids && !uids.length) return
+    const c = prev?.play ?? play,
+      choices = [...(prev?.choices ?? []), ...(uids ?? [])]
+    const next = selection092(s, c, choices)
+    if (next) {
+      l.pending = next
+      return
+    }
+    if (c) this.play(c, choices)
+    else spendTrade092(s, choices, (n) => this.credit(n))
+  }
+  play(c: Play, answers092: string[] = []) {
     const { s, events } = this
     const p = s.student
     const uid = c.uid
@@ -1996,6 +2033,15 @@ class Resolution {
       this.lunchBefore = s.dawn.flags.includes('lunch')
     }
     if (s.festival) this.payment06 = cost06(s, uid)
+    const social092 = s.lesson09?.society092
+      ? beginSocietyPlay092(
+          s,
+          uid,
+          answers092,
+          (id) => this.relic(id),
+          (key, n) => this.marker(key, n),
+        )
+      : undefined
     if (s.gifts091) {
       if (s.gifts091.selected.R32?.includes(uid)) c = { ...c, repeat091: true }
       startCard091(s, uid, card.kind, card.target === 'all', this.payment06!)
@@ -2034,6 +2080,7 @@ class Resolution {
     s.played.push(uid)
     events.push({
       type: 'CARD_PLAYED',
+      ...(social092?.length ? { social092 } : {}),
       uid,
       cardId,
       source: 'student',
@@ -2436,6 +2483,7 @@ class Resolution {
     const { s, events } = this,
       p = s.student,
       adv = s.advanced
+    if (s.lesson09?.society092) afterSocietyPlay092(this.lesson(uid).a)
     if (s.gifts091 && !row09[card.id] && !basic09(card.id))
       this.lesson(uid).fusionFinish091(card, this.payment06!.discount ?? 0)
     for (const other of this.otherScraps) if (s.phase === 'RESOLVING') this.scrapReaction(other)
@@ -2795,8 +2843,12 @@ class Resolution {
     if (submitting) {
       this.releaseReserve()
       if (s.phase !== 'ENEMY') return
-      finishExam09(s, events)
     }
+    if (s.lesson09?.science092) {
+      cool092(s, events)
+      if (s.phase !== 'ENEMY') return
+    }
+    if (submitting) finishExam09(s, events)
     const announced = s.enemies.map((e) => (isVisitorMove(e.intent) ? plan(s, e) : undefined))
     s.phase = 'ENEMY'
     let drawPenalty = 0
@@ -3156,6 +3208,13 @@ class Resolution {
   result(): Result {
     const { s: state, events, origin } = this
     const phase = state.phase
+    if (state.lesson09?.society092) {
+      if (phase === 'WON' || phase === 'LOST') {
+        state.lesson09.society092 = { routes: [] }
+        state.dawn!.trade = 0
+        delete state.lesson09.pending
+      } else routeReady092(state)
+    }
     if (state.exam09 && phase !== 'WON' && phase !== 'LOST' && !events.some((e) => e.type === 'TURN_CHANGED'))
       collectExam09(state, events)
     if (phase === 'LOST' || phase === 'WON') {
@@ -3198,7 +3257,15 @@ export function applyCommand(s: CombatState, c: Command): Result {
   const error = validate(s, c)
   if (error) return { ok: false, state: s, events: [], error }
   const resolution = new Resolution(s)
-  if (c.kind === 'PLAY') resolution.play(c)
+  if (c.kind === 'TRADE092') resolution.society092()
+  else if (
+    c.kind === 'PLAY' &&
+    s.lesson09?.society092 &&
+    (societyCard092(s.cards[c.uid].id) || basic09(s.cards[c.uid].id))
+  )
+    resolution.society092(c)
+  else if (c.kind === 'DISCARD' && s.lesson09?.pending?.plan092) resolution.society092(undefined, c.uids)
+  else if (c.kind === 'PLAY') resolution.play(c)
   else if (c.kind === 'RELIC_USE') resolution.useGift(c)
   else if (c.kind === 'DISCARD' && s.lesson09?.pending) resolution.select09(c.uids)
   else if (c.kind === 'DISCARD' || c.kind === 'CHOOSE' || c.kind === 'PAINT') resolution.continue06(c)

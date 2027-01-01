@@ -1,7 +1,26 @@
-import { applyStudy08, blankStudy08, discover08, due08, type StudyAction08 } from './study08'
+import {
+  applyStudy08,
+  blankStudy092,
+  migrateStudy092,
+  discover08,
+  due08,
+  type StudyAction08,
+} from './study08'
+import type { Transfer092 } from './unlock08'
 import { migrateRun08 } from './progress08'
 import { canCraft05, fusionOptions05 } from './pool05'
-import { applyRun, start04, start05, start06, start07, start071, start08, start09, start091 } from './engine'
+import {
+  applyRun,
+  start04,
+  start05,
+  start06,
+  start07,
+  start071,
+  start08,
+  start09,
+  start092,
+  start091,
+} from './engine'
 import { blankProfile, fullXp07, openedAt, settlement, validateProfile } from './profile'
 import { RUN_KEY, commitRun, exportRun, loadRun, newRunId, replayRun, type RunSlot } from './save'
 import {
@@ -10,6 +29,7 @@ import {
   is071,
   is08,
   is09,
+  is092,
   is091,
   is07,
   subjects07,
@@ -39,6 +59,17 @@ export type Device = {
   profileError?: string
 }
 class InvalidProfile extends Error {}
+
+const migrationKey092 = (id: string) => [id, 'migration', '0.9.2']
+function matchesTransfer(t: Transfer092 | undefined, v: unknown) {
+  return (
+    !!t &&
+    !!v &&
+    typeof v === 'object' &&
+    Object.keys(v).length === 5 &&
+    Object.entries(t).every(([key, value]) => Object.hasOwn(v, key) && v[key as keyof typeof v] === value)
+  )
+}
 
 // All writers acquire the same three stores. The browser serializes overlapping
 // read/write transactions across tabs, including initial profile creation.
@@ -88,7 +119,7 @@ function transact<T>(
             if (first.result === undefined) {
               if (second.result !== undefined || other.result !== undefined)
                 throw new InvalidProfile('기기 프로필을 찾지 못했습니다.')
-              const p = { ...blankProfile(newRunId()), study: blankStudy08() }
+              const p = { ...blankProfile(newRunId()), study: blankStudy092() }
               profiles.add(p, key)
               result = fn(p, undefined, tx)
             } else {
@@ -97,29 +128,56 @@ function transact<T>(
               } catch {
                 throw new InvalidProfile('기기 연구 기록을 읽을 수 없어 원본을 보존했습니다.')
               }
-              const expanded = {
+              const expanded: Profile = {
                 graduated: [],
                 graduations: 0,
                 ...first.result,
                 xp: fullXp07(first.result.xp),
               }
-              if (!expanded.study) {
-                const previous = seat === 1 ? second.result : other.result
-                // Replay before importing any discoveries. Corrupt bytes are never
-                // replaced, even if the user later plays in the other slot.
-                const valid = decodeSlot(expanded, previous, 1)
-                if (!valid.error) {
-                  expanded.study = migrateRun08(expanded, valid.state ?? undefined)
-                  expanded.studyNotice = !!previous || !!valid.state || expanded.rev > 0
-                  profiles.put(expanded, key)
-                } else expanded.study = blankStudy08()
+              // Read the profile, both slots and migration key under the same
+              // lock. Even a second tab starting during this upgrade sees the
+              // receipt and the new balance together, or neither after abort.
+              const receipts = tx.objectStore('receipts')
+              const migration = migrationKey092(expanded.profileId)
+              const saved = receipts.get(migration)
+              saved.onsuccess = () => {
+                try {
+                  const marker = expanded.study?.transfer092
+                  if (marker) {
+                    // A fresh device has no predecessor and no migration receipt.
+                    if (
+                      marker.origin === 'fresh'
+                        ? saved.result !== undefined
+                        : !matchesTransfer(marker, saved.result)
+                    )
+                      throw new InvalidProfile('학습 이관 영수증과 기록이 일치하지 않습니다.')
+                  } else {
+                    if (saved.result !== undefined)
+                      throw new InvalidProfile('학습 이관 원본과 영수증을 함께 복구해 주세요.')
+                    const previous = seat === 1 ? second.result : other.result
+                    if (!expanded.study) {
+                      const old = decodeSlot(expanded, previous, 1)
+                      if (old.error)
+                        throw new InvalidProfile('기존 등반 기록을 확인할 수 없어 원본을 보존했습니다.')
+                      expanded.study = migrateRun08(expanded, old.state ?? undefined)
+                      expanded.studyNotice = !!previous || !!old.state || expanded.rev > 0
+                    }
+                    try {
+                      expanded.study = migrateStudy092(expanded.study)
+                      expanded.rev++
+                      validateProfile(expanded)
+                    } catch {
+                      throw new InvalidProfile('학습 이관에 실패해 원본을 보존했습니다.')
+                    }
+                    receipts.add(expanded.study.transfer092!, migration)
+                    profiles.put(expanded, key)
+                  }
+                  result = fn(expanded, second.result, tx, other.result, prior?.result !== undefined)
+                } catch (error) {
+                  tx.abort()
+                  reject(error)
+                }
               }
-              if (
-                Object.keys(first.result.xp).length !== subjects07.length ||
-                first.result.graduations === undefined
-              )
-                profiles.put(expanded, key)
-              result = fn(expanded, second.result, tx, other.result, prior?.result !== undefined)
             }
           } catch (error) {
             tx.abort()
@@ -207,6 +265,8 @@ function decodeSlot(profile: Profile, a: Active | undefined, seat: Seat): RunSlo
     )
       throw Error('정규 등반 정보가 맞지 않습니다.')
     if (is08(state)) {
+      if (is092(state) && !matchesTransfer(profile.study?.transfer092, state.transfer092))
+        throw Error('저장된 이전 권리가 맞지 않습니다.')
       if (!state.learned.every((id) => profile.study?.owned.includes(id)))
         throw Error('저장된 학습 내역이 맞지 않습니다.')
       return { state, raw: a.raw, error: null, unavailable: false }
@@ -303,7 +363,7 @@ export async function commitDevice(
       next.runId === previous?.runId ||
       exportRun(
         is091(next)
-          ? start091(next.seed, next.runId, d.profile, 'regular', d.seat)
+          ? (is092(next) ? start092 : start091)(next.seed, next.runId, d.profile, 'regular', d.seat)
           : (is09(next)
               ? start09
               : is08(next)

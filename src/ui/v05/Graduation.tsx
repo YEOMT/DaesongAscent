@@ -1,7 +1,7 @@
 import { Glyph } from '../Glyph'
 import { internReady091, is091 } from '../../run'
 import { RelicPicture } from '../Art041'
-import { relics091 } from '../../content/relics091'
+import { relicListing } from '../v09/revision'
 import { is08 } from '../../run'
 import { useState } from 'react'
 import {
@@ -116,7 +116,7 @@ export function Major07({ s, send }: Props) {
                           <Glyph icon={need091[major]} /> 발동 조건 부족
                         </span>
                       )}{' '}
-                      {relics091['SP_' + major].effect}
+                      {relicListing(s.ruleset)['SP_' + major].effect}
                     </small>
                   ) : (
                     <small>

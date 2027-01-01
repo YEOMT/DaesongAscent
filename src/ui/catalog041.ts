@@ -1,4 +1,6 @@
-import { relics091 } from '../content/relics091'
+import { relicListing, current092, isRev09, hasGifts } from './v09/revision'
+import { catalog092, description092 } from '../content/cards092'
+import { summary092 } from './v09/copy092'
 import { describe08 } from './v08/copy08'
 import { row09, description09 } from '../content/cards09'
 import { ink09, summary09 } from './v09/copy09'
@@ -12,7 +14,6 @@ import {
   effectiveCard,
   isBuildRuleset,
   runRuleset08,
-  runRuleset09,
   runRuleset071,
   type Card,
 } from '../core'
@@ -66,16 +67,16 @@ export function upgradeName(id: string, upgrade = 0, temporaryUpgrade = false) {
   return temporaryUpgrade ? '임시' : upgrade ? '강화' : ''
 }
 export function cardName(id: string, ruleset?: string, up: number | boolean = 0) {
-  if ((ruleset === runRuleset09 || ruleset === 'run-0.9.1') && row09[id])
-    return row09[id].name + (up ? '+' : '')
+  const rows = current092(ruleset) ? catalog092 : row09
+  if (isRev09(ruleset) && rows[id]) return rows[id].name + (up ? '+' : '')
   const current = isBuildRuleset(ruleset) && cardUI[id]
   const name = skinName(id, displayHero, current ? current.displayName : (cards[id]?.name ?? id))
   return name + (upgradeName(id, Number(up)) && !name.endsWith('+') ? '+' : '')
 }
 export function relicView(id: string, ruleset?: string): (typeof relicUI)[string] {
-  const row = relics091[id]
+  const row = relicListing(ruleset)[id]
   const legacy = relicUI[id]
-  if (!row || row.decision === '제외' || (legacy && ruleset !== 'run-0.9.1')) return legacy
+  if (!row || row.decision === '제외' || (legacy && !hasGifts(ruleset))) return legacy
   return {
     id,
     displayName: row.name,
@@ -89,7 +90,7 @@ export function relicView(id: string, ruleset?: string): (typeof relicUI)[string
   }
 }
 export function relicName(id: string, ruleset?: string) {
-  if (ruleset === 'run-0.9.1' || !relicUI[id]) {
+  if (hasGifts(ruleset) || !relicUI[id]) {
     const view = relicView(id, ruleset)
     if (view) return view.displayName
   }
@@ -167,7 +168,9 @@ export function cardView({
   temporaryUpgrade,
   processed = 0,
 }: CardIdentity) {
-  const modern = (ruleset === runRuleset09 || ruleset === 'run-0.9.1') && row09[id]
+  const modern = isRev09(ruleset) && (current092(ruleset) ? catalog092 : row09)[id]
+  const describe = current092(ruleset) ? description092 : description09
+  const summarize = current092(ruleset) ? summary092 : summary09
   const state = modern
     ? temporaryUpgrade
       ? '임시'
@@ -185,11 +188,11 @@ export function cardView({
         cost: modern.cost,
         role: card.kind === 'BY_MODE' ? '선택' : terms.role[card.kind],
         target: terms.target[card.target],
-        face: [ink09(description09(id))],
-        plusFace: [ink09(description09(id, 1))],
-        hand: summary09(id, false),
-        plusHand: summary09(id, true),
-        detail: ink09(description09(id, state ? 1 : 0)),
+        face: [ink09(describe(id))],
+        plusFace: [ink09(describe(id, 1))],
+        hand: summarize(id, false),
+        plusHand: summarize(id, true),
+        detail: ink09(describe(id, state ? 1 : 0)),
         lore: '',
       }
     : cardUI[id]
@@ -203,9 +206,7 @@ export function cardView({
     hand[0] = face[0] = main + (id === 'BA03' ? ' · [debuff|빈틈 ' + card.ops[1][1] + ']' : '')
   }
   const copy08 =
-    !modern &&
-    (ruleset === runRuleset08 || ruleset === runRuleset09 || ruleset === 'run-0.9.1') &&
-    describe08(card, !!state, processed)
+    !modern && (ruleset === runRuleset08 || isRev09(ruleset)) && describe08(card, !!state, processed)
   const detail = modern ? row.detail : copy08 || explanation(card, processed, face, row.detail)
   if (copy08) face.splice(0, face.length, copy08)
   const flags = [

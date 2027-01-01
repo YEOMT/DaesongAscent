@@ -1,3 +1,5 @@
+import { row092 } from '../content/cards092'
+import { selection092, societyCard092 } from './society092'
 import { giftPrice091 } from './gifts091'
 import { ordinaryDiscount091 } from './ordinary091'
 import { effectiveCard } from '../content'
@@ -36,8 +38,24 @@ export interface Action09 extends Actions09 {
   payment: (uid: string, n: number) => void
 }
 export type Echo09 = { id: string; excluded?: boolean; attack?: number; block?: number; target?: string }
-export type Selection09 = { kind: string; candidates: string[]; min: number; max: number }
+export type Selection09 = {
+  plan092?: import('./society092').Plan092
+  kind: string
+  candidates: string[]
+  min: number
+  max: number
+}
 export interface Lesson09 {
+  society092?: import('./society092').Society092
+  science092?: {
+    last: number
+    total: number
+    balance: number
+    insulation: number
+    ribbon: number
+    settled: number
+    guard?: number
+  }
   beat: number
   turn: Record<string, number>
   bank: Record<string, number>
@@ -100,7 +118,7 @@ export function face09(s: CombatState, uid: string) {
 export function price09(
   s: CombatState,
   uid: string,
-): { base: number; paid: number; discount?: number; due?: number; blood?: number } {
+): { base: number; paid: number; discount?: number; due?: number; blood?: number; social092?: boolean } {
   const l = s.lesson09!,
     t = l.turn,
     c = face09(s, uid)
@@ -144,6 +162,9 @@ export const hp09: Record<string, number> = {
   SC18: 4,
   SC19: 3,
   SC20: 6,
+}
+export function hpCost09(s: CombatState, id: string) {
+  return s.ruleset === 'run-0.9.2' && row092[id] ? row092[id].hpCost : hp09[id]
 }
 export const heat09: Record<string, number> = { SC02: 1, SC07: 2, SC12: 3, SC17: 1, SC19: 2 }
 export const parts09: Record<string, number> = {
@@ -290,7 +311,11 @@ export function check09(s: CombatState, c: PlayCommand): ErrorCode | undefined {
   if ((swap ? id === 'BA02' : card.target === 'one' && !defense) ? !e : 'target' in c) return 'TARGET'
   if (price09(s, uid).paid > p.energy) return 'ENERGY'
   if (p.attackLocked && (swap ? id === 'BA02' : card.kind === 'ATTACK' && !defense)) return 'CONDITION'
-  if (p.hp <= (hp09[id] || 0)) return 'HP_COST'
+  if (p.hp <= (hpCost09(s, id) || 0)) return 'HP_COST'
+  if (l.society092 && societyCard092(id)) {
+    const next = selection092(s, c)
+    return next && !next.candidates.length ? 'CONDITION' : undefined
+  }
   if (/^(EN|HI|ET)/.test(id)) return canRespond09(s, id, e, uid) ? undefined : 'CONDITION'
   if (
     p.heat < (heat09[id] || 0) ||
@@ -311,7 +336,8 @@ export function check09(s: CombatState, c: PlayCommand): ErrorCode | undefined {
     (['MA10', 'MA12', 'MA19'].includes(id) && !a.length) ||
     (['MA07', 'MA20'].includes(id) && a.length < 2) ||
     (id === 'MA18' && (a.length < 2 || a.at(-1) !== a.at(-2))) ||
-    (id === 'SC06' && !s.advanced!.payments.length) ||
+    (id === 'SC06' &&
+      (s.lesson09?.science092 ? !s.lesson09.science092.last || p.heat >= 5 : !s.advanced!.payments.length)) ||
     (['SC10', 'SC20'].includes(id) && !p.heat) ||
     (['PE04', 'PE07', 'PE08'].includes(id) && !p.momentum) ||
     (id === 'PE02' && !!t.PE02) ||

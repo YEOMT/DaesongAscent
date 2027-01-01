@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import progression from '../../data092/progression092.json'
 import subjects from '../../data08/subject-icons.json'
 import colors from '../../data08/palette.json'
 import pool from '../../data08/pool.json'
@@ -14,7 +15,10 @@ export type StudyProps08 = {
   issue?: string
 }
 export const covers08 = [{ ...research.defaultCover, at: 0 }, ...research.milestones]
-export const courses08 = Object.keys(pool.subjects) as (keyof typeof pool.subjects)[]
+export const courses08 = [
+  ...progression.freeSubjects,
+  ...Object.keys(pool.subjects).filter((k) => !progression.freeSubjects.includes(k)),
+] as (keyof typeof pool.subjects)[]
 export const courseName08 = (id: string) => pool.subjects[id as keyof typeof pool.subjects]?.name
 export const hue08 = (id: string) => colors[id as keyof typeof colors] ?? colors.BA
 

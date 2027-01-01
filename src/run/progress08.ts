@@ -1,6 +1,6 @@
 import { isTrial09 } from './eligibility09'
-import { blankStudy08, discover08, due08, migrate08 } from './study08'
-import { is091, is07, isProfileRun, type Profile, type Run08, type RunState } from './types'
+import { blankStudy092, blankStudy08, discover08, due08, migrate08 } from './study08'
+import { is092, is091, is07, isProfileRun, type Profile, type Run08, type RunState } from './types'
 
 function acquired(s: RunState) {
   const ids =
@@ -63,10 +63,11 @@ export function progress08(profile: Profile, before: Run08, s: Run08) {
     before.phase === 'RESULT'
   )
     throw Error('해당 판의 기록이 아닙니다.')
-  const old = profile.study ?? blankStudy08()
+  const old = profile.study ?? (is092(s) ? blankStudy092() : blankStudy08())
   const seen = discover08(discover08(old, acquired(s), true), presented(s))
   const ended = s.phase === 'RESULT' && !!s.result
   const total = ended ? due08(s.ledger).total : 0
+  if (!Number.isSafeInteger(seen.lp + total)) throw Error('학습 포인트 한도 초과')
   const graduation = ended && s.graduated ? s.major : undefined
   const next = { ...profile, study: total ? { ...seen, lp: seen.lp + total } : seen }
   if (ended || seen !== old) next.rev++

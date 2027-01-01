@@ -353,7 +353,11 @@ export function Campus05({ s, send, expose }: Actions05) {
                   : '체력 ' +
                     Math.min(
                       80 - s.hp,
-                      nurse ? (s.ruleset === 'run-0.9.1' && s.relics.includes('B05') ? 6 : 12) : 8,
+                      nurse
+                        ? (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2') && s.relics.includes('B05')
+                          ? 6
+                          : 12
+                        : 8,
                     ) +
                     ' 회복'}
               </Action05>

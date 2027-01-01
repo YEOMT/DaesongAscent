@@ -1,3 +1,4 @@
+import progression from '../data092/progression092.json'
 import unlocks from '../data091/unlocks091.json'
 import learning from '../data08/learning.json'
 import pool from '../data08/pool.json'
@@ -17,25 +18,94 @@ export const steps091: typeof learning.nodes = [
   })),
 ]
 
+export type Transfer092 = {
+  origin: 'fresh' | 'legacy'
+  pe: boolean
+  ho: boolean
+  so19: boolean
+  refund: 0 | 28
+}
+export const newTransfer092 = (): Transfer092 => ({
+  origin: 'fresh',
+  pe: false,
+  ho: false,
+  so19: false,
+  refund: 0,
+})
+export const free092 = ['mind', ...progression.freeSubjects]
+const packs092: Record<string, string[]> = {
+  SO: progression.pool.SO.base,
+  'SO.common': progression.pool.SO.일반,
+  'SO.advanced': progression.pool.SO.고급,
+  'SO.rare': progression.pool.SO.희귀,
+  'SO.legendary': progression.pool.SO.전설,
+  SC: progression.pool.SC.base,
+  'SC.common': progression.pool.SC.일반,
+  'SC.advanced': progression.pool.SC.고급,
+  'SC.rare': progression.pool.SC.희귀,
+  'SC.legendary': progression.pool.SC.전설,
+}
+type Step092 = Omit<(typeof learning.nodes)[number], 'parent'> & { parent: string | null }
+export const steps092: Step092[] = steps091.map((n) => {
+  const changed = progression.nodes[n.id as keyof typeof progression.nodes]
+  const edge = changed ? { parent: changed[0] as string | null, lp: Number(changed[1]) } : {}
+  if (n.id === 'SO.relic') return { ...n, ...edge, relics: progression.soRelic, reward: '사회 유물 5종 해금' }
+  const cards = packs092[n.id]
+  if (cards) return { ...n, ...edge, cards, reward: n.reward.replace(/\d+장/, cards.length + '장') }
+  return { ...n, ...edge }
+})
+
+function validateTransfer092(t: Transfer092, ids: Set<string>) {
+  if (
+    !t ||
+    Object.keys(t).length !== 5 ||
+    !['fresh', 'legacy'].includes(t.origin) ||
+    t.pe !== (t.origin === 'legacy') ||
+    typeof t.ho !== 'boolean' ||
+    typeof t.so19 !== 'boolean' ||
+    ![0, 28].includes(t.refund) ||
+    (t.pe && !ids.has('PE')) ||
+    (t.ho && (!t.pe || !ids.has('HO') || !ids.has('PE.advanced'))) ||
+    (t.refund === 28 && (!t.pe || !ids.has('ET.advanced'))) ||
+    (t.so19 && (t.refund !== 28 || !ids.has('SO.rare')))
+  )
+    throw Error('이전 학습 권리 오류')
+}
+
 // Keep catalogue order independent of the order of purchases. Neither XP,
 // discoveries nor presentation choices take part in generating a new run.
-function snapshot(owned: readonly string[], current: boolean) {
+function snapshot(owned: readonly string[], current: boolean, transfer?: Transfer092) {
   if (!Array.isArray(owned)) throw Error('학습 기록 오류')
   const ids = new Set(owned)
-  const nodes = (current ? steps091 : learning.nodes).filter((n) => ids.has(n.id))
+  if (transfer !== undefined) validateTransfer092(transfer, ids)
+  const nodes = (transfer ? steps092 : current ? steps091 : learning.nodes).filter((n) => ids.has(n.id))
   if (
     nodes.length !== owned.length ||
-    learning.autoUnlock.some((k) => !ids.has(k)) ||
-    nodes.some((n) => n.parent && !ids.has(n.parent))
+    (transfer ? free092 : learning.autoUnlock).some((k) => !ids.has(k)) ||
+    nodes.some(
+      (n) =>
+        n.parent &&
+        !ids.has(n.parent) &&
+        !(transfer?.pe && n.id === 'PE') &&
+        !(transfer?.ho && n.id === 'HO'),
+    )
   )
     throw Error('학습 경로가 이어지지 않습니다.')
   const keys = new Set(nodes.flatMap((n) => n.fusionKey ?? []))
+  const subjects = nodes.flatMap((n) => n.subject ?? []) as Subject07[]
+  const cards = nodes.flatMap((n) => n.cards ?? [])
+  if (transfer?.so19 && !cards.includes('SO19')) cards.push('SO19')
   return {
     owned: nodes.map((n) => n.id),
     energy: Math.max(3, ...nodes.map((n) => n.energy ?? 0)),
     cash: Math.max(300, ...nodes.map((n) => n.cash ?? 0)),
-    subjects: nodes.flatMap((n) => n.subject ?? []) as Subject07[],
-    cards: nodes.flatMap((n) => n.cards ?? []),
+    subjects: transfer
+      ? ([
+          ...progression.freeSubjects,
+          ...subjects.filter((k) => !progression.freeSubjects.includes(k)),
+        ] as Subject07[])
+      : subjects,
+    cards,
     relics: [...(current ? packs.base : pool.relicBase), ...nodes.flatMap((n) => n.relics ?? [])],
     carryFrom: nodes.flatMap((n) => n.carryFrom ?? []),
     fusions: pool.fusions.filter((f) => f.requires.every((k) => keys.has(k))).map((f) => f.id),
@@ -51,3 +121,10 @@ const partners = Object.assign({}, ...Object.values(pool.subjects).map((s) => s.
 >
 export const partner08 = (id: string): string | undefined =>
   Object.hasOwn(partners, id) ? partners[id] : undefined
+
+export const snapshot092 = (owned: readonly string[] = free092, transfer: Transfer092 = newTransfer092()) =>
+  snapshot(owned, true, transfer)
+const pairs092: Record<string, string> = progression.firstPairs
+export const starters092 = (k: Subject07) =>
+  k === 'SC' || k === 'SO' ? Object.keys(pairs092).filter((id) => id.startsWith(k)) : starters08(k)
+export const partner092 = (id: string) => pairs092[id] ?? partner08(id)

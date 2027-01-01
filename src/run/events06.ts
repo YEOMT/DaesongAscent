@@ -6,7 +6,7 @@ import { pool05 } from './pool05'
 import { expose } from './profile'
 import { mayRemove, mayUpgrade } from './project'
 import { guaranteedBattle, reachable05, roll05 } from './map05'
-import { rarity06, refreshable, pastChoices } from './reward06'
+import { tier092, refreshable, pastChoices } from './reward06'
 import type { FestivalRun, EventId06, Room05 } from './types'
 
 export const festivalEvent = (id: string): id is EventId06 => Object.hasOwn(outcomes, id)
@@ -29,7 +29,7 @@ function printStock(s: FestivalRun) {
       regular(s, c) &&
       !c.copiedFrom &&
       !c.upgrade &&
-      rarity06(c.id) === '일반' &&
+      tier092(s, c.id) === '일반' &&
       !reserved06(s, c.uid) &&
       !('processed' in c),
   )
@@ -38,7 +38,9 @@ function replacements(s: FestivalRun, a: RunCard, b: RunCard) {
   if (a.id === b.id || a.uid === b.uid) return []
   const deck = s.deck.filter((c) => c.uid !== a.uid && c.uid !== b.uid)
   const choices = (c: RunCard) =>
-    pool05(s, c.subject!, deck).filter((id) => id !== a.id && id !== b.id && rarity06(id) === rarity06(c.id))
+    pool05(s, c.subject!, deck).filter(
+      (id) => id !== a.id && id !== b.id && tier092(s, id) === tier092(s, c.id),
+    )
   const second = choices(b)
   const pairs: { first: string; second: string }[] = []
   for (const first of choices(a))

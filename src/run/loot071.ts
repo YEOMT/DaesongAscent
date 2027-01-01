@@ -1,10 +1,11 @@
+import { row092 } from '../content/cards092'
 import { is091 } from './types'
 import { normal091, relicSubject091 } from './eligibility091'
 import rules071 from '../data071/rarity071.json'
 import { roll05, sample05 } from './map05'
 import { build05, older05, partner05, pool05, relicPool05 } from './pool05'
 import { expose } from './profile'
-import { olderFourth, strictRarity } from './reward06'
+import { olderFourth, tier092 } from './reward06'
 import { is09, type Run09 } from './types'
 import { promote09, weights09 } from './loot09'
 import type { Offer, Room05, RunStory, Subject07 } from './types'
@@ -226,8 +227,8 @@ function draw(s: RunStory, source: Source, slots: Slot[], key: string) {
     pool05(s, subject).map((id) => ({
       id,
       subject,
-      rarity: strictRarity(id),
-      build: build05(id),
+      rarity: tier092(s, id),
+      build: s.ruleset === 'run-0.9.2' && row092[id] ? row092[id].track : build05(id),
     })),
   )
   const proposal = offer071({

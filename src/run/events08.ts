@@ -5,7 +5,7 @@ import { reserved06 } from './festival'
 import { guaranteedNormal08 } from './map08'
 import { availableCards05, pool05 } from './pool05'
 import { mayUpgrade } from './project'
-import { strictRarity } from './reward06'
+import { tier092 } from './reward06'
 import { addCard, validDeck } from './term'
 import type { SchoolAction } from './school'
 import type { EventId08, Ledger08, Run08, Room05 } from './types'
@@ -79,7 +79,7 @@ export function riskScene08(s: Run08, id: EventId08) {
 }
 function common(s: Run08) {
   const subjects = s.stage === 5 ? [s.major!] : s.teachers
-  return subjects.flatMap((k) => pool05(s, k)).filter((id) => strictRarity(id) === '일반')
+  return subjects.flatMap((k) => pool05(s, k)).filter((id) => tier092(s, id) === '일반')
 }
 function swaps(s: Run08, uid: string) {
   const old = s.deck.find((c) => c.uid === uid)

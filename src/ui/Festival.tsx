@@ -1,3 +1,4 @@
+import { Vote092 } from './v09/Hud092'
 import { row09 } from '../content/cards09'
 import { Trade07, DawnField } from './Dawn'
 import type { ReactNode } from 'react'
@@ -38,13 +39,17 @@ export function CourseStrip({ s, children }: { s: CombatState; children: ReactNo
       s.dawn?.promise ? row09[s.dawn.promise.id]?.name : '',
     ].filter(Boolean)
     return (
-      <div className="festival-strip lesson-strip09">
+      <div
+        className="festival-strip lesson-strip09"
+        data-council={(!!l.society092 && (enrolled.includes('SO') || !!s.dawn?.trade)) || undefined}
+      >
         {readings.map((v, i) => (
           <span className="series" key={i}>
             {v}
           </span>
         ))}
         <Trade07 s={s} />
+        <Vote092 s={s} />
         {children}
       </div>
     )

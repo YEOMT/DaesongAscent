@@ -1,7 +1,8 @@
+import { catalog092, exhaust092 } from '../content/cards092'
 import type { CombatState, RunBattleConfig, CombatEvent, Command } from './types'
 import { basic09, row09, exhaust09 } from '../content/cards09'
 import { hasAttack09 } from '../run/eligibility09'
-import { beat09, hp09, physical09, price09 } from './lesson09'
+import { beat09, hpCost09, physical09, price09 } from './lesson09'
 import { move, draw } from './setup'
 import { plan } from './intent'
 import { canRepeat091 } from './ordinary091'
@@ -22,6 +23,7 @@ interface Entry {
   returning?: boolean
   change?: boolean
 }
+const giftCards = (s: CombatState) => (s.ruleset === 'run-0.9.2' ? catalog092 : row09)
 export interface Gifts091 {
   names: Record<string, number>
   counts: Record<string, number>
@@ -129,7 +131,7 @@ export function giftPrice091(s: CombatState, uid: string, base: number, discount
     l = s.lesson09!,
     c = s.cards[uid],
     id = c.id,
-    row = row09[id],
+    row = giftCards(s)[id],
     original = !!row && physical09(s, uid)
   let price = base
   if (original && has091(s, 'B13') && l.fixed[uid] === undefined) {
@@ -144,12 +146,30 @@ export function giftPrice091(s: CombatState, uid: string, base: number, discount
     if (s.turn === 1 && g.counts.B07 && bound091(s, 'B07')[0] === uid) discounts++
     if (g.stored.includes(uid)) discounts++
   }
-  const discount = Math.min(price, discounts)
+  const t = l.turn
+  if (l.society092) price += (t.tax092 || 0) - (g.played ? 0 : t.exempt092 || 0)
+  const social = l.society092
+    ? (t['off092/' + uid] || 0) + (physical09(s, uid) ? t['scale/' + id] || 0 : 0)
+    : 0
+  const socialFree = !!(l.society092 && t['free092/' + uid])
+  const discount = Math.min(price, discounts + social)
   const due = price - discount
-  const free = !!l.turn.ET14 || !!(g.selected.B14?.includes(uid) && !g.used.B14 && g.names[id] === 1)
+  const free =
+    socialFree || !!l.turn.ET14 || !!(g.selected.B14?.includes(uid) && !g.used.B14 && g.names[id] === 1)
   const deficit = due - s.student.energy
   const blood =
     !free && g.selected.B18?.includes(uid) && !g.used.B18 && deficit >= 1 && deficit <= 2 ? deficit * 5 : 0
+  if (l.society092) {
+    const effective = price > discounts && !t.ET14 && (socialFree || (!free && social > 0))
+    return {
+      base,
+      paid: free ? 0 : blood ? s.student.energy : due,
+      discount: free ? 0 : discount,
+      due: socialFree ? 0 : due,
+      blood,
+      social092: effective,
+    }
+  }
   return { base, paid: free ? 0 : blood ? s.student.energy : due, discount, due, blood }
 }
 export function lock091(s: CombatState, role: string) {
@@ -167,7 +187,7 @@ export function startCard091(
   const g = s.gifts091!
   if (!physical09(s, uid)) return
   const id = s.cards[uid].id,
-    subject = row09[id] ? id.slice(0, 2) : undefined
+    subject = giftCards(s)[id] ? id.slice(0, 2) : undefined
   const current: Entry = { uid, id, role, area, third: beat09(s.lesson09!) === 3 }
   g.current = current
   if (g.selected.B20?.includes(uid)) {
@@ -182,7 +202,7 @@ export function startCard091(
     trigger091(s, 'B14')
     g.used.B14 = 1
   }
-  if (has091(s, 'B13') && row09[id] && row09[id].cost >= 2) trigger091(s, 'B13')
+  if (has091(s, 'B13') && giftCards(s)[id] && giftCards(s)[id].cost >= 2) trigger091(s, 'B13')
   delete g.selected.B14
   delete g.selected.B18
   delete g.selected.R32
@@ -256,8 +276,8 @@ export function finishCard091(s: CombatState, events: CombatEvent[], copy: Copy)
   const eligible = (e: Entry) =>
     !!e.replay &&
     !e.area &&
-    !exhaust09(e.id) &&
-    row09[e.id]?.rarity !== '전설' &&
+    !(s.ruleset === 'run-0.9.2' ? exhaust092 : exhaust09)(e.id) &&
+    giftCards(s)[e.id]?.rarity !== '전설' &&
     !s.cards[e.uid].exhaust &&
     !s.runConfig?.deck.find((x) => x.uid === e.uid)?.temporary
   const requests: Replay[] = []
@@ -341,7 +361,7 @@ function safeShred(s: CombatState, u: string) {
   const raw = s.runConfig!,
     c = s.cards[u]
   if (
-    exhaust09(c.id) ||
+    (s.ruleset === 'run-0.9.2' ? exhaust092 : exhaust09)(c.id) ||
     c.exhaust ||
     c.held ||
     Object.values(s.gifts091!.selected).some((picks) => picks.includes(u)) ||
@@ -395,7 +415,7 @@ export function giftOptions091(s: CombatState, id: string): string[] {
     const projected = { ...s, gifts091: { ...g, selected: { ...g.selected, [id]: [u] } } }
     const price = price09(projected, u)
     if (id === 'B14' && (!price.due || s.lesson09!.turn.ET14)) return false
-    if (id === 'B18' && (!price.blood || s.student.hp <= price.blood + (hp09[c.id] || 0))) return false
+    if (id === 'B18' && (!price.blood || s.student.hp <= price.blood + (hpCost09(s, c.id) || 0))) return false
     return playOptions(projected, u).some((a) => !validate(projected, a))
   })
 }

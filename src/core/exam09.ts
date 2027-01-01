@@ -7,6 +7,8 @@ type Fact09 =
   | 'absorbed'
   | 'counter'
   | 'mathBonus'
+  | 'heatRaised'
+  | 'overheated'
   | 'paidLife'
   | 'spentHeat'
   | 'poisonTurns'
@@ -22,9 +24,12 @@ type Fact09 =
   | 'promiseTurns'
   | 'spentAfterKept'
   | 'trade'
+  | 'socialBasic'
   | 'basicSinceTrade'
 
 export interface Exam09 {
+  science092?: boolean
+  society092?: boolean
   code: Subject07
   teacher: string
   facts: Partial<Record<Fact09, number>>
@@ -50,7 +55,7 @@ export interface Exam09 {
 
 export function initExam09(s: CombatState) {
   if (
-    (s.ruleset !== runRuleset09 && s.ruleset !== 'run-0.9.1') ||
+    (s.ruleset !== runRuleset09 && s.ruleset !== 'run-0.9.1' && s.ruleset !== 'run-0.9.2') ||
     s.config.encounter !== 'EXAM' ||
     s.runConfig?.period !== 20
   )
@@ -59,6 +64,8 @@ export function initExam09(s: CombatState) {
   if (!e.subject || e.subject !== s.runConfig.subject || s.enemies.length !== 1)
     throw new RangeError('첫 수강과 시험 교사가 다릅니다.')
   s.exam09 = {
+    ...(s.ruleset === 'run-0.9.2' && e.subject === 'SO' ? { society092: true } : {}),
+    ...(s.ruleset === 'run-0.9.2' && e.subject === 'SC' ? { science092: true } : {}),
     code: e.subject,
     teacher: e.instanceId,
     facts: {},
@@ -92,7 +99,7 @@ export function fact09(s: CombatState, key: Fact09, amount = 1) {
   }
   if (key === 'spentAfterKept' && !q.facts.promiseTurns) return
   const before = q.facts[key] ?? 0
-  q.facts[key] = key === 'maxSportsHit' ? Math.max(before, amount) : before + amount
+  q.facts[key] = key === 'maxSportsHit' || key === 'overheated' ? Math.max(before, amount) : before + amount
 }
 
 // Actions that do not emit a physical CARD_PLAYED (replays, copies, triggered
@@ -108,6 +115,7 @@ export function collectExam09(s: CombatState, events: CombatEvent[], ending = fa
       q.basicMask |= 1 << (Number(event.cardId.slice(-1)) - 1)
       if (q.basicMask === 7) q.threeBasics = true
       fact09(s, 'realBasics')
+      if (q.society092 && event.social092?.length) fact09(s, 'socialBasic')
       if (q.healed) fact09(s, 'basicAfterHeal')
       if (q.facts.trade) fact09(s, 'basicSinceTrade')
     }
@@ -115,7 +123,7 @@ export function collectExam09(s: CombatState, events: CombatEvent[], ending = fa
       const paid = Number(event.before) - Number(event.after)
       if (event.resource === 'hp' && paid < 0) q.healed = true
       if (!ending && event.resource === 'hp' && event.relicId !== 'B18') fact09(s, 'paidLife', paid)
-      if (!ending && event.resource === 'heat') fact09(s, 'spentHeat', paid)
+      if (!ending && !q.science092 && event.resource === 'heat') fact09(s, 'spentHeat', paid)
     }
     if (ending && event.type === 'DAMAGE') {
       if (event.target === 'student' && event.source === q.teacher) fact09(s, 'absorbed', event.blocked)
@@ -134,6 +142,7 @@ export function passed09(q: Exam09) {
     case 'MA':
       return v('mathBonus') >= 1
     case 'SC':
+      if (q.science092) return (v('heatRaised') > 0 && v('spentHeat') > 0) || v('overheated') >= 3
       return v('paidLife') >= 4 || (v('paidLife') >= 2 && v('spentHeat') >= 1)
     case 'HI':
       return v('poisonTurns') >= 2
@@ -150,7 +159,7 @@ export function passed09(q: Exam09) {
     case 'ET':
       return v('promiseTurns') >= 2 || v('spentAfterKept') >= 1
     case 'SO':
-      return v('basicSinceTrade') >= 2
+      return q.society092 ? v('realBasics') >= 2 && v('socialBasic') >= 1 : v('basicSinceTrade') >= 2
   }
 }
 

@@ -1,0 +1,147 @@
+.mint-game .battle .course-meters .status.heat092 > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #23334c;
+}
+.heat092 .cells092 {
+  display: flex;
+  gap: 1px;
+}
+.heat092 .cells092 i {
+  width: 7px;
+  height: 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  background: #fffdf2;
+}
+.heat092 .cells092 i[data-filled] {
+  background: #efad52;
+}
+.heat092[data-warning] .cells092 i[data-filled] {
+  background: #ec7053;
+}
+.heat092 b,
+.vote092 b {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  gap: 1px;
+}
+.heat092 b:first-of-type {
+  color: #a83833;
+}
+.mint-game .battle .course-meters .heat092 svg {
+  width: 1em;
+  height: 1em;
+}
+.mint-game .battle .course-meters .heat092[data-lethal] > span {
+  outline: 2px solid #a83833;
+  background: #ffe0ca;
+}
+.heat092 strong {
+  display: grid;
+  place-items: center;
+  background: #a83833;
+  color: white;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+.mint-game .festival-strip .vote092 {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+  background: #fffef3;
+  border: 1px solid #253453;
+  padding: 1px;
+}
+.vote092 b {
+  color: #4a5770;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+.vote092 b[data-winner='true'] {
+  background: #adf1d3;
+  color: #253453;
+}
+.vote092 svg.glyph {
+  width: 16px;
+  height: 16px;
+}
+.mint-game main.battle .tray .hand:has(> .routes092) {
+  position: relative;
+}
+.routes092 {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.routes092 > i {
+  position: absolute;
+  border-top: 2.5px dashed currentColor;
+  color: #28589a;
+  filter: drop-shadow(0 1px #fffbeb);
+}
+.routes092 > i[data-world] {
+  color: #08765a;
+}
+.routes092 > i::before,
+.routes092 > i::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  background: #fff7c2;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.routes092 > i::before {
+  left: -4px;
+}
+.routes092 > i::after {
+  right: -4px;
+}
+/* Keep a fixed row for the chip and ballot, including while the first
+ * vote is pending. Neither gauge can cover the teacher's deadline. */
+@media (min-height: 541px) {
+  .mint-game main.battle .exam09 + .tray:has(.festival-strip[data-council]) {
+    margin-top: 20px;
+  }
+  .mint-game main.battle .tray .festival-strip.lesson-strip09[data-council] {
+    transform: translate(-50%, -58%);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+@media (max-width: 400px) {
+  .mint-game main.battle .tray .left-tools:has(.heat092) [data-testid='piles'] {
+    flex-basis: 55px;
+    padding-inline: 0;
+    gap: 2px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 520px), (max-height: 540px) {
+  .heat092 .cells092 i {
+    width: 6px;
+    height: 14px;
+  }
+  .mint-game .battle .course-meters .status.heat092 > span {
+    gap: 2px;
+    padding-inline: 0;
+    font-size: 13px;
+  }
+  .vote092 b {
+    font-size: 13px;
+  }
+}

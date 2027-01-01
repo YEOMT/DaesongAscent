@@ -2,6 +2,8 @@ import { install, type Save } from './device-checkpoint'
 import { verifyPoses07 } from './motion07-render'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import drawings092 from '../src/data092/art092.json' with { type: 'json' }
 import { readdirSync, readFileSync } from 'node:fs'
 import { copyFile, mkdir, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -69,7 +71,7 @@ function packagedImages(htmlFile: string) {
   const inventory: Record<string, number> = {
     cards: 386,
     relics: 92,
-    relicSheets: 2,
+    relicSheets: 3,
     frames: 5,
     spots: 21,
     actors: 33,
@@ -113,7 +115,7 @@ function packagedImages(htmlFile: string) {
       if (!path || index === undefined) throw Error('출력 파일에서 원화 누락 ' + name)
       if (dir === 'relicSheets')
         expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual(
-          f === 'Concepts.png' ? [1254, 1254] : [1448, 1086],
+          f === 'Concepts.png' || f === 'Mint092.png' ? [1254, 1254] : [1448, 1086],
         )
       if (f === 'visitors071.png')
         expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1254, 1254])
@@ -123,7 +125,19 @@ function packagedImages(htmlFile: string) {
       return { name, path, index, size }
     })
   })
-  expect(originals).toHaveLength(580)
+  expect(originals).toHaveLength(581)
+  // All 53 routes (including the four cells of the new sheet) must point
+  // straight to an original with the same bytes in both distributables.
+  for (const row of drawings092) {
+    const bytes = readFileSync(row.path)
+    const blob = createHash('sha1')
+      .update('blob ' + bytes.length + '\0')
+      .update(bytes)
+      .digest('hex')
+    expect(blob, row.id).toBe(row.gitBlob)
+    const key = bytes.toString('base64')
+    expect(web.has(key) && embedded.has(key), row.id).toBe(true)
+  }
   const overlays = ['portrait', 'compact'].flatMap((ratio) =>
     ['common', 'advanced', 'rare', 'legend'].map((grade) => {
       const name = join('src/ui/v074/frames', ratio, grade + '.svg')
@@ -202,7 +216,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('민트 카세트 · 웹·오프라인 원화 580개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
+test('민트 카세트 · 웹·오프라인 원화 581개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
@@ -236,7 +250,7 @@ test('민트 카세트 · 웹·오프라인 원화 580개', { tag: '@smoke' }, a
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
   const registry = packagedImages(join(isolated, file))
-  expect(registry).toHaveLength(580 + 8)
+  expect(registry).toHaveLength(581 + 8)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {

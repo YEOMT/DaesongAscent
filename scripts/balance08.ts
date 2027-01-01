@@ -213,7 +213,12 @@ export function climb08(seed: number, g: number, t: Tactic, visit?: (s: Run08) =
         won20: s.ledger.some((e) => e.floor === 20 && e.type === 'boss'),
         win: s.result?.won ?? false,
         lp,
-        cause: s.result && !s.result.won ? s.result.source + '/' + s.result.move : '-',
+        cause:
+          s.result && !s.result.won
+            ? s.result.source === 'overheat'
+              ? 'overheat'
+              : s.result.source + '/' + s.result.move
+            : '-',
       }
     }
     if (s.phase !== 'BATTLE') queue = []

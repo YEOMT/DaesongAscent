@@ -79,10 +79,19 @@ export function Trade07({ s }: { s: CombatState }) {
       type="button"
       className="trade07"
       data-resource="trade"
-      aria-label={'교역권 ' + d.trade + '장'}
+      aria-label={
+        '교역권 ' +
+        d.trade +
+        '장' +
+        (s.lesson09?.society092 ? ' · 기본기 할인' + (d.trade === 3 ? ' 또는 장날' : '') : '')
+      }
       {...help('trade', {
         title: '교역권 ' + d.trade + '장',
-        text: s.lesson09 ? '최대 3장. 쓰지 않은 교역권은 다음 턴에도 남는다.' : term('교역권'),
+        text: s.lesson09?.society092
+          ? '한 장으로 이번 턴 기본기 1 할인. 세 장을 내면 장날에 서로 다른 기본기를 한 장씩 무료로 씁니다.'
+          : s.lesson09
+            ? '최대 3장. 쓰지 않은 교역권은 다음 턴에도 남는다.'
+            : term('교역권'),
       })}
     >
       <Glyph icon="trade07" />

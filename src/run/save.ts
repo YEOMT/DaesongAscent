@@ -1,4 +1,4 @@
-import { blankStudy08 } from './study08'
+import { blankStudy08, blankStudy092 } from './study08'
 import {
   rulesA,
   rulesB,
@@ -10,6 +10,8 @@ import {
   rules071,
   rules08,
   rules091,
+  rules092,
+  type Run092,
   rules09,
   rules07,
   isProfileRun,
@@ -26,6 +28,7 @@ import {
   start08,
   start09,
   start091,
+  start092,
 } from './engine'
 import { blankProfile } from './profile'
 import type { RunState } from './types'
@@ -88,7 +91,8 @@ export function replayRun(raw: string): RunState {
       data.ruleset !== rules071 &&
       data.ruleset !== rules08 &&
       data.ruleset !== rules09 &&
-      data.ruleset !== rules091)
+      data.ruleset !== rules091 &&
+      data.ruleset !== rules092)
   )
     throw new Error('지원하지 않는 등반 저장 버전 또는 규칙판입니다.')
   if (
@@ -100,19 +104,23 @@ export function replayRun(raw: string): RunState {
     throw new Error('등반 시작 정보나 명령 수가 잘못됐습니다.')
   const source = data as unknown as Run04
   let s: RunState =
-    data.ruleset === rules091
-      ? start091(
+    data.ruleset === rules092
+      ? start092(
           data.seed,
           data.runId,
           {
             ...blankProfile(source.profileId),
-            study: { ...blankStudy08(), owned: data.learned as string[] },
+            study: {
+              ...blankStudy092(),
+              owned: data.learned as string[],
+              transfer092: data.transfer092 as Run092['transfer092'],
+            },
           },
           source.mode,
           data.seat091 as 1 | 2,
         )
-      : data.ruleset === rules08 || data.ruleset === rules09
-        ? (data.ruleset === rules09 ? start09 : start08)(
+      : data.ruleset === rules091
+        ? start091(
             data.seed,
             data.runId,
             {
@@ -120,31 +128,42 @@ export function replayRun(raw: string): RunState {
               study: { ...blankStudy08(), owned: data.learned as string[] },
             },
             source.mode,
+            data.seat091 as 1 | 2,
           )
-        : data.ruleset === rules04 ||
-            data.ruleset === rules05 ||
-            data.ruleset === rules06 ||
-            data.ruleset === rules07 ||
-            data.ruleset === rules071
-          ? (data.ruleset === rules071
-              ? start071
-              : data.ruleset === rules07
-                ? start07
-                : data.ruleset === rules06
-                  ? start06
-                  : data.ruleset === rules05
-                    ? start05
-                    : start04)(
+        : data.ruleset === rules08 || data.ruleset === rules09
+          ? (data.ruleset === rules09 ? start09 : start08)(
               data.seed,
               data.runId,
               {
                 ...blankProfile(source.profileId),
-                xp: source.previousXp,
-                newlyAvailable: source.priorityIds,
+                study: { ...blankStudy08(), owned: data.learned as string[] },
               },
               source.mode,
             )
-          : createRun(data.seed, data.runId, data.ruleset)
+          : data.ruleset === rules04 ||
+              data.ruleset === rules05 ||
+              data.ruleset === rules06 ||
+              data.ruleset === rules07 ||
+              data.ruleset === rules071
+            ? (data.ruleset === rules071
+                ? start071
+                : data.ruleset === rules07
+                  ? start07
+                  : data.ruleset === rules06
+                    ? start06
+                    : data.ruleset === rules05
+                      ? start05
+                      : start04)(
+                data.seed,
+                data.runId,
+                {
+                  ...blankProfile(source.profileId),
+                  xp: source.previousXp,
+                  newlyAvailable: source.priorityIds,
+                },
+                source.mode,
+              )
+            : createRun(data.seed, data.runId, data.ruleset)
   for (const command of data.commands) {
     const step = applyRun(s, command)
     if (!step.ok) throw new Error(`등반 명령 ${s.rev + 1}번을 재현할 수 없습니다. ${step.error}`)

@@ -23,7 +23,9 @@ export const rules071 = 'run-0.7.1'
 export const rules08 = 'run-0.8.0'
 export const rules09 = 'run-0.9.0'
 export const rules091 = 'run-0.9.1'
-export const is091 = (s: RunState): s is Run091 => s.ruleset === rules091
+export const rules092 = 'run-0.9.2'
+export const is092 = (s: RunState): s is Run092 => s.ruleset === rules092
+export const is091 = (s: RunState): s is Run091 => s.ruleset === rules091 || is092(s)
 export const is09 = (s: RunState): s is Run09 => s.ruleset === rules09 || is091(s)
 export const is08 = (s: RunState): s is Run08 => s.ruleset === rules08 || is09(s)
 export const is071 = (s: RunState): s is Run071 => s.ruleset === rules071
@@ -55,7 +57,8 @@ export const isCourseRun = (state: { ruleset: string }) =>
   state.ruleset === rules071 ||
   state.ruleset === rules08 ||
   state.ruleset === rules09 ||
-  state.ruleset === rules091
+  state.ruleset === rules091 ||
+  state.ruleset === rules092
 export type RunRuleset =
   | typeof rulesA
   | typeof rulesB
@@ -69,6 +72,7 @@ export type RunRuleset =
   | typeof rules08
   | typeof rules09
   | typeof rules091
+  | typeof rules092
 export type Period = (typeof periods)[number] | 21 | 24 | 27 | 30 | 33 | 37 | 40
 export type Route = 'NOISE' | 'BROADCAST' | 'GRADING' | 'CAMPUS' | 'STREET'
 export type RegularEncounters = { four: 'RUSH' | 'M02' | 'M05' | 'M07'; elite: 'BROADCAST' | 'GRADING' }
@@ -181,7 +185,11 @@ export type RunState = {
   battle: CombatState | null
   events: CombatEvent[]
   commands: RunCommand[]
-  result: { won: true } | { won: false; source: EnemyId; move: Move } | null
+  result:
+    | { won: true }
+    | { won: false; source: EnemyId; move: Move }
+    | { won: false; source: 'overheat' }
+    | null
   stats: { battles: number; turns: number; damageTaken: number; cardsPlayed: number; maxHit: number }
 }
 
@@ -458,15 +466,19 @@ export type Gift091 = {
   choice?: string | null
   uids?: string[]
 }
-export type Run091 = LearningRun & {
-  ruleset: typeof rules091
-  catalogVersion: '09.2'
+type GiftRun = LearningRun & {
   seat091: 1 | 2
   gifts091: Gift091[]
   repair091?: { id: string; uid: string }
   bindings091: Partial<Record<string, string[]>>
   teacherCursor091: number
 }
+export type Run092 = GiftRun & {
+  ruleset: typeof rules092
+  catalogVersion: '09.3'
+  transfer092: import('./unlock08').Transfer092
+}
+export type Run091 = (GiftRun & { ruleset: typeof rules091; catalogVersion: '09.2' }) | Run092
 export type Run09 = (LearningRun & { ruleset: typeof rules09; catalogVersion: '09.1' }) | Run091
 export type Run08 = (LearningRun & { ruleset: typeof rules08; catalogVersion: '08.1' }) | Run09
 export type RunStory = Run071 | Run08

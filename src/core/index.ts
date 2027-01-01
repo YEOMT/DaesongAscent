@@ -22,6 +22,7 @@ export {
   runRuleset08,
   runRuleset09,
   runRuleset091,
+  runRuleset092,
   isDawnRuleset,
   eventRelics071,
   isFestivalRuleset,

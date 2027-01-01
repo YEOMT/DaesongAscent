@@ -1,3 +1,5 @@
+import { activeRelics092 } from '../content/relics092'
+import { exhaust092 } from '../content/cards092'
 import { activeRelics091 } from '../content/relics091'
 import { initGifts091, opening091, bonusEnergy091, trigger091 } from './gifts091'
 import { row09, exhaust09 } from '../content/cards09'
@@ -106,12 +108,15 @@ function normalize({ deck, encounter, seed, lab, hp }: BattleConfig): BattleConf
   return { deck, encounter, seed }
 }
 
-// The only consumer of combat randomness. Mutates only the new working state.
+export function rollIndex09(s: CombatState, length: number) {
+  s.rngState = (Math.imul(1664525, s.rngState) + 1013904223) >>> 0
+  s.calls++
+  return Math.floor((s.rngState / 4294967296) * length)
+}
+// Consume the same stream when drawing a random physical basic.
 function shuffle(s: CombatState, pile: string[]) {
   for (let i = pile.length - 1; i > 0; --i) {
-    s.rngState = (Math.imul(1664525, s.rngState) + 1013904223) >>> 0
-    s.calls++
-    const j = Math.floor((s.rngState / 4294967296) * (i + 1))
+    const j = rollIndex09(s, i + 1)
     const temp = pile[i]
     pile[i] = pile[j]
     pile[j] = temp
@@ -127,6 +132,13 @@ export function expireDiscount(s: CombatState, uid: string) {
 }
 export function move(s: CombatState, events: CombatEvent[], from: Pile, to: Pile, index = 0) {
   const [uid] = s[from]!.splice(index, 1)
+  if (from === 'hand' && s.lesson09?.society092) {
+    const l = s.lesson09,
+      society = l.society092!
+    for (const key of ['off092/', 'free092/', 'found092/']) delete l.turn[key + uid]
+    if (to !== 'resolving')
+      society.routes = society.routes.filter((r) => r.first === uid || r.done || (r.a !== uid && r.b !== uid))
+  }
   if (from === 'hand') expireDiscount(s, uid)
   s[to]!.push(uid)
   events.push({ type: 'CARD_MOVED', ...owner, from, to, uid, cardId: s.cards[uid].id })
@@ -312,7 +324,10 @@ function validateCourse(input: RunBattleConfig, subject: Subject07) {
   if (modern) {
     const floor = input.period
     const study =
-      input.ruleset === runRuleset08 || input.ruleset === runRuleset09 || input.ruleset === 'run-0.9.1'
+      input.ruleset === runRuleset08 ||
+      input.ruleset === runRuleset09 ||
+      input.ruleset === 'run-0.9.1' ||
+      input.ruleset === 'run-0.9.2'
     if (
       !study &&
       ['CAMPUS_TEAM', 'FIELD_TEAM', 'STREET_TEAM', 'FEST_PARADE', 'DAWN_RALLY'].includes(input.encounter)
@@ -443,7 +458,10 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   )
     throw new RangeError('졸업 전용 편성')
   const study =
-    input.ruleset === runRuleset08 || input.ruleset === runRuleset09 || input.ruleset === 'run-0.9.1'
+    input.ruleset === runRuleset08 ||
+    input.ruleset === runRuleset09 ||
+    input.ruleset === 'run-0.9.1' ||
+    input.ruleset === 'run-0.9.2'
   const stories = study || input.ruleset === runRuleset071
   if (input.riskBlock !== undefined && (!study || typeof input.riskBlock !== 'boolean'))
     throw new RangeError('사건 위험 전투 규칙 오류')
@@ -544,8 +562,9 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
         if (
           new Set(input.relics).size !== input.relics.length ||
           input.relics.some((id) =>
-            input.ruleset === 'run-0.9.1'
-              ? !activeRelics091.includes(id) || id.startsWith('SP_')
+            input.ruleset === 'run-0.9.1' || input.ruleset === 'run-0.9.2'
+              ? !(input.ruleset === 'run-0.9.2' ? activeRelics092 : activeRelics091).includes(id) ||
+                id.startsWith('SP_')
               : !(stories && Object.hasOwn(eventRelics071, id)) &&
                 !Object.hasOwn(
                   dawn ? relics07 : festival ? relics06 : modern ? relics05 : builds ? relics04 : relics,
@@ -607,8 +626,12 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       }
       return e
     })
-    if (input.ruleset === runRuleset09 || input.ruleset === 'run-0.9.1') s.lesson09 = lesson09()
-    if (input.ruleset === 'run-0.9.1') {
+    if (input.ruleset === runRuleset09 || input.ruleset === 'run-0.9.1' || input.ruleset === 'run-0.9.2')
+      s.lesson09 = lesson09()
+    if (input.ruleset === 'run-0.9.1' || input.ruleset === 'run-0.9.2') {
+      if (input.ruleset === 'run-0.9.2')
+        s.lesson09!.science092 = { last: 0, total: 0, balance: 0, insulation: 0, ribbon: 0, settled: 0 }
+      if (input.ruleset === 'run-0.9.2') s.lesson09!.society092 = { routes: [] }
       initGifts091(s, input)
       s.student.energy = Math.min(7, s.student.energy + bonusEnergy091(s, 1))
     }
@@ -672,7 +695,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       id,
       upgrade,
       ...(s.lesson09 && row09[id]
-        ? exhaust09(id)
+        ? (s.ruleset === 'run-0.9.2' ? exhaust092(id) : exhaust09(id))
           ? { exhaust: true }
           : {}
         : course &&
@@ -748,6 +771,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       ['R16', 'momentum', 1, 3],
       ['R19', 'block', 5, Infinity],
     ] as const) {
+      if (id === 'R10' && s.ruleset === 'run-0.9.2') continue
       if (!s.runConfig.relics?.includes(id)) continue
       if (s.gifts091) trigger091(s, id)
       p[key] = Math.min(

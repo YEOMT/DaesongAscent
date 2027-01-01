@@ -1,0 +1,158 @@
+{
+  "base": "0972f449d0721034f48c2f20146c821ebb0f451f",
+  "version": "0.9.2",
+  "freeSubjects": [
+    "KO",
+    "EN",
+    "MA",
+    "SO",
+    "SC"
+  ],
+  "mapChoices": 3,
+  "starterDeck": {
+    "BA01": 3,
+    "BA02": 3,
+    "BA03": 1
+  },
+  "enroll": {
+    "1": 1,
+    "21": 1,
+    "41": 1,
+    "61": 2
+  },
+  "majorFloor": 81,
+  "teacher": [
+    20,
+    40,
+    60,
+    80
+  ],
+  "lastFloor": 100,
+  "firstPairs": {
+    "SC04": "SC02",
+    "SC05": "SC10",
+    "SC11": "SC14",
+    "SO01": "SO04",
+    "SO02": "SO05",
+    "SO03": "SO06"
+  },
+  "nodes": {
+    "SO": [
+      null,
+      0
+    ],
+    "PE": [
+      "SO.common",
+      7
+    ],
+    "HO": [
+      "SO.advanced",
+      14
+    ],
+    "SO.relic": [
+      "SO.common",
+      7
+    ]
+  },
+  "pool": {
+    "SO": {
+      "base": [
+        "SO01",
+        "SO02",
+        "SO03",
+        "SO04",
+        "SO05",
+        "SO06"
+      ],
+      "일반": [
+        "SO07",
+        "SO15"
+      ],
+      "고급": [
+        "SO08",
+        "SO09",
+        "SO10",
+        "SO11",
+        "SO16",
+        "SO17"
+      ],
+      "희귀": [
+        "SO12",
+        "SO13",
+        "SO18"
+      ],
+      "전설": [
+        "SO14",
+        "SO19",
+        "SO20"
+      ]
+    },
+    "SC": {
+      "base": [
+        "SC02",
+        "SC04",
+        "SC05",
+        "SC10",
+        "SC11",
+        "SC14"
+      ],
+      "일반": [
+        "SC03",
+        "SC06",
+        "SC09"
+      ],
+      "고급": [
+        "SC07",
+        "SC08",
+        "SC15",
+        "SC17",
+        "SC18"
+      ],
+      "희귀": [
+        "SC01",
+        "SC13",
+        "SC16",
+        "SC19"
+      ],
+      "전설": [
+        "SC12",
+        "SC20"
+      ]
+    }
+  },
+  "soRelic": [
+    "R46",
+    "R47",
+    "R48",
+    "R70",
+    "R77"
+  ],
+  "legacy": {
+    "PE": "preserve",
+    "HO": "if owned",
+    "SO_refundLP_once": 28,
+    "SO19": "legendary rolls only if legacy SO.rare or current SO.legendary"
+  },
+  "research": {
+    "cards": 309,
+    "activeRelics": 109,
+    "max": 418
+  },
+  "heatCap": 5,
+  "passiveCool": 1,
+  "tradeCap": 3,
+  "marketPrice": 3,
+  "exams": {
+    "floor": 20,
+    "submitFirst": 3,
+    "period": 4,
+    "successNextTurn": [
+      6
+    ],
+    "failNextTurn": [
+      20,
+      20,
+      20
+    ]
+  }
+}

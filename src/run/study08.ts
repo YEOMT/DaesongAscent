@@ -2,11 +2,22 @@ import learning from '../data08/learning.json'
 import layout from '../data08/layout.json'
 import pool from '../data08/pool.json'
 import research from '../data08/research.json'
-import { snapshot091, steps091 } from './unlock08'
+import {
+  free092,
+  newTransfer092,
+  snapshot092,
+  steps092,
+  type Transfer092,
+  snapshot091,
+  steps091,
+} from './unlock08'
 import unlocks from '../data091/unlocks091.json'
 import { activeRelics091, gifts091 } from '../content/relics091'
+import { activeRelics092 } from '../content/relics092'
 
 export type Study08 = {
+  version?: '0.9.2'
+  transfer092?: Transfer092
   lp: number
   owned: string[]
   rp: number
@@ -28,6 +39,10 @@ export function blankStudy08(): Study08 {
     claimed: [],
     cover: research.defaultCover.id,
   }
+}
+
+export function blankStudy092(): Study08 {
+  return { ...blankStudy08(), version: '0.9.2', transfer092: newTransfer092(), owned: [...free092] }
 }
 
 // Input is the ledger from the replay, never a claimed run total.
@@ -67,28 +82,38 @@ export function due08(log: readonly LearningEntry08[]) {
 }
 
 export const nodes08 = new Map(steps091.map((n) => [n.id, n]))
+export const nodes092 = new Map(steps092.map((n) => [n.id, n]))
+export function parent092(id: string) {
+  if (id === 'SO') return 'mind'
+  return nodes092.get(id)?.parent ?? parent08(id)
+}
 export function parent08(id: string) {
   const edges: Record<string, string> = layout.visualParents
   return nodes08.get(id)?.parent ?? (Object.hasOwn(edges, id) ? edges[id] : null)
 }
 export function route08(s: Study08, id: string) {
-  if (!nodes08.has(id)) throw Error('존재하지 않는 학습 단계입니다.')
+  const nodes = s.transfer092 ? nodes092 : nodes08
+  if (!nodes.has(id)) throw Error('존재하지 않는 학습 단계입니다.')
   const path: string[] = []
-  for (let p: string | null = id; p; p = parent08(p)) path.unshift(p)
+  for (let p: string | null = id; p; p = s.transfer092 ? parent092(p) : parent08(p)) {
+    path.unshift(p)
+    if (s.transfer092 && s.owned.includes(p)) break
+  }
   const remaining = path.filter((p) => !s.owned.includes(p))
-  const cost = remaining.reduce((sum, p) => sum + nodes08.get(p)!.lp, 0)
+  const cost = remaining.reduce((sum, p) => sum + nodes.get(p)!.lp, 0)
   return { path, remaining, cost, first: remaining[0] }
 }
 
 const ids = new Map([
   ...Object.keys(pool.cards).map((id) => [id, research.key + '/card/' + id] as const),
-  ...[...activeRelics091, ...Object.keys(unlocks.legacyReplacement)].map(
+  ...[...activeRelics092, ...Object.keys(unlocks.legacyReplacement)].map(
     (id) => [id, research.key + '/relic/' + id] as const,
   ),
 ])
 const raw = new Map([...ids].map(([id, key]) => [key, id]))
 const legacyIds = new Set([...Object.keys(pool.cards), ...Object.keys(pool.relics)])
 const acquiredOnly = new Set([...pool.baseCards, ...unlocks.discoverOnAcquire])
+export const capacity092 = Object.keys(pool.cards).length + activeRelics092.length
 export const capacity091 = Object.keys(pool.cards).length + activeRelics091.length
 
 // Archives retain the exact discovery. Only the score groups an old relic and its successor.
@@ -97,8 +122,8 @@ const families = new Map(
 )
 const score = (known: Iterable<string>) => new Set(Array.from(known, (key) => families.get(key) ?? key)).size
 
-function rights08(owned: readonly string[]) {
-  const rights = snapshot091(owned)
+function rights08(s: Study08) {
+  const rights = s.transfer092 ? snapshot092(s.owned, s.transfer092) : snapshot091(s.owned)
   const legacy = Object.entries(unlocks.legacyReplacement)
     .filter(([, next]) => rights.relics.includes(next))
     .map(([old]) => old)
@@ -116,7 +141,7 @@ function rights08(owned: readonly string[]) {
 
 // Return only public prototype IDs, including for direct detail lookups.
 export function visible08(s: Study08) {
-  const rights = rights08(s.owned)
+  const rights = rights08(s)
   const visible = new Set<string>()
   for (const key of s.discoveries) {
     const id = raw.get(key)
@@ -140,15 +165,21 @@ function hasCover(s: Study08, id: string) {
 }
 
 export function validateStudy08(s: Study08) {
+  if (
+    s &&
+    (Object.hasOwn(s, 'version') || Object.hasOwn(s, 'transfer092')) &&
+    (s.version !== '0.9.2' || !s.transfer092)
+  )
+    throw Error('학습 이관 기록 오류')
   if (!s || !Number.isSafeInteger(s.lp) || s.lp < 0 || !uniqueList(s.owned)) throw Error('학습 기록 오류')
   if (
     !uniqueList(s.discoveries) ||
     !uniqueList(s.pending) ||
     s.rp !== score(s.discoveries) ||
-    s.rp > capacity091
+    s.rp > (s.transfer092 ? capacity092 : capacity091)
   )
     throw Error('발견 기록 오류')
-  const rights = rights08(s.owned)
+  const rights = rights08(s)
   if (
     s.discoveries.some((key) => !rights.has(raw.get(key) ?? '')) ||
     s.pending.some((key) => !legacyIds.has(raw.get(key) ?? '') || rights.has(raw.get(key)!))
@@ -161,7 +192,7 @@ export function validateStudy08(s: Study08) {
 // Keep unconfirmed candidates and the legacy "read" marker out of both ledgers.
 // Only the legacy importer may defer verified encounters until rights are gained.
 function record08(s: Study08, items: readonly string[], acquired: boolean, legacy: boolean): Study08 {
-  const rights = rights08(s.owned)
+  const rights = rights08(s)
   const known = new Set(s.discoveries)
   const pending = new Set(s.pending)
   for (const id of items) {
@@ -182,6 +213,30 @@ export function migrate08(s: Study08, verifiedIds: readonly string[]) {
   return record08(s, verifiedIds, true, true)
 }
 
+// Only a complete, authenticated legacy ledger enters this transition.
+// The device layer writes the matching migration receipt in the same transaction.
+export function migrateStudy092(old: Study08): Study08 {
+  validateStudy08(old)
+  if (old.transfer092) return old
+  const existing = new Set(old.owned)
+  const transfer092: Transfer092 = {
+    origin: 'legacy',
+    pe: true,
+    ho: existing.has('HO'),
+    so19: existing.has('SO.rare'),
+    refund: existing.has('SO') ? 28 : 0,
+  }
+  const lp = old.lp + transfer092.refund
+  if (!Number.isSafeInteger(lp)) throw Error('학습 포인트 한도 초과')
+  const initial: Study08 = { ...old, version: '0.9.2', transfer092, lp, owned: [...existing.add('SO')] }
+  const result = migrate08(
+    initial,
+    old.pending.map((k) => raw.get(k)!),
+  )
+  validateStudy08(result)
+  return result
+}
+
 // Commit the returned value together with the profile revision. No in-place,
 // optimistic mutations of the purchase list or the cosmetic inventory.
 export function applyStudy08(s: Study08, action: StudyAction08): Study08 {
@@ -189,7 +244,7 @@ export function applyStudy08(s: Study08, action: StudyAction08): Study08 {
   const { kind, id } = action
   switch (kind) {
     case 'BUY': {
-      const n = nodes08.get(id)
+      const n = (s.transfer092 ? nodes092 : nodes08).get(id)
       if (!n?.parent || s.owned.includes(id) || !s.owned.includes(n.parent) || s.lp < n.lp)
         throw Error('이 단계를 학습할 수 없습니다.')
       const next = { ...s, owned: [...s.owned, id], lp: s.lp - n.lp }

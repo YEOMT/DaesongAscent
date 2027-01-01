@@ -1,3 +1,4 @@
+import { description092 } from '../content/cards092'
 import { basic09, description09, row09 } from '../content/cards09'
 import { validate, battleCard, playOptions } from './command'
 import { projectPlay } from './engine'
@@ -38,6 +39,10 @@ function accent09(s: CombatState, id: string, uid: string, base: number) {
       return !!l.records.at(-1)?.id.startsWith('MA')
     case 'MA16':
       return a + b === 3 && a !== b
+    case 'SC09':
+      return (l.science092?.last ?? 0) >= 3
+    case 'SC06':
+      return !!l.science092?.last
     case 'SC08':
       return !s.student.heat
     case 'SC12':
@@ -47,8 +52,9 @@ function accent09(s: CombatState, id: string, uid: string, base: number) {
     case 'PE06':
       return !!s.student.lastLoss
     case 'PE12':
-    case 'SO15':
       return !s.played.length
+    case 'SO15':
+      return !l.science092 && !s.played.length
     case 'HO02':
       return s.student.hp * 2 <= s.student.maxHp
     case 'EN02':
@@ -105,7 +111,7 @@ export function courseFace09(s: CombatState, uid: string, spend?: number, target
     card,
     effects,
     formula: card.text,
-    upgradeText: description09(id, 1),
+    upgradeText: (l.science092 ? description092 : description09)(id, 1),
     locked,
     summary: card.text,
     context,

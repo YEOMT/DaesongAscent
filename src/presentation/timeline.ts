@@ -159,12 +159,29 @@ function split(events: readonly CombatEvent[]) {
   return order
 }
 
+// Repeat the original gesture only. The log, counters and the hand still
+// consume the single authoritative CARD_PLAYED event.
+function socialRepeat(event: CombatEvent, i: number, events: readonly CombatEvent[]) {
+  if (!event.uid || !event.cardId || !/^BA0[123]$/.test(event.cardId)) return
+  if (event.type !== 'BLOCK_GAINED' && !(event.type === 'TRIGGERED' && event.cause === 'machine')) return
+  if (
+    event.type === 'BLOCK_GAINED' &&
+    !events.slice(0, i).some((e) => e.type === 'BLOCK_GAINED' && e.uid === event.uid)
+  )
+    return
+  return events.find(
+    (e): e is EventOf<'CARD_PLAYED'> =>
+      e.type === 'CARD_PLAYED' && e.uid === event.uid && !!e.social092?.includes('echo'),
+  )
+}
+
 function starts(event: CombatEvent, i: number, events: readonly CombatEvent[]): event is Action {
   return (
     event.type === 'CARD_PLAYED' ||
     event.type === 'ENEMY_ACTED' ||
     event.type === 'TRIGGERED' ||
-    (event.type === 'BLOCK_GAINED' && events[i - 1]?.type === 'TURN_CHANGED')
+    (event.type === 'BLOCK_GAINED' &&
+      (events[i - 1]?.type === 'TURN_CHANGED' || !!socialRepeat(event, i, events)))
   )
 }
 
@@ -186,7 +203,9 @@ function cutOf(
   const block = entries.find((e) => e.type === 'BLOCK_GAINED')
   const note = entries.find((e) => e.type === 'NOTE_CHANGED' && e.after > 0)
   const heat = entries.find((e) => e.type === 'RESOURCE_CHANGED' && e.resource === 'heat')
-  const cost = entries.find((e) => e.type === 'RESOURCE_CHANGED' && e.resource === 'hp')
+  const cost = entries.find(
+    (e) => e.type === 'RESOURCE_CHANGED' && e.resource === 'hp' && e.source !== 'overheat',
+  )
   const spentParts = entries.reduce(
     (total, e) =>
       total +
@@ -328,7 +347,10 @@ function cutOf(
     firstHit,
     lastPart: !later,
     timing08:
-      before.ruleset === runRuleset08 || before.ruleset === runRuleset09 || before.ruleset === 'run-0.9.1',
+      before.ruleset === runRuleset08 ||
+      before.ruleset === runRuleset09 ||
+      before.ruleset === 'run-0.9.1' ||
+      before.ruleset === 'run-0.9.2',
     ...(before.lesson09 ? { lesson09: true } : {}),
     ...(actor ? { actingKind: actor.id } : {}),
     spentParts,
@@ -395,6 +417,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
   const transfers: { uid: string; start: number; end: number; release: boolean }[] = []
   const display = structuredClone(before)
   const frames = new Map<number, CombatState>()
+  let overheat092: number | undefined
   let cut: Cut | undefined
   let duration = 0,
     at = 0,
@@ -460,11 +483,12 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
       continue
     if (starts(event, i, events)) {
       at = duration
-      cut = cutOf(events, i, event, at, before)
+      const gesture = socialRepeat(event, i, events) ?? event
+      cut = cutOf(events, i, gesture, at, before)
       duration = cut.end
       cuts.push(cut)
       nextHit = cut.firstHit
-      const key = launch(event, before)
+      const key = launch(gesture, before)
       if (
         key &&
         (event.type !== 'ENEMY_ACTED' || (!event.cancelled && cut.hits.some((h) => h.raw > h.disrupted)))
@@ -676,6 +700,13 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
         else display.student[event.cause] = { uid: event.uid, amount: event.amount }
         break
       case 'RESOURCE_CHANGED':
+        // Residual heat is a separate HP event before enemies act. It cannot
+        // inherit a previous card's contact, camera, hit pause or sound.
+        if (event.source === 'overheat' && event.resource === 'hp') {
+          cut = undefined
+          at = earliestFrame = overheat092 = duration
+          duration += 180
+        }
         if (cut && event.source !== 'student' && event.target === 'student')
           at = impact + (nextHit - cut.firstHit) * cut.spacing
         if (cut?.action.type === 'CARD_PLAYED') {
@@ -813,6 +844,7 @@ export function storyboard(before: CombatState, input: readonly CombatEvent[], c
   }
   return {
     cuts,
+    overheat092,
     reactions,
     duration,
     transfers,

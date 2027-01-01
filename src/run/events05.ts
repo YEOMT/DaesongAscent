@@ -1,3 +1,5 @@
+import { tier092 } from './reward06'
+import { relics092 } from '../content/relics092'
 import { is091 } from './types'
 import { relics091 } from '../content/relics091'
 import { isRiskEvent08, riskScene08 } from './events08'
@@ -99,7 +101,14 @@ function eligible(s: PageRun, id: EventId05, spending: boolean) {
     case 'E32':
       return spending && s.hp < 80
     case 'E33':
-      return spending && s.won >= 400 && upgrades() && availableCards05(s).some(legendary05)
+      return (
+        spending &&
+        s.won >= 400 &&
+        upgrades() &&
+        availableCards05(s).some((id) =>
+          s.ruleset === 'run-0.9.2' ? tier092(s, id) === '전설' : legendary05(id),
+        )
+      )
     case 'E34':
       return spending && previousCards(s).length >= 2
     case 'E35':
@@ -231,7 +240,9 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
     s.relics.push(key)
     expose(s, [key])
     items.push(
-      is091(s) ? relics091[key].name : (relics04.find((r) => r.id === key)?.name ?? relics07[key].name),
+      is091(s)
+        ? (s.ruleset === 'run-0.9.2' ? relics092 : relics091)[key].name
+        : (relics04.find((r) => r.id === key)?.name ?? relics07[key].name),
     )
   }
   const remove = () => {
@@ -338,7 +349,18 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
       if (a) s.won += 300
       else {
         s.won -= 400
-        if (!branch) awardCard(sample05(s, 'legendary', availableCards05(s).filter(legendary05), 1)[0], 0)
+        if (!branch)
+          awardCard(
+            sample05(
+              s,
+              'legendary',
+              availableCards05(s).filter((id) =>
+                s.ruleset === 'run-0.9.2' ? tier092(s, id) === '전설' : legendary05(id),
+              ),
+              1,
+            )[0],
+            0,
+          )
         else if (branch === 1) upgrade()
         else status('BLANK', 2)
       }

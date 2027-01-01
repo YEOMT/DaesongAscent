@@ -105,7 +105,7 @@ function remember<T>(
       const from = (uid: string) => s.hand[hit.hand.indexOf(uid)]
       return translate(hit.value, (c) => {
         const rev = c.rev - hit.rev + s.rev
-        if (c.kind === 'END_TURN') return { kind: 'END_TURN', rev }
+        if (c.kind === 'END_TURN' || c.kind === 'TRADE092') return { kind: c.kind, rev }
         if (c.kind === 'RELIC_USE') return { ...c, rev, uids: c.uids.map(from) }
         if (c.kind === 'DISCARD') return { kind: c.kind, rev, uids: c.uids.map(from) }
         if (c.kind === 'EXCHANGE') return { kind: 'EXCHANGE', rev, ...(c.uid ? { uid: from(c.uid) } : {}) }

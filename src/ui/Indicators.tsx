@@ -1,6 +1,7 @@
 import { subjects } from './common'
+import { Heat092 } from './v09/Hud092'
 import type { Subject07 } from '../run'
-import { relics091 } from '../content/relics091'
+import { relicListing } from './v09/revision'
 import { manual091, giftOptions091, validUse091 } from '../core/gifts091'
 import { deckInfo091 } from './Gifts091'
 import { beat09 } from '../core/lesson09'
@@ -275,13 +276,19 @@ function CurrentEffects({ s }: { s: CombatState }) {
               : g && id === 'B17'
                 ? g.lastSubjects.map((k) => subjects[k]).join(' → ')
                 : g
-                  ? deckInfo091(id, s.runConfig!.deck, s.runConfig!.bindings091?.B19)
+                  ? deckInfo091(
+                      id,
+                      s.runConfig!.deck,
+                      s.runConfig!.bindings091?.B19,
+                      s.runConfig!.cash091,
+                      s.ruleset,
+                    )
                   : ''
           const detail = g ? extra : used || isAscentRuleset(s.ruleset) ? '' : missingPrerequisite(s, id)
           const title = g
             ? relic.displayName +
               ' · ' +
-              (cap ? Math.max(0, cap - count) + '회 남음' : relics091[id].limit) +
+              (cap ? Math.max(0, cap - count) + '회 남음' : relicListing(s.ruleset)[id].limit) +
               (marked ? ' · 예약됨' : '')
             : relic.displayName +
               ' · 전투당 1회 · ' +
@@ -382,7 +389,10 @@ export function Meters({ s, forecast }: { s: CombatState; forecast?: Spent }) {
           s.lesson09 ? '전투 중 6개까지 남습니다.' : '다음 턴에도 남아요. 최대 4개예요.',
           forecast?.partsSpent,
         )}
-      {!!p.heat &&
+      {s.lesson09?.science092 ? (
+        <Heat092 s={s} />
+      ) : (
+        !!p.heat &&
         status(
           'heat',
           p.heat + (s.lesson09 ? ' / 5' : ' / 3'),
@@ -393,7 +403,8 @@ export function Meters({ s, forecast }: { s: CombatState; forecast?: Spent }) {
             ? '다음 턴에도 유지됩니다. 최대 5.'
             : '열 3으로 턴을 마치면 열이 사라지고 다음 턴 정신력이 1 줄어요.',
           forecast?.heatSpent,
-        )}
+        )
+      )}
 
       {!!p.momentum &&
         (isCourseRuleset(s.ruleset) || Object.values(s.cards).some((c) => c.id === 'PE04')) &&

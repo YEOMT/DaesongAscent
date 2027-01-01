@@ -3,7 +3,8 @@ import { useState, useEffect, useEffectEvent } from 'react'
 import type { RunCard, CombatState, Command } from '../core'
 import { relics091 } from '../content/relics091'
 import { row09, regular09 } from '../content/cards09'
-import { price09, hp09 } from '../core/lesson09'
+import { regular092 } from '../content/cards092'
+import { price09, hpCost09 } from '../core/lesson09'
 import { giftOptions091, validUse091, newNames091 } from '../core/gifts091'
 import { type Run091, type RunAction, giftCount091, giftTargets091, giftReady091 } from '../run'
 import { cardName } from './catalog041'
@@ -32,11 +33,12 @@ export function useGiftBack091(active: boolean, cancel: () => void) {
     }
   }, [active])
 }
-function flipped(c: RunCard) {
-  const base = row09[c.id].cost
-  return Math.max(0, 3 - base - (base - regular09(c.id, c.upgrade).cost))
+const regular = (ruleset?: string) => (ruleset === 'run-0.9.2' ? regular092 : regular09)
+function flipped(c: RunCard, ruleset?: string) {
+  const base = regular(ruleset)(c.id).cost
+  return Math.max(0, 3 - base - (base - regular(ruleset)(c.id, c.upgrade).cost))
 }
-export function deckInfo091(id: string, deck: RunCard[], old: string[] = [], cash = 0) {
+export function deckInfo091(id: string, deck: RunCard[], old: string[] = [], cash = 0, ruleset?: string) {
   const names = new Map<string, number>()
   const original = deck.filter((c) => row09[c.id] && !c.temporary)
   for (const c of original) names.set(c.id, (names.get(c.id) ?? 0) + 1)
@@ -47,7 +49,7 @@ export function deckInfo091(id: string, deck: RunCard[], old: string[] = [], cas
     case 'B08':
       return deck.length + '장 → ' + (deck.length - 2) + '장'
     case 'B13': {
-      const delta = original.map((c) => flipped(c) - regular09(c.id, c.upgrade).cost)
+      const delta = original.map((c) => flipped(c, ruleset) - regular(ruleset)(c.id, c.upgrade).cost)
       const down = delta.filter((n) => n < 0).length
       return '비용 감소 ' + down + '장 · 증가 ' + delta.filter((n) => n > 0).length + '장'
     }
@@ -97,10 +99,12 @@ const instructions: Record<string, string> = {
 }
 export function CardPick091({
   cards,
+  ruleset,
   choose,
   marked = [],
   label,
 }: {
+  ruleset: string
   cards: RunCard[]
   choose: (uid: string) => void
   marked?: string[]
@@ -110,9 +114,9 @@ export function CardPick091({
     <div className="bind091">
       {cards.map((c) => (
         <button key={c.uid} type="button" onClick={() => choose(c.uid)} aria-pressed={marked.includes(c.uid)}>
-          <CardPicture id={c.id} upgrade={c.upgrade} ruleset="run-0.9.1" />
+          <CardPicture id={c.id} upgrade={c.upgrade} ruleset={ruleset} />
           <b>
-            {cardName(c.id, 'run-0.9.1')}
+            {cardName(c.id, ruleset)}
             {c.upgrade ? '+' : ''}
           </b>
           {label && <small>{label(c)}</small>}
@@ -183,6 +187,7 @@ export function ExamGifts091({ s, send }: { s: Run091; send: (a: RunAction) => v
         >
           {pick === 'B22' && s.floor === 20 && <p>21층에서 받은 첫 카드와 짝을 이룹니다.</p>}
           <CardPick091
+            ruleset={s.ruleset}
             cards={[...selected, ...eligible]}
             marked={uids}
             choose={(uid) => {
@@ -208,6 +213,7 @@ export function ExamGifts091({ s, send }: { s: Run091; send: (a: RunAction) => v
                 s.deck,
                 s.deck.map((c) => c.id),
                 s.won,
+                s.ruleset,
               )}
             </strong>
             <p>{relics091[info].effect}</p>
@@ -218,11 +224,11 @@ export function ExamGifts091({ s, send }: { s: Run091; send: (a: RunAction) => v
                 {s.deck
                   .filter((c) => row09[c.id] && !c.temporary)
                   .map((c) => {
-                    const cost = regular09(c.id, c.upgrade).cost
+                    const cost = regular(s.ruleset)(c.id, c.upgrade).cost
                     return (
                       <li key={c.uid}>
                         {cardName(c.id, s.ruleset)}
-                        {c.upgrade ? '+' : ''} {cost} → {flipped(c)}
+                        {c.upgrade ? '+' : ''} {cost} → {flipped(c, s.ruleset)}
                       </li>
                     )
                   })}
@@ -257,7 +263,7 @@ export function RelicUse091({
   const label = ({ uid, id: cid }: RunCard) => {
     const p = price09(s, uid)
     if (id === 'B18') {
-      const hp = 5 * (p.paid - s.student.energy) + (hp09[cid] || 0)
+      const hp = 5 * (p.paid - s.student.energy) + (hpCost09(s, cid) ?? 0)
       return '체력 −' + hp + ' → ' + (s.student.hp - hp)
     }
     if (id === 'R32') return '식 ' + p.base + ' → ' + s.lesson09!.expression.at(-1)
@@ -270,6 +276,7 @@ export function RelicUse091({
         {relics091[id].effect} {relics091[id].cost}
       </p>
       <CardPick091
+        ruleset={s.ruleset}
         marked={marked}
         label={label}
         cards={candidates.map((uid) => ({ ...s.cards[uid], uid, upgrade: s.cards[uid].upgrade ?? 0 }))}

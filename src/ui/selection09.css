@@ -67,3 +67,30 @@
 .mint-game .lesson-strip09 > * {
   flex-shrink: 0;
 }
+
+.civic092 .glyph {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+  margin: 0 5px;
+}
+.civic092 .count092 {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 2px;
+}
+.civic092 .prior092 {
+  font-weight: 700;
+  background: #ddf4e9;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.civic092 section footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.civic092 button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px #38796a;
+}

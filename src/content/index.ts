@@ -1,3 +1,4 @@
+import { regular092 } from './cards092'
 import { regular09, row09 } from './cards09'
 import { milk071 } from './catalog071'
 export { eventRelics071 } from './catalog071'
@@ -40,6 +41,7 @@ export {
   runRuleset08,
   runRuleset09,
   runRuleset091,
+  runRuleset092,
   isDawnRuleset,
   isFestivalRuleset,
   isAscentRuleset,
@@ -468,6 +470,7 @@ export const upgrades: Record<string, Card> = {
 }
 
 export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode, ruleset?: string): Card {
+  if (ruleset === 'run-0.9.2' && row09[id]) return regular092(id, upgrade)
   if ((ruleset === 'run-0.9.0' || ruleset === 'run-0.9.1') && row09[id]) return regular09(id, upgrade)
   if (Object.hasOwn(specialCards, id)) {
     if (upgrade || (ruleset && !isAdvancedRuleset(ruleset)))

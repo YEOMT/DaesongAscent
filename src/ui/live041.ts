@@ -11,6 +11,8 @@ import {
   type FaceEffect,
 } from '../core'
 import { unspent } from '../content/advanced'
+import { summary092 } from './v09/copy092'
+import { exhaust092 } from '../content/cards092'
 import { exhaust09, row09 } from '../content/cards09'
 import { summary09 } from './v09/copy09'
 import { cardUI, cardView, displayCopy, targetName } from './catalog041'
@@ -523,7 +525,7 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
             ? '조건 미충족'
             : ''
     const lines = row09[card.id]
-      ? summary09(card.id, !!physical.upgrade)
+      ? (s.ruleset === 'run-0.9.2' ? summary092 : summary09)(card.id, !!physical.upgrade)
       : cardView({ ...physical, ruleset: s.ruleset }).hand
     const rows = lines.map(authored)
     const direct = face.effects.find((e) => e.hits074?.length)
@@ -538,6 +540,7 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
       )
       if (
         !row09[card.id] ||
+        (s.ruleset === 'run-0.9.2' && ['SC08', 'SC09'].includes(card.id)) ||
         [
           'KO04',
           'KO05',
@@ -576,7 +579,7 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
       condition: typeof face.condition09 === 'boolean' ? face.condition09 : undefined,
       reason,
       context,
-      exhaust074: !!physical.exhaust || exhaust09(card.id),
+      exhaust074: !!physical.exhaust || (s.ruleset === 'run-0.9.2' ? exhaust092 : exhaust09)(card.id),
     }
   }
   const entry = cardUI[card.id]

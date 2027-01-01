@@ -1,10 +1,11 @@
+import { catalog092, exhaust092 } from '../content/cards092'
 import type { RunCard } from '../core'
 import builds from '../data091/bossBuilds.json'
 import relics from '../data091/relics091.json'
 import { row09, exhaust09 } from '../content/cards09'
 import { is091, type RunState, type Run091, type Gift091, type RunCommand, type RunAction } from './types'
 import { candidates08, makePage08 } from './map08'
-import { starters08 } from './unlock08'
+import { starters08, starters092 } from './unlock08'
 import { validDeck09, hasAttack09, pool09 } from './eligibility09'
 import { capabilities091, face091, original091, replayable091 } from './eligibility091'
 import { majorOptions } from './major07'
@@ -75,16 +76,24 @@ export function giftCount091(s: Run091, id: string) {
 }
 const pinned = (s: Run091, uid: string) =>
   [s.reservedUid, s.companionUid, s.eventUid, s.bossUid, ...s.reservedUids].includes(uid)
-function validPin(id: string, c: RunCard) {
-  return original091(c) && (id !== 'B07' || (!exhaust09(c.id) && row09[c.id].rarity !== '전설'))
+function validPin(s: Run091, id: string, c: RunCard) {
+  return (
+    original091(c) &&
+    (id !== 'B07' ||
+      (!(s.ruleset === 'run-0.9.2' ? exhaust092 : exhaust09)(c.id) &&
+        (s.ruleset === 'run-0.9.2' ? catalog092 : row09)[c.id].rarity !== '전설'))
+  )
 }
 function pinSet(s: Run091, id: string, cards: RunCard[]) {
-  if (cards.some((c) => !validPin(id, c) || !s.enrolled.includes(c.subject!))) return false
+  if (cards.some((c) => !validPin(s, id, c) || !s.enrolled.includes(c.subject!))) return false
   if (new Set(cards.map((c) => c.subject)).size !== cards.length) return false
   if (
     id === 'B24' &&
-    (cards.filter((c) => row09[c.id].rarity === '전설').length > 1 ||
-      (s.relics.includes('B23') && cards.length === 3 && cards.every((c) => face091(c).kind === 'ATTACK')))
+    (cards.filter((c) => (s.ruleset === 'run-0.9.2' ? catalog092 : row09)[c.id].rarity === '전설').length >
+      1 ||
+      (s.relics.includes('B23') &&
+        cards.length === 3 &&
+        cards.every((c) => face091(c, s.ruleset === 'run-0.9.2').kind === 'ATTACK')))
   )
     return false
   return true
@@ -103,7 +112,10 @@ function canRemoveTwo(s: Run091, selected: RunCard[]) {
 function validTargets(s: Run091, id: string, selected: RunCard[]) {
   if (id === 'B08') return canRemoveTwo(s, selected)
   if (id === 'B15')
-    return selected.every((c) => original091(c) && replayable091(c) && capabilities091(s).live.includes(c))
+    return selected.every(
+      (c) =>
+        original091(c) && replayable091(c, s.ruleset === 'run-0.9.2') && capabilities091(s).live.includes(c),
+    )
   return pinSet(s, id, selected)
 }
 
@@ -149,7 +161,10 @@ function eligibleGifts(s: Run091) {
   const future = makePage08(s.seed, next).flat()
   const nextCourses = candidates08(s.seed, next, s.unlock08.subjects, s.enrolled)
   const partners =
-    s.floor !== 20 || nextCourses.every((k) => starters08(k).some((id) => s.unlockedCardIds.includes(id)))
+    s.floor !== 20 ||
+    nextCourses.every((k) =>
+      (s.ruleset === 'run-0.9.2' ? starters092 : starters08)(k).some((id) => s.unlockedCardIds.includes(id)),
+    )
   const pairable =
     s.floor === 20
       ? !!subjects.length && partners
@@ -181,13 +196,15 @@ function eligibleGifts(s: Run091) {
       case 'B09':
         return singles.length > 0
       case 'B10':
-        return live.some((c) => replayable091(c) && canUse(3, c))
+        return live.some((c) => replayable091(c, s.ruleset === 'run-0.9.2') && canUse(3, c))
       case 'B11':
         return basics.length > 0
       case 'B12':
         return s.won >= 60 || future.some((n) => n.kind === 'battle')
       case 'B13':
-        return subjects.filter((c) => row09[c.id].cost >= 2).length >= 2
+        return (
+          subjects.filter((c) => (s.ruleset === 'run-0.9.2' ? catalog092 : row09)[c.id].cost >= 2).length >= 2
+        )
       case 'B14':
         return subjects.some((c) => paid(c) > 0 && allNames.filter((x) => x === c.id).length === 1)
       case 'B16':
@@ -207,7 +224,7 @@ function eligibleGifts(s: Run091) {
       case 'B21':
         return live.some(
           (c) =>
-            !exhaust09(c.id) &&
+            !(s.ruleset === 'run-0.9.2' ? exhaust092 : exhaust09)(c.id) &&
             !pinned(s, c.uid) &&
             !designation.some((k) => s.bindings091[k]?.includes(c.uid)) &&
             validDeck09AfterExhaust(s, c),
@@ -217,7 +234,7 @@ function eligibleGifts(s: Run091) {
       case 'B23':
         return (
           attacks.length > 0 &&
-          live.some((c) => face091(c).kind !== 'ATTACK') &&
+          live.some((c) => face091(c, s.ruleset === 'run-0.9.2').kind !== 'ATTACK') &&
           !s.bindings091.B24?.every((uid) => attacks.some((c) => c.uid === uid))
         )
       default:
@@ -339,7 +356,7 @@ function invalidBinding(s: Run091, id: string) {
   const selected = byUid(s, pinned)
   if (selected.length === pinned.length && pinSet(s, id, selected)) return
   return (
-    pinned.find((uid) => !selected.some((c) => c.uid === uid && validPin(id, c))) ??
+    pinned.find((uid) => !selected.some((c) => c.uid === uid && validPin(s, id, c))) ??
     pinned.find((uid) => !!successors091(s, uid)?.length) ??
     pinned[0]
   )

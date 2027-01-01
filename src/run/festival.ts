@@ -3,7 +3,7 @@ import { fusionByPair, pairId06 } from '../content/catalog06'
 import type { EncounterId, RunCard } from '../core'
 import encounters from '../data06/encounters06.json'
 import { cardTable, starterOptions07, starterOptions06, expose } from './profile'
-import { starters08 } from './unlock08'
+import { starters08, starters092 } from './unlock08'
 import { validDeck } from './term'
 import { pool05, partner05, refreshLink05, linkOptions05 } from './pool05'
 import { roll05, sample05 } from './map05'
@@ -77,7 +77,7 @@ const roster = (s: FestivalRun): readonly Subject07[] =>
   is08(s) ? s.candidates.filter((k) => s.unlock08.subjects.includes(k)) : is07(s) ? subjects07 : subjects06
 const starterIds = (s: FestivalRun, k: Subject07) =>
   is08(s)
-    ? starters08(k).filter((id) => s.unlockedCardIds.includes(id))
+    ? (s.ruleset === 'run-0.9.2' ? starters092 : starters08)(k).filter((id) => s.unlockedCardIds.includes(id))
     : is07(s)
       ? starterOptions07(k)
       : starterOptions06(k as Subject06)

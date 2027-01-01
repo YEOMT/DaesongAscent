@@ -13,6 +13,7 @@ import { regularEncounters, routeChoices, lesson } from './encounters'
 import { appendDecision } from '../curriculum'
 import {
   initial091,
+  initial092,
   initial09,
   initial08,
   initial071,
@@ -40,6 +41,9 @@ import {
   rules071,
   rules08,
   rules091,
+  rules092,
+  is092,
+  type Run092,
   is091,
   type Run091,
   rules09,
@@ -76,6 +80,7 @@ import {
 
 const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
 
+export function createRun(seed: number, runId: string, ruleset: typeof rules092): Run092
 export function createRun(seed: number, runId: string, ruleset: typeof rules091): Run091
 export function createRun(seed: number, runId: string, ruleset: typeof rules09): Run09
 export function createRun(seed: number, runId: string, ruleset: typeof rules08): Run08
@@ -99,7 +104,8 @@ export function createRun(seed: number, runId: string, ruleset: RunRuleset = rul
     ruleset !== rules071 &&
     ruleset !== rules08 &&
     ruleset !== rules09 &&
-    ruleset !== rules091
+    ruleset !== rules091 &&
+    ruleset !== rules092
   )
     throw new Error('지원하지 않는 등반 규칙판입니다.')
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('등반 시드가 잘못됐습니다.')
@@ -130,6 +136,7 @@ export function createRun(seed: number, runId: string, ruleset: RunRuleset = rul
     result: null,
     stats: { battles: 0, turns: 0, damageTaken: 0, cardsPlayed: 0, maxHit: 0 },
   }
+  if (ruleset === rules092) return initial092(base, blankProfile('guest'), 'guest')
   if (ruleset === rules091) return initial091(base, blankProfile('guest'), 'guest')
   if (ruleset === rules09) return initial09(base, blankProfile('guest'), 'guest')
   if (ruleset === rules08) return initial08(base, blankProfile('guest'), 'guest')
@@ -159,6 +166,15 @@ export function start071(seed: number, runId: string, p: Profile, mode: RunMode 
 export function start08(seed: number, runId: string, p: Profile, mode: RunMode = 'regular') {
   return initial08(createRun(seed, runId), p, mode)
 }
+export function start092(
+  seed: number,
+  runId: string,
+  p: Profile,
+  mode: RunMode = 'regular',
+  seat091: 1 | 2 = 1,
+) {
+  return initial092(createRun(seed, runId), p, mode, p.study?.owned, seat091)
+}
 export function start091(
   seed: number,
   runId: string,
@@ -171,6 +187,7 @@ export function start091(
 export function start09(seed: number, runId: string, p: Profile, mode: RunMode = 'regular') {
   return initial09(createRun(seed, runId), p, mode)
 }
+export function samePractice(s: Run092, runId: string): Run092
 export function samePractice(s: Run091, runId: string): Run091
 export function samePractice(s: Run09, runId: string): Run09
 export function samePractice(s: Run08, runId: string): Run08
@@ -181,6 +198,15 @@ export function samePractice(s: Run04, runId: string): Run04
 export function samePractice(s: Run05, runId: string): Run05
 export function samePractice(s: Run04 | PageRun, runId: string): Run04 | PageRun
 export function samePractice(s: Run04 | PageRun, runId: string) {
+  if (is092(s))
+    return initial092(
+      createRun(s.seed, runId),
+      blankProfile(s.profileId),
+      'practice',
+      s.learned,
+      s.seat091,
+      s.transfer092,
+    )
   if (is091(s))
     return initial091(createRun(s.seed, runId), blankProfile(s.profileId), 'practice', s.learned, s.seat091)
   if (is09(s)) return initial09(createRun(s.seed, runId), blankProfile(s.profileId), 'practice', s.learned)
@@ -295,6 +321,17 @@ function afterOffer(s: RunState) {
 function finishBattle(s: RunState, battle: CombatState) {
   if (is091(s)) s.won -= battle.spent091 ?? 0
   if (battle.phase === 'LOST') {
+    if (
+      s.ruleset === 'run-0.9.2' &&
+      s.events.some(
+        (e) =>
+          e.type === 'RESOURCE_CHANGED' && e.resource === 'hp' && e.source === 'overheat' && e.after === 0,
+      )
+    ) {
+      s.result = { won: false, source: 'overheat' }
+      s.phase = 'RESULT'
+      return
+    }
     const hit = s.events.findLast((e) => e.type === 'DAMAGE' && e.target === 'student' && e.hpAfter === 0)
     const killer = battle.enemies.find((enemy) => enemy.instanceId === hit?.source)
     if (!killer || hit?.type !== 'DAMAGE' || !hit.move) throw new Error('마지막 타격의 원인이 없습니다.')
@@ -379,6 +416,7 @@ function commandShape(
     case 'COMBAT': {
       const v = c.command
       if (!only('command') || !v || typeof v !== 'object' || !Number.isInteger(v.rev)) return false
+      if (v.kind === 'TRADE092') return revision091 && Object.keys(v).length === 2
       if (v.kind === 'RELIC_USE')
         return (
           revision091 &&

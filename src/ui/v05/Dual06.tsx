@@ -1,6 +1,6 @@
 import palette from '../../data08/palette.json'
 import { is08 } from '../../run'
-import teachers08 from '../../data08/teachers.json'
+import { teacherListing } from '../v09/revision'
 import { useState } from 'react'
 import {
   subjects06,
@@ -140,7 +140,8 @@ export function DualSelect({ s, send, revealTab, expose }: Props & { revealTab?:
           >
             {is08(s) && (
               <div className="greeting08">
-                <b style={{ backgroundColor: palette[k] }}>{teachers08[k][2]}</b> · {teachers08[k][3]}
+                <b style={{ backgroundColor: palette[k] }}>{teacherListing(s.ruleset)[k][2]}</b> ·{' '}
+                {teacherListing(s.ruleset)[k][3]}
               </div>
             )}
             <div className="dual-summary" data-course={k}>

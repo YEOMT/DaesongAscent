@@ -1,6 +1,14 @@
 import { openGift091, settleGift091, mustTake091, activeBindings091, successors091 } from './gifts091'
 import { trialOffer09 } from './eligibility09'
-import { snapshot091, snapshot08, starters08 } from './unlock08'
+import {
+  snapshot091,
+  snapshot08,
+  starters08,
+  snapshot092,
+  starters092,
+  newTransfer092,
+  type Transfer092,
+} from './unlock08'
 import { makePage08, candidates08 } from './map08'
 import { record08, isRiskEvent08 } from './events08'
 import { prepareMajor, acceptPrize } from './major07'
@@ -50,6 +58,9 @@ import {
   rules071,
   rules08,
   rules091,
+  rules092,
+  is092,
+  type Run092,
   is091,
   type Run091,
   rules09,
@@ -190,12 +201,13 @@ export function initial08(
   p: Profile,
   mode: RunMode,
   owned = p.study?.owned,
-  modern = false,
+  modern: boolean | Transfer092 = false,
 ): Run08 {
   validateProfile(p)
   // Legacy XP and rediscovery queues are historical records, not run inputs.
   const prev = initial071(base, blankProfile(p.profileId), mode)
-  const unlock08 = modern ? snapshot091(owned) : snapshot08(owned)
+  const unlock08 =
+    typeof modern === 'object' ? snapshot092(owned, modern) : modern ? snapshot091(owned) : snapshot08(owned)
   const candidates = candidates08(base.seed, 1, unlock08.subjects)
   return {
     ...prev,
@@ -233,10 +245,30 @@ export function initial091(
     teacherCursor091: 0,
   }
 }
+export function initial092(
+  base: RunState,
+  p: Profile,
+  mode: RunMode,
+  owned = p.study?.owned,
+  seat091: 1 | 2 = 1,
+  transfer = p.study?.transfer092 ?? newTransfer092(),
+): Run092 {
+  if (seat091 !== 1 && seat091 !== 2) throw Error('올바른 저장 자리가 아닙니다.')
+  return {
+    ...initial08(base, p, mode, owned, transfer),
+    ruleset: rules092,
+    catalogVersion: '09.3',
+    seat091,
+    gifts091: [],
+    bindings091: {},
+    teacherCursor091: 0,
+    transfer092: { ...transfer },
+  }
+}
 function starterIds(s: PageRun, k: Subject07) {
   if (is08(s))
     return s.candidates.includes(k) && s.unlock08.subjects.includes(k)
-      ? starters08(k).filter((id) => s.unlockedCardIds.includes(id))
+      ? (is092(s) ? starters092(k) : starters08(k)).filter((id) => s.unlockedCardIds.includes(id))
       : []
   return is07(s)
     ? starterOptions07(k)

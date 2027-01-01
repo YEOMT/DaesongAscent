@@ -60,7 +60,7 @@ type AdvanceResult =
 // Keep incidental UI metadata out of exported command traces.
 function snapshot(command: Command): Command {
   const { kind, rev } = command
-  if (kind === 'END_TURN') return { kind, rev }
+  if (kind === 'END_TURN' || kind === 'TRADE092') return { kind, rev }
   if (kind === 'PAINT') return { kind, rev, color: command.color }
   if (kind === 'RELIC_USE') return { kind, rev, id: command.id, uids: [...command.uids] }
   if (kind === 'DISCARD') return { kind, rev, uids: [...command.uids] }

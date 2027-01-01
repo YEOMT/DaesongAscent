@@ -1,3 +1,4 @@
+import { relics092 } from '../content/relics092'
 import { is091 } from './types'
 import { relics091 } from '../content/relics091'
 import scenes from '../data071/event-scenes.json'
@@ -10,7 +11,7 @@ import { reachable05, roll05 } from './map05'
 import { availableCards05, relicPool05 } from './pool05'
 import { expose } from './profile'
 import { mayRemove, mayUpgrade } from './project'
-import { strictRarity } from './reward06'
+import { tier092 } from './reward06'
 import { addCard } from './term'
 import type { SchoolAction } from './school'
 import { is08 } from './types'
@@ -83,7 +84,7 @@ function legacyFits071(s: RunStory, id: SceneId) {
   return true
 }
 function cardPool(s: RunStory, grade: string) {
-  return availableCards05(s).filter((id) => strictRarity(id) === grade)
+  return availableCards05(s).filter((id) => tier092(s, id) === grade)
 }
 function award(s: RunStory, grade: string) {
   const pool = cardPool(s, grade).sort()
@@ -233,7 +234,9 @@ function issueRelic(s: RunStory, r: Room05, id: string) {
   r.relic = id
   r.gain ??= {}
   r.gain.relic = id
-  return is091(s) ? relics091[id].name : (special.find((x) => x.id === id)?.displayName ?? relics07[id].name)
+  return is091(s)
+    ? (s.ruleset === 'run-0.9.2' ? relics092 : relics091)[id].name
+    : (special.find((x) => x.id === id)?.displayName ?? relics07[id].name)
 }
 function receipt(s: RunStory, r: Room05, id: EventId071, step: string) {
   const key = [s.runId, r.visitId, id, step].join('/')

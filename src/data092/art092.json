@@ -1,0 +1,479 @@
+[
+  {
+    "id": "SC01",
+    "name": "핵분열",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC01.svg",
+    "viewBox": "",
+    "gitBlob": "8fd921afd44a8920064444bae86268f6e14c0e3b",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC02",
+    "name": "화산 모형 발표",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC02.svg",
+    "viewBox": "",
+    "gitBlob": "a43fda8b938dbbb26dc7cf5e1f58d01850e84623",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC03",
+    "name": "알코올램프",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/rev09/SC03.svg",
+    "viewBox": "",
+    "gitBlob": "e10b1dec5b349595098d09a40b72005ace785770",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC04",
+    "name": "작용 반작용",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC04.svg",
+    "viewBox": "",
+    "gitBlob": "189f0b10e836edf4fd9d08ab1cee5a7924bd7ffb",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC05",
+    "name": "발열 반응",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/rev09/SC05.svg",
+    "viewBox": "",
+    "gitBlob": "8c8df25d330d425d43be5e96890ba2f6188aae9d",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC06",
+    "name": "재실험 사유서",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC06.svg",
+    "viewBox": "",
+    "gitBlob": "e5f0a13257abb9227b8f9fe3ea3aba65b16bedc1",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC07",
+    "name": "흡열 반응",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC07.svg",
+    "viewBox": "",
+    "gitBlob": "94431d006cce3352b746f673ad36f8113f9ece76",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC08",
+    "name": "드라이아이스",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/rev09/SC08.svg",
+    "viewBox": "",
+    "gitBlob": "37ed5e19d9f3de87e74a671e910903bbc0a443b3",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC09",
+    "name": "기체의 압력",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC09.svg",
+    "viewBox": "",
+    "gitBlob": "44e577ecd9eb09a6ace72c339bc6693d422aa219",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC10",
+    "name": "급속 냉각",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC10.svg",
+    "viewBox": "",
+    "gitBlob": "45e9f8b30252da7e816ffd4980fbe0ec61eb0ec7",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC11",
+    "name": "마그네슘 리본",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC11.svg",
+    "viewBox": "",
+    "gitBlob": "c4bd000e92d511dffa0ef48c2fe23999906a38c3",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC12",
+    "name": "빅뱅",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/rev09/SC12.svg",
+    "viewBox": "",
+    "gitBlob": "86a2c9efea946ed406b65adb5e36f1102169411e",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC13",
+    "name": "불꽃 반응",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC13.svg",
+    "viewBox": "",
+    "gitBlob": "8fa9f53599fce3af436a6848312ef8abf5bbd0e2",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC14",
+    "name": "촉매",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/rev09/SC14.svg",
+    "viewBox": "",
+    "gitBlob": "d3d0fb7bdaf7b0a57385e8fd42b325be54e84c2b",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC15",
+    "name": "단열재",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC15.svg",
+    "viewBox": "",
+    "gitBlob": "c5e9b072d7310ac33b097b2e9ae6c32ee767cc59",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC16",
+    "name": "산소 공급",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC16.svg",
+    "viewBox": "",
+    "gitBlob": "3cee662b28deabf1a79e27e06becb34ad0f92ea2",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC17",
+    "name": "냉각 코일",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC17.svg",
+    "viewBox": "",
+    "gitBlob": "aaf51576eb1309d364556944236a3e789754d60d",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC18",
+    "name": "손발전기 돌리기",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC18.svg",
+    "viewBox": "",
+    "gitBlob": "458e1d8015c39bf6faafc030086532f56bd5732e",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC19",
+    "name": "수증기 분사",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SC19.svg",
+    "viewBox": "",
+    "gitBlob": "847be725c2a6c5b1893ddbb8b0c28dc7825eee3f",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SC20",
+    "name": "연쇄 반응",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/rev09/SC20.svg",
+    "viewBox": "",
+    "gitBlob": "ab8700ff29c075fd80f7ee8ab1a94d30774a6c96",
+    "reason": "기존 과학 원화 유지"
+  },
+  {
+    "id": "SO01",
+    "name": "학급 장터",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SO01.svg",
+    "viewBox": "",
+    "gitBlob": "ade86695ee94e02363981ad855407ee4e27410f8",
+    "reason": "장터 가판대"
+  },
+  {
+    "id": "SO02",
+    "name": "환승 할인",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SO02.svg",
+    "viewBox": "",
+    "gitBlob": "01db06216d989aec4829046272103ec27d47b753",
+    "reason": "환승 버스"
+  },
+  {
+    "id": "SO03",
+    "name": "학생회장 선거",
+    "decision": "재배치",
+    "path": "src/ui/mintCassette/mint/cards/SO17.svg",
+    "viewBox": "",
+    "gitBlob": "1b7f55808b3a666e988b52721a72ad84163fee67",
+    "reason": "학교 위 선거 확성기"
+  },
+  {
+    "id": "SO04",
+    "name": "물물 교환",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/rev09/SO04.svg",
+    "viewBox": "",
+    "gitBlob": "cc4dfb0cb5d86bf047560c743e7b909579797bb1",
+    "reason": "학용품 맞교환"
+  },
+  {
+    "id": "SO05",
+    "name": "지도 읽기",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SO05.svg",
+    "viewBox": "",
+    "gitBlob": "a231605468ed7e8e4b39c6c47b57a74451ffaf69",
+    "reason": "갈림길 표지판"
+  },
+  {
+    "id": "SO06",
+    "name": "재투표",
+    "decision": "재배치",
+    "path": "src/ui/mintCassette/mint/cards/SO16.svg",
+    "viewBox": "",
+    "gitBlob": "6fcc9c7eb796e4562a89ad2cddf2fb82a106cdde",
+    "reason": "반대편을 가리키는 두 깃발"
+  },
+  {
+    "id": "SO07",
+    "name": "기회비용",
+    "decision": "재배치",
+    "path": "src/ui/mintCassette/mint/cards/rev09/SO03.svg",
+    "viewBox": "",
+    "gitBlob": "bd01ac0bb5b4537ce20ba5b76abd043474210f81",
+    "reason": "구 기회비용의 선택표"
+  },
+  {
+    "id": "SO08",
+    "name": "규모의 경제",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SO08.svg",
+    "viewBox": "",
+    "gitBlob": "885c78d6f50428c21e84ba61e6425bee1e344af5",
+    "reason": "원형 통계 그래프"
+  },
+  {
+    "id": "SO09",
+    "name": "대륙 횡단",
+    "decision": "재배치",
+    "path": "src/ui/mintCassette/mint/cards/SO20.svg",
+    "viewBox": "",
+    "gitBlob": "8434bd190292c67df8d8fc13d8b91c90e3d02459",
+    "reason": "지구를 가로지르는 경로"
+  },
+  {
+    "id": "SO10",
+    "name": "경매 시작",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SO10.svg",
+    "viewBox": "",
+    "gitBlob": "d05e93d18001da6c8b7954c1b862c5550c1c80b4",
+    "reason": "시간과 동전"
+  },
+  {
+    "id": "SO11",
+    "name": "교통의 발달",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SO11.svg",
+    "viewBox": "",
+    "gitBlob": "c587264ece1de4557371d056310438eedf8f2f26",
+    "reason": "두 지역을 이은 다리"
+  },
+  {
+    "id": "SO12",
+    "name": "인플레이션",
+    "decision": "재배치",
+    "path": "src/ui/mintCassette/mint/cards/SO19.svg",
+    "viewBox": "",
+    "gitBlob": "08a88b4d34e80c0c9c6d899c735a5b0fff68f99f",
+    "reason": "치솟는 가격을 나타내는 가격표"
+  },
+  {
+    "id": "SO13",
+    "name": "수도권 집중",
+    "decision": "신규",
+    "path": "src/ui/mintCassette/mint/relicSheets/Mint092.png",
+    "viewBox": "62 95 498 498",
+    "gitBlob": "fab806513c7cef5921054111ab498bc788788669",
+    "reason": "지도 위에 몰린 도심"
+  },
+  {
+    "id": "SO14",
+    "name": "세계 일주",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/cards/SO14.svg",
+    "viewBox": "",
+    "gitBlob": "de23c90a16a4cd06cd6ea082e410ad6d35cf5b7a",
+    "reason": "바다를 건너는 배"
+  },
+  {
+    "id": "SO15",
+    "name": "비교 우위",
+    "decision": "재배치",
+    "path": "src/ui/mintCassette/mint/cards/rev09/SO06.svg",
+    "viewBox": "",
+    "gitBlob": "2cf5448f16c2a34cf3f5a35367ce1ebf6e7cef05",
+    "reason": "구 비교 우위의 품목 대조"
+  },
+  {
+    "id": "SO16",
+    "name": "여론 조사",
+    "decision": "재배치",
+    "path": "src/ui/mintCassette/mint/cards/SO03.svg",
+    "viewBox": "",
+    "gitBlob": "2c11ea30512666802c0b148fef15c9e894631617",
+    "reason": "설문지와 연필"
+  },
+  {
+    "id": "SO17",
+    "name": "과반수 찬성",
+    "decision": "재배치",
+    "path": "src/ui/mintCassette/mint/cards/rev09/SO16.svg",
+    "viewBox": "",
+    "gitBlob": "c2202444c9e44c726b4d80aa010c0e670fa52c49",
+    "reason": "다수의 선택을 알리는 깃발"
+  },
+  {
+    "id": "SO18",
+    "name": "정권 교체",
+    "decision": "신규",
+    "path": "src/ui/mintCassette/mint/relicSheets/Mint092.png",
+    "viewBox": "663 102 555 555",
+    "gitBlob": "fab806513c7cef5921054111ab498bc788788669",
+    "reason": "방향이 바뀌는 두 의사당"
+  },
+  {
+    "id": "SO19",
+    "name": "보이지 않는 손",
+    "decision": "재배치",
+    "path": "src/ui/mintCassette/mint/cards/SO06.svg",
+    "viewBox": "",
+    "gitBlob": "a573eda32461ea9da5d1b8cd5be4ef9a0b9eb7b6",
+    "reason": "되돌아온 봉투와 동전"
+  },
+  {
+    "id": "SO20",
+    "name": "국민투표",
+    "decision": "신규",
+    "path": "src/ui/mintCassette/mint/relicSheets/Mint092.png",
+    "viewBox": "63 691 505 505",
+    "gitBlob": "fab806513c7cef5921054111ab498bc788788669",
+    "reason": "표를 넣는 투표함"
+  },
+  {
+    "id": "R02",
+    "name": "얼음주머니",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relics/R02.svg",
+    "viewBox": "",
+    "gitBlob": "33df961854f404deecec8cfde2da7ce73685bb02",
+    "reason": "기존 그림과 좌표 유지"
+  },
+  {
+    "id": "R03",
+    "name": "집게",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relics/R03.svg",
+    "viewBox": "",
+    "gitBlob": "dd3a82c5398915adcf877e85d90c34722d6af0d6",
+    "reason": "기존 그림과 좌표 유지"
+  },
+  {
+    "id": "R10",
+    "name": "손난로",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relics/R10.svg",
+    "viewBox": "",
+    "gitBlob": "715581cedd43e2b85f4f0bf021058cd6bde3ffee",
+    "reason": "기존 그림과 좌표 유지"
+  },
+  {
+    "id": "R11",
+    "name": "녹지 않는 매점 얼음",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relics/R11.svg",
+    "viewBox": "",
+    "gitBlob": "9c94a89f0346761c43cc49293d52bc9289dea493",
+    "reason": "기존 그림과 좌표 유지"
+  },
+  {
+    "id": "R12",
+    "name": "불붙은 과학전람회 상장",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relics/R12.svg",
+    "viewBox": "",
+    "gitBlob": "32f78102c04f697741330d22f5bc7cd447c36fb6",
+    "reason": "기존 그림과 좌표 유지"
+  },
+  {
+    "id": "R62",
+    "name": "깨진 시험관",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relicSheets/Concepts.png",
+    "viewBox": "96 99 496 496",
+    "gitBlob": "163a12e148900315dc6448bf5fcfc698a7d6c973",
+    "reason": "기존 그림과 좌표 유지"
+  },
+  {
+    "id": "SP_SC",
+    "name": "비상 샤워기",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relics/SP_SC.svg",
+    "viewBox": "",
+    "gitBlob": "a3555fd66fddfb9c1179ed580a54a4932d5dcff0",
+    "reason": "기존 그림과 좌표 유지"
+  },
+  {
+    "id": "R46",
+    "name": "옛날 동전",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relics/R46.svg",
+    "viewBox": "",
+    "gitBlob": "918bc175714c9075fbd4bf9dcbbdeb195aae4504",
+    "reason": "기존 그림과 좌표 유지"
+  },
+  {
+    "id": "R47",
+    "name": "여권",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relics/R47.svg",
+    "viewBox": "",
+    "gitBlob": "252714ea06ce0e7092a2da3364e89cae15d4e60d",
+    "reason": "기존 그림과 좌표 유지"
+  },
+  {
+    "id": "R48",
+    "name": "거꾸로 도는 지구본",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relics/R48.svg",
+    "viewBox": "",
+    "gitBlob": "c67e535e9ab57ab1b73edfaeeb0d9cb802d96308",
+    "reason": "기존 그림과 좌표 유지"
+  },
+  {
+    "id": "R70",
+    "name": "영수증 챙겼지?",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relics/R70.svg",
+    "viewBox": "",
+    "gitBlob": "5a5f915bf4f8424cb294f435d49fa981b7b0547a",
+    "reason": "기존 그림과 좌표 유지"
+  },
+  {
+    "id": "R77",
+    "name": "반장 완장",
+    "decision": "신규",
+    "path": "src/ui/mintCassette/mint/relicSheets/Mint092.png",
+    "viewBox": "667 684 530 530",
+    "gitBlob": "fab806513c7cef5921054111ab498bc788788669",
+    "reason": "별이 달린 반장 완장"
+  },
+  {
+    "id": "SP_SO",
+    "name": "환승 카드",
+    "decision": "유지",
+    "path": "src/ui/mintCassette/mint/relics/SP_SO.svg",
+    "viewBox": "",
+    "gitBlob": "d3670d9216504b6ca85938c0edfb92dc70126bd4",
+    "reason": "기존 그림과 좌표 유지"
+  }
+]

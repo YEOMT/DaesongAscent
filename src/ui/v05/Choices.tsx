@@ -1,4 +1,4 @@
-import { relics091 } from '../../content/relics091'
+import { hasGifts, relicListing } from '../v09/revision'
 import { is08 } from '../../run'
 import { useRef, useState, useEffect, useId, type ReactNode, type PointerEvent } from 'react'
 import { type RunCard } from '../../core'
@@ -34,7 +34,7 @@ export function Relic05({ id, ruleset }: { id: string; ruleset?: string }) {
     <span className="relic05">
       <RelicPicture id={id} />
       <b>{relic.displayName}</b>
-      <small>{ruleset === 'run-0.9.1' ? relics091[id]?.limit : '전투당 1회'}</small>
+      <small>{hasGifts(ruleset) ? relicListing(ruleset)[id]?.limit : '전투당 1회'}</small>
       <Rich text={relic.effectText} />
     </span>
   )
