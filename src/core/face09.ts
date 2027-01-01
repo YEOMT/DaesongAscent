@@ -1,3 +1,4 @@
+import { description093 } from '../content/cards093'
 import { description092 } from '../content/cards092'
 import { basic09, description09, row09 } from '../content/cards09'
 import { validate, battleCard, playOptions } from './command'
@@ -14,6 +15,19 @@ function accent09(s: CombatState, id: string, uid: string, base: number) {
   const l = s.lesson09!
   const [a, b] = l.expression.slice(-2)
   const last = l.expression.at(-1)
+  if (s.ruleset === 'run-0.9.3' && id.startsWith('PE')) {
+    if (id === 'PE20') return 2 * s.student.hp <= s.student.maxHp
+    if (id === 'PE10') return s.enemies.some((e) => e.hp > 0 && !e.block)
+    if (id === 'PE14') return !!l.bank.strength093
+    if (id === 'PE17') return s.discard.some((u) => l.turn['attack093/' + u])
+    return false
+  }
+  if (s.ruleset === 'run-0.9.3') {
+    if (id === 'KO19') return !!l.turn.extra
+    if (id === 'EN12') return l.lastBlock >= 2
+    if (id === 'MA06') return s.festival!.saved > 0 || !!price09(s, uid).discount
+    if (id === 'MA15') return l.expression.length >= 2
+  }
   switch (id) {
     case 'KO04':
     case 'KO18':
@@ -92,7 +106,11 @@ export function courseFace09(s: CombatState, uid: string, spend?: number, target
   // Only reveal the accepted command's immediate amounts. Never predict
   // which card will be drawn, discard decisions or the next enemy turn.
   const command = playable.length === 1 ? playable[0] : undefined
-  if (command && (card.kind === 'ATTACK' || card.kind === 'BLOCK') && id !== 'PE08') {
+  if (
+    command &&
+    (card.kind === 'ATTACK' || card.kind === 'BLOCK') &&
+    (s.ruleset === 'run-0.9.3' || id !== 'PE08')
+  ) {
     const projection = projectPlay(s, command)
     if (projection.ok) {
       const block = Math.max(0, (projection.student?.block ?? s.student.block) - s.student.block)
@@ -111,7 +129,10 @@ export function courseFace09(s: CombatState, uid: string, spend?: number, target
     card,
     effects,
     formula: card.text,
-    upgradeText: (l.science092 ? description092 : description09)(id, 1),
+    upgradeText: (s.ruleset === 'run-0.9.3' ? description093 : l.science092 ? description092 : description09)(
+      id,
+      1,
+    ),
     locked,
     summary: card.text,
     context,

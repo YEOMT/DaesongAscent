@@ -34,7 +34,7 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
   const { state, row } = print
   const { processed, held } = physical
   const exhaust = physical.exhaust || live.exhaust074
-  const base = s.festival ? cost06(s, uid).base : live.cost
+  const base = print.cost === 'X' ? live.cost : s.festival ? cost06(s, uid).base : live.cost
   const enemy = s.enemies.find((e) => e.hp && e.marked === uid)
   const mark = enemy?.id === 'paper' ? 'redLine' : enemy ? 'lost' : undefined
   const flags = [
@@ -55,7 +55,8 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
     (s.ruleset === runRuleset08 ||
     s.ruleset === runRuleset09 ||
     s.ruleset === 'run-0.9.1' ||
-    s.ruleset === 'run-0.9.2'
+    s.ruleset === 'run-0.9.2' ||
+    s.ruleset === 'run-0.9.3'
       ? row.subject + ' · '
       : '') +
     print.name +
@@ -82,7 +83,8 @@ export function handView(s: CombatState, uid: string, aim: Aim) {
     s.ruleset === runRuleset08 ||
     s.ruleset === runRuleset09 ||
     s.ruleset === 'run-0.9.1' ||
-    s.ruleset === 'run-0.9.2'
+    s.ruleset === 'run-0.9.2' ||
+    s.ruleset === 'run-0.9.3'
       ? ''
       : row.subject,
     '정신력 ' + live.cost,
@@ -175,7 +177,8 @@ export function CardSummary(props: CardIdentity) {
       {(view.ruleset === runRuleset08 ||
         view.ruleset === runRuleset09 ||
         view.ruleset === 'run-0.9.1' ||
-        view.ruleset === 'run-0.9.2') &&
+        view.ruleset === 'run-0.9.2' ||
+        view.ruleset === 'run-0.9.3') &&
         view.row.subject + ' · ' + view.row.rarity + ' · '}
       <Effect kind="flow">정신력 {view.cost}</Effect> · {view.role} · {view.target}
       {view.state === '임시' && ' · 임시 강화'}
@@ -250,7 +253,7 @@ export function Card041({
   const grade = row.rarity
   const [first, second = ''] = id.includes('_') ? id.split('_') : [id.slice(0, 2)]
   const mini = size === 'mini'
-  const cost = live?.cost ?? view.cost
+  const cost = view.cost === 'X' ? 'X' : (live?.cost ?? view.cost)
   const compact = size === 'tile' || size === 'hand'
   const rows = live?.rows ?? (compact ? view.hand : view.face).map(authored)
   const dense =
@@ -268,7 +271,8 @@ export function Card041({
     (ruleset === runRuleset08 ||
       ruleset === runRuleset09 ||
       ruleset === 'run-0.9.1' ||
-      ruleset === 'run-0.9.2') &&
+      ruleset === 'run-0.9.2' ||
+      ruleset === 'run-0.9.3') &&
     !mini
   ) {
     const colors: Readonly<Record<string, string>> = palette08
@@ -276,6 +280,7 @@ export function Card041({
       (ruleset !== runRuleset09 &&
         ruleset !== 'run-0.9.1' &&
         ruleset !== 'run-0.9.2' &&
+        ruleset !== 'run-0.9.3' &&
         (id === 'EN06' || id === 'KO19')) ||
       id === 'EN_PE' ||
       role.includes('·')

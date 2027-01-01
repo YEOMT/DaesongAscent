@@ -1,3 +1,4 @@
+import revision from '../data093/progression093.json'
 import progression from '../data092/progression092.json'
 import unlocks from '../data091/unlocks091.json'
 import learning from '../data08/learning.json'
@@ -128,3 +129,12 @@ const pairs092: Record<string, string> = progression.firstPairs
 export const starters092 = (k: Subject07) =>
   k === 'SC' || k === 'SO' ? Object.keys(pairs092).filter((id) => id.startsWith(k)) : starters08(k)
 export const partner092 = (id: string) => pairs092[id] ?? partner08(id)
+
+// The 0.9.3 learning packs retain exactly the slots of 0.9.2.
+// Only the starting choices and the guarantee are selected by the active run.
+const first093: Record<string, string> = revision.firstPairs
+export function starters093(k: Subject07) {
+  const ids = Object.keys(first093).filter((id) => id.startsWith(k))
+  return ids.length ? ids : starters092(k)
+}
+export const partner093 = (id: string) => first093[id] ?? partner092(id)

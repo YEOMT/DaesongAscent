@@ -1,3 +1,4 @@
+import { fusionPreview093 } from './fusionPreview093'
 import { battleCard, playOptions, validate } from './command'
 import type { CombatState, Mode } from './types'
 import { action05 } from './ascent05'
@@ -51,9 +52,10 @@ export function face05(s: CombatState, uid: string, target?: string, mode?: Mode
       ),
     )
   }
-  const hits = values(action.hits, false),
-    all = values(action.all, true)
-  const block = action.block ?? 0,
+  const projected = fusionPreview093(s, uid, target, mode)
+  const hits = projected && action.hits ? projected.hits : values(action.hits, false),
+    all = projected && action.all ? projected.hits : values(action.all, true)
+  const block = projected?.block ?? action.block ?? 0,
     draw = action.draw ?? 0
   const detail: string[] = []
   const saved = s.advanced?.manuscript?.saved

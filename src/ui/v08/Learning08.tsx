@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { RelicPicture } from '../Art041'
-import { relics092 } from '../../content/relics092'
+import { relics093 as relics092 } from '../../content/relics093'
 import { steps092 as entries } from '../../run/unlock08'
 import layout from '../../data08/layout.json'
 import { nodes092 as nodes08, parent092 as parent08, route08, visible08 } from '../../run/study08'

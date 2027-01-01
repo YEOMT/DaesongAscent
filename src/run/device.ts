@@ -19,6 +19,7 @@ import {
   start08,
   start09,
   start092,
+  start093,
   start091,
 } from './engine'
 import { blankProfile, fullXp07, openedAt, settlement, validateProfile } from './profile'
@@ -363,7 +364,13 @@ export async function commitDevice(
       next.runId === previous?.runId ||
       exportRun(
         is091(next)
-          ? (is092(next) ? start092 : start091)(next.seed, next.runId, d.profile, 'regular', d.seat)
+          ? (next.ruleset === 'run-0.9.3' ? start093 : is092(next) ? start092 : start091)(
+              next.seed,
+              next.runId,
+              d.profile,
+              'regular',
+              d.seat,
+            )
           : (is09(next)
               ? start09
               : is08(next)

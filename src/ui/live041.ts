@@ -11,6 +11,10 @@ import {
   type FaceEffect,
 } from '../core'
 import { unspent } from '../content/advanced'
+import { summary093 } from './v09/copy093'
+import { exhaust093, row093 } from '../content/cards093'
+import { fusion093 } from '../content/fusion093'
+import { current093, current092 } from './v09/revision'
 import { summary092 } from './v09/copy092'
 import { exhaust092 } from '../content/cards092'
 import { exhaust09, row09 } from '../content/cards09'
@@ -525,7 +529,10 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
             ? '조건 미충족'
             : ''
     const lines = row09[card.id]
-      ? (s.ruleset === 'run-0.9.2' ? summary092 : summary09)(card.id, !!physical.upgrade)
+      ? (current093(s.ruleset) ? summary093 : current092(s.ruleset) ? summary092 : summary09)(
+          card.id,
+          !!physical.upgrade,
+        )
       : cardView({ ...physical, ruleset: s.ruleset }).hand
     const rows = lines.map(authored)
     const direct = face.effects.find((e) => e.hits074?.length)
@@ -538,9 +545,14 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
         direct && hit(value, card.target === 'all' ? '전체 ' : ''),
         guard && part('guard', '방어 ' + guard.value),
       )
-      if (
+      if (current093(s.ruleset) && (row093[card.id] || fusion093[card.id])) {
+        if (card.id === 'KO05') rows.splice(0, 2, result, authored('1장 뽑기'))
+        else if (card.id === 'PE02' || card.id === 'KO19' || card.id === 'HI_EN' || card.id === 'HI14')
+          rows.splice(0, 2, result)
+        else if (!fusion093[card.id]) rows[0] = result
+      } else if (
         !row09[card.id] ||
-        (s.ruleset === 'run-0.9.2' && ['SC08', 'SC09'].includes(card.id)) ||
+        (current092(s.ruleset) && ['SC08', 'SC09'].includes(card.id)) ||
         [
           'KO04',
           'KO05',
@@ -579,7 +591,9 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
       condition: typeof face.condition09 === 'boolean' ? face.condition09 : undefined,
       reason,
       context,
-      exhaust074: !!physical.exhaust || (s.ruleset === 'run-0.9.2' ? exhaust092 : exhaust09)(card.id),
+      exhaust074:
+        !!physical.exhaust ||
+        (current093(s.ruleset) ? exhaust093 : current092(s.ruleset) ? exhaust092 : exhaust09)(card.id),
     }
   }
   const entry = cardUI[card.id]

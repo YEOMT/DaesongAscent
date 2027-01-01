@@ -3,7 +3,7 @@ import { relicEligible091 } from './eligibility091'
 import dawn from '../data07/cards07.json'
 import { dawnRelic, poisonSource } from './capabilities07'
 import { pairs05, pairs06, pairs07 } from '../content/advanced'
-import { partner08, partner092 } from './unlock08'
+import { partner08, partner092, partner093 } from './unlock08'
 import { manuscriptSources, usable05 } from './capabilities05'
 import { effectiveCard } from '../core'
 import course from '../data05/cards05.json'
@@ -62,6 +62,7 @@ export function refreshLink05(s: PageRun) {
   s.activeLink = s.selectedLink && linkOptions05(s).includes(s.selectedLink) ? s.selectedLink : false
 }
 export function partner05(s: PageRun) {
+  if (s.ruleset === 'run-0.9.3' && s.starterId) return partner093(s.starterId) ?? ''
   if (s.ruleset === 'run-0.9.2' && s.starterId) return partner092(s.starterId) ?? ''
   if (is08(s) && s.starterId && (is09(s) || s.starterId !== 'TE05')) return partner08(s.starterId) ?? ''
   return (

@@ -1,3 +1,4 @@
+import { fusionPreview093 } from './fusionPreview093'
 import { upgradeDescription, subjectCatalog, type Op } from '../content'
 import { subjectFace } from './subject-face'
 import { firstTarget } from './subject-step'
@@ -112,8 +113,11 @@ export function courseFace(
     }
     case 'SC_PE': {
       const credit = Math.min(unspent(s), b)
-      const low = damage(['hit', a]),
-        high = credit ? damage(['hit', a, credit]) : low
+      const low =
+          fusionPreview093(s, uid, target, credit ? 'heal' : undefined)?.hits[0] ?? damage(['hit', a]),
+        high = credit
+          ? (fusionPreview093(s, uid, target, 'boost')?.hits[0] ?? damage(['hit', a, credit]))
+          : low
       icon('blade', mode === 'boost' ? high : mode === 'heal' || !credit ? low : low + '~' + high)
       summary = credit ? low + ' 피해 후 체력 ' + credit + ' 회복 또는 ' + high + ' 피해' : low + ' 피해'
       context = '이번 턴에 다시 쓸 수 있는 지불액 ' + unspent(s)
@@ -132,7 +136,7 @@ export function courseFace(
       context = '회피·부분 방어는 건너뛴다.'
       break
     case 'EN_PE': {
-      const hit = damage(first)
+      const hit = fusionPreview093(s, uid, target, 'attack')?.hits[0] ?? damage(first)
       icon('blade', hit, mode === 'evade')
       icon('guard', '−' + x, mode === 'attack')
       summary = hit + ' 피해 또는 첫 타 최대 ' + x + ' 감소 · 다음 공격에 +' + y

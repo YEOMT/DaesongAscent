@@ -1,3 +1,4 @@
+import { boost093 } from './history093'
 import {
   startCard091,
   finishCard091,
@@ -18,8 +19,9 @@ import {
   selection092,
   spendTrade092,
   societyCard092,
+  physicalSelection093,
 } from './society092'
-import { physical09 } from './lesson09'
+import { physical09, face09 } from './lesson09'
 const revisedTriggers091 = new Set(
   'R03 R04 R05 R06 R07 R08 R11 R12 R14 R15 R17 R18 R20 R23 R25 R26 R27 R29 R30 R31 R32 R33 R34 R35 R36 R39 R41 R42 R44 SP_KO SP_MA SP_EN SP_SC SP_TE SP_AR SP_MU SP_PE SP_HI SP_HO'.split(
     ' ',
@@ -68,7 +70,7 @@ import {
   type Action06,
 } from './festival06'
 import type { CardRole } from './types'
-import { action05, fixedLine, type Action05 } from './ascent05'
+import { action05, studied093, fixedLine, type Action05 } from './ascent05'
 import { cardPlayed, clearLine, preparePaper, setDust } from './regular'
 import { battleCard, validate } from './command'
 import { isRush, nextMove, plan, threatens, loopOf, pressure } from './intent'
@@ -113,7 +115,7 @@ function fork(s: CombatState): CombatState {
     ...(s.lesson09 ? { lesson09: journal(s.lesson09) } : {}),
     ...(s.gifts091 ? { gifts091: journal(s.gifts091) } : {}),
     student: { ...s.student },
-    enemies: s.enemies.map((e) => ({ ...e })),
+    enemies: s.enemies.map((e) => ({ ...e, ...(e.decline093 ? { decline093: journal(e.decline093) } : {}) })),
     hand: [...s.hand],
     draw: [...s.draw],
     discard: [...s.discard],
@@ -214,6 +216,16 @@ class Resolution {
     a.linkUsed = true
     this.signal(id)
     return true
+  }
+
+  private sportsLink(id: string) {
+    const s = this.s
+    if (s.ruleset === 'run-0.9.3') {
+      if (this.link(id)) boost093(s, 2)
+      return
+    }
+    if (s.student.momentum < (s.lesson09 ? 4 : 3) && this.link(id))
+      this.change('momentum', s.student.momentum + 1)
   }
 
   private relic(id: string) {
@@ -339,6 +351,21 @@ class Resolution {
   private poison(e: Enemy, n: number) {
     if (!e.hp || !n) return
     const from = e.poison ?? 0
+    if (this.s.ruleset === 'run-0.9.3') {
+      if (e.id === 'stand' || n < 0) return
+      e.poison = from + n + Number(this.relic('R37'))
+      this.events.push({
+        type: 'ADVANCED',
+        effect: 'POISON',
+        ...this.origin,
+        amount: e.poison,
+        before093: from,
+        target: e.instanceId,
+      })
+      if (e.poison >= 8 && this.relic('R38')) this.delay(6)
+      if (this.s.student.heat > 0 && this.link('HI_SC')) this.block(5, false)
+      return
+    }
     e.poison = this.s.lesson09 ? from + n : Math.min(12, from + n)
     if (e.poison === from) return
     this.marker('POISON', e.poison, e.instanceId)
@@ -579,6 +606,7 @@ class Resolution {
   private discount(uid: string, amount = 1) {
     const s = this.s,
       card = s.cards[uid]
+    if (s.ruleset === 'run-0.9.3' && card.id === 'PE08') return
     s.cards = { ...s.cards, [uid]: { ...card, discount: (card.discount ?? 0) + amount } }
     this.events.push({
       type: 'ADVANCED',
@@ -628,6 +656,7 @@ class Resolution {
     if (s.phase !== 'RESOLVING') return
     if (action.draw && card.kind !== 'SKILL') draw(s, events, action.draw)
     if (action.delay) this.delay(action.delay)
+    if (action.nextStrike093) boost093(s, action.nextStrike093)
     if (action.momentum) this.change('momentum', p.momentum + action.momentum)
     if (action.dodge) this.change('dodge', p.dodge + action.dodge)
     if (action.addParts) this.change('parts', p.parts + action.addParts)
@@ -786,7 +815,13 @@ class Resolution {
       f = s.festival!,
       p = s.student
     this.checkPromise(true)
-    if (s.lesson09 && s.enemies.some((e) => e.timeline?.every(Boolean)) && this.relic('R38')) this.delay(6)
+    if (
+      s.ruleset !== 'run-0.9.3' &&
+      s.lesson09 &&
+      s.enemies.some((e) => e.timeline?.every(Boolean)) &&
+      this.relic('R38')
+    )
+      this.delay(6)
     const stored = d.store && d.lunch < 2 && f.remaining! > 0
     if (stored) {
       this.change('energy', p.energy - 1)
@@ -810,8 +845,13 @@ class Resolution {
     if (flag('parts')) this.queueLink('ET_TE', 1)
     if (f.roles.includes('ATTACK') && f.roles.includes('BLOCK')) this.queueLink('ET_AR', 6)
     if (f.roles.length === 2) this.queueLink('ET_MU', 6)
-    if (flag('momentum')) this.queueLink('ET_PE', 1)
-    if (s.enemies.some((e) => e.hp && history(e))) this.queueLink('HI_ET', 1)
+    if (s.ruleset === 'run-0.9.3') {
+      if (studied093(s, 'PE')) this.queueLink('ET_PE', 2)
+      if (s.lesson09!.turn.historyAtPromise093) this.queueLink('HI_ET', 1)
+    } else {
+      if (flag('momentum')) this.queueLink('ET_PE', 1)
+      if (s.enemies.some((e) => e.hp && history(e))) this.queueLink('HI_ET', 1)
+    }
     if (stored) this.queueLink('HO_ET', 1)
     if (flag('switch')) this.queueLink('ET_SO', 1)
   }
@@ -884,6 +924,10 @@ class Resolution {
         this.change('parts', p.parts + amount)
         break
       case 'ET_PE':
+        if (s.ruleset === 'run-0.9.3') {
+          boost093(s, amount, true)
+          break
+        }
         if (p.momentum >= (s.lesson09 ? 4 : 3)) return
         this.change('momentum', p.momentum + amount)
         break
@@ -965,7 +1009,11 @@ class Resolution {
       e.type === 'ADVANCED' &&
       e.effect === 'POISON' &&
       e.amount &&
-      (s.lesson09 ? id !== 'HI19' : !['HI05', 'HI10', 'HI12', 'HI20'].includes(id))
+      (s.ruleset === 'run-0.9.3'
+        ? e.amount > (e.before093 ?? 0)
+        : s.lesson09
+          ? id !== 'HI19'
+          : !['HI05', 'HI10', 'HI12', 'HI20'].includes(id))
         ? [e.target]
         : [],
     )
@@ -994,29 +1042,30 @@ class Resolution {
       const recorded = s.enemies.find(
         (e) => e.hp && history(e) && contact.includes(e.instanceId) && (e.poison ?? 0) < 12,
       )
-      if (recorded && this.link('HI_KO')) this.poison(recorded, 2)
+      if (s.ruleset !== 'run-0.9.3' && recorded && this.link('HI_KO')) this.poison(recorded, 2)
       if (flag('fill')) linkDraw('HO_KO')
     }
+    if (s.ruleset === 'run-0.9.3' && subject === 'KO' && kind === 'ATTACK') {
+      const recorded = contact
+        .map((x) => s.enemies.find((e) => e.hp && e.instanceId === x && priorPoison.includes(x)))
+        .find(Boolean)
+      if (recorded && this.link('HI_KO')) this.poison(recorded, 2)
+    }
     if (gave.length && extended) linkDraw('HI_MA')
-    if (s.enemies.some((e) => e.hp && e.poison && e.burn) && this.link('HI_SC')) this.block(5, false)
+    if (s.ruleset !== 'run-0.9.3' && s.enemies.some((e) => e.hp && e.poison && e.burn) && this.link('HI_SC'))
+      this.block(5, false)
     if (parts && poisonedHit && p.parts < (s.lesson09 ? 6 : 4) && this.link('HI_TE'))
       this.change('parts', p.parts + 1)
     if (old === 'BLOCK' && gave.length && this.link('HI_AR')) this.block(6, false)
     if (poisonedHit && third) linkDraw('HI_MU')
-    if (
-      p.momentum < (s.lesson09 ? 4 : 3) &&
-      contact.some((target) => d.poisoned.some((x) => x !== target)) &&
-      this.link('HI_PE')
-    )
-      this.change('momentum', p.momentum + 1)
+    if (contact.some((target) => d.poisoned.some((x) => x !== target))) this.sportsLink('HI_PE')
     d.poisoned.push(...gave)
     if (!priorSettle && settle && priorLunch && flag('extended')) linkDraw('HO_MA')
     if (this.spentGuard && contact.length && d.lunch && this.link('HO_EN')) this.block(5, false)
     if (flag('heat') && (flag('lunch') || flag('fill')) && this.link('HO_SC')) this.block(5, false)
     if (flag('parts') && flag('lunch')) linkDraw('HO_TE')
     if (old && f.color && old !== f.color && filled && this.link('HO_AR')) this.block(5, false)
-    if (lunch && !d.lunch && p.momentum < (s.lesson09 ? 4 : 3) && this.link('HO_PE'))
-      this.change('momentum', p.momentum + 1)
+    if (lunch && !d.lunch) this.sportsLink('HO_PE')
     if (alternate) {
       if (broke) tradeLink('SO_KO')
       if (extended) linkDraw('SO_MA')
@@ -1024,7 +1073,7 @@ class Resolution {
       if (heat) this.queueLink('SO_SC', 1)
       if (lastRole && lastRole !== kind && lastRole !== 'SKILL' && kind !== 'SKILL') tradeLink('SO_AR')
       if (third) this.queueLink('SO_MU', 1)
-      if (momentum) tradeLink('SO_PE')
+      if (s.ruleset === 'run-0.9.3' ? subject === 'PE' : momentum) tradeLink('SO_PE')
       if (poisonedHit && this.link('HI_SO')) this.block(5, false)
       if (filled) tradeLink('HO_SO')
     }
@@ -1150,8 +1199,7 @@ class Resolution {
     if (extended && startingHeat > p.heat && this.link('MA_SC')) this.block(6, false)
     if (n >= 2 && settle && p.parts < (s.lesson09 ? 6 : 4) && this.link('MA_TE'))
       this.change('parts', p.parts + 1)
-    if (extended && role === 'ATTACK' && p.momentum < (s.lesson09 ? 4 : 3) && this.link('MA_PE'))
-      this.change('momentum', p.momentum + 1)
+    if (extended && role === 'ATTACK') this.sportsLink('MA_PE')
     if (third && extended) linkDraw('MA_MU')
     if (draft && draft.kind === old && this.link('AR_KO')) this.block(5, false)
     if (old === 'BLOCK' && role === 'BLOCK') linkDraw('AR_EN')
@@ -1159,8 +1207,7 @@ class Resolution {
     const spentPart = startingParts > p.parts || card.ops.some(([op]) => op === 'process')
     if (old === 'SKILL' && spentPart && p.parts < (s.lesson09 ? 6 : 4) && this.link('AR_TE'))
       this.change('parts', p.parts + 1)
-    if (old === 'ATTACK' && role === 'BLOCK' && p.momentum < (s.lesson09 ? 4 : 3) && this.link('AR_PE'))
-      this.change('momentum', p.momentum + 1)
+    if (old === 'ATTACK' && role === 'BLOCK') this.sportsLink('AR_PE')
     if (old && next && old !== next && third && this.link('AR_MU')) this.block(5, false)
     if (previous !== undefined && cost === previous + 1 && prior && prior !== role) linkDraw('MA_AR')
     if (s.dawn) this.afterDawn(card, action, n, old, settle, extended, third)
@@ -1199,7 +1246,12 @@ class Resolution {
       lesson.beat = (lesson.beat % 3) + 1
       lesson.expression.push(this.payment06!.base)
       const hit = events.find((e) => e.type === 'DAMAGE' && e.direct && e.raw > 0)
-      const guard = events.find((e) => e.type === 'BLOCK_GAINED' && e.target === 'student')
+      const guard = events.find(
+        (e) =>
+          e.type === 'BLOCK_GAINED' &&
+          e.target === 'student' &&
+          (s.ruleset !== 'run-0.9.3' || e.immediate093),
+      )
       lesson.lastBlock = guard?.type === 'BLOCK_GAINED' ? guard.amount : 0
       lesson.records.push({
         id: card.id,
@@ -1246,8 +1298,12 @@ class Resolution {
       this.link('KO_TE')
     )
       this.change('parts', p.parts + 1)
-    if (draft?.kind === 'ATTACK' && p.momentum < (s.lesson09 ? 4 : 3) && this.link('KO_PE'))
-      this.change('momentum', p.momentum + 1)
+    if (
+      s.ruleset === 'run-0.9.3'
+        ? courseSubject(card.id) === 'KO' && card.kind === 'ATTACK'
+        : draft?.kind === 'ATTACK'
+    )
+      this.sportsLink('KO_PE')
     if (third) {
       if (card.kind === 'BLOCK' && this.link('EN_MU')) this.block(6, false)
       if (p.heat && this.link('SC_MU')) {
@@ -1260,8 +1316,7 @@ class Resolution {
         this.link('TE_MU')
       )
         this.change('parts', p.parts + 1)
-      if (card.kind === 'ATTACK' && p.momentum < (s.lesson09 ? 4 : 3) && this.link('PE_MU'))
-        this.change('momentum', p.momentum + 1)
+      if (card.kind === 'ATTACK') this.sportsLink('PE_MU')
       if (draft && canDraw() && this.link('KO_MU')) draw(s, events, 1)
     }
     if (s.festival) this.afterFestival(card, action, startingHeat, startingParts)
@@ -1474,6 +1529,9 @@ class Resolution {
     if (!e && this.s.festival) this.s.festival.gained += amount
     this.events.push({
       type: 'BLOCK_GAINED',
+      ...(this.s.ruleset === 'run-0.9.3' && direct && !e && this.s.phase === 'RESOLVING'
+        ? { immediate093: true as const }
+        : {}),
       ...this.origin,
       target: e?.instanceId ?? 'student',
       before,
@@ -1553,7 +1611,15 @@ class Resolution {
       recordValue091(s, rawPower(power, bonus, condition, multiplier, 1, processed), enemy.instanceId)
     }
     const hinge = direct ? standBonus(s, this.origin.cardId, enemy.id) : 0
-    const raw = rawPower(power, bonus, condition, multiplier, opening, processed) + hinge
+    const beforeBreak = rawPower(power, bonus, condition, multiplier, opening, processed) + hinge
+    const sports093 = direct && s.ruleset === 'run-0.9.3'
+    const dunk =
+      sports093 && this.origin.cardId === 'PE19' && actor.block > 0 && beforeBreak >= actor.block
+        ? s.cards[this.origin.uid!].upgrade
+          ? 15
+          : 10
+        : 0
+    const raw = beforeBreak + dunk
     let incoming = Math.max(0, raw - disrupted)
     const dodged = !!move && incoming > 0 && s.student.dodge > 0
     if (move && incoming && !dodged && s.advanced?.reduce) {
@@ -1571,7 +1637,10 @@ class Resolution {
       this.events.push({ type: 'DODGED', ...this.origin, target, hit, move })
     }
     const blocked =
-      dodged || this.origin.cause === 'poison' || this.origin.cause === 'resonance'
+      dodged ||
+      (sports093 && this.origin.cardId === 'PE16') ||
+      this.origin.cause === 'poison' ||
+      this.origin.cause === 'resonance'
         ? 0
         : Math.min(incoming, blockBefore)
     actor.block -= blocked
@@ -1600,7 +1669,7 @@ class Resolution {
             direct,
             beforeOpening,
             openingBonus:
-              opening === 1 ? 0 : raw - rawPower(power, bonus, condition, multiplier, 1, processed),
+              opening === 1 ? 0 : beforeBreak - rawPower(power, bonus, condition, multiplier, 1, processed),
           }
         : {}),
       ...(opening !== 1 ? { opening } : {}),
@@ -1643,6 +1712,13 @@ class Resolution {
       this.events.push({ type: 'ACTOR_DEFEATED', ...this.origin, target })
       if (move) s.phase = 'LOST'
       else {
+        if (s.ruleset === 'run-0.9.3') {
+          delete enemy.decline093
+          if (enemy.id !== 'stand') {
+            const k = s.lesson09!.bank
+            k.fallen093 = (k.fallen093 ?? 0) + 1
+          }
+        }
         delete enemy.burn
         enemy.intent = null
         enemy.disrupted = false
@@ -2107,7 +2183,19 @@ class Resolution {
       }
     }
     this.change('energy', p.energy - card.cost)
-    if (s.gifts091 && !row09[card.id] && !basic09(card.id)) this.lesson(uid).fusionStart091(card)
+    if (s.gifts091 && !row09[card.id] && !basic09(card.id)) {
+      if (s.ruleset === 'run-0.9.3') {
+        const t = s.lesson09!.turn
+        delete t.fusionHit093
+        t.multi093 = Number(
+          !!action &&
+            ((action.hits?.length ?? 0) > 1 ||
+              !!action.all?.length ||
+              ('others' in action && !!action.others)),
+        )
+      }
+      this.lesson(uid).fusionStart091(card)
+    }
     if (this.payment06?.blood) {
       const before = p.hp
       p.hp -= this.payment06.blood
@@ -2133,10 +2221,11 @@ class Resolution {
           priorDiscount -
           f.tickets.reduce((v, key) => v + (matches06(key, price.base) ? (key === 'MA12' ? 2 : 1) : 0), 0) >
           0
-      f.tickets = f.tickets.filter((key) => !matches06(key, price.base))
+      const x093 = s.ruleset === 'run-0.9.3' && cardId === 'PE08'
+      if (!x093) f.tickets = f.tickets.filter((key) => !matches06(key, price.base))
       f.roles.push(card.kind as CardRole)
       f.ids?.push(card.id)
-      if (s.dawn) {
+      if (s.dawn && !x093) {
         if (mathApplies) this.relic('SP_MA')
         delete s.dawn.math
         delete s.dawn.nextDiscount
@@ -3177,6 +3266,7 @@ class Resolution {
       }
     }
     if (lesson) {
+      if (s.ruleset === 'run-0.9.3') retained += s.lesson09!.stored.filter((v) => v.kind === 'PE15').length
       lesson.begin()
       if (s.gifts091 && s.phase === 'ENEMY') exhibit091(s, this.copy091)
       if (s.phase !== 'ENEMY') return
@@ -3191,6 +3281,15 @@ class Resolution {
           drawPenalty
         : base.draw - retained - drawPenalty
       draw(s, events, normal + (!lesson ? (adv?.bonusDraw ?? 0) : Math.min(0, adv?.bonusDraw ?? 0)))
+      const fetch = s.lesson09?.bank.fetch093
+      if (fetch) {
+        delete s.lesson09!.bank.fetch093
+        for (let i = 0; i < fetch && s.hand.length < 9; i++) {
+          const index = s.draw.findIndex((uid) => face09(s, uid).kind === 'ATTACK')
+          if (index < 0) break
+          move(s, events, 'draw', 'hand', index)
+        }
+      }
       const firstExtra = events.length
       if (lesson) draw(s, events, Math.max(0, adv?.bonusDraw ?? 0) + bonus)
       if (s.turn === 2 && this.relic('R24')) draw(s, events, 2)
@@ -3261,7 +3360,9 @@ export function applyCommand(s: CombatState, c: Command): Result {
   else if (
     c.kind === 'PLAY' &&
     s.lesson09?.society092 &&
-    (societyCard092(s.cards[c.uid].id) || basic09(s.cards[c.uid].id))
+    (societyCard092(s.cards[c.uid].id) ||
+      basic09(s.cards[c.uid].id) ||
+      (s.ruleset === 'run-0.9.3' && physicalSelection093(s.cards[c.uid].id)))
   )
     resolution.society092(c)
   else if (c.kind === 'DISCARD' && s.lesson09?.pending?.plan092) resolution.society092(undefined, c.uids)

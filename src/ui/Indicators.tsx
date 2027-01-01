@@ -1,3 +1,4 @@
+import { fusion093 } from '../content/fusion093'
 import { subjects } from './common'
 import { Heat092 } from './v09/Hud092'
 import type { Subject07 } from '../run'
@@ -181,8 +182,17 @@ function CurrentEffects({ s }: { s: CombatState }) {
     ...authored(advanced.relics[id as keyof typeof advanced.relics]),
     ' ',
   ])
-  const linkHelp = link ? authored(pairs07[link]?.link ?? '') : []
+  const linkHelp = link
+    ? authored((s.ruleset === 'run-0.9.3' ? fusion093[link]?.link : undefined) ?? pairs07[link]?.link ?? '')
+    : []
   const timing: Line = []
+  const prep = s.lesson09?.turn
+  const boost = s.lesson09?.bank
+  const next = (boost?.['boost093/' + s.turn] ?? 0) + (boost?.['boost093/' + (s.turn + 1)] ?? 0)
+  if (next) timing.push(part('hit', '연계 · 다음 공격 첫 타 +' + next))
+  if (prep?.receive093) timing.push(part('hit', '리시브 · 다음 공격 첫 타 +' + prep.receive093))
+  if (prep?.dodge093) timing.push(part('guard', '피구왕 · 첫 타 회피'))
+  if (prep?.toss093) timing.push(part('hit', '토스 · 다음 단일 단타 +' + prep.toss093))
   if (a.firstHitBonus) timing.push(part('hit', '다음 공격 첫 타 +' + a.firstHitBonus))
   for (const box of a.musicBox ?? []) timing.push(part('hit', '오르골 · 다음 턴 ' + box.amount + '×2 피해'))
   if (a.ensembleCounter) timing.push(part('hit', '완전 방어마다 ' + a.ensembleCounter.amount + ' 반격'))
@@ -406,7 +416,24 @@ export function Meters({ s, forecast }: { s: CombatState; forecast?: Spent }) {
         )
       )}
 
-      {!!p.momentum &&
+      {s.ruleset === 'run-0.9.3' && !!s.lesson09?.bank.strength093 && (
+        <button
+          type="button"
+          className="status"
+          data-resource="strength093"
+          aria-label={'공격력 ' + s.lesson09.bank.strength093}
+          {...help('strength093', {
+            title: '공격력 +' + s.lesson09.bank.strength093,
+            text: '이번 전투 동안 직접 공격 한 타마다 더합니다.',
+          })}
+        >
+          <span data-surface="light">
+            <Glyph icon="attack" />+{s.lesson09.bank.strength093}
+          </span>
+        </button>
+      )}
+      {s.ruleset !== 'run-0.9.3' &&
+        !!p.momentum &&
         (isCourseRuleset(s.ruleset) || Object.values(s.cards).some((c) => c.id === 'PE04')) &&
         status(
           'momentum',
@@ -484,6 +511,7 @@ export function Resources({ s, forecast }: { s: CombatState; forecast?: Spent })
         ])}
       {p.launcher && status('launcher', p.launcher.amount, 'counter')}
       {b &&
+        s.ruleset !== 'run-0.9.3' &&
         hasSubject(s, 'PE') &&
         comeback(p) &&
         status(

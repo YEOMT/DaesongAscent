@@ -1,6 +1,6 @@
 import { basic09, row09 } from '../content/cards09'
 import { move, rollIndex09 } from './setup'
-import { face09, physical09, price09, type Action09, type Selection09 } from './lesson09'
+import { face09, picks09, physical09, price09, type Action09, type Selection09 } from './lesson09'
 import type { CombatEvent, CombatState, PlayCommand, Subject07 } from './types'
 
 type Side = 'attack' | 'block'
@@ -22,16 +22,19 @@ export interface Plan092 {
   choices: string[]
   tally?: { attack: number; block: number }
 }
+export const physicalSelection093 = (id: string) => ['PE13', 'PE15', 'PE17', 'KO06'].includes(id)
 export const societyCard092 = (id: string) => /^SO\d\d$/.test(id)
 const side = (s: CombatState, u: string): Side => (s.cards[u].id === 'BA02' ? 'block' : 'attack')
 const real = (s: CombatState, u: string) =>
   physical09(s, u) && !!s.runConfig!.deck.find((c) => c.uid === u && !c.temporary)
 const basic = (s: CombatState, u: string) => basic09(s.cards[u].id) && real(s, u)
 const payable = (s: CombatState, u: string) => {
+  if (s.ruleset === 'run-0.9.3' && s.cards[u].id === 'PE08') return false
   const price = price09(s, u)
   return price.blood ? (price.due ?? 0) > 0 : price.paid > 0
 }
 const off = (s: CombatState, u: string, n: number) => {
+  if (s.ruleset === 'run-0.9.3' && s.cards[u].id === 'PE08') return
   const t = s.lesson09!.turn
   t['off092/' + u] = (t['off092/' + u] ?? 0) + n
 }
@@ -97,6 +100,11 @@ export function selection092(
     },
   })
   const reject = () => ask('none', [])
+  if (s.ruleset === 'run-0.9.3' && uid && physicalSelection093(id)) {
+    const candidates = picks09(s, id, uid) ?? []
+    if (!a) return ask(id, candidates)
+    return candidates.includes(a) ? undefined : reject()
+  }
   switch (id) {
     case 'TRADE092': {
       const charge = s.dawn!.trade
@@ -235,7 +243,7 @@ export function selection092(
 
 export function validSelection092(s: CombatState, uids: string[]) {
   const plan = s.lesson09?.pending?.plan092
-  if (!plan || s.ruleset !== 'run-0.9.2') return false
+  if (!plan || (s.ruleset !== 'run-0.9.2' && s.ruleset !== 'run-0.9.3')) return false
   if (!uids.length) return true
   if (plan.play && !s.hand.includes(plan.play.uid)) return false
   const next = selection092(s, plan.play, plan.choices)
@@ -318,7 +326,7 @@ export function beginSocietyPlay092(
   const proof: string[] = []
   const ba = basic(s, uid)
   const dividers = s.hand.filter((u) => basic(s, u))
-  if (societyCard092(id)) v.answers = answers
+  if (societyCard092(id) || (s.ruleset === 'run-0.9.3' && physicalSelection093(id))) v.answers = answers
   if (!real(s, uid)) return proof
   if ((id === 'SO03' || id === 'SO17' || (v.mandate && ba && !t.basic092)) && dividers.length) {
     const outcome = ballot(s, dividers, answers)

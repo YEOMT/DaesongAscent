@@ -6,6 +6,7 @@ import {
   starters08,
   snapshot092,
   starters092,
+  starters093,
   newTransfer092,
   type Transfer092,
 } from './unlock08'
@@ -59,6 +60,8 @@ import {
   rules08,
   rules091,
   rules092,
+  rules093,
+  type Run093,
   is092,
   type Run092,
   is091,
@@ -265,10 +268,22 @@ export function initial092(
     transfer092: { ...transfer },
   }
 }
+export function initial093(
+  base: RunState,
+  p: Profile,
+  mode: RunMode,
+  owned = p.study?.owned,
+  seat091: 1 | 2 = 1,
+  transfer = p.study?.transfer092 ?? newTransfer092(),
+): Run093 {
+  return { ...initial092(base, p, mode, owned, seat091, transfer), ruleset: rules093, catalogVersion: '09.4' }
+}
 function starterIds(s: PageRun, k: Subject07) {
   if (is08(s))
     return s.candidates.includes(k) && s.unlock08.subjects.includes(k)
-      ? (is092(s) ? starters092(k) : starters08(k)).filter((id) => s.unlockedCardIds.includes(id))
+      ? (s.ruleset === rules093 ? starters093(k) : is092(s) ? starters092(k) : starters08(k)).filter((id) =>
+          s.unlockedCardIds.includes(id),
+        )
       : []
   return is07(s)
     ? starterOptions07(k)

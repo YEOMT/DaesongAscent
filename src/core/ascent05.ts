@@ -5,6 +5,11 @@ import type { CombatState, Manuscript, Rest05 } from './types'
 
 export const thirdBeat = (s: CombatState) =>
   s.lesson09 ? beat09(s.lesson09) === 3 : (s.played.length + (s.dawn?.music ? 2 : 0)) % 3 === 2
+// Resolve from cards actually played on this turn. Fusion IDs themselves
+// are not evidence of a prior play by either subject.
+export function studied093(s: CombatState, subject: 'KO' | 'PE') {
+  return s.played.some((uid) => !s.lesson09!.copies[uid] && courseSubject(s.cards[uid]?.id) === subject)
+}
 export function previousCourse(s: CombatState) {
   const uid = s.played.at(-1)
   return uid ? courseSubject(s.cards[uid].id) : undefined
@@ -226,6 +231,7 @@ export function action05(s: CombatState, card: Card): Action05 {
     case 'KO_TE':
       return { block: a, parts: p.parts ? 1 : 0, write: p.parts ? guard(b) : undefined }
     case 'KO_PE':
+      if (s.ruleset === 'run-0.9.3') return { hits: [studied093(s, 'KO') ? 16 : 8] }
       return { hits: [a + (draft ? b * p.momentum : 0)], erase: draft }
     case 'EN_MU':
       return { block: a, counter: b }

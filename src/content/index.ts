@@ -1,3 +1,5 @@
+import { regular093 } from './cards093'
+import { fusion093 } from './fusion093'
 import { regular092 } from './cards092'
 import { regular09, row09 } from './cards09'
 import { milk071 } from './catalog071'
@@ -42,6 +44,7 @@ export {
   runRuleset09,
   runRuleset091,
   runRuleset092,
+  runRuleset093,
   isDawnRuleset,
   isFestivalRuleset,
   isAscentRuleset,
@@ -130,6 +133,7 @@ export type Op = [
   ...number[],
 ]
 export interface Card {
+  variableCost?: 'X'
   id: string
   name: string
   cost: number
@@ -470,6 +474,12 @@ export const upgrades: Record<string, Card> = {
 }
 
 export function effectiveCard(id: string, upgrade: 0 | 1 = 0, mode?: Mode, ruleset?: string): Card {
+  if (ruleset === 'run-0.9.3') {
+    if (row09[id]) return regular093(id, upgrade)
+    const f = fusion093[id]
+    if (f)
+      return { ...effectiveCard(id, upgrade, mode, 'run-0.9.2'), name: f.name, cost: f.cost, text: f.effect }
+  }
   if (ruleset === 'run-0.9.2' && row09[id]) return regular092(id, upgrade)
   if ((ruleset === 'run-0.9.0' || ruleset === 'run-0.9.1') && row09[id]) return regular09(id, upgrade)
   if (Object.hasOwn(specialCards, id)) {

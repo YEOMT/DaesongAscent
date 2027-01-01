@@ -30,7 +30,7 @@ const limit: Record<string, number> = {
   R76: 2,
 }
 const owns = (s: CombatState, id: string) =>
-  (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2') &&
+  (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') &&
   (s.runConfig?.relics?.includes(id) || s.runConfig?.majorRelic === id)
 const alive = (s: CombatState) => s.phase !== 'WON' && s.phase !== 'LOST'
 
@@ -50,7 +50,11 @@ export function ordinaryProc091(a: Actions09, id: string) {
 }
 
 export function ordinaryDiscount091(s: CombatState, uid: string) {
-  if ((s.ruleset !== 'run-0.9.1' && s.ruleset !== 'run-0.9.2') || !physical09(s, uid)) return 0
+  if (
+    (s.ruleset !== 'run-0.9.1' && s.ruleset !== 'run-0.9.2' && s.ruleset !== 'run-0.9.3') ||
+    !physical09(s, uid)
+  )
+    return 0
   const t = s.lesson09!.turn,
     { id, kind } = face09(s, uid)
   return (
@@ -124,6 +128,7 @@ export class Ordinary091 {
       cost = 0
     for (const u of s.hand) {
       if (!physical09(s, u) || (basic && !basic09(s.cards[u].id))) continue
+      if (s.ruleset === 'run-0.9.3' && s.cards[u].id === 'PE08') continue
       const { paid } = price09(s, u)
       if (paid > cost) {
         cost = paid
@@ -141,9 +146,30 @@ export class Ordinary091 {
   extra(count: number) {
     const { a, t, s } = this
     const draws = count > 0 ? a.events.flatMap((v) => (v.type === 'DRAW' ? [v.uid] : [])).slice(-count) : []
+    const write = (uids: string[]) => {
+      if (!t.writing093) return
+      for (const u of uids) {
+        if ((t.written093 || 0) >= 5) break
+        if (
+          !s.hand.includes(u) ||
+          !physical09(s, u) ||
+          t['written093/' + u] ||
+          face09(s, u).variableCost ||
+          price09(s, u).paid <= 0
+        )
+          continue
+        t['written093/' + u] = 1
+        t.written093 = (t.written093 || 0) + 1
+        this.discount(u, 1)
+      }
+    }
+    write(draws)
     if (count && (t.extra || 0) + count >= 2 && ready(s, 'R25')) {
       const bonus = a.draw(1)
-      if (bonus.length && this.proc('R25')) draws.push(...bonus)
+      if (bonus.length && this.proc('R25')) {
+        write(bonus)
+        draws.push(...bonus)
+      }
     }
     if (owns(s, 'R27')) {
       for (const u of draws) {
@@ -209,10 +235,12 @@ export class Ordinary091 {
       delete t.R44
       delete t.R57
     }
-    if (row09[id]) delete t.R55
+    const x = this.s.ruleset === 'run-0.9.3' && id === 'PE08'
+    if (row09[id] && !x) delete t.R55
     if (attack) {
       t.attack091 = 1
-      if (spend(t, 'R69')) t.banner091 = 10
+      if (this.s.ruleset === 'run-0.9.3' && t.empty091 && this.proc('R17')) this.a.block(7, false)
+      if (!x && spend(t, 'R69')) t.banner091 = 10
     }
   }
   finish(
@@ -244,8 +272,13 @@ export class Ordinary091 {
       if (k.paid091 >= 6 && p.heat < 5 && this.proc('R12')) a.change('heat', Math.min(5, p.heat + 2))
     }
     if (basic && l.marks[this.uid]) this.draw('R14', 2)
-    if (comeback && attack && this.proc('R17')) a.block(7, false)
-    if (attack && prev && face09(s, prev).kind === 'BLOCK') this.refill('R18')
+    if (s.ruleset === 'run-0.9.3') {
+      if (attack && t.volley093) this.refill('R18')
+      if (id !== 'PE05') t.volley093 = Number(s.gifts091?.current?.role === 'BLOCK')
+    } else {
+      if (comeback && attack && this.proc('R17')) a.block(7, false)
+      if (attack && prev && face09(s, prev).kind === 'BLOCK') this.refill('R18')
+    }
     if (basic) this.draw('R20')
     if (t.empty091 && p.energy < 7 && this.proc('R23')) a.change('energy', p.energy + 1)
     if (row09[id] && t.settledAt === s.played.length) {
@@ -264,8 +297,11 @@ export class Ordinary091 {
     if (heat > 0 && this.proc('R62')) {
       const attacked = l.records.at(-1)?.target
       const e = s.enemies.find((v) => v.hp && v.instanceId === attacked) ?? s.enemies.find((v) => v.hp)!
-      e.poison = (e.poison ?? 0) + Math.min(3, heat)
-      a.marker('POISON', e.poison, e.instanceId)
+      if (s.ruleset === 'run-0.9.3') a.poison(e, Math.min(3, heat))
+      else {
+        e.poison = (e.poison ?? 0) + Math.min(3, heat)
+        a.marker('POISON', e.poison, e.instanceId)
+      }
     }
     if (discount >= 2 && s.dawn!.trade < 3 && this.proc('R70')) a.credit(1)
     if (plays.length === 5) this.refill('R74')
@@ -294,7 +330,7 @@ export class Ordinary091 {
         }
       }
     }
-    if (momentum >= 3 && this.proc('SP_PE')) {
+    if (s.ruleset !== 'run-0.9.3' && momentum >= 3 && this.proc('SP_PE')) {
       a.nextDraw(1)
       a.nextEnergy(1)
     }
@@ -399,7 +435,7 @@ export class Ordinary091 {
   }
   carry() {
     const { a, p } = this
-    const remaining = Math.min(6, p.amplifiable, p.block)
+    const remaining = Math.min(6, this.s.ruleset === 'run-0.9.3' ? p.block : p.amplifiable, p.block)
     if (remaining > 0 && this.proc('R56')) a.delay(remaining)
     if (ready(this.s, 'R60')) {
       const hit = a.events.find((v) => v.type === 'DAMAGE' && v.cause === 'counter' && v.damage > 0 && v.uid)

@@ -1,3 +1,4 @@
+import { row093 } from '../content/cards093'
 import { row092 } from '../content/cards092'
 import { is091 } from './types'
 import { normal091, relicSubject091 } from './eligibility091'
@@ -228,7 +229,12 @@ function draw(s: RunStory, source: Source, slots: Slot[], key: string) {
       id,
       subject,
       rarity: tier092(s, id),
-      build: s.ruleset === 'run-0.9.2' && row092[id] ? row092[id].track : build05(id),
+      build:
+        s.ruleset === 'run-0.9.3' && row093[id]
+          ? row093[id].track
+          : (s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && row092[id]
+            ? row092[id].track
+            : build05(id),
     })),
   )
   const proposal = offer071({

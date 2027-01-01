@@ -1,4 +1,7 @@
-import { relicListing, current092, isRev09, hasGifts } from './v09/revision'
+import { catalog093, description093 } from '../content/cards093'
+import { fusion093 } from '../content/fusion093'
+import { summary093 } from './v09/copy093'
+import { relicListing, current093, current092, isRev09, hasGifts } from './v09/revision'
 import { catalog092, description092 } from '../content/cards092'
 import { summary092 } from './v09/copy092'
 import { describe08 } from './v08/copy08'
@@ -67,8 +70,9 @@ export function upgradeName(id: string, upgrade = 0, temporaryUpgrade = false) {
   return temporaryUpgrade ? '임시' : upgrade ? '강화' : ''
 }
 export function cardName(id: string, ruleset?: string, up: number | boolean = 0) {
-  const rows = current092(ruleset) ? catalog092 : row09
+  const rows = current093(ruleset) ? catalog093 : current092(ruleset) ? catalog092 : row09
   if (isRev09(ruleset) && rows[id]) return rows[id].name + (up ? '+' : '')
+  if (current093(ruleset) && fusion093[id]) return fusion093[id].name
   const current = isBuildRuleset(ruleset) && cardUI[id]
   const name = skinName(id, displayHero, current ? current.displayName : (cards[id]?.name ?? id))
   return name + (upgradeName(id, Number(up)) && !name.endsWith('+') ? '+' : '')
@@ -168,9 +172,11 @@ export function cardView({
   temporaryUpgrade,
   processed = 0,
 }: CardIdentity) {
-  const modern = isRev09(ruleset) && (current092(ruleset) ? catalog092 : row09)[id]
-  const describe = current092(ruleset) ? description092 : description09
-  const summarize = current092(ruleset) ? summary092 : summary09
+  const modern =
+    isRev09(ruleset) && (current093(ruleset) ? catalog093 : current092(ruleset) ? catalog092 : row09)[id]
+  const combo = current093(ruleset) && fusion093[id]
+  const describe = current093(ruleset) ? description093 : current092(ruleset) ? description092 : description09
+  const summarize = current093(ruleset) ? summary093 : current092(ruleset) ? summary092 : summary09
   const state = modern
     ? temporaryUpgrade
       ? '임시'
@@ -195,7 +201,17 @@ export function cardView({
         detail: ink09(describe(id, state ? 1 : 0)),
         lore: '',
       }
-    : cardUI[id]
+    : combo
+      ? {
+          ...cardUI[id],
+          displayName: combo.name,
+          cost: combo.cost,
+          face: [ink09(combo.effect)],
+          hand: summary093(id, false),
+          detail: ink09(combo.effect),
+          target: terms.target[card.target],
+        }
+      : cardUI[id]
   const role = card.kind === 'BY_MODE' ? row.role : terms.role[card.kind]
   const target = targetName(row.target)
   const face = ((state && row.plusFace) || row.face).filter(Boolean)
@@ -206,8 +222,11 @@ export function cardView({
     hand[0] = face[0] = main + (id === 'BA03' ? ' · [debuff|빈틈 ' + card.ops[1][1] + ']' : '')
   }
   const copy08 =
-    !modern && (ruleset === runRuleset08 || isRev09(ruleset)) && describe08(card, !!state, processed)
-  const detail = modern ? row.detail : copy08 || explanation(card, processed, face, row.detail)
+    !modern &&
+    !combo &&
+    (ruleset === runRuleset08 || isRev09(ruleset)) &&
+    describe08(card, !!state, processed)
+  const detail = modern || combo ? row.detail : copy08 || explanation(card, processed, face, row.detail)
   if (copy08) face.splice(0, face.length, copy08)
   const flags = [
     temporaryUpgrade && terms.states.temporaryUpgrade,
@@ -216,7 +235,7 @@ export function cardView({
   const label = [
     name,
     row.rarity,
-    '정신력 ' + card.cost,
+    '정신력 ' + (card.variableCost ?? card.cost),
     role,
     row.subject,
     target,
@@ -231,7 +250,7 @@ export function cardView({
     name,
     role,
     target,
-    cost: card.cost,
+    cost: card.variableCost ?? card.cost,
     state,
     face,
     hand,

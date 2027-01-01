@@ -1,3 +1,4 @@
+import { fusionPreview093 } from './fusionPreview093'
 import { action07, type Action07 } from './dawn07'
 import { battleCard, playOptions, validate } from './command'
 import { action06, cost06, settlement06 } from './festival06'
@@ -49,10 +50,13 @@ export function face06(s: CombatState, uid: string, target?: string) {
             : 0
     return numbers.map((value, i) => rawPower(value, attackBonus(s) + (i ? 0 : initial), 1, prime, opening))
   }
-  const hits = damage(action.hits, false),
-    all = damage(action.all, true)
-  const others = action.others && living.length > 1 ? rawPower(action.others, attackBonus(s), 1, prime, 1) : 0
-  const block = action.block ?? 0,
+  const projected = fusionPreview093(s, uid, target)
+  const hits = projected && action.hits ? projected.hits : damage(action.hits, false),
+    all = projected && action.all ? projected.hits : damage(action.all, true)
+  const others =
+    projected?.others ??
+    (action.others && living.length > 1 ? rawPower(action.others, attackBonus(s), 1, prime, 1) : 0)
+  const block = projected?.block ?? action.block ?? 0,
     draw = action.draw ?? 0
   const details: string[] = []
   if (dawn) {
@@ -67,7 +71,7 @@ export function face06(s: CombatState, uid: string, target?: string) {
       if (x.length === 1 && x[0]) all.push(x[0])
       else details.push('적별 피해 ' + x.join(' / '))
     }
-    if (action.poison) details.push('독 +' + action.poison)
+    if (action.poison) details.push((s.ruleset === 'run-0.9.3' ? '쇠퇴 +' : '독 +') + action.poison)
     if (action.spend) details.push('독 −' + action.spend)
     if (action.poisonOthers) details.push('다른 적 독 +' + action.poisonOthers)
     if (action.killPoison) details.push('처치 시 다른 적 독 +' + action.killPoison)
@@ -127,6 +131,7 @@ export function face06(s: CombatState, uid: string, target?: string) {
   if (action.parts) details.push('부품 −' + action.parts)
   if (action.addParts) details.push('부품 +' + action.addParts)
   if (action.spendMomentum) details.push('기세 −' + action.spendMomentum)
+  if (action.nextStrike093) details.push('다음 직접 공격 +' + action.nextStrike093)
   if (action.momentum) details.push('기세 +' + action.momentum)
   if (action.dodge) details.push('회피 +' + action.dodge)
   if (action.preserve) details.push('다음 ' + action.preserve + '장까지 밑색 유지')
@@ -151,6 +156,7 @@ export function face06(s: CombatState, uid: string, target?: string) {
       action.nextColor ||
       action.erase ||
       action.fullCounter ||
+      action.nextStrike093 ||
       action.momentum ||
       action.spendMomentum ||
       action.dodge ||

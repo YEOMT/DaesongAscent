@@ -1,3 +1,4 @@
+import { prepare093, ripple093 } from './mint093'
 import { approachD, contactD } from './kineticD'
 import { facultyD } from './teacherD'
 import { phase081, camera08, impactClock08, tempo08 } from './tempo08'
@@ -58,7 +59,8 @@ export function scene(
     before.ruleset === runRuleset08 ||
     before.ruleset === runRuleset09 ||
     before.ruleset === 'run-0.9.1' ||
-    before.ruleset === 'run-0.9.2'
+    before.ruleset === 'run-0.9.2' ||
+    before.ruleset === 'run-0.9.3'
   const watch = impactClock08()
   const promise = resolution(before, events)
   const gradeCues = gradeCues09(cuts, before, events)
@@ -97,7 +99,7 @@ export function scene(
           drawCard:
             c.id === 'SC08' && !isBuildRuleset(before.ruleset)
               ? undefined
-              : prepare076(c, before, contacts, flight),
+              : (prepare093(c, before) ?? prepare076(c, before, contacts, flight)),
         },
       ] as const
     }),
@@ -134,7 +136,10 @@ export function scene(
       event.from === 'hand' &&
       ['BLANK', 'CRAMP', 'MED', 'BURNT'].includes(before.cards[event.uid].id),
   )
-  const comebackAt = comeback(before.student) ? undefined : frames.find(([, s]) => comeback(s.student))?.[0]
+  const comebackAt =
+    before.ruleset === 'run-0.9.3' || comeback(before.student)
+      ? undefined
+      : frames.find(([, s]) => comeback(s.student))?.[0]
   const comebackCut = comebackAt === undefined ? undefined : cuts.find((c) => c.end >= comebackAt)
   const cancelled = new Set(cuts.flatMap((c) => (c.brokenLink ? [c.brokenLink.target] : [])))
   const motions = transfers.map((move) => ({
@@ -717,7 +722,14 @@ export function scene(
           art,
         )
     }
-    if (!reduced && first && age >= 0 && age < 115 && (id === 'HI18' || id === 'SO17')) {
+    if (
+      before.ruleset !== 'run-0.9.3' &&
+      !reduced &&
+      first &&
+      age >= 0 &&
+      age < 115 &&
+      (id === 'HI18' || id === 'SO17')
+    ) {
       const from = actors[first.target].hurt()
       const p = clamp(age / 115)
       for (const entry of cut.entries) {
@@ -744,6 +756,14 @@ export function scene(
       const actor = actors[hit.target]
       const target = targetOf(hit)
       const elapsed = elapsedOf(hit)
+      if (
+        before.ruleset === 'run-0.9.3' &&
+        !reduced &&
+        hit.cause === 'poison' &&
+        elapsed >= 0 &&
+        elapsed < 160
+      )
+        paint.illustration(target, actor.unit(), { 'data-decline093': hit.target }, ripple093(elapsed / 160))
       if (modern && reduced && elapsed >= 0) {
         paint.number(target, fixedLabels[hits.indexOf(hit)], hit, elapsed, true, undefined, true)
         continue
@@ -1037,7 +1057,8 @@ export function animateBattle(
         before.ruleset !== runRuleset08 &&
         before.ruleset !== runRuleset09 &&
         before.ruleset !== 'run-0.9.1' &&
-        before.ruleset !== 'run-0.9.2'
+        before.ruleset !== 'run-0.9.2' &&
+        before.ruleset !== 'run-0.9.3'
           ? Math.min(delta, 50)
           : delta) * current.speed
       previous = time
@@ -1060,7 +1081,8 @@ export function animateBattle(
       before.ruleset === runRuleset08 ||
       before.ruleset === runRuleset09 ||
       before.ruleset === 'run-0.9.1' ||
-      before.ruleset === 'run-0.9.2'
+      before.ruleset === 'run-0.9.2' ||
+      before.ruleset === 'run-0.9.3'
     )
       skip()
     else

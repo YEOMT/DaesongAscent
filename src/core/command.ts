@@ -1,7 +1,7 @@
 import { selection092, validSelection092 } from './society092'
 import { canRepeat091 } from './ordinary091'
 import { lock091, validUse091 } from './gifts091'
-import { price09, hpCost09 } from './lesson09'
+import { face09, price09, hpCost09 } from './lesson09'
 import { row09, basic09 } from '../content/cards09'
 import { check09 } from './lesson09'
 import { effectiveCard, isCourseRuleset, isBuildRuleset } from '../content'
@@ -12,7 +12,8 @@ import type { CombatState, Command, ErrorCode, Mode, PlayCommand } from './types
 
 export function battleCard(s: CombatState, uid: string, mode?: Mode) {
   const { id, upgrade } = s.cards[uid]
-  const card = effectiveCard(id, upgrade, mode, s.ruleset)
+  const card =
+    s.ruleset === 'run-0.9.3' && id === 'KO05' ? face09(s, uid) : effectiveCard(id, upgrade, mode, s.ruleset)
   const resolved = card.ops[0][0] === 'ascent' ? target05(s, uid, card) : card
   if (s.festival) return target06(s, uid, resolved)
   if (resolved !== card) return resolved
@@ -36,7 +37,14 @@ export function cardKind(s: CombatState, uid: string, target?: string, mode?: Mo
 
 // An empty list means that spend must be absent. [0] requires explicit zero.
 export function choices(s: CombatState, uid: string): number[] {
-  if (s.lesson09 && s.cards[uid].id === 'PE14' && !s.student.lastLoss && s.student.momentum) return [0, 1]
+  if (
+    s.ruleset !== 'run-0.9.3' &&
+    s.lesson09 &&
+    s.cards[uid].id === 'PE14' &&
+    !s.student.lastLoss &&
+    s.student.momentum
+  )
+    return [0, 1]
   const [op, , , cap] = battleCard(s, uid).ops[0]
   if (op === 'launch') return [0, 1, 2].slice(0, Math.min(cap, s.student.parts) + 1)
   if (op === 'cool') return s.student.heat ? [0, 1] : [0]
