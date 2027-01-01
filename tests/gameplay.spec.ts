@@ -18,6 +18,7 @@ async function expectFreshBattle(page: Page, previous: BattleRecord['config']) {
   await page.goto('/?deck=' + previous.deck + '&enemy=' + previous.encounter + '&seed=81')
   await button(page, 'start').click()
   await button(page, 'overwrite').click()
+  await expect(button(page, 'end')).toBeVisible()
   expect(await saved(page)).toEqual(fresh)
 }
 
@@ -110,6 +111,7 @@ test.describe('터치', () => {
     const tap = (id: string) => button(page, id).tap()
     await seedDraws(page, 20261226, 81)
     await tap('start')
+    await expect(button(page, 'end')).toBeVisible()
     const original = await saved(page)
     await tap('card-0')
     await expect(page.locator('.card[aria-pressed=true]')).toHaveCount(1)
@@ -129,6 +131,7 @@ test.describe('터치', () => {
     }
     await expect(button(page, 'result')).toContainText('승리')
     await tap('retry')
+    await expect(button(page, 'end')).toBeVisible()
     await expectFreshBattle(page, original.config)
   })
 

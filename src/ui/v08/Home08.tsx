@@ -77,7 +77,7 @@ export function Home08({ device: d, gear, choose, resume, start, learn, research
                 </div>
                 {d?.slot.error && (
                   <div role="alert" data-testid="run-error">
-                    {d.slot.error} <Export run data={d.slot.raw!} original />
+                    {d.slot.error} {d.slot.raw != null && <Export run data={d.slot.raw} original />}
                   </div>
                 )}
                 <div className="go08">

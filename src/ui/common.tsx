@@ -140,6 +140,17 @@ export function Modal({
     </dialog>
   )
 }
+export function downloadJSON(data: string, filename: string) {
+  const a = document.createElement('a')
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
+  try {
+    a.href = url
+    a.download = filename
+    a.click()
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 5000)
+  }
+}
 export function Export({
   data,
   run = false,
@@ -152,13 +163,7 @@ export function Export({
   return (
     <button
       data-testid="export"
-      onClick={() => {
-        const a = document.createElement('a')
-        a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
-        a.download = run ? 'daesong-run.json' : 'daesong-battle.json'
-        a.click()
-        setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-      }}
+      onClick={() => downloadJSON(data, run ? 'daesong-run.json' : 'daesong-battle.json')}
     >
       <Icon name="save" />
       {original ? '원본 파일 저장' : '기록 파일 저장'}

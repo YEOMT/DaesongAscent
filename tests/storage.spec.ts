@@ -11,7 +11,10 @@ async function saved(page: Page): Promise<Omit<BattleRecord, 'events'>> {
   return JSON.parse(json)
 }
 
-async function resume(page: Page) {
+async function resume(page: Page, rev: number) {
+  // Wait for the storage lock, not for the animation. A reload during playback
+  // must see the newly committed command and retain the exact original bytes.
+  await expect.poll(async () => (await saved(page)).state.rev).toBe(rev)
   const snapshot = await raw(page)
   await page.reload()
   await page.getByTestId('resume').click()
@@ -24,7 +27,7 @@ test('B04 / A09 턴 종료 직후와 두 번의 페이지 넘기기 도중 새�
   await page.getByTestId('start').click()
   const end = page.getByTestId('end')
   await end.click()
-  await resume(page)
+  await resume(page, 1)
   const first = await saved(page)
   expect(first.state).toMatchObject({ rev: 1, turn: 2, student: { hp: 73 } })
   await end.click()
@@ -35,7 +38,7 @@ test('B04 / A09 턴 종료 직후와 두 번의 페이지 넘기기 도중 새�
   await page.waitForTimeout(320)
   await end.click()
   await expect(page.locator('[data-busy=true]')).toBeVisible()
-  await resume(page)
+  await resume(page, 3)
   const after = await saved(page)
   expect(after.state).toMatchObject({ rev: 3, turn: 4, student: { hp: 65 } })
   expect(after.stats.damageTaken).toBe(15)
@@ -63,25 +66,28 @@ test('B04 체력 46 실험, 체력 지불 직후 재개, 패배 직후 재개와
   await page.getByTestId('experiments').click()
   await page.getByTestId('hp46').click()
   await page.getByTestId('THRESHOLD').click()
+  await expect(page.getByTestId('end')).toBeEnabled()
   const initial = await saved(page)
   expect(initial.state.student.hp).toBe(46)
   expect(initial.config).toMatchObject({ deck: 'LIMIT', encounter: 'BROADCAST', lab: 'THRESHOLD', hp: 46 })
   await page.getByTestId('card-0').click()
   await page.getByTestId('e1').click()
-  await resume(page)
+  await resume(page, 1)
   expect((await saved(page)).state).toMatchObject({ rev: 1, student: { hp: 41, heat: 1 } })
   for (let i = 0; i < 8; i++) {
     if (i) await page.waitForTimeout(320)
     await page.getByTestId('end').click()
+    await expect.poll(async () => (await saved(page)).state.rev).toBe(i + 2)
     if ((await saved(page)).state.phase === 'LOST') break
     await expect(page.locator('[data-busy=true]')).toHaveCount(0)
   }
   const lost = await saved(page)
   expect(lost.state.phase).toBe('LOST')
   expect(lost.stats.damageTaken).toBe(41)
-  await resume(page)
+  await resume(page, lost.state.rev)
   await expect(page.getByTestId('result')).toContainText('패배')
   await page.getByTestId('retry').click()
+  await expect(page.getByTestId('end')).toBeEnabled()
   expect(await saved(page)).toEqual(initial)
 })
 
@@ -90,6 +96,7 @@ test('A10 손상 JSON, 미지원 규칙, 중복 실물은 원본 내보내기와
 }) => {
   await page.goto('/?classic')
   await page.getByTestId('start').click()
+  await expect(page.getByTestId('end')).toBeEnabled()
   const original = await saved(page)
   const otherRules = JSON.stringify({ ...original, ruleset: 'lab-future' })
   original.state.hand[1] = original.state.hand[0]
@@ -106,6 +113,7 @@ test('A10 손상 JSON, 미지원 규칙, 중복 실물은 원본 내보내기와
     await expect(page.getByTestId('overwrite')).toBeVisible()
     expect(await raw(page)).toBe(value)
     await page.getByTestId('overwrite').click()
+    await expect(page.getByTestId('end')).toBeEnabled()
     expect((await saved(page)).state.rev).toBe(0)
     expect(await raw(page)).not.toBe(value)
   }

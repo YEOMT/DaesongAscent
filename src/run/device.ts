@@ -24,7 +24,17 @@ import {
   start091,
 } from './engine'
 import { blankProfile, fullXp07, openedAt, settlement, validateProfile } from './profile'
-import { RUN_KEY, commitRun, exportRun, loadRun, newRunId, replayRun, type RunSlot } from './save'
+import { stores, database, Changed, storageOffline, bootStorage } from './storage'
+import {
+  RUN_KEY,
+  writeRun,
+  decodeLegacy,
+  exportRun,
+  loadRun,
+  newRunId,
+  replayRun,
+  type RunSlot,
+} from './save'
 import {
   isProfileRun,
   isPageRun,
@@ -45,13 +55,13 @@ import {
   type RunState,
 } from './types'
 
-const name = 'daesongAscent'
+const name = database
 const key = 'current'
 // Keep the validated v1 record in place as slot 1. No destructive rewrite
 // of previous runs or copies diverging from an older activeRun/current.
 export type Seat = 1 | 2
-const activeKey = (seat: Seat) => (seat === 1 ? key : 'slot2')
-type Active = { raw: string | null; runId: string; rev: number }
+export const activeKey = (seat: Seat) => (seat === 1 ? key : 'slot2')
+export type Active = { raw: string | null; runId: string; rev: number }
 export type Device = {
   seat: Seat
   other?: { active?: Active; slot: RunSlot }
@@ -61,10 +71,17 @@ export type Device = {
   unavailable: boolean
   profileError?: string
 }
+export function freshProfile() {
+  return { ...blankProfile(newRunId()), study: { ...blankStudy092(), firstExam094: [] } } satisfies Profile
+}
+export function forfeit(tx: IDBTransaction, profileId: string, previous: RunState | null) {
+  if (previous && is08(previous) && previous.phase !== 'RESULT')
+    tx.objectStore('receipts').add({ forfeited: true }, [profileId, previous.runId, 'learning'])
+}
 class InvalidProfile extends Error {}
 
 const migrationKey092 = (id: string) => [id, 'migration', '0.9.2']
-function matchesTransfer(t: Transfer092 | undefined, v: unknown) {
+export function matchesTransfer(t: Transfer092 | undefined, v: unknown) {
   return (
     !!t &&
     !!v &&
@@ -87,132 +104,103 @@ function transact<T>(
   ) => T,
   receipt?: IDBValidKey,
 ): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(name, 1)
-    request.onupgradeneeded = () => {
-      for (const store of ['profile', 'activeRun', 'receipts']) request.result.createObjectStore(store)
-    }
-    request.onerror = () => reject(request.error)
-    let blocked = false
-    request.onblocked = () => {
-      blocked = true
-      reject(Error('다른 창에서 기록을 사용 중입니다.'))
-    }
-    request.onsuccess = () => {
-      const db = request.result
-      if (blocked) {
-        db.close()
-        return
-      }
+  return stores<T>((tx, done, stop) => {
+    const profiles = tx.objectStore('profile')
+    const first = profiles.get(key)
+    const other = tx.objectStore('activeRun').get(activeKey(seat === 1 ? 2 : 1))
+    const second = tx.objectStore('activeRun').get(activeKey(seat))
+    // Read the old receipt under the same write lock. A restored run may
+    // still advance or be replaced, but cannot mint a second settlement.
+    const prior = receipt ? tx.objectStore('receipts').get(receipt) : undefined
+    const ready = prior ?? second
+    ready.onsuccess = () => {
       try {
-        const tx = db.transaction(['profile', 'activeRun', 'receipts'], 'readwrite')
-        const profiles = tx.objectStore('profile')
-        const first = profiles.get(key)
-        const other = tx.objectStore('activeRun').get(activeKey(seat === 1 ? 2 : 1))
-        const second = tx.objectStore('activeRun').get(activeKey(seat))
-        let result: T
-        tx.oncomplete = () => resolve(result)
-        tx.onabort = () => reject(tx.error ?? Error('등반 저장이 중단되었습니다.'))
-        // Read the old receipt under the same write lock. A restored run may
-        // still advance or be replaced, but cannot mint a second settlement.
-        const prior = receipt ? tx.objectStore('receipts').get(receipt) : undefined
-        const ready = prior ?? second
-        ready.onsuccess = () => {
+        if (first.result === undefined) {
+          if (second.result !== undefined || other.result !== undefined)
+            throw new InvalidProfile('기기 프로필을 찾지 못했습니다.')
+          const p = freshProfile()
+          profiles.add(p, key)
+          done(fn(p, undefined, tx))
+        } else {
           try {
-            if (first.result === undefined) {
-              if (second.result !== undefined || other.result !== undefined)
-                throw new InvalidProfile('기기 프로필을 찾지 못했습니다.')
-              const p = { ...blankProfile(newRunId()), study: { ...blankStudy092(), firstExam094: [] } }
-              profiles.add(p, key)
-              result = fn(p, undefined, tx)
-            } else {
-              try {
-                validateProfile(first.result)
-              } catch {
-                throw new InvalidProfile('기기 연구 기록을 읽을 수 없어 원본을 보존했습니다.')
-              }
-              const expanded: Profile = {
-                graduated: [],
-                graduations: 0,
-                ...first.result,
-                xp: fullXp07(first.result.xp),
-              }
-              // Read the profile, both slots and migration key under the same
-              // lock. Even a second tab starting during this upgrade sees the
-              // receipt and the new balance together, or neither after abort.
-              const receipts = tx.objectStore('receipts')
-              const migration = migrationKey092(expanded.profileId)
-              const saved = receipts.get(migration)
-              saved.onsuccess = () => {
+            validateProfile(first.result)
+          } catch {
+            throw new InvalidProfile('기기 연구 기록을 읽을 수 없어 원본을 보존했습니다.')
+          }
+          const expanded: Profile = {
+            graduated: [],
+            graduations: 0,
+            ...first.result,
+            xp: fullXp07(first.result.xp),
+          }
+          // Read the profile, both slots and migration key under the same
+          // lock. Even a second tab starting during this upgrade sees the
+          // receipt and the new balance together, or neither after abort.
+          const receipts = tx.objectStore('receipts')
+          const migration = migrationKey092(expanded.profileId)
+          const saved = receipts.get(migration)
+          saved.onsuccess = () => {
+            try {
+              const marker = expanded.study?.transfer092
+              if (marker) {
+                // A fresh device has no predecessor and no migration receipt.
+                if (
+                  marker.origin === 'fresh'
+                    ? saved.result !== undefined
+                    : !matchesTransfer(marker, saved.result)
+                )
+                  throw new InvalidProfile('학습 이관 영수증과 기록이 일치하지 않습니다.')
+              } else {
+                if (saved.result !== undefined)
+                  throw new InvalidProfile('학습 이관 원본과 영수증을 함께 복구해 주세요.')
+                const previous = seat === 1 ? second.result : other.result
+                if (!expanded.study) {
+                  const old = decodeSlot(expanded, previous, 1)
+                  if (old.error)
+                    throw new InvalidProfile('기존 등반 기록을 확인할 수 없어 원본을 보존했습니다.')
+                  expanded.study = migrateRun08(expanded, old.state ?? undefined)
+                  expanded.studyNotice = !!previous || !!old.state || expanded.rev > 0
+                }
                 try {
-                  const marker = expanded.study?.transfer092
-                  if (marker) {
-                    // A fresh device has no predecessor and no migration receipt.
-                    if (
-                      marker.origin === 'fresh'
-                        ? saved.result !== undefined
-                        : !matchesTransfer(marker, saved.result)
-                    )
-                      throw new InvalidProfile('학습 이관 영수증과 기록이 일치하지 않습니다.')
-                  } else {
-                    if (saved.result !== undefined)
-                      throw new InvalidProfile('학습 이관 원본과 영수증을 함께 복구해 주세요.')
-                    const previous = seat === 1 ? second.result : other.result
-                    if (!expanded.study) {
-                      const old = decodeSlot(expanded, previous, 1)
-                      if (old.error)
-                        throw new InvalidProfile('기존 등반 기록을 확인할 수 없어 원본을 보존했습니다.')
-                      expanded.study = migrateRun08(expanded, old.state ?? undefined)
-                      expanded.studyNotice = !!previous || !!old.state || expanded.rev > 0
-                    }
-                    try {
-                      expanded.study = migrateStudy092(expanded.study)
-                      expanded.rev++
-                      validateProfile(expanded)
-                    } catch {
-                      throw new InvalidProfile('학습 이관에 실패해 원본을 보존했습니다.')
-                    }
-                    receipts.add(expanded.study.transfer092!, migration)
-                    profiles.put(expanded, key)
+                  expanded.study = migrateStudy092(expanded.study)
+                  expanded.rev++
+                  validateProfile(expanded)
+                } catch {
+                  throw new InvalidProfile('학습 이관에 실패해 원본을 보존했습니다.')
+                }
+                receipts.add(expanded.study.transfer092!, migration)
+                profiles.put(expanded, key)
+              }
+              if (expanded.study && !expanded.study.firstExam094) {
+                const found: (1 | 2)[] = []
+                for (const index of [1, 2] as const) {
+                  const a = index === seat ? second.result : other.result
+                  if (!a?.raw) continue
+                  // Only replay a slot that could establish prior attendance.
+                  // Treat damaged records as unknown. Never change the slot.
+                  try {
+                    const head = JSON.parse(a.raw)
+                    if (!(Number(head?.floor ?? head?.period) >= 20)) continue
+                  } catch {
+                    continue
                   }
-                  if (expanded.study && !expanded.study.firstExam094) {
-                    const found: (1 | 2)[] = []
-                    for (const index of [1, 2] as const) {
-                      const a = index === seat ? second.result : other.result
-                      if (!a?.raw) continue
-                      // Only replay a slot that could establish prior attendance.
-                      // Treat damaged records as unknown. Never change the slot.
-                      try {
-                        const head = JSON.parse(a.raw)
-                        if (!(Number(head?.floor ?? head?.period) >= 20)) continue
-                      } catch {
-                        continue
-                      }
-                      const old = decodeSlot(expanded, a, index).state
-                      if (old && isProfileRun(old) && (isPageRun(old) ? old.floor : old.period) >= 20)
-                        found.push(index)
-                    }
-                    if (found.length) {
-                      expanded.study = { ...expanded.study, firstExam094: found }
-                      profiles.put(expanded, key)
-                    }
-                  }
-                  result = fn(expanded, second.result, tx, other.result, prior?.result !== undefined)
-                } catch (error) {
-                  tx.abort()
-                  reject(error)
+                  const old = decodeSlot(expanded, a, index).state
+                  if (old && isProfileRun(old) && (isPageRun(old) ? old.floor : old.period) >= 20)
+                    found.push(index)
+                }
+                if (found.length) {
+                  expanded.study = { ...expanded.study, firstExam094: found }
+                  profiles.put(expanded, key)
                 }
               }
+              done(fn(expanded, second.result, tx, other.result, prior?.result !== undefined))
+            } catch (error) {
+              stop(error)
             }
-          } catch (error) {
-            tx.abort()
-            reject(error)
           }
         }
       } catch (error) {
-        reject(error)
-      } finally {
-        db.close()
+        stop(error)
       }
     }
   })
@@ -230,11 +218,16 @@ function announce(d: Device) {
   c?.postMessage({ sender, profileRev: d.profile.rev, runId: d.active?.runId, rev: d.active?.rev })
   c?.close()
 }
-export function observeDevice(changed: () => void) {
+export function announceReplacement() {
+  const c = channel()
+  c?.postMessage({ sender, replaced: true })
+  c?.close()
+}
+export function observeDevice(changed: (replaced: boolean) => void) {
   const c = channel()
   if (c)
     c.onmessage = (e) => {
-      if (e.data?.sender !== sender) changed()
+      if (e.data?.sender !== sender) changed(!!e.data?.replaced)
     }
   return () => c?.close()
 }
@@ -242,8 +235,10 @@ export function observeDevice(changed: () => void) {
 export async function loadDevice(seat: Seat = 1): Promise<Device> {
   let disk
   try {
+    if (storageOffline()) await bootStorage()
     disk = await transact(seat, (profile, active, _tx, other) => ({ profile, active, other }))
   } catch (error) {
+    if (error instanceof Changed) throw error
     // Keep invalid data untouched. The in-memory identity is for guest play only.
     if (error instanceof InvalidProfile)
       return {
@@ -256,7 +251,7 @@ export async function loadDevice(seat: Seat = 1): Promise<Device> {
     return {
       seat,
       profile: blankProfile(newRunId()),
-      slot: seat === 1 ? loadRun() : emptySlot(),
+      slot: seat === 1 && !storageOffline() ? loadRun() : emptySlot(),
       unavailable: true,
     }
   }
@@ -277,9 +272,35 @@ function emptySlot(): RunSlot {
   return { state: null, raw: null, unavailable: false, error: null }
 }
 function decodeSlot(profile: Profile, a: Active | undefined, seat: Seat): RunSlot {
-  if (!a || a.raw === null) return seat === 1 ? loadRun() : emptySlot()
+  if (!a || a.raw === null) return legacySlot(a, seat, seat === 1 ? loadRun() : emptySlot())
+  return decodeStoredSlot(profile, a, seat, null)
+}
+function legacySlot(row: Active | undefined, seat: Seat, old: RunSlot): RunSlot {
+  if (!row || old.error || old.unavailable) return old
+  // The v0.2-C pointer is written at transfer. Later commands only update
+  // run.v1, so its replay can be newer but must still identify the same run.
+  if (
+    seat === 1 &&
+    old.state &&
+    old.state.runId === row.runId &&
+    Number.isSafeInteger(row.rev) &&
+    row.rev >= 0 &&
+    row.rev <= old.state.rev
+  )
+    return old
+  return { ...old, state: null, error: '구판 등반 원본과 저장 자리가 일치하지 않습니다.' }
+}
+// Backup validation must never consult a browser's fallback save.
+export function decodeStoredSlot(
+  profile: Profile,
+  a: Active | undefined,
+  seat: Seat,
+  legacy: string | null,
+  replayed?: RunState,
+): RunSlot {
+  if (!a || a.raw === null) return legacySlot(a, seat, seat === 1 ? decodeLegacy(legacy) : emptySlot())
   try {
-    const state = replayRun(a.raw)
+    const state = replayed ?? replayRun(a.raw)
     if (
       !isProfileRun(state) ||
       state.mode !== 'regular' ||
@@ -356,9 +377,14 @@ export async function commitDevice(
   const previous = d.slot.state
   if (!isProfileRun(next)) {
     if (!previous || !isProfileRun(previous)) {
-      if (!d.unavailable && !(await transact(d.seat, (p, a) => current(d, p, a)))) return null
-      const slot = await commitRun(d.slot, next)
-      return slot && { ...d, slot }
+      if (d.unavailable || d.seat !== 1) return null
+      const saved = await transact(d.seat, (p, a) => {
+        if (!current(d, p, a)) return null
+        const slot = writeRun(d.slot, next)
+        return slot && { ...d, slot }
+      })
+      if (saved) announce(saved)
+      return saved
     }
     if (
       !isC(next) ||
@@ -451,8 +477,7 @@ export async function commitDevice(
           'learning',
         ])
       }
-      if (!settled && next.rev === 0 && previous && is08(previous) && previous.phase !== 'RESULT')
-        tx.objectStore('receipts').add({ forfeited: true }, [p.profileId, previous.runId, 'learning'])
+      if (!settled && next.rev === 0) forfeit(tx, p.profileId, previous)
       // add() is deliberately strict. A duplicate on either teacher aborts all three stores.
       for (const { subject, period, points } of award?.milestones ?? []) {
         tx.objectStore('receipts').add({ points }, [p.profileId, next.runId, period, subject])

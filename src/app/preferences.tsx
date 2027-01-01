@@ -1,3 +1,6 @@
+import { useManagement, type ManagementProps } from './Management'
+import { readPrefs } from './prefValues'
+import { Changed, guardedWrite, localKeys, storageOffline } from '../run/storage'
 import terms from '../ui/v072/terms072.json'
 import '../ui/v072/readability.css'
 import type { Hero } from '../ui/mintCassette/integration/mint'
@@ -5,7 +8,7 @@ import { HeroChoice } from '../ui/mintCassette/Hero'
 import { cardName, setDisplayHero } from '../ui/catalog041'
 import { defaultAudio, connected, type AudioPrefs } from '../audio/sound'
 import { useLayoutEffect, useState } from 'react'
-import { Modal } from '../ui/common'
+import { Icon, Modal } from '../ui/common'
 export type Prefs = AudioPrefs & {
   speed: 0 | 1 | 2
   reduced: boolean
@@ -14,7 +17,7 @@ export type Prefs = AudioPrefs & {
   effectColors?: boolean
   hero?: Hero
 }
-const key = 'daesongAscent.prefs.v1'
+const key = localKeys.prefs
 function read(): Prefs {
   const defaults: Prefs = {
     ...defaultAudio,
@@ -26,30 +29,15 @@ function read(): Prefs {
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   }
   try {
+    if (storageOffline()) return defaults
     const p = JSON.parse(localStorage.getItem(key) ?? 'null')
-    if (p && typeof p === 'object')
-      return {
-        ...defaults,
-        speed: [0, 1, 2].includes(p.speed) ? p.speed : defaults.speed,
-        hero: p.hero === 'girl' ? 'girl' : 'boy',
-        shake: typeof p.shake === 'boolean' ? p.shake : defaults.shake,
-        haptics: p.haptics === true,
-        effectColors: p.effectColors !== false,
-        reduced: typeof p.reduced === 'boolean' ? p.reduced : defaults.reduced,
-        ...Object.fromEntries(
-          Object.entries(defaultAudio)
-            .filter(
-              ([k, v]) => typeof v === typeof p[k] && (typeof v !== 'number' || (p[k] >= 0 && p[k] <= 1)),
-            )
-            .map(([k]) => [k, p[k]]),
-        ),
-      }
+    if (p) return { ...defaults, ...readPrefs(p, false) }
   } catch {
     /* Optional settings may be inaccessible. */
   }
   return defaults
 }
-export function usePrefs() {
+export function usePrefs(onStale?: () => void) {
   const [prefs, set] = useState(() => {
     const initial = read()
     setDisplayHero(initial.hero ?? 'boy')
@@ -61,11 +49,9 @@ export function usePrefs() {
   }, [prefs.effectColors, prefs.reduced])
   function change(p: Prefs) {
     set(p)
-    try {
-      localStorage.setItem(key, JSON.stringify(p))
-    } catch {
-      /* Memory only. */
-    }
+    void guardedWrite(() => localStorage.setItem(key, JSON.stringify(p))).catch((error) => {
+      if (error instanceof Changed) onStale?.()
+    })
   }
   return { prefs, change }
 }
@@ -77,9 +63,25 @@ export function Settings({
   close,
   practice,
   ruleset,
-}: { close: () => void; practice: () => void; ruleset?: string } & SettingsProps) {
+  ...management
+}: ManagementProps & { close: () => void; practice: () => void; ruleset?: string } & SettingsProps) {
+  const data = useManagement(management, close)
+  if (data.body)
+    return (
+      <Modal title={data.title} close={data.back}>
+        {data.body}
+      </Modal>
+    )
   return (
     <Modal title="설정" close={close}>
+      <button
+        className="data-entry"
+        data-testid="data-management"
+        disabled={!management.device}
+        onClick={data.open}
+      >
+        <Icon name="save" /> 데이터 관리 <Icon name="right" />
+      </button>
       <h3>학생 외형</h3>
       <HeroChoice />
       <h3>연출 속도</h3>
