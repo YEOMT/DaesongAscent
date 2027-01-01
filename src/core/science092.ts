@@ -4,7 +4,12 @@ import type { CombatEvent, CombatState } from './types'
 
 export function heatLoss092(s: CombatState) {
   const ledger = s.lesson09?.science092
-  return ledger ? Math.min(s.student.hp, Math.max(0, s.student.heat - (ledger.insulation ? 2 : 0))) : 0
+  return ledger
+    ? Math.min(
+        s.student.hp,
+        Math.max(0, s.student.heat - (ledger.insulation ? (s.lesson09?.v094 ? 3 : 2) : 0)),
+      )
+    : 0
 }
 
 // This is health lost to retained heat, never a payment or an enemy hit.

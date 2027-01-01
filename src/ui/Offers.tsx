@@ -1,3 +1,4 @@
+import { name094 } from '../content/wall094'
 import { useState, useSyncExternalStore } from 'react'
 import { Portrait } from '../presentation/Actor'
 import { cards, enemies, effectiveCard, type CombatState } from '../core'
@@ -36,7 +37,7 @@ export function Opponents({ battle }: { battle: CombatState }) {
               </span>
               <span>
                 <strong>
-                  {enemies[e.id].name} · 체력 {e.hp}
+                  {name094(battle.config.encounter, e.id) ?? enemies[e.id].name} · 체력 {e.hp}
                 </strong>
                 <small>
                   {info.h.action} <EffectText parts={info.effects} />

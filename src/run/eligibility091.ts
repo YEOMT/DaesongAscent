@@ -1,3 +1,4 @@
+import { catalog094, exhaust094 } from '../content/cards094'
 import { effectiveCard } from '../content'
 import { catalog093, exhaust093, regular093 } from '../content/cards093'
 import { regular092, row092, exhaust092 } from '../content/cards092'
@@ -14,29 +15,42 @@ for (const [gate, ids] of Object.entries(unlocks.normal)) {
   for (const id of ids) normal.set(id, subject)
 }
 normal.set('R77', 'SO')
+for (const id of ['R78', 'R79', 'R80']) normal.set(id, undefined)
 export const normal091 = (id: string) => normal.has(id)
 export const relicSubject091 = (id: string) => normal.get(id)
 export const revision091 = (s: Run091) =>
-  s.ruleset === 'run-0.9.3' ? ('093' as const) : s.ruleset === 'run-0.9.2'
-export const face091 = (c: RunCard, modern: boolean | '093' = false) =>
-  modern === '093' && c.type === 'fusion'
-    ? effectiveCard(c.id, c.upgrade, undefined, 'run-0.9.3')
-    : modern === '093' && catalog093[c.id]
-      ? regular093(c.id, c.upgrade)
-      : modern && row092[c.id]
-        ? regular092(c.id, c.upgrade)
-        : row09[c.id]
-          ? regular09(c.id, c.upgrade)
-          : {
-              kind: c.id === 'BA02' ? 'BLOCK' : 'ATTACK',
-              target: 'one',
-              cost: c.id === 'BA03' ? 1 : 2,
-            }
-export const replayable091 = (c: RunCard, modern: boolean | '093' = false) =>
+  s.ruleset === 'run-0.9.4'
+    ? ('094' as const)
+    : s.ruleset === 'run-0.9.3'
+      ? ('093' as const)
+      : s.ruleset === 'run-0.9.2'
+export const face091 = (c: RunCard, modern: boolean | '093' | '094' = false) =>
+  modern === '094' && (catalog094[c.id] || c.type === 'fusion' || c.type === 'basic')
+    ? effectiveCard(c.id, c.upgrade, undefined, 'run-0.9.4')
+    : modern === '093' && c.type === 'fusion'
+      ? effectiveCard(c.id, c.upgrade, undefined, 'run-0.9.3')
+      : modern === '093' && catalog093[c.id]
+        ? regular093(c.id, c.upgrade)
+        : modern && row092[c.id]
+          ? regular092(c.id, c.upgrade)
+          : row09[c.id]
+            ? regular09(c.id, c.upgrade)
+            : {
+                kind: c.id === 'BA02' ? 'BLOCK' : 'ATTACK',
+                target: 'one',
+                cost: c.id === 'BA03' ? 1 : 2,
+              }
+export const replayable091 = (c: RunCard, modern: boolean | '093' | '094' = false) =>
   !c.temporary &&
-  !(modern === '093' ? exhaust093 : modern ? exhaust092 : exhaust09)(c.id) &&
-  (modern === '093' ? catalog093[c.id] : modern ? (row092[c.id] ?? row09[c.id]) : row09[c.id])?.rarity !==
-    '전설' &&
+  !(modern === '094' ? exhaust094 : modern === '093' ? exhaust093 : modern ? exhaust092 : exhaust09)(c.id) &&
+  (modern === '094'
+    ? catalog094[c.id]
+    : modern === '093'
+      ? catalog093[c.id]
+      : modern
+        ? (row092[c.id] ?? row09[c.id])
+        : row09[c.id]
+  )?.rarity !== '전설' &&
   face091(c, modern).target !== 'all' &&
   ['ATTACK', 'BLOCK'].includes(face091(c, modern).kind)
 export const original091 = (c: RunCard) =>
@@ -126,7 +140,7 @@ const extra: Record<string, number> = {
 }
 export function capabilities091(s: Run091) {
   const fresh = !!revision091(s),
-    revised = s.ruleset === 'run-0.9.3'
+    revised = s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4'
   const { d, ready } = availability(s, s.deck)
   const live = d.live.filter((c) => c.type === 'basic' || (revised && c.type === 'fusion') || ready(c.id))
   const has = (...ids: string[]) => live.some((c) => ids.includes(c.id))
@@ -136,12 +150,34 @@ export function capabilities091(s: Run091) {
     if (revised && c.id === 'PE08') return 1
     if (c.type === 'fusion') return cost
     if (c.type === 'basic') return cost + Number(rel('B11'))
+    if (s.ruleset === 'run-0.9.4') {
+      if (rel('B13')) return cost <= 1 ? 3 : cost === 2 ? 2 : 1
+      if (rel('B14') && live.filter((x) => x.id === c.id).length > 1) return cost + 1
+      return cost
+    }
     if (rel('B13')) {
       const original = (revised ? catalog093[c.id] : fresh ? (row092[c.id] ?? row09[c.id]) : row09[c.id]).cost
       return Math.max(0, 3 - original + cost - original)
     }
     if (rel('B14')) return live.filter((x) => x.id === c.id).length === 1 ? 0 : cost + 1
     return cost
+  }
+  // Highest legal charge on a physical play. The fourth card, repeated course
+  // and tax are conditional, so never add their costs to every card in a hand.
+  const possible094 = (c: RunCard) => {
+    if (c.id === 'PE08') return 7
+    const previous = live.filter((other) => other !== c)
+    const tax = previous.some((other) => other.id === 'SO12')
+    const same = !!c.subject && rel('B17') && previous.some((other) => other.subject === c.subject)
+    const fourth =
+      rel('B10') &&
+      previous.length >= 3 &&
+      previous
+        .map(paid)
+        .sort((a, b) => a - b)
+        .slice(0, 3)
+        .reduce((a, b) => a + b, 0) <= 4
+    return paid(c) + Number(tax) + Number(same) + Number(fourth)
   }
   const pay = (...cs: RunCard[]) => new Set(cs).size === cs.length && cs.reduce((n, c) => n + paid(c), 0) <= 7
   const canUse = (n: number, last?: RunCard) => {
@@ -207,11 +243,21 @@ export function capabilities091(s: Run091) {
   // A mathematical hit needs its own expression, not just an arbitrary ladder in the deck.
   const math = (discount: boolean, read = false) =>
     attacks.some((c) => {
-      if (c.subject !== 'MA' || (discount && (paid(c) <= 0 || !discounts))) return false
+      if (
+        c.subject !== 'MA' ||
+        (discount && ((s.ruleset === 'run-0.9.4' ? possible094(c) < 2 : paid(c) <= 0) || !discounts))
+      )
+        return false
       const prev = live.filter((x) => x !== c)
       const cost = (x: RunCard) =>
-        (revised ? catalog093[x.id] : s.ruleset === 'run-0.9.2' ? (row092[x.id] ?? row09[x.id]) : row09[x.id])
-          ?.cost ?? face091(x, revision091(s)).cost
+        s.ruleset === 'run-0.9.4'
+          ? face091(x, '094').cost
+          : ((revised
+              ? catalog093[x.id]
+              : s.ruleset === 'run-0.9.2'
+                ? (row092[x.id] ?? row09[x.id])
+                : row09[x.id]
+            )?.cost ?? face091(x, revision091(s)).cost)
       const one = (ok: (n: number) => boolean) => prev.some((x) => ok(cost(x)) && pay(x, c))
       const two = (ok: (x: number, y: number) => boolean) =>
         prev.some((x) => prev.some((y) => y !== x && ok(cost(x), cost(y)) && pay(x, y, c)))
@@ -278,7 +324,7 @@ export function capabilities091(s: Run091) {
     2 * Number(rel('B21') && live.length >= 2)
   const thirdDraw = draws >= 3 || (draws >= 2 && rel('R25'))
   const spendTrade = fresh
-    ? has('SO04') || basics.some((c) => paid(c) > 0)
+    ? has('SO04') || basics.some((c) => (s.ruleset === 'run-0.9.4' ? possible094(c) > 1 : paid(c) > 0))
     : has('SO04', 'SO09', 'SO11', 'SO12', 'SO13', 'SO16', 'SO17', 'SO18', 'SO19', 'SO20')
   const twoTrades = fresh
     ? marketReady092(live, basics, paid, rel)
@@ -292,6 +338,7 @@ export function capabilities091(s: Run091) {
     has,
     rel,
     paid,
+    possible094,
     pay,
     canUse,
     attacks,
@@ -326,6 +373,7 @@ export function relicEligible091(s: Run091, id: string) {
     has,
     rel,
     paid,
+    possible094,
     pay,
     canUse,
     attacks,
@@ -346,11 +394,79 @@ export function relicEligible091(s: Run091, id: string) {
     thirdDraw,
     spendTrade,
   } = capabilities091(s)
+  if (s.ruleset === 'run-0.9.4') {
+    switch (id) {
+      case 'R78':
+        return s.floor >= 10
+      case 'R79':
+        return s.floor >= 10 && live.some((c) => possible094(c) >= 3)
+      case 'R80':
+        return s.floor >= 30
+      case 'R16':
+        return subjects.some(
+          (c) =>
+            c.subject === 'PE' &&
+            c.id !== 'PE08' &&
+            c.id !== 'PE05' &&
+            face091(c, '094').cost >= 2 &&
+            possible094(c) >= 2,
+        )
+      case 'R44':
+        return d.promise && basics.some((c) => possible094(c) > 1)
+      case 'R55':
+        return !!basics.length && subjects.some((c) => c.id !== 'PE08' && possible094(c) > 1)
+      case 'R57':
+        return subjects.some((c) => c.subject === 'MU') && basics.some((c) => possible094(c) > 1)
+      case 'R58':
+        return !!paints.length && basics.some((c) => possible094(c) > 1)
+      case 'R70':
+        return (
+          spendTrade &&
+          live.some((target) => {
+            if (target.id === 'PE08' || possible094(target) < 3) return false
+            if ((s.majorRelic === 'SP_KO' && thirdDraw) || (s.majorRelic === 'SP_MA' && math(false)))
+              return true
+            return live.some((source) => {
+              if (source === target) return false
+              switch (source.id) {
+                case 'HO_MA':
+                case 'HO20':
+                  return true
+                case 'HO03':
+                case 'SO14':
+                  return !!source.upgrade
+                case 'SO13':
+                  return target.type === 'subject' && basics.length >= 2
+                case 'SO19':
+                  return d.discard
+                case 'MU19':
+                  return target.type === 'subject' && target.subject !== 'MU'
+                case 'MA12':
+                  return !!source.upgrade && target.subject === 'MA' && attacks.includes(target)
+                default:
+                  return false
+              }
+            })
+          })
+        )
+      case 'R76':
+        return (
+          (live.some((c) => paid(c) === 0) ||
+            has('ET14', 'SO18') ||
+            (rel('B14') &&
+              subjects.some(
+                (c) => c.id !== 'PE08' && subjects.filter((other) => other.id === c.id).length === 1,
+              )) ||
+            (has('PE03') && has('PE05'))) &&
+          live.some((c) => possible094(c) >= 2)
+        )
+    }
+  } else if (['R78', 'R79', 'R80'].includes(id)) return false
   const attack = attacks.length > 0,
     basic = basics.length > 0
   const change = () =>
     s.stage > 1 && subjects.some((c) => subjects.some((y) => y.subject !== c.subject && pay(c, y)))
-  if (s.ruleset === 'run-0.9.3') {
+  if (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') {
     switch (id) {
       case 'R16':
         return price.some((c) => c.subject === 'PE')
@@ -604,7 +720,7 @@ export function internReady091(s: Run091, k: Subject07) {
     case 'MU':
       return canUse(2) && subjects.some((c) => c.subject === 'MU')
     case 'PE': {
-      if (s.ruleset === 'run-0.9.3') {
+      if (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') {
         const { attacks, live, rel } = capabilities091(s)
         const bonus = (id: string, base: number, up: number) =>
           live.filter((c) => c.id === id).reduce((n, c) => n + base + c.upgrade * up, 0)
@@ -639,7 +755,7 @@ export function internReady091(s: Run091, k: Subject07) {
       return d.momentum && has('PE04', 'PE08', 'PE20')
     }
     case 'HI':
-      if (s.ruleset === 'run-0.9.3') return erase
+      if (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') return erase
       return erase && has('HI01', 'HI02', 'HI03', 'HI07', 'HI16', 'HI05')
     case 'HO':
       return d.lunch

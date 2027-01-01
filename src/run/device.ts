@@ -20,12 +20,14 @@ import {
   start09,
   start092,
   start093,
+  start094,
   start091,
 } from './engine'
 import { blankProfile, fullXp07, openedAt, settlement, validateProfile } from './profile'
 import { RUN_KEY, commitRun, exportRun, loadRun, newRunId, replayRun, type RunSlot } from './save'
 import {
   isProfileRun,
+  isPageRun,
   is06,
   is071,
   is08,
@@ -120,7 +122,7 @@ function transact<T>(
             if (first.result === undefined) {
               if (second.result !== undefined || other.result !== undefined)
                 throw new InvalidProfile('기기 프로필을 찾지 못했습니다.')
-              const p = { ...blankProfile(newRunId()), study: blankStudy092() }
+              const p = { ...blankProfile(newRunId()), study: { ...blankStudy092(), firstExam094: [] } }
               profiles.add(p, key)
               result = fn(p, undefined, tx)
             } else {
@@ -172,6 +174,28 @@ function transact<T>(
                     }
                     receipts.add(expanded.study.transfer092!, migration)
                     profiles.put(expanded, key)
+                  }
+                  if (expanded.study && !expanded.study.firstExam094) {
+                    const found: (1 | 2)[] = []
+                    for (const index of [1, 2] as const) {
+                      const a = index === seat ? second.result : other.result
+                      if (!a?.raw) continue
+                      // Only replay a slot that could establish prior attendance.
+                      // Treat damaged records as unknown. Never change the slot.
+                      try {
+                        const head = JSON.parse(a.raw)
+                        if (!(Number(head?.floor ?? head?.period) >= 20)) continue
+                      } catch {
+                        continue
+                      }
+                      const old = decodeSlot(expanded, a, index).state
+                      if (old && isProfileRun(old) && (isPageRun(old) ? old.floor : old.period) >= 20)
+                        found.push(index)
+                    }
+                    if (found.length) {
+                      expanded.study = { ...expanded.study, firstExam094: found }
+                      profiles.put(expanded, key)
+                    }
                   }
                   result = fn(expanded, second.result, tx, other.result, prior?.result !== undefined)
                 } catch (error) {
@@ -364,13 +388,13 @@ export async function commitDevice(
       next.runId === previous?.runId ||
       exportRun(
         is091(next)
-          ? (next.ruleset === 'run-0.9.3' ? start093 : is092(next) ? start092 : start091)(
-              next.seed,
-              next.runId,
-              d.profile,
-              'regular',
-              d.seat,
-            )
+          ? (next.ruleset === 'run-0.9.4'
+              ? start094
+              : next.ruleset === 'run-0.9.3'
+                ? start093
+                : is092(next)
+                  ? start092
+                  : start091)(next.seed, next.runId, d.profile, 'regular', d.seat)
           : (is09(next)
               ? start09
               : is08(next)
@@ -408,6 +432,18 @@ export async function commitDevice(
       const active = { raw, runId: next.runId, rev: next.rev }
       const award = settled ? undefined : update
       const profile = award?.profile ?? p
+      if (
+        !settled &&
+        next.ruleset === 'run-0.9.4' &&
+        next.ledger.some((x) => x.type === 'once094:firstExam') &&
+        !p.study?.firstExam094?.includes(next.seat091)
+      ) {
+        tx.objectStore('receipts').add({ runId: next.runId }, [
+          p.profileId,
+          next.seat091,
+          'once094:firstExam',
+        ])
+      }
       if (!settled && is08(next) && next.phase === 'RESULT') {
         tx.objectStore('receipts').add({ points: due08(next.ledger).total }, [
           p.profileId,

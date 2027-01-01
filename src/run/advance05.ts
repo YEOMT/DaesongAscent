@@ -1,3 +1,6 @@
+import { formation094, additions094 } from './encounters094'
+import { snapshot094, focus094, starters094 } from './unlock08'
+import { rules094, type Run094 } from './types'
 import { openGift091, settleGift091, mustTake091, activeBindings091, successors091 } from './gifts091'
 import { trialOffer09 } from './eligibility09'
 import {
@@ -278,12 +281,31 @@ export function initial093(
 ): Run093 {
   return { ...initial092(base, p, mode, owned, seat091, transfer), ruleset: rules093, catalogVersion: '09.4' }
 }
+export function initial094(...args: Parameters<typeof initial093>): Run094 {
+  const prior = initial093(...args)
+  const unlock08 = snapshot094(prior.learned, prior.transfer092)
+  return {
+    ...prior,
+    ruleset: rules094,
+    firstExamDue094: prior.mode === 'regular' && !args[1].study?.firstExam094?.includes(prior.seat091),
+    catalogVersion: '09.5',
+    graph: makePage08(prior.seed, 1, prior.candidates, true),
+    unlock08,
+    unlockedRelicIds: [...unlock08.relics],
+    focus094: focus094(prior.learned),
+  }
+}
 function starterIds(s: PageRun, k: Subject07) {
   if (is08(s))
     return s.candidates.includes(k) && s.unlock08.subjects.includes(k)
-      ? (s.ruleset === rules093 ? starters093(k) : is092(s) ? starters092(k) : starters08(k)).filter((id) =>
-          s.unlockedCardIds.includes(id),
-        )
+      ? (s.ruleset === rules094
+          ? starters094(k)
+          : s.ruleset === rules093
+            ? starters093(k)
+            : is092(s)
+              ? starters092(k)
+              : starters08(k)
+        ).filter((id) => s.unlockedCardIds.includes(id))
       : []
   return is07(s)
     ? starterOptions07(k)
@@ -292,6 +314,10 @@ function starterIds(s: PageRun, k: Subject07) {
       : starterOptions05(k as Subject05)
 }
 function encounter(s: PageRun, kind: 'intro' | 'battle' | 'exam' | 'elite'): EncounterId | 'EXAM' {
+  if (s.ruleset === 'run-0.9.4') {
+    const forced = formation094(s, kind)
+    if (forced) return forced
+  }
   if (is07(s) && s.stage === 5) return formation07(s, kind)
   if (kind === 'exam') return 'EXAM'
   if (isFestivalRun(s) && s.stage === 4) return formation06(s, kind)
@@ -308,9 +334,18 @@ function encounter(s: PageRun, kind: 'intro' | 'battle' | 'exam' | 'elite'): Enc
       ? ['M02', 'M05', 'M07', 'RUSH']
       : ['RUSH', 'NOISE', 'M02', 'M05', 'M07', ...visitorGroups.classroom, ...visitorGroups.campus]
   if (s.stage === 3 && s.local >= 8 && s.local <= 15) pool.push('SENIOR')
+  if (s.ruleset === 'run-0.9.4' && kind === 'battle' && !s.resolvedUnknown)
+    pool.push(...additions094(s.stage))
   const choices = pool.filter((id) => id !== s.seenEncounters.at(-1))
   const fresh = choices.filter((id) => !s.seenEncounters.slice(-4).includes(id))
   const from = fresh.length ? fresh : choices
+  if (s.ruleset === 'run-0.9.4' && kind === 'battle' && !s.resolvedUnknown && s.stage >= 2) {
+    const lane = s.graph[s.local - 1]
+      .filter((n) => n.kind === 'battle')
+      .findIndex((n) => n.id === s.currentNode)
+    const index = roll05({ ...s, currentNode: 'free094/' + s.floor }, 'enemy', 0, from.length)
+    return from[(index + Math.max(0, lane)) % from.length]
+  }
   return from[roll05(s, 'enemy', 0, from.length)]
 }
 
@@ -354,7 +389,9 @@ function startRoomBattle(s: PageRun, kind: 'intro' | 'battle' | 'elite' | 'exam'
   const risk = is08(s) && !milk && kind === 'battle' ? s.risk08 : undefined
   if (risk?.eventId === 'E100') effects.energy = (effects.energy ?? 0) - 1
   const additional = boss
-    ? []
+    ? s.ruleset === 'run-0.9.4' && s.reserveNext094 && s.eventUid
+      ? [s.eventUid]
+      : []
     : [...(isFestivalRun(s) ? s.reservedUids : []), ...(s.eventUid ? [s.eventUid] : [])]
   const battleConfig = {
     deck: s.deck,
@@ -370,7 +407,12 @@ function startRoomBattle(s: PageRun, kind: 'intro' | 'battle' | 'elite' | 'exam'
     ...(is091(s) ? { cash091: s.won, bindings091: activeBindings091(s) } : {}),
     effects,
     ...(is08(s)
-      ? { openingEnergy: s.unlock08.energy, ...(risk?.eventId === 'E97' ? { riskBlock: true } : {}) }
+      ? {
+          ...(s.ruleset === rules094
+            ? { focus094: s.focus094, ...(s.night094 ? { night094: true } : {}) }
+            : { openingEnergy: s.unlock08.energy }),
+          ...(risk?.eventId === 'E97' ? { riskBlock: true } : {}),
+        }
       : {}),
     ...(milk ? { visitId: s.visitId, sourceEvent: 'E83' as const, rewardIds: [...s.room!.stock] } : {}),
     ...(is07(s) && s.major
@@ -385,6 +427,7 @@ function startRoomBattle(s: PageRun, kind: 'intro' | 'battle' | 'elite' | 'exam'
     ...(additional.length ? { reservedUids: additional } : {}),
   }
   s.battle = createRunBattle(battleConfig)
+  if (s.ruleset === rules094 && boss && s.floor === 20 && s.firstExamDue094) record08(s, 'once094:firstExam')
   if (!milk && s.stage === 5 && kind === 'battle')
     s.battle = opening07(s, s.battle, (id) => createRunBattle({ ...battleConfig, encounter: id }))
   // A playable bookmark would raise this opening to 23. Prefer a legal
@@ -401,6 +444,10 @@ function startRoomBattle(s: PageRun, kind: 'intro' | 'battle' | 'elite' | 'exam'
     delete s.risk08
   }
   s.pendingEffects = s.pendingEffects.lunch ? { lunch: true } : {}
+  if (s.ruleset === 'run-0.9.4' && s.reserveNext094) {
+    delete s.reserveNext094
+    delete s.eventUid
+  }
   if (boss) delete s.bossUid
   else {
     s.reservedUid = null
@@ -429,6 +476,8 @@ function complete(s: PageRun) {
 }
 function nextStage(s: PageRun) {
   complete(s)
+  if (s.ruleset === 'run-0.9.4')
+    s.seenEvents = s.seenEvents.filter((id) => !['E101', 'E102', 'E103'].includes(id))
   s.previousGraphs = [...s.previousGraphs, s.graph]
   if (is07(s) && s.stage === 4) s.stage = 5
   else if (isFestivalRun(s) && s.stage === 3) s.stage = 4
@@ -897,6 +946,13 @@ export function transition05(s: PageRun, c: RunCommand): boolean {
       const result = schoolStep05(s, c)
       if (!result || !validDeck(s.deck, s.ruleset) || s.hp < 1 || s.hp > 80 || s.won < 0) return false
       if (result === 'fight') {
+        if (s.ruleset === 'run-0.9.4' && s.room.canFight && s.room.eventId === 'E101') {
+          s.resolvedUnknown = s.lastUnknown = 'battle'
+          s.questionFight = true
+          delete s.room
+          startRoomBattle(s, 'battle')
+          return true
+        }
         if (!isStoryRun(s) || !s.room.canFight || s.room.eventId !== 'E83') return false
         s.resolvedUnknown = s.lastUnknown = 'battle'
         s.questionFight = true

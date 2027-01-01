@@ -410,7 +410,9 @@ export function Links05({
             onClick={() => change?.(id)}
           >
             <b>{cardUI[id].subject}</b>
-            {s.ruleset === 'run-0.9.3' ? (fusion093[id]?.link ?? pairs07[id].link) : pairs07[id].link}
+            {s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4'
+              ? (fusion093[id]?.link ?? pairs07[id].link)
+              : pairs07[id].link}
           </button>
         ))}
         {change && (

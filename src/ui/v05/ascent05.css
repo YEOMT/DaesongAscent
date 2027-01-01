@@ -709,3 +709,8 @@
     max-width: 150px;
   }
 }
+
+@media(max-width:520px){
+ .legend072:has(.elite094) { gap: 5px; padding-inline: 8px; font-size: 12px; }
+ .legend072 .elite094 { text-align:center; word-break:keep-all; max-width: 140px; }
+}

@@ -1,3 +1,8 @@
+import { energy094 } from './economy094'
+import { activeRelics094 } from '../content/relics094'
+import { exhaust094 } from '../content/cards094'
+import { wall094, teams094 } from '../content/wall094'
+import { setupWall094 } from './wall094'
 import { exhaust093 } from '../content/cards093'
 import { activeRelics092 } from '../content/relics092'
 import { exhaust092 } from '../content/cards092'
@@ -19,7 +24,7 @@ import {
   relics07,
   specialRelics07,
 } from '../content/catalog07'
-import { initFestival06, teacherMove06, scripted06, question06 } from './exam06'
+import { setTarget094, initFestival06, teacherMove06, scripted06, question06 } from './exam06'
 import { initExam09 } from './exam09'
 import {
   festivalEncounter,
@@ -129,6 +134,7 @@ export function expireDiscount(s: CombatState, uid: string) {
   if (!s.cards[uid].discount) return
   const card = { ...s.cards[uid] }
   delete card.discount
+  delete card.source094
   s.cards = { ...s.cards, [uid]: card }
 }
 export function move(s: CombatState, events: CombatEvent[], from: Pile, to: Pile, index = 0) {
@@ -137,7 +143,19 @@ export function move(s: CombatState, events: CombatEvent[], from: Pile, to: Pile
     const l = s.lesson09,
       society = l.society092!
     for (const key of ['off092/', 'free092/', 'found092/', 'pass093/']) delete l.turn[key + uid]
-    if (s.ruleset === 'run-0.9.3') delete l.turn['extra/' + uid]
+    if (s.ruleset === 'run-0.9.4') {
+      delete l.turn['marketBonus094/' + uid]
+      delete l.turn['repeat094/' + uid]
+      if (to !== 'resolving') {
+        const choices = s.gifts091!.selected
+        for (const key of ['B14', 'B18']) if (choices[key]?.includes(uid)) delete choices[key]
+      }
+    }
+    if (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') delete l.turn['extra/' + uid]
+    if (s.ruleset === 'run-0.9.4' && to !== 'resolving') {
+      delete l.turn['hit094/' + uid]
+      delete l.turn['bonus094/' + uid]
+    }
     if (to !== 'resolving')
       society.routes = society.routes.filter((r) => r.first === uid || r.done || (r.a !== uid && r.b !== uid))
   }
@@ -184,8 +202,9 @@ export function draw(s: CombatState, events: CombatEvent[], amount: number) {
 
 function blank(config: CombatState['config'], entryHp: number): CombatState {
   const { encounter, seed, lab } = config
-  const roster =
-    encounter === 'EXAM'
+  const roster = wall094(encounter)
+    ? teams094[encounter].actors
+    : encounter === 'EXAM'
       ? ['teacher' as const]
       : encounter === 'MILK071'
         ? ['milk071' as const]
@@ -330,13 +349,24 @@ function validateCourse(input: RunBattleConfig, subject: Subject07) {
       input.ruleset === runRuleset09 ||
       input.ruleset === 'run-0.9.1' ||
       input.ruleset === 'run-0.9.2' ||
-      input.ruleset === 'run-0.9.3'
+      input.ruleset === 'run-0.9.3' ||
+      input.ruleset === 'run-0.9.4'
     if (
       !study &&
       ['CAMPUS_TEAM', 'FIELD_TEAM', 'STREET_TEAM', 'FEST_PARADE', 'DAWN_RALLY'].includes(input.encounter)
     )
       throw new RangeError('이 규칙판에는 없는 위험 전투입니다.')
-    if (input.encounter === 'MILK071') {
+    if (wall094(input.encounter)) {
+      const team = teams094[input.encounter]
+      if (
+        input.ruleset !== 'run-0.9.4' ||
+        !floor ||
+        floor < team.from ||
+        floor > team.through ||
+        (input.encounter === 'ROPE94' && floor !== 26 && floor !== 35)
+      )
+        throw new RangeError('신규 편성 층 오류')
+    } else if (input.encounter === 'MILK071') {
       if ((!study && input.ruleset !== runRuleset071) || !floor || floor < 81 || floor >= 97)
         throw new RangeError('김우유 편성 오류')
     } else if (dawnEncounter(input.encounter) || (floor ?? 0) > 80) {
@@ -413,7 +443,7 @@ export function newEnemy(s: CombatState, id: EnemyId, instanceId: string): Enemy
     hp,
     maxHp: hp,
     ...(isDawnRuleset(s.ruleset)
-      ? s.ruleset === 'run-0.9.3'
+      ? s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4'
         ? { poison: 0 }
         : { poison: 0, timeline: [0, 0] as [number, number] }
       : {}),
@@ -446,6 +476,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     typeof encounter !== 'string' ||
     (encounter !== 'EXAM' &&
       encounter !== 'MILK071' &&
+      !wall094(encounter) &&
       !festivalEncounter(encounter) &&
       !dawnEncounter(encounter) &&
       !Object.hasOwn(encounters, encounter))
@@ -469,11 +500,22 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     input.ruleset === runRuleset09 ||
     input.ruleset === 'run-0.9.1' ||
     input.ruleset === 'run-0.9.2' ||
-    input.ruleset === 'run-0.9.3'
+    input.ruleset === 'run-0.9.3' ||
+    input.ruleset === 'run-0.9.4'
   const stories = study || input.ruleset === runRuleset071
   if (input.riskBlock !== undefined && (!study || typeof input.riskBlock !== 'boolean'))
     throw new RangeError('사건 위험 전투 규칙 오류')
-  const focus = input.openingEnergy ?? 3
+  const current094 = input.ruleset === 'run-0.9.4'
+  const stage094 = input.focus094 ?? 0
+  if (
+    (!current094 && (input.focus094 !== undefined || input.night094 !== undefined)) ||
+    !Number.isInteger(stage094) ||
+    stage094 < 0 ||
+    stage094 > 3 ||
+    (input.night094 !== undefined && typeof input.night094 !== 'boolean')
+  )
+    throw new RangeError('집중 단계 오류')
+  const focus = current094 ? energy094(stage094, 1) : (input.openingEnergy ?? 3)
   if (
     (!study && input.openingEnergy !== undefined) ||
     (study && (!Number.isInteger(focus) || focus < 3 || focus > 6))
@@ -513,7 +555,10 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     if (latest) {
       s.runConfig.enrolled = validateCourse(input, subject)
       if (study) {
-        s.runConfig.openingEnergy = focus
+        if (current094) {
+          s.runConfig.focus094 = stage094
+          if (input.night094) s.runConfig.night094 = true
+        } else s.runConfig.openingEnergy = focus
         if (input.riskBlock) s.runConfig.riskBlock = true
         s.student.energy = focus
       }
@@ -570,10 +615,17 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
         if (
           new Set(input.relics).size !== input.relics.length ||
           input.relics.some((id) =>
-            input.ruleset === 'run-0.9.1' || input.ruleset === 'run-0.9.2' || input.ruleset === 'run-0.9.3'
+            input.ruleset === 'run-0.9.1' ||
+            input.ruleset === 'run-0.9.2' ||
+            input.ruleset === 'run-0.9.3' ||
+            input.ruleset === 'run-0.9.4'
               ? !(
-                  input.ruleset === 'run-0.9.2' || input.ruleset === 'run-0.9.3'
-                    ? activeRelics092
+                  input.ruleset === 'run-0.9.2' ||
+                  input.ruleset === 'run-0.9.3' ||
+                  input.ruleset === 'run-0.9.4'
+                    ? current094
+                      ? activeRelics094
+                      : activeRelics092
                     : activeRelics091
                 ).includes(id) || id.startsWith('SP_')
               : !(stories && Object.hasOwn(eventRelics071, id)) &&
@@ -603,16 +655,19 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     }
     if (input.balance) s.runConfig.balance = { ...input.balance }
     if (festival) initFestival06(s)
-    const roster =
-      encounter === 'EXAM'
-        ? (s.festival?.teachers ?? [subject]).map((id) => teachers[id])
-        : encounter === 'MILK071'
-          ? ['milk071' as const]
-          : dawnEncounter(encounter)
-            ? dawnTeams[encounter].actors
-            : festivalEncounter(encounter)
-              ? slots06[encounter]
-              : encounters[encounter]
+    const roster = wall094(encounter)
+      ? teams094[encounter].actors
+      : input.ruleset === 'run-0.9.4' && encounter === 'CAMPUS_TEAM'
+        ? (['cleat', 'broom'] as const)
+        : encounter === 'EXAM'
+          ? (s.festival?.teachers ?? [subject]).map((id) => teachers[id])
+          : encounter === 'MILK071'
+            ? ['milk071' as const]
+            : dawnEncounter(encounter)
+              ? dawnTeams[encounter].actors
+              : festivalEncounter(encounter)
+                ? slots06[encounter]
+                : encounters[encounter]
     s.enemies = roster.map((id, i) => {
       const e = newEnemy(s, id, 'e' + (i + 1))
       if (festival) {
@@ -632,6 +687,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
           e.hp = e.maxHp = festivalTeams[encounter].hp[i]
           if (scripted06(s)) e.intent = 'festival'
         }
+        setupWall094(s, e, i)
         if (input.riskBlock) e.block += 5
         if (i === 0 && input.effects?.enemyBlock) e.block += input.effects.enemyBlock
       }
@@ -641,16 +697,31 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       input.ruleset === runRuleset09 ||
       input.ruleset === 'run-0.9.1' ||
       input.ruleset === 'run-0.9.2' ||
-      input.ruleset === 'run-0.9.3'
+      input.ruleset === 'run-0.9.3' ||
+      input.ruleset === 'run-0.9.4'
     )
       s.lesson09 = lesson09()
-    if (input.ruleset === 'run-0.9.1' || input.ruleset === 'run-0.9.2' || input.ruleset === 'run-0.9.3') {
-      if (input.ruleset === 'run-0.9.2' || input.ruleset === 'run-0.9.3')
+    if (current094) s.lesson09!.v094 = true
+    if (
+      input.ruleset === 'run-0.9.1' ||
+      input.ruleset === 'run-0.9.2' ||
+      input.ruleset === 'run-0.9.3' ||
+      input.ruleset === 'run-0.9.4'
+    ) {
+      if (input.ruleset === 'run-0.9.2' || input.ruleset === 'run-0.9.3' || input.ruleset === 'run-0.9.4')
         s.lesson09!.science092 = { last: 0, total: 0, balance: 0, insulation: 0, ribbon: 0, settled: 0 }
-      if (input.ruleset === 'run-0.9.2' || input.ruleset === 'run-0.9.3')
+      if (input.ruleset === 'run-0.9.2' || input.ruleset === 'run-0.9.3' || input.ruleset === 'run-0.9.4')
         s.lesson09!.society092 = { routes: [] }
       initGifts091(s, input)
-      s.student.energy = Math.min(7, s.student.energy + bonusEnergy091(s, 1))
+      s.student.energy = current094
+        ? Math.max(
+            0,
+            Math.min(
+              7,
+              focus + Number(!!input.night094) + (input.effects?.energy ?? 0) + bonusEnergy091(s, 1),
+            ),
+          )
+        : Math.min(7, s.student.energy + bonusEnergy091(s, 1))
     }
     initExam09(s)
     if (dawn) initDawn07(s)
@@ -658,6 +729,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     // This is a turn-local top-up, never a change to the learned base.
     if (
       study &&
+      !current094 &&
       !s.exam09 &&
       s.student.energy < 4 &&
       ((s.festival?.exam && question06(s.festival.exam) === 'MA') || s.dawn?.question === 'MA')
@@ -713,8 +785,10 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       upgrade,
       ...(s.lesson09 && row09[id]
         ? (
-            s.ruleset === 'run-0.9.3'
-              ? exhaust093(id)
+            s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4'
+              ? current094
+                ? exhaust094(id)
+                : exhaust093(id)
               : s.ruleset === 'run-0.9.2'
                 ? exhaust092(id)
                 : exhaust09(id)
@@ -794,8 +868,12 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
       ['R16', 'momentum', 1, 3],
       ['R19', 'block', 5, Infinity],
     ] as const) {
-      if (id === 'R16' && s.ruleset === 'run-0.9.3') continue
-      if (id === 'R10' && (s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3')) continue
+      if (id === 'R16' && (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4')) continue
+      if (
+        id === 'R10' &&
+        (s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4')
+      )
+        continue
       if (!s.runConfig.relics?.includes(id)) continue
       if (s.gifts091) trigger091(s, id)
       p[key] = Math.min(
@@ -806,6 +884,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
     }
   }
   if (stories) {
+    if (current094) opening = Math.max(opening, s.hand.length)
     if (s.hand.length > opening) throw new RangeError('예약 실물보다 작은 첫 손')
     const refresh = relicStep071(emptyRelics071(), s.runConfig.relics ?? [], {
       kind: 'turn',
@@ -830,6 +909,7 @@ function startBattle(input: RunBattleConfig, reviewHand?: readonly string[]): Co
   // An unavoidable copy of this room has the comic prepare on turn one.
   if (s.config.encounter === 'FEST_7' && s.enemies[1].marked) s.enemies[1].intent = 'prepare'
   preparePaper(s)
+  setTarget094(s)
   return s
 }
 
@@ -868,6 +948,8 @@ export function createReview(
     | 'relics'
     | 'ruleset'
     | 'openingEnergy'
+    | 'focus094'
+    | 'night094'
     | 'major'
     | 'majorRelic'
     | 'cash091'

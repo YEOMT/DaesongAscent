@@ -71,7 +71,7 @@ function packagedImages(htmlFile: string) {
   }
   const inventory: Record<string, number> = {
     cards: 386,
-    relics: 92,
+    relics: 98,
     relicSheets: 4,
     frames: 5,
     spots: 21,
@@ -126,7 +126,7 @@ function packagedImages(htmlFile: string) {
       return { name, path, index, size }
     })
   })
-  expect(originals).toHaveLength(582)
+  expect(originals).toHaveLength(588)
   // All 53 routes (including the four cells of the new sheet) must point
   // straight to an original with the same bytes in both distributables.
   expect(drawings093).toHaveLength(76)
@@ -233,7 +233,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('민트 카세트 · 웹·오프라인 원화 582개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
+test('민트 카세트 · 웹·오프라인 원화 588개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
@@ -267,7 +267,7 @@ test('민트 카세트 · 웹·오프라인 원화 582개', { tag: '@smoke' }, a
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
   const registry = packagedImages(join(isolated, file))
-  expect(registry).toHaveLength(582 + 8)
+  expect(registry).toHaveLength(588 + 8)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {

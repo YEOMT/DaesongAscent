@@ -1,3 +1,4 @@
+import { row094 } from '../content/cards094'
 import { row093 } from '../content/cards093'
 import { row092 } from '../content/cards092'
 import graduation from '../data07/cards07.json'
@@ -26,9 +27,10 @@ for (const id of 'EN04 EN07 EN10 EN14 EN16 EN17 SC02 SC07 SC08 SC15 SC17 SC18 TE
 for (const c of [...course, ...festival, ...graduation]) gradeById.set(c.id, c.rarity)
 export const rarity06 = (id: string) => gradeById.get(id) ?? '고급'
 export function tier092(s: { ruleset: string }, id: string) {
+  if (s.ruleset === 'run-0.9.4' && row094[id]) return row094[id].rarity
   return s.ruleset === 'run-0.9.3' && row093[id]
     ? row093[id].rarity
-    : (s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && row092[id]
+    : (s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && row092[id]
       ? row092[id].rarity
       : strictRarity(id)
 }

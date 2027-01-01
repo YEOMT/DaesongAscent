@@ -1,3 +1,4 @@
+import { newEvent094, scene094 } from '../../run/events094'
 import { useEffect, useRef } from 'react'
 import eventCopy from '../v072/event-copy072.json'
 import scenes from '../../data071/event-scenes.json'
@@ -22,6 +23,8 @@ export function hasProp(id?: string): id is SceneId {
   return !!id && Object.hasOwn(scenes, id)
 }
 export function Picture071({ icon }: { icon: string }) {
+  const [id, option] = icon.split('-')
+  if (newEvent094(id)) icon = scene094(id).options[option === 'A' ? 'A' : 'B'].icon
   return (
     <span
       className="ink071"

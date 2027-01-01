@@ -1,16 +1,27 @@
 import { basic09, row09 } from '../content/cards09'
-import { move, rollIndex09 } from './setup'
+import { draw, move, rollIndex09 } from './setup'
+import { attachDiscount094, canDiscount094 } from './economy094'
 import { face09, picks09, physical09, price09, type Action09, type Selection09 } from './lesson09'
 import type { CombatEvent, CombatState, PlayCommand, Subject07 } from './types'
 
 type Side = 'attack' | 'block'
 type Vote = { attack: number; block: number; winner: Side; loser: Side }
-type Route = { a: string; b: string; world: boolean; off: number; first?: string; done?: boolean }
+type Route = {
+  a: string
+  b: string
+  world: boolean
+  off: number
+  first?: string
+  done?: boolean
+  bonus?: number
+}
 export interface Society092 {
   routes: Route[]
   vote?: Vote
   world?: boolean
   invisible?: boolean
+  worldDiscount094?: number
+  returnDiscount094?: number
   mandate?: boolean
   waiting?: string
   echoSide?: Side
@@ -29,14 +40,21 @@ const real = (s: CombatState, u: string) =>
   physical09(s, u) && !!s.runConfig!.deck.find((c) => c.uid === u && !c.temporary)
 const basic = (s: CombatState, u: string) => basic09(s.cards[u].id) && real(s, u)
 const payable = (s: CombatState, u: string) => {
-  if (s.ruleset === 'run-0.9.3' && s.cards[u].id === 'PE08') return false
+  if (s.ruleset === 'run-0.9.4') return canDiscount094(s, u)
+  if ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && s.cards[u].id === 'PE08') return false
   const price = price09(s, u)
   return price.blood ? (price.due ?? 0) > 0 : price.paid > 0
 }
-const off = (s: CombatState, u: string, n: number) => {
-  if (s.ruleset === 'run-0.9.3' && s.cards[u].id === 'PE08') return
+const off = (s: CombatState, u: string, n: number, source = 'SO') => {
+  if (s.ruleset === 'run-0.9.4') return attachDiscount094(s, u, n, source)
+  if ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && s.cards[u].id === 'PE08') return
   const t = s.lesson09!.turn
   t['off092/' + u] = (t['off092/' + u] ?? 0) + n
+}
+function boost(s: CombatState, uid: string, amount: number) {
+  const key = 'marketBonus094/' + uid
+  const t = s.lesson09!.turn
+  t[key] = (t[key] ?? 0) + amount
 }
 const available = (s: CombatState, u: string) =>
   !!row09[s.cards[u].id] &&
@@ -64,10 +82,18 @@ function regroup(s: CombatState, hand: string[], left: boolean) {
   const ba = hand.filter((u) => basic(s, u))
   const rest = hand.filter((u) => !basic(s, u))
   const order = left ? [...ba, ...rest] : [...rest, ...ba]
-  const subjects = order.filter((u) => row09[s.cards[u].id] && real(s, u))
+  const subjects = order.filter(
+    (u) =>
+      row09[s.cards[u].id] &&
+      real(s, u) &&
+      (s.ruleset !== 'run-0.9.4' || canDiscount094(s, u, Math.min(ba.length, 2))),
+  )
   const distance = (u: string) => Math.abs(2 * order.indexOf(u) - order.length + 1)
   const center = Math.min(...subjects.map(distance))
-  return { order, opts: subjects.filter((u) => distance(u) === center && payable(s, u)) }
+  return {
+    order,
+    opts: subjects.filter((u) => distance(u) === center && (s.ruleset === 'run-0.9.4' || payable(s, u))),
+  }
 }
 
 // Every unconfirmed command holds only the original play and previous choices.
@@ -87,6 +113,7 @@ export function selection092(
   const base = (from: string[]) => from.filter((u) => basic(s, u))
   const other = (u: string) => available(s, u)
   const [a, b] = choices
+  const wall = s.ruleset === 'run-0.9.4'
   const ask = (step: string, candidates: string[], max = 1, tally?: Plan092['tally']): Selection09 => ({
     kind: basic09(id) ? 'VOTE092' : id,
     candidates,
@@ -100,7 +127,7 @@ export function selection092(
     },
   })
   const reject = () => ask('none', [])
-  if (s.ruleset === 'run-0.9.3' && uid && physicalSelection093(id)) {
+  if ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && uid && physicalSelection093(id)) {
     const candidates = picks09(s, id, uid) ?? []
     if (!a) return ask(id, candidates)
     return candidates.includes(a) ? undefined : reject()
@@ -113,6 +140,16 @@ export function selection092(
       if (!charge || !targets.length) return reject()
       if (!a) return ask('chip', charge === 3 && kinds.length >= 2 ? ['market', ...targets] : targets)
       if (a === 'market') {
+        if (wall) {
+          if (choices.length === 3) return
+          const eligible = ba.filter((u) => {
+            const other = b ? [b] : ba
+            return other.some(
+              (x) => s.cards[x].id !== s.cards[u].id && (targets.includes(u) || targets.includes(x)),
+            )
+          })
+          return ask('market', eligible)
+        }
         const need = kinds[choices.length - 1]
         if (!need) return
         const paid = choices.slice(1).some((u) => targets.includes(u))
@@ -146,7 +183,10 @@ export function selection092(
       const { vote, used } = result
       if (id === 'SO17' && choices.length === used) {
         const picks = voters.filter((u) => side(s, u) === vote.winner)
-        return ask('majority', picks, vote[vote.winner], { attack: vote.attack, block: vote.block })
+        return ask('majority', picks, wall ? 2 : vote[vote.winner], {
+          attack: vote.attack,
+          block: vote.block,
+        })
       }
       return
     }
@@ -186,7 +226,7 @@ export function selection092(
     case 'SO09':
       return ba.length >= 2 && hand.indexOf(ba.at(-1)!) - hand.indexOf(ba[0]) >= 2 ? undefined : reject()
     case 'SO10': {
-      if (s.dawn!.trade === 3) return reject()
+      if (!wall && s.dawn!.trade === 3) return reject()
       const top = Math.max(...realHand.map((u) => face09(s, u).cost))
       return !a
         ? ask(
@@ -202,7 +242,7 @@ export function selection092(
       if (!a)
         return ask(
           'align',
-          ['left', 'right'].filter((dir) => regroup(s, hand, dir === 'left').opts.length),
+          ['left', 'right'].filter((dir) => wall || regroup(s, hand, dir === 'left').opts.length),
         )
       const { opts } = regroup(s, hand, a === 'left')
       if (!b && opts.length > 1) return ask('center', opts)
@@ -230,20 +270,26 @@ export function selection092(
       return !a
         ? ask(
             'minority',
-            ba.filter((u) => side(s, u) === society.vote?.loser),
+            ba.filter(
+              (u) =>
+                side(s, u) === society.vote?.loser && (!wall || (!l.turn.ET14 && !l.turn['free092/' + u])),
+            ),
             s.cards[uid!].upgrade ? 3 : 2,
           )
         : undefined
     case 'SO19':
       return society.invisible ? reject() : undefined
     case 'SO20':
-      return society.mandate ? reject() : undefined
+      if (society.mandate) return reject()
+      if (wall && uid && s.cards[uid].upgrade && !a && base(s.draw).length) return ask('find', base(s.draw))
+      return
   }
 }
 
 export function validSelection092(s: CombatState, uids: string[]) {
   const plan = s.lesson09?.pending?.plan092
-  if (!plan || (s.ruleset !== 'run-0.9.2' && s.ruleset !== 'run-0.9.3')) return false
+  if (!plan || (s.ruleset !== 'run-0.9.2' && s.ruleset !== 'run-0.9.3' && s.ruleset !== 'run-0.9.4'))
+    return false
   if (!uids.length) return true
   if (plan.play && !s.hand.includes(plan.play.uid)) return false
   const next = selection092(s, plan.play, plan.choices)
@@ -260,7 +306,12 @@ export function validSelection092(s: CombatState, uids: string[]) {
 export function spendTrade092(s: CombatState, answers: string[], credit: (n: number) => void) {
   if (answers[0] === 'market') {
     credit(-3)
-    for (const uid of answers.slice(1)) s.lesson09!.turn['free092/' + uid] = 1
+    for (const uid of answers.slice(1)) {
+      if (s.ruleset === 'run-0.9.4') {
+        off(s, uid, 1, 'SO.market')
+        boost(s, uid, 5)
+      } else s.lesson09!.turn['free092/' + uid] = 1
+    }
   } else {
     credit(-1)
     off(s, answers[0], 1)
@@ -272,7 +323,7 @@ export function routeReady092(s: CombatState) {
   if (!v?.world || s.lesson09!.turn.world092 || s.phase !== 'PLAYER') return
   const list = s.hand.filter((u) => real(s, u))
   if (list.length < 2) return
-  v.routes.push({ a: list[0], b: list.at(-1)!, world: true, off: 2 })
+  v.routes.push({ a: list[0], b: list.at(-1)!, world: true, off: v.worldDiscount094 ?? 2 })
   s.lesson09!.turn.world092 = 1
 }
 
@@ -281,6 +332,7 @@ export function startSocietyTurn092(s: CombatState, events: CombatEvent[]) {
   if (!v) return
   v.routes = []
   delete v.echoSide
+  if (s.ruleset === 'run-0.9.4') delete v.vote
   if (k.tax092) {
     t.tax092 = k.tax092
     t.exempt092 = k.exempt092 ?? 0
@@ -294,7 +346,8 @@ export function startSocietyTurn092(s: CombatState, events: CombatEvent[]) {
     if (index >= 0) {
       if (s.hand.length < 9) {
         move(s, events, 'exhaust', 'hand', index)
-        t['free092/' + uid] = 1
+        if (s.ruleset === 'run-0.9.4') off(s, uid, v.returnDiscount094 ?? 2, 'SO19')
+        else t['free092/' + uid] = 1
       } else move(s, events, 'exhaust', 'discard', index)
     }
   }
@@ -324,9 +377,14 @@ export function beginSocietyPlay092(
     v = l.society092!,
     t = l.turn
   const proof: string[] = []
+  const wall = s.ruleset === 'run-0.9.4'
   const ba = basic(s, uid)
   const dividers = s.hand.filter((u) => basic(s, u))
-  if (societyCard092(id) || (s.ruleset === 'run-0.9.3' && physicalSelection093(id))) v.answers = answers
+  if (
+    societyCard092(id) ||
+    ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && physicalSelection093(id))
+  )
+    v.answers = answers
   if (!real(s, uid)) return proof
   if ((id === 'SO03' || id === 'SO17' || (v.mandate && ba && !t.basic092)) && dividers.length) {
     const outcome = ballot(s, dividers, answers)
@@ -339,8 +397,14 @@ export function beginSocietyPlay092(
     if (ba) v.echoSide = v.vote.winner
     else if (id === 'SO03') {
       const key = 'president/' + v.vote.winner
-      t[key] = (t[key] ?? 0) + (s.cards[uid].upgrade ? 8 : 5)
-    } else for (const u of answers.slice(outcome.used)) off(s, u, 1)
+      t[key] = wall
+        ? Math.max(t[key] ?? 0, s.cards[uid].upgrade ? 12 : 8)
+        : (t[key] ?? 0) + (s.cards[uid].upgrade ? 8 : 5)
+    } else
+      for (const u of answers.slice(outcome.used)) {
+        off(s, u, 1, 'SO17')
+        if (wall) boost(s, u, s.cards[uid].upgrade ? 6 : 4)
+      }
   }
   if (ba) {
     const camp = side(s, uid)
@@ -349,8 +413,8 @@ export function beginSocietyPlay092(
     const price = price09(s, uid)
     if (price.social092) proof.push('discount')
     const boost = 'president/' + camp
-    if (t[boost] || t.continent092) {
-      t.socialBonus = (t[boost] || 0) + (t.continent092 || 0)
+    if (t[boost] || t.continent092 || t['marketBonus094/' + uid]) {
+      t.socialBonus = (t[boost] || 0) + (t.continent092 || 0) + (t['marketBonus094/' + uid] || 0)
       delete t[boost]
       delete t.continent092
       proof.push('boost')
@@ -363,15 +427,31 @@ export function beginSocietyPlay092(
       t.socialEcho = (t.socialEcho ?? 0) + t.barter092
       delete t.barter092
     }
+    if (t['repeat094/' + uid]) t.socialEcho = (t.socialEcho ?? 0) + 1
     if (t.socialEcho) proof.push('echo')
   }
-  if (t.scale092 && id !== 'SO08') t['scale/' + id] = 1
+  if (t.scale092 && id !== 'SO08') {
+    if (!wall) t['scale/' + id] = 1
+    else if (!t['scaled094/' + id]) {
+      if (t['scale/' + id]) {
+        delete t['scale/' + id]
+        t['scaled094/' + id] = 1
+        t.scaleDraw094 = 1
+        if (!--t.scale092) for (const key of Object.keys(t)) if (key.startsWith('scale/')) delete t[key]
+      } else t['scale/' + id] = 1
+    }
+  }
   for (const route of v.routes) {
     if (route.done || !(route.a === uid || route.b === uid)) continue
     if (!route.first) {
       route.first = uid
-      off(s, uid === route.a ? route.b : route.a, route.off)
-      if (ba) proof.push('route')
+      const target = uid === route.a ? route.b : route.a
+      off(s, target, route.off, route.world ? 'SO14' : 'SO02')
+      if (route.bonus) boost(s, target, route.bonus)
+      // SO02 merely arms the far endpoint. Until it is played, the promised
+      // discount/bonus cannot be counted as an exam contribution.
+      if (ba && (!wall || (route.world && !s.gifts091!.used.B16 && (s.draw.length || s.discard.length))))
+        proof.push('route')
       if (route.world) t.worldDraw = 1
     } else if (route.first !== uid) {
       route.done = true
@@ -384,14 +464,19 @@ export function afterSocietyPlay092(a: Action09) {
   const { s } = a,
     t = s.lesson09!.turn
   if (s.phase === 'WON' || s.phase === 'LOST') return
+  const extra = () => (s.ruleset === 'run-0.9.4' ? draw(s, a.events, 1) : a.draw(1))
+  if (t.scaleDraw094) {
+    delete t.scaleDraw094
+    extra()
+  }
   if (t.worldDraw) {
     delete t.worldDraw
-    a.draw(1)
+    extra()
   }
   if (t.passport) {
     delete t.passport
     if (s.hand.length < 9 && !s.gifts091!.used.B16 && (s.draw.length || s.discard.length) && a.relic('R47'))
-      a.draw(1)
+      extra()
   }
 }
 
@@ -405,6 +490,7 @@ export function playSociety092(a: Action09, discard: (uid: string) => void) {
   const id = s.cards[uid].id,
     up = s.cards[uid].upgrade ?? 0
   const list = s.hand.filter((x) => basic(s, x))
+  const wall = s.ruleset === 'run-0.9.4'
   const take = (x: string, pile: 'draw' | 'discard' = 'draw') => {
     const index = s[pile].indexOf(x)
     if (index < 0 || s.hand.length >= 9) return false
@@ -420,71 +506,92 @@ export function playSociety092(a: Action09, discard: (uid: string) => void) {
       a.draw(1 + up)
       break
     case 'SO02':
-      v.routes.push({ a: list[0], b: list.at(-1)!, world: false, off: 1 + up })
+      v.routes.push({
+        a: list[0],
+        b: list.at(-1)!,
+        world: false,
+        off: wall ? 1 : 1 + up,
+        ...(wall ? { bonus: 4 + 3 * up } : {}),
+      })
       break
     case 'SO03':
     case 'SO17':
       break // Fixed by the pre-payment ballot, while all electors are still in hand.
     case 'SO04':
       a.credit(-1)
-      if (u === 'draw') a.draw(2 + up)
-      else t.barter092 = (t.barter092 ?? 0) + 1
+      if (u === 'draw') a.draw((wall ? 3 : 2) + up)
+      else t.barter092 = (t.barter092 ?? 0) + 1 + (wall ? up : 0)
       break
     case 'SO05':
       if (take(u)) {
         if (b === 'left') s.hand.unshift(s.hand.pop()!)
-        off(s, u, 1)
+        off(s, u, 1, 'SO05')
+        if (wall) boost(s, u, 5 + 3 * up)
       }
       break
     case 'SO06': {
       discard(u)
       if (b) take(b)
       const got = b ?? a.draw(1)[0]
-      if (got && up) off(s, got, 1)
+      if (got && up) off(s, got, 1, 'SO06')
       break
     }
     case 'SO07':
       discard(u)
       for (const x of picks.slice(1)) take(x)
+      if (wall && up) a.draw(1)
       break
     case 'SO08':
-      t.scale092 = 1
+      t.scale092 = wall ? 2 + up : 1
       break
     case 'SO09':
       t.continent092 =
-        (t.continent092 ?? 0) + 3 * Math.min(4, s.hand.indexOf(list.at(-1)!) - s.hand.indexOf(list[0]) - 1)
+        (t.continent092 ?? 0) +
+        (wall ? 5 + up : 3) * Math.min(4, s.hand.indexOf(list.at(-1)!) - s.hand.indexOf(list[0]) - 1)
       break
     case 'SO10':
       discard(u)
       a.credit(2 + up)
+      if (wall) a.draw(1)
       break
     case 'SO11':
-      if (take(u, 'discard')) t['free092/' + u] = 1
+      if (take(u, 'discard')) {
+        if (wall) {
+          off(s, u, 1, 'SO11')
+          t['repeat094/' + u] = 1
+          if (up && !s.cards[u].upgrade)
+            s.cards = { ...s.cards, [u]: { ...s.cards[u], upgrade: 1, temporaryUpgrade: true } }
+        } else t['free092/' + u] = 1
+      }
       break
     case 'SO12':
       a.change('energy', Math.min(7, s.student.energy + 3))
-      k.tax092 = (k.tax092 ?? 0) + 1
-      k.exempt092 = (k.exempt092 ?? 0) + up
+      k.tax092 = wall ? 1 : (k.tax092 ?? 0) + 1
+      k.exempt092 = wall ? Math.min(k.exempt092 ?? 1, up) : (k.exempt092 ?? 0) + up
       break
     case 'SO13': {
       const { order, opts } = regroup(s, s.hand, u === 'left')
       s.hand = order
       const picked = b ?? opts[0]
-      if (picked) off(s, picked, list.length)
+      if (picked) off(s, picked, wall ? Math.min(2, list.length) : list.length, 'SO13')
+      if (wall) a.draw(1 + up)
       break
     }
     case 'SO14':
       v.world = true
+      if (wall) v.worldDiscount094 = 1 + up
       break
     case 'SO15':
       discard(u)
-      off(s, b, 2)
+      off(s, b, wall ? 1 : 2, 'SO15')
+      if (wall && up) a.draw(1)
       break
     case 'SO16': {
       const pool = s.draw.filter((x) => basic(s, x))
       for (let n = 0; n < 2 && pool.length && s.hand.length < 9; n++) {
         const i = rollIndex09(s, pool.length)
-        take(pool.splice(i, 1)[0])
+        const picked = pool.splice(i, 1)[0]
+        if (take(picked) && wall) boost(s, picked, 3 + 2 * up)
       }
       break
     }
@@ -493,9 +600,11 @@ export function playSociety092(a: Action09, discard: (uid: string) => void) {
       break
     case 'SO19':
       v.invisible = true
+      if (wall) v.returnDiscount094 = 2 + up
       break
     case 'SO20':
       v.mandate = true
+      if (wall && up && u) take(u)
       break
     default:
       throw Error('미등록 사회 카드')

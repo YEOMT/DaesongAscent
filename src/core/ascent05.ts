@@ -231,7 +231,8 @@ export function action05(s: CombatState, card: Card): Action05 {
     case 'KO_TE':
       return { block: a, parts: p.parts ? 1 : 0, write: p.parts ? guard(b) : undefined }
     case 'KO_PE':
-      if (s.ruleset === 'run-0.9.3') return { hits: [studied093(s, 'KO') ? 16 : 8] }
+      if (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4')
+        return { hits: [studied093(s, 'KO') ? 16 : 8] }
       return { hits: [a + (draft ? b * p.momentum : 0)], erase: draft }
     case 'EN_MU':
       return { block: a, counter: b }

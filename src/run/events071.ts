@@ -1,3 +1,5 @@
+import { relics094 } from '../content/relics094'
+import { relicRoll094 } from './weights094'
 import { relics093 } from '../content/relics093'
 import { relics092 } from '../content/relics092'
 import { is091 } from './types'
@@ -33,7 +35,36 @@ export function publicScene071(s: RunStory) {
 }
 const roll = (s: RunStory, stream: string, index = 0, max = 100) =>
   roll05(s, '071/' + s.visitId + '/' + stream, index, max)
-const rows = (id: EventId071, choice: Choice): Row[] => outcomes[id][choice]
+const replacements094: Partial<Record<EventId071, Op>> = {
+  E66: ['block', 5],
+  E71: ['hand', 1],
+  E72: ['block', 12],
+  E82: ['block', 6],
+  E85: ['block', 7],
+  E86: ['hand', 1],
+  E88: ['hand', 1],
+  E91: ['hand', 1],
+  E96: ['block', 8],
+}
+export function rows071(s: RunStory, id: EventId071, choice: Choice): Row[] {
+  const old: Row[] = outcomes[id][choice]
+  if (s.ruleset !== 'run-0.9.4') return old
+  if (id === 'E61')
+    return choice === 'A'
+      ? [
+          { ...old[0], weight: 40 },
+          { weight: 35, ops: [], after: '사촌도 맨 뒤였다.' },
+          { ...old[1], weight: 25 },
+        ]
+      : [{ ...old[0], ops: [['hp', 3]] }]
+  if (id === 'E78' && choice === 'B') return [{ weight: 100, ops: [], after: '그림을 접었다.' }]
+  return old.map((row) => ({
+    ...row,
+    ops: row.ops.flatMap((op) =>
+      op[0] !== 'focus' ? [op] : replacements094[id] ? [replacements094[id]!] : [],
+    ),
+  }))
+}
 function matches(row: Row, s: RunStory, canFight: boolean) {
   if (!row.when) return true
   const key = row.when.replace(/^!/, '')
@@ -66,7 +97,8 @@ function openingFits(s: RunStory, change: number) {
 // largest possible reservation as well, without changing older rulesets.
 function legacyFits071(s: RunStory, id: SceneId) {
   const block = ({ E06: 8, E10: 5, E36: 6, E56: 8 } as Record<string, number>)[id] ?? 0
-  const focus = ({ E14: 1, E36: 1, E37: 2 } as Record<string, number>)[id] ?? 0
+  const focus =
+    s.ruleset === 'run-0.9.4' ? 0 : (({ E14: 1, E36: 1, E37: 2 } as Record<string, number>)[id] ?? 0)
   if (
     (block && (s.pendingEffects.block ?? 0) + block > 24) ||
     (focus && (s.pendingEffects.energy ?? 0) + focus > (is08(s) ? Math.min(3, 8 - s.unlock08.energy) : 3))
@@ -160,7 +192,7 @@ export function candidates071(s: RunStory, canFight: boolean, legacy: SceneId[] 
     )
       continue
     const valid = (['A', 'B'] as const).every((choice) => {
-      const live = rows(id, choice).filter((row) => matches(row, s, canFight))
+      const live = rows071(s, id, choice).filter((row) => matches(row, s, canFight))
       return live.length > 0 && live.every((row) => row.ops.every((op) => possible(s, op, canFight)))
     })
     if (valid)
@@ -236,7 +268,13 @@ function issueRelic(s: RunStory, r: Room05, id: string) {
   r.gain ??= {}
   r.gain.relic = id
   return is091(s)
-    ? (s.ruleset === 'run-0.9.3' ? relics093 : s.ruleset === 'run-0.9.2' ? relics092 : relics091)[id].name
+    ? (s.ruleset === 'run-0.9.4'
+        ? relics094
+        : s.ruleset === 'run-0.9.3'
+          ? relics093
+          : s.ruleset === 'run-0.9.2'
+            ? relics092
+            : relics091)[id].name
     : (special.find((x) => x.id === id)?.displayName ?? relics07[id].name)
 }
 function receipt(s: RunStory, r: Room05, id: EventId071, step: string) {
@@ -318,7 +356,19 @@ function settle(s: RunStory, r: Room05, id: EventId071, row: Row, uid?: string):
         break
       case 'relic': {
         const pool = v === 'normal' ? normalPool : [String(v)]
-        items.push(issueRelic(s, r, pool[roll(s, 'award', 0, pool.length)]))
+        items.push(
+          issueRelic(
+            s,
+            r,
+            s.ruleset === 'run-0.9.4' && v === 'normal'
+              ? relicRoll094(
+                  pool,
+                  (id) => id,
+                  (n) => roll(s, 'award', 0, n),
+                )
+              : pool[roll(s, 'award', 0, pool.length)],
+          ),
+        )
         break
       }
       case 'card':
@@ -405,7 +455,7 @@ export function storyStep071(
       (r.choice !== 'A' && r.choice !== 'B')
     )
       return false
-    const row = rows(id, r.choice)[r.outcomeId]
+    const row = rows071(s, id, r.choice)[r.outcomeId]
     return !!row && settle(s, r, id, row, a.uid)
   }
   if (r.step !== 'choose' || r.choice || !only()) return false
@@ -414,7 +464,7 @@ export function storyStep071(
     return 'done'
   }
   if (a.action !== 'A' && a.action !== 'B') return false
-  const options = rows(id, a.action)
+  const options = rows071(s, id, a.action)
   if (options.reduce((total, row) => total + (matches(row, s, !!r.canFight) ? row.weight : 0), 0) !== 100)
     throw Error('사건 분기 합계가 올바르지 않습니다.')
   r.drawSeed = roll(s, 'branch/' + a.action)

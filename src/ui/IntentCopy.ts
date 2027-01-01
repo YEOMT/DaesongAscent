@@ -1,3 +1,5 @@
+import { name094 } from '../content/wall094'
+import { wallAction094 } from '../core/wall094'
 import { cardName } from './catalog041'
 import {
   currentIntent,
@@ -161,7 +163,7 @@ export function intentCopy(s: CombatState, e: Enemy, counts?: IntentCounts) {
             ),
           ]
         : condition(s, e, p, h, counts)
-  const name = enemies[e.id].name
+  const name = name094(s.config.encounter, e.id) ?? enemies[e.id].name
   const label = [name, h.badge, h.action, speech(effects), speech(warning)].filter(Boolean).join(', ')
   return { p, h, effects, warning, label, cancelled, preparing }
 }
@@ -241,15 +243,17 @@ export function currentLabel(s: CombatState, e: Enemy) {
                 ? 'ribbon07'
                 : 'attack06'
   const action =
-    e.intent === 'read'
-      ? '읽기'
-      : !e.intent
-        ? kind
-        : e.intent === 'dawn' || e.intent === 'festival'
-          ? attack || block || cut
-            ? actionName(s.ruleset, e.intent)
-            : kind
-          : actionName(s.ruleset, e.intent)
+    e.intent === 'wall094'
+      ? wallAction094(s, e)!.name
+      : e.intent === 'read'
+        ? '읽기'
+        : !e.intent
+          ? kind
+          : e.intent === 'dawn' || e.intent === 'festival'
+            ? attack || block || cut
+              ? actionName(s.ruleset, e.intent)
+              : kind
+            : actionName(s.ruleset, e.intent)
   const typeLabel = cut ? '취소' : attack ? '공격' : block ? '방어' : kind
   const effect = separate([
     ...(attack ? [strike(hits)] : []),

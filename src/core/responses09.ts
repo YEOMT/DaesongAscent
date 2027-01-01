@@ -4,7 +4,7 @@ import { basic09, row09 } from '../content/cards09'
 import { actorOrder06 } from './exam06'
 import { fact09 } from './exam09'
 import { plan, responsePower09 } from './intent'
-import { face09, physical09, type Actions09 } from './lesson09'
+import { face09, physical09, validSharing094, type Actions09 } from './lesson09'
 import type { CombatState, Enemy } from './types'
 
 const promises = new Set(['ET01', 'ET02', 'ET03', 'ET07', 'ET08', 'ET09', 'ET11', 'ET15', 'ET19', 'ET20'])
@@ -46,7 +46,8 @@ export function canRespond09(s: CombatState, id: string, e?: Enemy, uid = '') {
     p = s.student,
     log = records(e),
     poison = e?.poison ?? 0
-  if (s.ruleset === 'run-0.9.3' && id.startsWith('HI')) return canHistory093(s, id, e)
+  if ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && id.startsWith('HI'))
+    return canHistory093(s, id, e)
   if (promises.has(id) && d.promise) return false
   if (d.trust < (trustCost[id] ?? 0)) return false
   switch (id) {
@@ -56,11 +57,11 @@ export function canRespond09(s: CombatState, id: string, e?: Enemy, uid = '') {
     case 'EN06':
       return p.block > 0
     case 'EN07':
-      return firstAttack(s) > (s.ruleset === 'run-0.9.3' ? 0 : p.block)
+      return firstAttack(s) > (s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4' ? 0 : p.block)
     case 'EN11':
-      return s.ruleset !== 'run-0.9.3' || !l.bank.waiting093
+      return (s.ruleset !== 'run-0.9.3' && s.ruleset !== 'run-0.9.4') || !l.bank.waiting093
     case 'EN12':
-      return s.ruleset === 'run-0.9.3' || l.lastBlock >= 2
+      return s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4' || l.lastBlock >= 2
     case 'EN14':
       return transferable(s) > 0
     case 'EN18':
@@ -89,8 +90,10 @@ export function canRespond09(s: CombatState, id: string, e?: Enemy, uid = '') {
       return poison >= 3 && log.length > 0
     case 'ET02':
       return !s.played.length
-    case 'ET04':
-      return s.hand.filter((u) => basic09(s.cards[u].id) && physical09(s, u)).length >= 2
+    case 'ET04': {
+      const basics = s.hand.filter((u) => basic09(s.cards[u].id) && physical09(s, u))
+      return basics.length >= 2 && validSharing094(s, basics, uid)
+    }
     case 'ET05':
       return !!e && firstAttack(s, e) > 0
     case 'ET09':
@@ -130,7 +133,10 @@ function historyCard(a: Actions09, id: string, target?: Enemy) {
   }
   const erased = (amount = 0) => {
     if (
-      (s.ruleset !== 'run-0.9.1' && s.ruleset !== 'run-0.9.2' && s.ruleset !== 'run-0.9.3') ||
+      (s.ruleset !== 'run-0.9.1' &&
+        s.ruleset !== 'run-0.9.2' &&
+        s.ruleset !== 'run-0.9.3' &&
+        s.ruleset !== 'run-0.9.4') ||
       s.phase === 'WON' ||
       s.phase === 'LOST'
     )
@@ -231,7 +237,7 @@ function historyCard(a: Actions09, id: string, target?: Enemy) {
 // All replays bypass this function. Recording, decay and the exam therefore
 // see exactly one natural tick per enemy, including when HI20 is active.
 export function poison09(a: Actions09) {
-  if (a.s.ruleset === 'run-0.9.3') return endHistory093(a)
+  if (a.s.ruleset === 'run-0.9.3' || a.s.ruleset === 'run-0.9.4') return endHistory093(a)
   const { s } = a,
     bank = s.lesson09!.bank
   for (const e of s.enemies) {
@@ -282,6 +288,13 @@ export function close09(a: Actions09) {
       case 'ET01':
         return after.length === 1
       case 'ET02':
+        if (l.v094)
+          return (
+            index === 1 &&
+            after.length > 0 &&
+            after.every((u) => basic09(s.cards[u]?.id)) &&
+            after.some((u) => physical09(s, u))
+          )
         return index === 1 && !subjects.length && after.some((u) => basic09(s.cards[u]?.id))
       case 'ET03':
         return !attackPlayed(s, index)
@@ -292,6 +305,7 @@ export function close09(a: Actions09) {
       case 'ET09':
         return subjects.filter((x) => x === l.vote).length >= 2
       case 'ET11':
+        if (l.v094) return !l.turn.highAfterPromise094
         return l.expression.slice(index + (l.turn.carriedTerm091 ?? 0)).every((cost) => cost < 2)
       case 'ET15':
         return after.length === 0
@@ -312,12 +326,37 @@ export function close09(a: Actions09) {
     if (id === 'ET07') a.nextDraw(-1)
     return
   }
-  if (s.ruleset === 'run-0.9.3' && s.enemies.some((e) => e.hp && e.poison)) l.turn.historyAtPromise093 = 1
+  if ((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && s.enemies.some((e) => e.hp && e.poison))
+    l.turn.historyAtPromise093 = 1
   l.bank.kept = s.turn
   fact09(s, 'promiseTurns')
   a.trust(
     id === 'ET15' && l.turn['up/ET15'] ? 2 : ['ET02', 'ET08', 'ET09', 'ET19', 'ET20'].includes(id) ? 2 : 1,
   )
+  if (l.v094) {
+    const u = l.turn['up/' + id] || 0
+    l.bank.ethics094 = 1
+    if (id === 'ET01') {
+      a.block(4, false)
+      a.nextDraw(2 + u)
+    }
+    if (id === 'ET02') a.block(4 + 5 * u, false)
+    if (id === 'ET03') {
+      a.block(4, false)
+      l.turn.ET03 = 12 + 4 * u
+    }
+    if (id === 'ET07') a.block(7 + 4 * u, false)
+    if (id === 'ET08') {
+      a.block(12, false)
+      a.nextDraw(1 + u)
+    }
+    if (id === 'ET09') a.nextDraw(2 + u)
+    if (id === 'ET11') a.delay(12 + 5 * u)
+    if (id === 'ET15') a.block(11, false)
+    if (id === 'ET19') a.delay(15 + 6 * u)
+    if (id === 'ET20') l.bank.oath = 4 + u
+    return
+  }
   if (id === 'ET01') a.nextDraw(l.turn['up/ET01'] ? 3 : 2)
   if (id === 'ET03') l.turn.ET03 = 8
   if (id === 'ET08') a.nextDraw(l.turn['up/ET08'] ? 2 : 1)
@@ -330,6 +369,10 @@ export function begin09(a: Actions09) {
   const { s } = a,
     l = s.lesson09!
   delete s.dawn!.promise
+  if (l.v094 && l.bank.ethics094) {
+    l.turn.ethics094 = 1
+    delete l.bank.ethics094
+  }
   if (l.bank.oath) {
     l.turn.oath = l.bank.oath
     delete l.bank.oath
@@ -348,9 +391,13 @@ export function respondCard09(a: Actions09, id: string, e?: Enemy) {
     t = l.turn,
     p = s.student,
     block = p.block,
-    revised = s.ruleset === 'run-0.9.3',
+    wall = l.v094,
+    revised = s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4',
     up = s.cards[a.uid]?.upgrade || 0
-  if (id.startsWith('HI')) return s.ruleset === 'run-0.9.3' ? historyCard093(a, id, e) : historyCard(a, id, e)
+  if (id.startsWith('HI'))
+    return s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4'
+      ? historyCard093(a, id, e)
+      : historyCard(a, id, e)
   if (promises.has(id)) return pledge(a, id)
   if (trustCost[id]) {
     a.trust(-trustCost[id])
@@ -361,7 +408,7 @@ export function respondCard09(a: Actions09, id: string, e?: Enemy) {
   }
   switch (id) {
     case 'EN02':
-      a.block(p.amplifiable, false)
+      a.block(wall ? Math.min(22 + 8 * up, p.amplifiable) : p.amplifiable, false)
       a.change('amplifiable', 0)
       break
     case 'EN03':
@@ -371,11 +418,22 @@ export function respondCard09(a: Actions09, id: string, e?: Enemy) {
         id === 'EN03'
           ? block
           : id === 'EN06'
-            ? Math.min(t['up/EN06'] ? 15 : 12, block)
+            ? Math.min(wall ? 14 + 6 * up : t['up/EN06'] ? 15 : 12, block)
             : Math.floor(block / 2)
       a.spendBlock(paid)
-      a.hit(paid * (id === 'EN06' ? 1 : 2), e)
-      if (paid > 0 && (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3')) {
+      a.hit(
+        Math.floor(
+          paid * (wall ? (id === 'EN06' ? 1.5 : id === 'EN03' ? 2 + up : 3 + up) : id === 'EN06' ? 1 : 2),
+        ),
+        e,
+      )
+      if (
+        paid > 0 &&
+        (s.ruleset === 'run-0.9.1' ||
+          s.ruleset === 'run-0.9.2' ||
+          s.ruleset === 'run-0.9.3' ||
+          s.ruleset === 'run-0.9.4')
+      ) {
         const refund = ordinaryProc091(a, 'R07') ? 5 : 0
         if (refund) a.block(refund, false)
         if (paid >= 8 && ordinaryProc091(a, 'SP_EN')) a.delay(Math.min(8, paid - refund))
@@ -389,27 +447,28 @@ export function respondCard09(a: Actions09, id: string, e?: Enemy) {
       a.block(revised ? Math.min(12 + 4 * up, firstAttack(s)) : Math.min(9, firstAttack(s) - block))
       break
     case 'EN09':
-      a.block(7)
+      a.block(wall ? 11 + 4 * up : 7)
       break
     case 'EN12':
-      a.block((revised ? 4 + 2 * up : 0) + Math.min(8, Math.floor(l.lastBlock / 2)))
+      a.block((wall ? 6 + 3 * up : revised ? 4 + 2 * up : 0) + Math.min(8, Math.floor(l.lastBlock / 2)))
       break
     case 'EN11':
       if (revised) {
-        l.bank.waiting093 = 10 + 4 * up
+        l.bank.waiting093 = (wall ? 14 : 10) + 4 * up
         l.waitingUid093 = a.uid
       } else add(id)
       break
     case 'EN14': {
-      const carry = Math.min(t['up/EN14'] ? 7 : 5, transferable(s))
+      const carry = Math.min(t['up/EN14'] ? (wall ? 8 : 7) : 5, transferable(s))
       a.spendBlock(carry)
       a.delay(carry)
       break
     }
     case 'EN17':
-      a.delay(10)
+      a.delay(wall ? 16 + 5 * up : 10)
       break
     case 'ET04':
+      if (wall && up) a.block(5)
       a.choose(
         id,
         s.hand.filter((u) => basic09(s.cards[u].id) && physical09(s, u)),
@@ -421,9 +480,11 @@ export function respondCard09(a: Actions09, id: string, e?: Enemy) {
       a.block(Math.min(t['up/ET05'] ? 15 : 12, firstAttack(s, e)))
       break
     case 'ET06':
+      if (wall) a.block(6 + 4 * up)
       l.bank.oath = Math.max(2, l.bank.oath ?? 0)
       break
     case 'ET10':
+      if (wall && up) a.block(6)
       t['half' + e!.instanceId] = 1
       break
     case 'ET12':
@@ -434,26 +495,45 @@ export function respondCard09(a: Actions09, id: string, e?: Enemy) {
       t.ET12 = 1
       break
     case 'ET13':
-      for (const v of others(s)) if (v.hp) a.hit(Math.floor(block / 2), v)
+      for (const v of others(s)) if (v.hp) a.hit(wall ? block + 8 * up : Math.floor(block / 2), v)
       break
     case 'ET14':
-      a.draw(2)
-      t.ET14 = 3
+      a.draw(wall ? 2 + up : 2)
+      t.ET14 = wall ? 2 : 3
       break
     case 'ET16':
-      if (l.bank.broken === s.turn - 1) a.trust(1)
-      else a.draw(1)
+      if (l.bank.broken === s.turn - 1) {
+        a.trust(1)
+        if (wall) a.block(10 + 5 * up)
+      } else a.draw(wall ? 2 : 1)
       break
     case 'ET17':
-      add('peace' + e!.instanceId, 10)
-      add('ET17', 10)
+      add('peace' + e!.instanceId, wall ? 16 + 6 * up : 10)
+      add('ET17', wall ? 6 : 10)
       break
     case 'ET18':
       a.trust(2)
       a.draw(t['up/ET18'] ? 3 : 2)
       break
     default:
-      add(id)
+      if (wall && ['EN01', 'EN04', 'EN08', 'EN10', 'EN13', 'EN15', 'EN16', 'EN19', 'EN20'].includes(id)) {
+        const power: Record<string, number> = {
+          EN01: 6 + 3 * up,
+          EN04: 8 + 4 * up,
+          EN08: 3 + up,
+          EN10: 18 + 6 * up,
+          EN13: 6 + 2 * up,
+          EN15: 7 + 2 * up,
+          EN16: 10 + 4 * up,
+          EN19: 12 + 5 * up,
+          EN20: 30 + 10 * up,
+        }
+        if (['EN08', 'EN19', 'EN20'].includes(id)) t[id] = Math.max(t[id] || 0, power[id])
+        else if (id === 'EN10' || id === 'EN16') {
+          add(id)
+          add(id + 'plus', up)
+        } else add(id, power[id])
+      } else add(id)
   }
 }
 
@@ -470,9 +550,10 @@ export function beforeHit09(a: Actions09, e: Enemy, index: number, total: number
     a.block(t[guard], false)
     delete t[guard]
   }
-  if (t.EN15 && (first || last)) a.block(4 * t.EN15, false)
-  if (t.EN04 && first && !one) a.block(4 * t.EN04, false)
-  const evade = (t.EN04 && one) || (t.EN08 && nth >= 2 && nth <= 3)
+  const wall = s.lesson09!.v094
+  if (t.EN15 && (first || last)) a.block((wall ? 1 : 4) * t.EN15, false)
+  if (t.EN04 && first && !one) a.block((wall ? 1 : 4) * t.EN04, false)
+  const evade = (t.EN04 && one) || (t.EN08 && nth >= 2 && nth <= (wall ? t.EN08 : 3))
   if (!s.student.dodge && evade) a.change('dodge', 1)
   else if (!s.student.dodge && t.EN20 && nth <= 2) {
     a.change('dodge', 1)
@@ -494,6 +575,7 @@ export function afterHit09(
 ) {
   const { s } = a,
     t = s.lesson09!.turn
+  const wall = s.lesson09!.v094
   if (!e.hp || !s.student.hp || raw <= 0) return
   const counter = (id: string, n: number) => {
     if (!n || !e.hp) return
@@ -501,12 +583,13 @@ export function afterHit09(
     a.auto(e, n, 'counter', uid)
     fact09(s, 'counter')
     if (t.EN19) {
+      const cap = wall ? t.EN19 : 12
       delete t.EN19
-      for (let i = 0; i < 2 && e.hp; i++) a.auto(e, Math.min(12, n), 'counter', uid)
+      for (let i = 0; i < 2 && e.hp; i++) a.auto(e, Math.min(cap, n), 'counter', uid)
     }
   }
   if (dodged) {
-    if (t.muted) counter('EN20', Math.min(30, raw * 2))
+    if (t.muted) counter('EN20', Math.min(wall ? t.EN20 : 30, raw * 2))
     delete t.muted
     const l = s.lesson09!
     if (l.bank.waiting093) {
@@ -520,8 +603,17 @@ export function afterHit09(
   }
   if (blocked <= 0 || damage > 0) return
   const full = (t.full = (t.full ?? 0) + 1)
-  if (t.EN01 && t.incoming === 1) counter('EN01', 6 * t.EN01)
-  if (t.EN10 && full === 1) counter('EN10', Math.min(18, raw) * t.EN10)
-  if (t.EN13 && full <= 3) counter('EN13', 3 * t.EN13)
-  if (t.EN16 && full <= 2) counter('EN16', Math.min(10, raw) * t.EN16)
+  if (t.EN01 && t.incoming === 1) counter('EN01', (wall ? 1 : 6) * t.EN01)
+  if (t.EN10 && full === 1) {
+    if (wall) {
+      for (let i = 0; i < t.EN10 && e.hp; i++)
+        counter('EN10', Math.min(i < (t.EN10plus || 0) ? 24 : 18, raw + 4))
+    } else counter('EN10', Math.min(18, raw) * t.EN10)
+  }
+  if (t.EN13 && full <= 3) counter('EN13', (wall ? 1 : 3) * t.EN13)
+  if (t.EN16 && full <= 2) {
+    if (wall) {
+      for (let i = 0; i < t.EN16 && e.hp; i++) counter('EN16', Math.min(i < (t.EN16plus || 0) ? 14 : 10, raw))
+    } else counter('EN16', Math.min(10, raw) * t.EN16)
+  }
 }

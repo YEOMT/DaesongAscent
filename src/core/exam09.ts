@@ -1,5 +1,6 @@
 import { runRuleset09 } from '../content'
 import papers from '../data093/exams093.json'
+import papers094 from '../data094/teacher094.json'
 import exams from '../data09/exams.json'
 import type { CombatEvent, CombatState, Move, Subject07 } from './types'
 
@@ -28,7 +29,16 @@ type Fact09 =
   | 'socialBasic'
   | 'basicSinceTrade'
 
+export function paper094(floor: number, teacher: Subject07) {
+  const row = papers094.find((r) => r.floor === floor && r.teacher === teacher)
+  if (!row) throw new RangeError('시험지가 없습니다.')
+  return row
+}
+
 export interface Exam09 {
+  floor094?: number
+  cycleMask?: number
+  twoKindsInTurn?: boolean
   revised093?: boolean
   science092?: boolean
   society092?: boolean
@@ -60,20 +70,28 @@ export function initExam09(s: CombatState) {
     (s.ruleset !== runRuleset09 &&
       s.ruleset !== 'run-0.9.1' &&
       s.ruleset !== 'run-0.9.2' &&
-      s.ruleset !== 'run-0.9.3') ||
+      s.ruleset !== 'run-0.9.3' &&
+      s.ruleset !== 'run-0.9.4') ||
     s.config.encounter !== 'EXAM' ||
-    s.runConfig?.period !== 20
+    !s.runConfig ||
+    (s.runConfig.period !== 20 && (s.ruleset !== 'run-0.9.4' || ![40, 60].includes(s.runConfig.period ?? 0)))
   )
     return
   const e = s.enemies[0]
   if (!e.subject || e.subject !== s.runConfig.subject || s.enemies.length !== 1)
     throw new RangeError('첫 수강과 시험 교사가 다릅니다.')
+  const current = s.ruleset === 'run-0.9.4'
   s.exam09 = {
-    ...(s.ruleset === 'run-0.9.3' && papers.some((p) => p.code === e.subject) ? { revised093: true } : {}),
-    ...((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && e.subject === 'SO'
+    ...(current ? { floor094: s.runConfig.period!, cycleMask: 0, twoKindsInTurn: false } : {}),
+    ...((s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') && papers.some((p) => p.code === e.subject)
+      ? { revised093: true }
+      : {}),
+    ...((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') &&
+    e.subject === 'SO'
       ? { society092: true }
       : {}),
-    ...((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && e.subject === 'SC'
+    ...((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4') &&
+    e.subject === 'SC'
       ? { science092: true }
       : {}),
     code: e.subject,
@@ -85,7 +103,8 @@ export function initExam09(s: CombatState) {
     healed: false,
     resolvedThrough: 0,
   }
-  e.hp = e.maxHp = 160
+  e.hp = e.maxHp = current ? paper094(s.runConfig.period!, e.subject).hp : 160
+  if (current) delete e.application
   e.intent = examMove09(s.turn)
   delete e.note
   delete e.beaker
@@ -123,7 +142,11 @@ export function collectExam09(s: CombatState, events: CombatEvent[], ending = fa
       if (!s.runConfig?.deck.some((c) => c.uid === event.uid && c.id === event.cardId && !c.temporary))
         continue
       q.basicMask |= 1 << (Number(event.cardId.slice(-1)) - 1)
-      if (q.basicMask === 7) q.threeBasics = true
+      if (q.floor094) {
+        q.cycleMask = (q.cycleMask ?? 0) | q.basicMask
+        q.twoKindsInTurn ||= (q.basicMask & (q.basicMask - 1)) !== 0
+        q.threeBasics = q.cycleMask === 7 && q.twoKindsInTurn
+      } else if (q.basicMask === 7) q.threeBasics = true
       fact09(s, 'realBasics')
       if (q.society092 && event.social092?.length) fact09(s, 'socialBasic')
       if (q.healed) fact09(s, 'basicAfterHeal')
@@ -140,7 +163,7 @@ export function collectExam09(s: CombatState, events: CombatEvent[], ending = fa
       if (
         event.target === q.teacher &&
         event.cause === 'poison' &&
-        (s.ruleset !== 'run-0.9.3' || event.decline093 === 'natural') &&
+        ((s.ruleset !== 'run-0.9.3' && s.ruleset !== 'run-0.9.4') || event.decline093 === 'natural') &&
         event.damage > 0
       )
         fact09(s, 'poisonTurns')
@@ -218,6 +241,10 @@ export function beginExam09(s: CombatState) {
   q.healed = false
   if (s.turn % 4 === 1) {
     q.facts = {}
+    if (q.floor094) {
+      q.cycleMask = 0
+      q.twoKindsInTurn = false
+    }
     q.threeBasics = false
     delete q.lastPoison
     delete q.lastPromise
@@ -236,7 +263,11 @@ export function examHits09(q: Exam09, turn: number) {
       throw new RangeError('시험 예약 공격 오류')
     return hits
   }
-  const paper = q.revised093 ? papers.find((p) => p.code === q.code)! : exams[q.code]
+  const paper = q.floor094
+    ? paper094(q.floor094, q.code)
+    : q.revised093
+      ? papers.find((p) => p.code === q.code)!
+      : exams[q.code]
   const hits = phase === 1 ? paper.t1 : paper.t2
   return hits.with(0, hits[0] + Math.min(6, Math.floor((turn - 1) / 4) * 2))
 }

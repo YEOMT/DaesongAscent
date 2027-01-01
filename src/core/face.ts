@@ -1,3 +1,4 @@
+import { description094 } from '../content/cards094'
 import { description093 } from '../content/cards093'
 import { description092 } from '../content/cards092'
 import {
@@ -156,6 +157,9 @@ function formula(card: Card, s?: CombatState, spend?: number) {
 
 export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
+  if (ruleset === 'run-0.9.4' && row09[id])
+    return { card, formula: card.text, upgradeText: description094(id, 1) }
+  if (ruleset === 'run-0.9.4' && id.includes('_')) return { card, formula: card.text, upgradeText: '' }
   if (ruleset === 'run-0.9.3' && row09[id])
     return { card, formula: card.text, upgradeText: description093(id, 1) }
   if (ruleset === 'run-0.9.2' && row09[id])
@@ -202,7 +206,7 @@ export function cardFace(
   mode?: Mode,
   waive?: boolean,
 ) {
-  if (lessonCard09(s, s.cards[uid].id)) return courseFace09(s, uid, spend, target)
+  if (lessonCard09(s, s.cards[uid].id)) return courseFace09(s, uid, spend, target, waive)
   if (s.festival && ['festival', 'dawn'].includes(cards[s.cards[uid].id]?.ops[0][0]))
     return courseFace06(s, uid, target)
   if (isAscentRuleset(s.ruleset) && cards[s.cards[uid].id]?.ops[0][0] === 'ascent')

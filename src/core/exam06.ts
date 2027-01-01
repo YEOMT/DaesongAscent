@@ -48,6 +48,13 @@ export function initFestival06(s: CombatState) {
     ...(effects?.exchange ? { exchange: true } : {}),
   }
 }
+// Freeze the target after opening effects, before the first student command.
+export function setTarget094(s: CombatState) {
+  const f = s.festival
+  if (s.ruleset !== 'run-0.9.4' || !f?.exam) return
+  if (question06(f.exam) === 'MA') f.mathTarget094 = Math.min(4, s.student.energy)
+  else delete f.mathTarget094
+}
 export function question06(exam: Exam06) {
   if (exam.phase === 'first' || exam.phase === 'solo') return exam.order[0]
   if (exam.phase === 'second') return exam.order[1]
@@ -71,7 +78,7 @@ export function solve06(id: Subject07, f: FestivalState, energy: number, incomin
     case 'SO':
       return !!f.blocks?.some((x) => f.damages?.some((y) => x !== y))
     case 'MA':
-      return f.paid === 4
+      return f.paid === (f.mathTarget094 ?? 4) && f.mathTarget094 !== 0
     case 'AR':
       return f.roles.includes('BLOCK') && f.roles.includes('ATTACK')
     case 'KO':
@@ -101,6 +108,7 @@ export function advanceExam06(exam: Exam06, solved: boolean, alive: Subject07[])
 }
 
 export function actorOrder06(s: CombatState) {
+  if (s.config.encounter === 'MIC94') return [...s.enemies].reverse()
   const exam = s.festival?.exam
   return exam?.phase === 'joint' ? exam.order.map((t) => s.enemies.find((e) => e.subject === t)!) : s.enemies
 }
@@ -192,6 +200,12 @@ export function finishExam06(s: CombatState, events: CombatEvent[]) {
   )
   crossPractice06(s, events, incoming, true)
   if (f.exam) {
+    if (
+      question === 'MA' &&
+      f.mathTarget094 === 0 &&
+      s.enemies.filter((e) => e.hp).length === f.exam.order.length
+    )
+      return
     const solved = !!question && solve06(question, f, s.student.energy, incoming)
     const next = advanceExam06(
       f.exam,
@@ -209,8 +223,10 @@ export function finishExam06(s: CombatState, events: CombatEvent[]) {
           amount: subjects07.indexOf(teacher),
         })
       }
-    if (next.phase === 'joint' && next.crossed.length === 2)
-      s.advanced!.nextEnergy = (s.advanced!.nextEnergy ?? 0) + config.dual.bothEnergy
+    if (next.phase === 'joint' && next.crossed.length === 2) {
+      if (s.ruleset === 'run-0.9.4') s.advanced!.bonusDraw = (s.advanced!.bonusDraw ?? 0) + 1
+      else s.advanced!.nextEnergy = (s.advanced!.nextEnergy ?? 0) + config.dual.bothEnergy
+    }
     f.exam = next
   } else if (s.config.encounter === 'EXAM') {
     const e = s.enemies[0]

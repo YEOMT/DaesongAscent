@@ -5,6 +5,7 @@ export { eligible09, isTrial09 } from './eligibility09'
 export {
   start092,
   start093,
+  start094,
   start091,
   start09,
   start08,

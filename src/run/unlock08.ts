@@ -1,3 +1,4 @@
+import pairs094 from '../data094/pairs094.json'
 import revision from '../data093/progression093.json'
 import progression from '../data092/progression092.json'
 import unlocks from '../data091/unlocks091.json'
@@ -138,3 +139,37 @@ export function starters093(k: Subject07) {
   return ids.length ? ids : starters092(k)
 }
 export const partner093 = (id: string) => first093[id] ?? partner092(id)
+
+export const starters094 = (k: Subject07) =>
+  pairs094.filter((p) => p.starter.startsWith(k)).map((p) => p.starter)
+export const partner094 = (id: string) => pairs094.find((p) => p.starter === id)?.pair
+export const focus094 = (owned: readonly string[]) =>
+  owned.includes('m6') ? 3 : owned.includes('m5') ? 2 : owned.includes('m4') ? 1 : 0
+export const steps094 = steps092.map((n) => {
+  const bonus = n.id === 'gp3' ? ['R78', 'R79'] : n.id === 'gp4' ? ['R80'] : []
+  const reward = (
+    {
+      mind: '매 턴 정신력 4',
+      m4: '정신력 4 · 5 · 4 이후 4',
+      m5: '정신력 5 · 5 · 4 이후 4',
+      m6: '매 턴 정신력 5',
+    } as Record<string, string>
+  )[n.id]
+  if (bonus.length) {
+    const relics = [...(n.relics ?? []), ...bonus]
+    return { ...n, relics, reward: '공용 유물 ' + relics.length + '종 해금' }
+  }
+  return reward ? { ...n, reward } : n
+})
+export function snapshot094(owned?: readonly string[], transfer?: Transfer092) {
+  const prior = snapshot092(owned, transfer)
+  return {
+    ...prior,
+    energy: focus094(prior.owned) >= 2 ? 5 : 4,
+    relics: [
+      ...prior.relics,
+      ...(prior.owned.includes('gp3') ? ['R78', 'R79'] : []),
+      ...(prior.owned.includes('gp4') ? ['R80'] : []),
+    ],
+  }
+}

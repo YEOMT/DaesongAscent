@@ -239,7 +239,15 @@ export function Campus05({ s, send, expose }: Actions05) {
     )
   }
   if (r.kind === 'event')
-    return <Event05 scene={publicEvent05(s)!} flags={r.flags} choose={(option) => act(option)} />
+    return (
+      <Event05
+        final094={s.ruleset === 'run-0.9.4'}
+        canFight={r.canFight}
+        scene={publicEvent05(s)!}
+        flags={r.flags}
+        choose={(option) => act(option)}
+      />
+    )
   const remove = s.deck.filter((c) => canRemove(s, c.uid))
   const status = s.deck.filter((c) => c.type === 'pollution')
   const eligible = s.deck.filter((c) => canUpgrade(s, c.uid))
@@ -356,7 +364,8 @@ export function Campus05({ s, send, expose }: Actions05) {
                       nurse
                         ? (s.ruleset === 'run-0.9.1' ||
                             s.ruleset === 'run-0.9.2' ||
-                            s.ruleset === 'run-0.9.3') &&
+                            s.ruleset === 'run-0.9.3' ||
+                            s.ruleset === 'run-0.9.4') &&
                           s.relics.includes('B05')
                           ? 6
                           : 12

@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { RelicPicture } from '../Art041'
-import { relics093 as relics092 } from '../../content/relics093'
-import { steps092 as entries } from '../../run/unlock08'
+import { relics094 as relics092 } from '../../content/relics094'
+import { steps094 as entries } from '../../run/unlock08'
 import layout from '../../data08/layout.json'
 import { nodes092 as nodes08, parent092 as parent08, route08, visible08 } from '../../run/study08'
 import { useStudyCamera08, direction08, xy08 } from './studyCamera08'
@@ -30,7 +30,7 @@ function name(n: Step) {
 function detail(n: Step) {
   if (n.id === 'mind') return '가지를 따라 목표를 선택하세요. 학습한 내용은 다음 등반부터 적용돼요.'
   if (n.id === 'carry') return '첫 수업에서 기본 공용 유물 4개 중 하나를 골라 시작해요.'
-  if (n.energy) return '첫 턴 정신력 ' + (n.energy - 1) + ' → ' + n.energy + ' · 다음 턴부터 기본 5'
+  if (n.energy) return n.reward
   if (n.cash) return '등반 시작 자금 ' + (n.cash - 50) + '원 → ' + n.cash + '원'
   if (n.subject) return n.reward
   if (n.fusionKey) return '두 과목 모두 융합을 연구하면 함께 수강한 뒤 자습에서 융합할 수 있어요.'

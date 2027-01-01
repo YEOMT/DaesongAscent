@@ -32,7 +32,7 @@ export function weights09(
 // fallback. Never replace a voucher, a rare or a legendary, even on a hit.
 export function promote09(s: Run09, cards: string[], tiers: (string | null)[], roll: () => number) {
   if (s.stage !== 1 || s.floor !== 10 || (tiers[0] !== '일반' && tiers[0] !== '고급')) return
-  const { high, rare } = riskPair09(s.enrolled[0], s.ruleset === 'run-0.9.3')
+  const { high, rare } = riskPair09(s.enrolled[0], s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4')
   const usable = (id: string) => !cards.includes(id) && ready09(s, id)
   if (roll() < 3000 && usable(rare)) {
     cards[0] = rare

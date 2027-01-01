@@ -71,3 +71,10 @@
   padding: 1px 5px;
   transform: rotate(-5deg);
 }
+
+.exam094 .answer094, .exam094 .answer094 i { display:inline-flex; align-items:center; font-style:normal; gap:2px }
+.exam094 .answer094 i[data-ok=false]{color:#ffd1bf;opacity:.75}
+@media (max-width:520px), (max-height:540px) and (orientation:landscape){
+  .exam094 .exam-row081 {display:flex;flex-wrap:wrap;justify-content:center;gap:1px 6px}
+  .exam094 .exam-row081 b{white-space:normal}
+}

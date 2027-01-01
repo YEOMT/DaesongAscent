@@ -1,3 +1,5 @@
+import { relics094 } from '../content/relics094'
+import { newEvent094, candidates094, fewer094, scene094 } from './events094'
 import { relics093 } from '../content/relics093'
 import { tier092 } from './reward06'
 import { relics092 } from '../content/relics092'
@@ -34,6 +36,7 @@ import {
 export function publicEvent05(s: PageRun) {
   const room = s.room
   if (s.phase !== 'SCHOOL' || room?.kind !== 'event' || room.step !== 'choose' || !room.eventId) return null
+  if (newEvent094(room.eventId)) return s.ruleset === 'run-0.9.4' ? scene094(room.eventId) : null
   if (isRiskEvent08(room.eventId)) return is08(s) ? riskScene08(s, room.eventId) : null
   if (isStory071(room.eventId)) return isStoryRun(s) ? publicScene071(s) : null
   return structuredClone(
@@ -64,10 +67,17 @@ function eligible(s: PageRun, id: EventId05, spending: boolean) {
     is08(s) &&
     (id === 'E01' ||
       (id === 'E08' && s.risk08?.eventId === 'E100') ||
-      (['E14', 'E36'].includes(id) && s.unlock08.energy + (s.pendingEffects.energy ?? 0) >= 8))
+      (s.ruleset !== 'run-0.9.4' &&
+        ['E14', 'E36'].includes(id) &&
+        s.unlock08.energy + (s.pendingEffects.energy ?? 0) >= 8))
   )
     return false
   if (thirdEvents.has(id) && s.stage < 3) return false
+  if (s.ruleset === 'run-0.9.4') {
+    if (id === 'E07' && (s.hp <= 4 || !fewer094(s))) return false
+    if (id === 'E31' && s.won < 150) return false
+    if (id === 'E34' && (s.hp <= 6 || !fewer094(s))) return false
+  }
   const upgrades = () => s.deck.some((c) => mayUpgrade(s, c.uid))
   switch (id) {
     case 'E01':
@@ -89,12 +99,16 @@ function eligible(s: PageRun, id: EventId05, spending: boolean) {
       return (
         s.enrolled.length >= 2 &&
         s.hp > 12 &&
-        (!is07(s) || spending) &&
+        (!is07(s) || s.ruleset === 'run-0.9.4' || spending) &&
         upgrades() &&
         availableCards05(s).length >= 2
       )
     case 'E12':
-      return spending && s.enrolled.length >= 2 && s.deck.filter(original).length >= 3
+      return (
+        (s.ruleset === 'run-0.9.4' || spending) &&
+        s.enrolled.length >= 2 &&
+        s.deck.filter(original).length >= 3
+      )
     case 'E14':
       return spending && s.hp > 6 && relicPool05(s).length > 0
     case 'E31':
@@ -103,11 +117,11 @@ function eligible(s: PageRun, id: EventId05, spending: boolean) {
       return spending && s.hp < 80
     case 'E33':
       return (
-        spending &&
+        (s.ruleset === 'run-0.9.4' || spending) &&
         s.won >= 400 &&
         upgrades() &&
         availableCards05(s).some((id) =>
-          s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3'
+          s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4'
             ? tier092(s, id) === '전설'
             : legendary05(id),
         )
@@ -130,18 +144,19 @@ export function candidates05(s: PageRun) {
         (id) => !s.seenEvents.includes(id) && eligible07(s, id, spending),
       )
     : []
+  const single = s.ruleset === 'run-0.9.4' ? candidates094(s) : []
   if (isFestivalRun(s) && s.stage === 4) {
     const extra = (Object.keys(scenes06) as EventId06[]).filter(
       (id) => !s.seenEvents.includes(id) && eligible06(s, id, spending),
     )
     if (!isStoryRun(s) && extra.length && !s.seenEvents.some(festivalEvent)) return extra
-    return [...valid, ...extra, ...additional]
+    return [...valid, ...extra, ...additional, ...single]
   }
   if (!isStoryRun(s) && s.stage === 3 && !s.seenEvents.some((k) => thirdEvents.has(k))) {
     const fresh = valid.filter((id) => thirdEvents.has(id))
     if (fresh.length) return fresh
   }
-  return [...valid, ...additional]
+  return [...valid, ...additional, ...single]
 }
 function taskFor(id: EventId05, a: boolean, branch: number): Room05['task'] {
   if (id === 'E08') return a ? 'REMOVE' : 'UPGRADE'
@@ -168,7 +183,7 @@ function legalTargets(s: PageRun, room: Room05) {
 }
 export function choose05(s: PageRun, room: Room05, choice: 'A' | 'B') {
   const id = room.eventId
-  if (id && (isStory071(id) || isRiskEvent08(id))) return false
+  if (id && (isStory071(id) || isRiskEvent08(id) || newEvent094(id))) return false
   if (id && graduationEvent(id)) return is07(s) && choose07(s, room, id, choice)
   if (id && festivalEvent(id)) return isFestivalRun(s) && choose06(s, room, id, choice)
   if (!id || room.step !== 'choose' || room.choice || !eligible(s, id, reachable05(s, 'shop'))) return false
@@ -176,6 +191,7 @@ export function choose05(s: PageRun, room: Room05, choice: 'A' | 'B') {
   let cutoff = 0
   const branch = outcomes[id][choice].findIndex((o) => draw < (cutoff += o.weight))
   if (branch < 0) throw Error('사건 결과 누락')
+  if (s.ruleset === 'run-0.9.4') room.drawSeed = draw
   room.choice = choice
   room.outcomeId = branch
   room.paid = false
@@ -199,7 +215,7 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
   const id = r.eventId,
     choice = r.choice,
     branch = r.outcomeId
-  if (id && (isStory071(id) || isRiskEvent08(id))) return false
+  if (id && (isStory071(id) || isRiskEvent08(id) || newEvent094(id))) return false
   if (id && graduationEvent(id)) return is07(s) && !award && settle07(s, r, id, targetUid)
   if (id && festivalEvent(id)) return isFestivalRun(s) && settle06(s, r, id, targetUid, award)
   if (!id || r.paid !== false || branch === undefined || (choice !== 'A' && choice !== 'B')) return false
@@ -244,8 +260,13 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
     expose(s, [key])
     items.push(
       is091(s)
-        ? (s.ruleset === 'run-0.9.3' ? relics093 : s.ruleset === 'run-0.9.2' ? relics092 : relics091)[key]
-            .name
+        ? (s.ruleset === 'run-0.9.4'
+            ? relics094
+            : s.ruleset === 'run-0.9.3'
+              ? relics093
+              : s.ruleset === 'run-0.9.2'
+                ? relics092
+                : relics091)[key].name
         : (relics04.find((r) => r.id === key)?.name ?? relics07[key].name),
     )
   }
@@ -269,134 +290,153 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
     else s.eventUid = card!.uid
     items.push(cards[card!.id].name + ' · 시작 손패')
   }
-  switch (id) {
-    case 'E01':
-      if (a) {
-        gain(15)
-        status('MED')
-      } else {
-        s.pendingEffects.lunch = true
-        items.push('다음 급식 · 강화 1회')
-      }
-      break
-    case 'E06':
-      if (a) {
-        gain(-5)
-        s.won += 650
-      } else block(8)
-      break
-    case 'E07':
-      if (a) s.won += 700
-      else awardCard(sample05(s, 'award', availableCards05(s), 1)[0])
-      break
-    case 'E08':
-      if (a) remove()
-      else {
-        upgrade()
-        reserve()
-        energy(-1)
-      }
-      break
-    case 'E10':
-      if (a) {
-        s.won -= 250
-        s.pendingEffects.dodge = true
-        items.push('회피 1')
-      } else {
-        block(5)
-        s.pendingEffects.energy2 = (s.pendingEffects.energy2 ?? 0) - 1
-        items.push('두 번째 턴 정신력 −1')
-      }
-      break
-    case 'E11':
-      if (!a) {
-        gain(6)
-        s.won += 200
-      } else {
-        gain(-12)
-        if (branch === 0) awardCard(award!)
-        else if (branch === 1) upgrade()
-        else status('BURNT')
-      }
-      break
-    case 'E12':
-      if (!a) s.won += 300
-      else if (branch === 2) status('BLANK', 3)
-      else if (!branch) copy(2, 1)
-      else copy(1, 0)
-      break
-    case 'E14':
-      if (!a) energy(1)
-      else {
-        gain(-6)
-        if (!branch) grantRelic()
-        else if (branch === 1) s.won += 450
-        else status('CRAMP')
-      }
-      break
-    case 'E31':
-      if (a) gain(6)
-      else {
-        gain(-7)
-        if (!branch) grantRelic()
-        else s.won += 500
-      }
-      break
-    case 'E32':
-      if (a) s.won += 600
-      else {
-        gain(14)
-        status('MED')
-      }
-      break
-    case 'E33':
-      if (a) s.won += 300
-      else {
-        s.won -= 400
-        if (!branch)
-          awardCard(
-            sample05(
-              s,
-              'legendary',
-              availableCards05(s).filter((id) =>
-                s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3'
-                  ? tier092(s, id) === '전설'
-                  : legendary05(id),
-              ),
-              1,
-            )[0],
-            0,
-          )
-        else if (branch === 1) upgrade()
-        else status('BLANK', 2)
-      }
-      break
-    case 'E34':
-      if (a) s.won += 800
-      else awardCard(award!)
-      break
-    case 'E35':
-      if (a) remove()
-      else if (!branch) copy(1, 1)
-      else {
-        copy(1, 0)
-        status('BURNT')
-      }
-      break
-    case 'E36':
-      if (a) block(6)
-      else {
-        gain(-4)
-        reserve()
-        energy(1)
-      }
-      break
+  const final = s.ruleset === 'run-0.9.4'
+  const smaller = () => {
+    if (s.ruleset !== 'run-0.9.4') return
+    s.pendingEffects.hand = (s.pendingEffects.hand ?? 0) - 1
+    items.push('다음 전투 첫 손 −1장')
   }
+  const leave = final && (a ? id === 'E33' : ['E11', 'E12', 'E14'].includes(id))
+  if (leave) items.push('변화 없음')
+  else
+    switch (id) {
+      case 'E01':
+        if (a) {
+          gain(15)
+          status('MED')
+        } else {
+          s.pendingEffects.lunch = true
+          items.push('다음 급식 · 강화 1회')
+        }
+        break
+      case 'E06':
+        if (a) {
+          gain(-5)
+          s.won += 650
+        } else block(8)
+        break
+      case 'E07':
+        if (final) {
+          if (a) gain(-4)
+          else smaller()
+        }
+        if (a) s.won += 700
+        else awardCard(sample05(s, 'award', availableCards05(s), 1)[0])
+        break
+      case 'E08':
+        if (a) remove()
+        else {
+          upgrade()
+          reserve()
+          energy(-1)
+        }
+        break
+      case 'E10':
+        if (a) {
+          s.won -= 250
+          s.pendingEffects.dodge = true
+          items.push('회피 1')
+        } else {
+          block(5)
+          s.pendingEffects.energy2 = (s.pendingEffects.energy2 ?? 0) - 1
+          items.push('두 번째 턴 정신력 −1')
+        }
+        break
+      case 'E11':
+        if (!a) {
+          gain(6)
+          s.won += 200
+        } else {
+          gain(-12)
+          if (branch === 0) awardCard(award!)
+          else if (branch === 1) upgrade()
+          else status('BURNT')
+        }
+        break
+      case 'E12':
+        if (!a) s.won += 300
+        else if (branch === 2) status('BLANK', 3)
+        else if (!branch) copy(2, 1)
+        else copy(1, 0)
+        break
+      case 'E14':
+        if (!a) energy(1)
+        else {
+          gain(-6)
+          if (!branch) grantRelic()
+          else if (branch === 1) s.won += 450
+          else status('CRAMP')
+        }
+        break
+      case 'E31':
+        if (a) {
+          if (final) s.won -= 150
+          gain(6)
+        } else {
+          gain(-7)
+          if (!branch) grantRelic()
+          else s.won += 500
+        }
+        break
+      case 'E32':
+        if (a) s.won += 600
+        else {
+          gain(14)
+          status('MED')
+        }
+        break
+      case 'E33':
+        if (a) s.won += 300
+        else {
+          s.won -= 400
+          if (!branch)
+            awardCard(
+              sample05(
+                s,
+                'legendary',
+                availableCards05(s).filter((id) =>
+                  s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3' || s.ruleset === 'run-0.9.4'
+                    ? tier092(s, id) === '전설'
+                    : legendary05(id),
+                ),
+                1,
+              )[0],
+              0,
+            )
+          else if (branch === 1) upgrade()
+          else status('BLANK', 2)
+        }
+        break
+      case 'E34':
+        if (final) {
+          if (a) smaller()
+          else gain(-6)
+        }
+        if (a) s.won += final ? 500 : 800
+        else awardCard(award!)
+        break
+      case 'E35':
+        if (a) remove()
+        else if (!branch) copy(1, 1)
+        else {
+          copy(1, 0)
+          status('BURNT')
+        }
+        break
+      case 'E36':
+        if (a) block(6)
+        else {
+          gain(-4)
+          reserve()
+          if (!final) energy(1)
+        }
+        break
+    }
   const delta = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n)
   if (s.won !== cash) items.unshift(delta(s.won - cash) + '원')
   if (s.hp !== hp) items.unshift('체력 ' + delta(s.hp - hp))
   r.result = items.join(' · ')
-  r.line = outcomes[id][choice][branch].after
+  r.line = leave ? '발걸음을 돌렸다.' : outcomes[id][choice][branch].after
   r.paid = true
   r.step = 'receipt'
   s.eventHistory.push({ id, choice, outcomeId: branch, line: r.line, result: r.result, visitId: r.visitId })

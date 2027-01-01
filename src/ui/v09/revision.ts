@@ -1,16 +1,23 @@
+import { relics094 } from '../../content/relics094'
 import { relics093 } from '../../content/relics093'
 import entries093 from '../../data093/exams093.json'
 import teachers from '../../data08/teachers.json'
 import { relics091 } from '../../content/relics091'
 import { relics092 } from '../../content/relics092'
 
-export const current093 = (ruleset?: string) => ruleset === 'run-0.9.3'
+export const current093 = (ruleset?: string) => ruleset === 'run-0.9.3' || ruleset === 'run-0.9.4'
 export const current092 = (ruleset?: string) => ruleset === 'run-0.9.2' || current093(ruleset)
 export const isRev09 = (ruleset?: string) =>
   ruleset === 'run-0.9.0' || ruleset === 'run-0.9.1' || current092(ruleset)
 export const hasGifts = (ruleset?: string) => ruleset === 'run-0.9.1' || current092(ruleset)
 export const relicListing = (ruleset?: string) =>
-  current093(ruleset) ? relics093 : current092(ruleset) ? relics092 : relics091
+  ruleset === 'run-0.9.4'
+    ? relics094
+    : current093(ruleset)
+      ? relics093
+      : current092(ruleset)
+        ? relics092
+        : relics091
 
 const current = {
   ...teachers,

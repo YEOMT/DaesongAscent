@@ -64,7 +64,15 @@ export function progress08(profile: Profile, before: Run08, s: Run08) {
   )
     throw Error('해당 판의 기록이 아닙니다.')
   const old = profile.study ?? (is092(s) ? blankStudy092() : blankStudy08())
-  const seen = discover08(discover08(old, acquired(s), true), presented(s))
+  let seen = discover08(discover08(old, acquired(s), true), presented(s))
+  if (
+    is091(s) &&
+    s.floor >= 20 &&
+    (s.floor > 20 || s.battle || s.phase === 'RESULT') &&
+    !seen.firstExam094?.includes(s.seat091)
+  ) {
+    seen = { ...seen, firstExam094: [...(seen.firstExam094 ?? []), s.seat091] }
+  }
   const ended = s.phase === 'RESULT' && !!s.result
   const total = ended ? due08(s.ledger).total : 0
   if (!Number.isSafeInteger(seen.lp + total)) throw Error('학습 포인트 한도 초과')

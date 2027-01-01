@@ -2,6 +2,7 @@ import { cardFace, type CombatState } from '../../core'
 import type { Action07 } from '../../core/dawn07'
 import { settlement06 } from '../../core/festival06'
 import { cardUI } from '../catalog041'
+import { fusionHand094 } from '../v09/fusion094'
 import { part, separate, authored, type Part, type Line } from '../Effects'
 import type { HandView041 } from '../live041'
 import type { Face074 } from './projection074'
@@ -30,7 +31,8 @@ export function lateRows074(
   const f = s.festival,
     d = s.dawn
   const printed = cardUI[id]
-  const hand = (s.cards[uid].upgrade && printed.plusHand) || printed.hand
+  const hand =
+    (s.lesson09?.v094 && fusionHand094(id)) || (s.cards[uid].upgrade && printed.plusHand) || printed.hand
   const target =
     card.kind === 'BY_MODE' && view.kind !== 'BY_MODE'
       ? view.target
@@ -254,7 +256,13 @@ export function lateRows074(
   if (action.erase) costs.push(resource('원고 지우기'))
   const extra: Part[] = []
   if (others) extra.push(direct('다른 적 ' + others))
-  if (action.poison) extra.push(part('dot', (card.target === 'all' ? '전체 ' : '') + '독 +' + action.poison))
+  if (action.poison)
+    extra.push(
+      part(
+        'dot',
+        (card.target === 'all' ? '전체 ' : '') + (s.lesson09?.v094 ? '쇠퇴 +' : '독 +') + action.poison,
+      ),
+    )
   if (action.poisonOthers) extra.push(part('dot', '다른 적 독 +' + action.poisonOthers))
   if (action.killPoison) extra.push(part('dot', '처치 시 다른 적 독 +' + action.killPoison))
   if (action.burn) extra.push(part('dot', '전체 화상 ' + action.burn + ' · 2턴'))
@@ -282,7 +290,7 @@ export function lateRows074(
                   MA_TE: '칸당 부품 +1',
                   MA_PE: '칸당 +' + b,
                   MA_MU: '칸당 +' + b,
-                  HI_MA: '칸당 독 +1',
+                  HI_MA: s.lesson09?.v094 ? '칸당 쇠퇴 +1' : '칸당 독 +1',
                   ET_MA: '2칸부터 신뢰 1로 +' + c,
                   SO_MA: '2칸당 교역권 1로 +' + b,
                 } as Record<string, string>
@@ -295,13 +303,14 @@ export function lateRows074(
   if (action.nextEnergy) extra.push(flow('다음 턴 정신력 +' + action.nextEnergy))
   if (action.nextDraw) extra.push(flow('다음 턴 +' + action.nextDraw + '장'))
   if (action.market) extra.push(flow('전환 시 1장 · 방어 ' + action.market))
-  if (action.stop) extra.push(flow('멈추면 정신력 +1'))
+  if (action.stop) extra.push(s.lesson09?.v094 ? guard('멈추면 다음 방어 6') : flow('멈추면 정신력 +1'))
   if (action.momentum) extra.push(resource('기세 +' + action.momentum))
   if (action.addParts) extra.push(resource('부품 +' + action.addParts))
   if (action.dodge) extra.push(part('guard', '회피 ' + action.dodge))
   if (action.reduce) extra.push(part('guard', '첫 타 −' + action.reduce))
   if (action.delay) extra.push(part('guard', '다음 턴 방어 ' + action.delay))
-  if (action.discount) extra.push(flow('다음 비용 −' + action.discount))
+  if (action.discount)
+    extra.push(flow((s.lesson09?.v094 ? '다음 고정 비용 −' : '다음 비용 −') + action.discount))
   if (action.discountCount) extra.push(flow('고비용 ' + action.discountCount + '장 −1'))
   if (action.ticket)
     extra.push(
@@ -336,10 +345,10 @@ export function lateRows074(
   }
   if (d) {
     const issue = Math.min(2 - d.trade + (action.trade ?? 0), action.issue ?? 0)
-    const fill = Math.min(2 - d.lunch, action.fill ?? 0)
+    const fill = Math.min((s.lesson09?.v094 ? 3 : 2) - d.lunch, action.fill ?? 0)
     const trust = Math.min(3 - d.trust, action.reward ?? 0)
     if (issue) extra.push(resource('교역권 +' + issue))
-    if (fill) extra.push(resource('도시락 +' + fill))
+    if (fill) extra.push(resource(s.lesson09?.v094 ? '정신력 ' + fill + ' 보관' : '도시락 +' + fill))
     if (trust) extra.push(resource('신뢰 +' + trust))
   }
   const line = action.edit ?? (!s.advanced?.manuscript?.saved || action.erase ? action.write : undefined)

@@ -82,7 +82,8 @@ export function rig(svg: SVGSVGElement) {
     pivot = motion?.anchorY ?? 227
   const shadow = svg.querySelector<SVGGElement>('[data-shadow]')!
   const drawer = svg.querySelector<SVGGElement>('[data-retire-drawer]')
-  const viewport = host.querySelector<SVGSVGElement>('[data-crop]')!
+  const viewport = host.querySelector<SVGSVGElement>('[data-crop]')
+  if (!viewport && !host.querySelector('[data-foe094]')) throw Error('캐릭터 원화 누락')
   const art = host.querySelector<SVGGElement>('[data-art]')!
   const anchors: Record<string, SVGCircleElement> = {}
   for (const anchor of host.querySelectorAll<SVGCircleElement>('[data-anchor]'))
@@ -113,9 +114,11 @@ export function rig(svg: SVGSVGElement) {
   function frame(pose: Pose): void {
     pose = elite?.pose(pose) ?? pose
     if (host.dataset.frame !== pose) {
-      const { src, dst } = sheet(id, pose, encounter)
-      viewport.setAttribute('viewBox', src.join(' '))
-      ;['x', 'y', 'width', 'height'].forEach((attr, i) => viewport.setAttribute(attr, String(dst[i])))
+      if (viewport) {
+        const { src, dst } = sheet(id, pose, encounter)
+        viewport.setAttribute('viewBox', src.join(' '))
+        ;['x', 'y', 'width', 'height'].forEach((attr, i) => viewport.setAttribute(attr, String(dst[i])))
+      }
       host.dataset.frame = pose
     }
     const marks = anchor076(id, pose, encounter)

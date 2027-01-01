@@ -3,12 +3,12 @@ import { seedDraws } from './seedDraws'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import manifest from '../package.json' with { type: 'json' }
-import type { Profile, Run08 } from '../src/run'
+import type { Profile, Run094 } from '../src/run'
 
 const inspect = (page: Page) =>
   page.evaluate(
     () =>
-      new Promise<{ p: Profile; one: Run08; two: Run08 }>((done, fail) => {
+      new Promise<{ p: Profile; one: Run094; two: Run094 }>((done, fail) => {
         const request = indexedDB.open('daesongAscent')
         request.onsuccess = () => {
           const db = request.result,
@@ -104,7 +104,9 @@ test('08 · 지도 수강과 연구 도감, 표지 적용, 두 자리 이어하�
   await expect(page.locator('main.battle')).not.toContainText('시험은 실제로 쓴 정신력')
   const { one, p } = await inspect(page)
   expect(p.study?.rp).toBe(6)
-  expect(one.battle?.student.energy).toBe(3)
+  expect(one.ruleset).toBe('run-0.9.4')
+  expect(one.battle?.student.energy).toBe(4)
+  await expect(page.getByRole('button', { name: /^학생, 체력 .*정신력 4$/ })).toBeVisible()
   expect(one.deck).toHaveLength(8)
   expect(one.path).toEqual([one.graph[0][0].id])
   await click('home')

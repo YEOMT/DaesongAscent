@@ -1,0 +1,229 @@
+{
+  "version": "0.9.4",
+  "base": "0bf07cd08a87eb60bf54f56dd8873e07c29d12bb",
+  "ruleset": "run-0.9.4",
+  "newRunsOnly": true,
+  "energy": {
+    "base": 4,
+    "cap": 7,
+    "minimumDiscountedPositivePrice": 1,
+    "discountStack": "max",
+    "learning": [
+      {
+        "id": "mind",
+        "price": 0,
+        "throughTurn3ThenRepeatLast": [
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "id": "m4",
+        "price": 6,
+        "throughTurn3ThenRepeatLast": [
+          4,
+          5,
+          4
+        ]
+      },
+      {
+        "id": "m5",
+        "price": 20,
+        "throughTurn3ThenRepeatLast": [
+          5,
+          5,
+          4
+        ]
+      },
+      {
+        "id": "m6",
+        "price": 44,
+        "throughTurn3ThenRepeatLast": [
+          5,
+          5,
+          5
+        ]
+      }
+    ],
+    "mutuallyExclusiveBossGifts": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B13",
+      "B14",
+      "B16",
+      "B18",
+      "B25",
+      "B26",
+      "B27"
+    ]
+  },
+  "basicCards": [
+    {
+      "id": "BA01",
+      "cost": 2,
+      "normal": {
+        "damage": 7
+      },
+      "plus": {
+        "damage": 10
+      }
+    },
+    {
+      "id": "BA02",
+      "cost": 2,
+      "normal": {
+        "block": 8
+      },
+      "plus": {
+        "block": 11
+      }
+    },
+    {
+      "id": "BA03",
+      "cost": 1,
+      "normal": {
+        "damage": 4,
+        "opening": 1
+      },
+      "plus": {
+        "damage": 4,
+        "opening": 2
+      }
+    }
+  ],
+  "fusion": {
+    "total": 66,
+    "price": 2
+  },
+  "subjectRules": {
+    "AR": {
+      "attackOnly": [
+        "AR01",
+        "AR02"
+      ],
+      "anyBasic": [
+        "AR03"
+      ],
+      "discount": 1,
+      "firstEchoEachTurn": 0.5,
+      "echoCap": 8
+    },
+    "HO": {
+      "actualHealOrLunchReturnOrHO03Return": true,
+      "discount": 1,
+      "bonus": 4,
+      "oncePerTurn": true
+    },
+    "ET": {
+      "bonusBlockIfKept": [
+        "ET01",
+        "ET02",
+        "ET03"
+      ],
+      "block": 4,
+      "afterKeptNextTurnDiscount": 1,
+      "bonus": 5
+    },
+    "HO_ET_overlap": "maxThenConsumeBoth",
+    "MA": {
+      "firstPaidFormulaPerTurnDiscount": 1,
+      "minBase": 2,
+      "partialMA01": 12,
+      "carryOver": false
+    },
+    "PE": {
+      "PE03_then_PE05": "free",
+      "PE05_then_PE04": -1
+    }
+  },
+  "freeSubjects": [
+    "KO",
+    "EN",
+    "MA",
+    "SO",
+    "SC"
+  ],
+  "mapChoices": 3,
+  "elite10": {
+    "id": "CAMPUS_TEAM",
+    "stage": 1,
+    "floor": 10,
+    "actors": [
+      "cleat",
+      "broom"
+    ],
+    "hp": [
+      40,
+      40
+    ],
+    "first": [
+      9
+    ],
+    "followUp": [
+      7,
+      7
+    ],
+    "cancelIfFirstDamageZero": true,
+    "sweepBase": 4,
+    "sweepIncrement": 3,
+    "sweepMaxCards": 4,
+    "dust": [
+      8
+    ],
+    "dustSelfBlock": 5,
+    "trialRareBp": 3000,
+    "lpBonus": 2
+  },
+  "slotWeightsBp": {
+    "normal": [
+      6850,
+      2400,
+      550,
+      200
+    ],
+    "elite": [
+      1000,
+      5000,
+      3000,
+      1000
+    ],
+    "shop": [
+      5400,
+      3000,
+      1100,
+      500
+    ]
+  },
+  "exam": {
+    "floors": [
+      20,
+      40,
+      60
+    ],
+    "hp": [
+      160,
+      195,
+      235
+    ],
+    "firstSubmit": 3,
+    "period": 4,
+    "failHits": [
+      20,
+      20,
+      20
+    ],
+    "passHits": [
+      6
+    ],
+    "passDraw": 1,
+    "passEnergy": 0,
+    "failBlockPerEnergy": 4,
+    "failBlockCap": 8,
+    "alternativeFrom": 7,
+    "alternativeLimit": 1,
+    "firstExamLPOncePerSlot": 1
+  }
+}

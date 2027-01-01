@@ -13,6 +13,8 @@ export default defineConfig({
       use: { browserName: 'webkit' },
       testMatch: [
         '**/visual093.spec.ts',
+        '**/wallBrowser094.spec.ts',
+        '**/visual094.spec.ts',
         '**/hud081.spec.ts',
         '**/rework5.spec.ts',
         '**/learning08.spec.ts',
