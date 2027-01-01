@@ -19,7 +19,8 @@ jobs:
     outputs:
       pages_artifact: ${{ steps.pages_bundle.outputs.artifact }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Main runs the full Chromium/WebKit suite before publishing to Pages.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 60 }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
