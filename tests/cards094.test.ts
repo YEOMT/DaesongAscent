@@ -158,6 +158,7 @@ describe('첫 번째 벽 · 확정 손패', () => {
     expect(spent(s, 2)).toBe(2)
     const a = play(choose(play(room(['MA03', 'MA06', 'BA02']), 0), 1), 1)
     expect([lost(a), a.festival!.saved, spent(a, 2)]).toEqual([13, 1, 1])
+    expect(a.lesson09!.expression).toEqual([1, 2])
     const b = choose(play(room(['MA09', 'BA01'], 1), 0), 1)
     expect(b.hand).toHaveLength(2)
     const copies = b.hand
