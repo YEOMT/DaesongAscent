@@ -1,7 +1,7 @@
 import type { Card } from '../content'
 import type { CombatState, Enemy, FestivalState } from './types'
 import type { Action06 } from './festival06'
-import { thirdBeat } from './ascent05'
+import { thirdBeat, studied093 } from './ascent05'
 import { effectiveColor06 } from './festival06'
 import { plan } from './intent'
 
@@ -47,7 +47,8 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
     id = card.id
   const live = s.enemies.filter((x) => x.hp),
     many = live.length > 1
-  const h = history(e),
+  const rev = s.ruleset === 'run-0.9.3'
+  const h = rev ? (e?.poison ?? 0) : history(e),
     both = !!e?.timeline?.every(Boolean),
     poison = e?.poison ?? 0
   const turn = s.played.length + 1,
@@ -234,22 +235,26 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
     case 'SO20':
       return { market: a }
     case 'HI_KO':
+      if (rev) return { hits: [a + (studied093(s, 'KO') ? Math.min(b, h) : 0)] }
       return draft && h ? { hits: [a + Math.min(b, h)], erase: draft } : { hits: [a] }
     case 'HI_MA':
       return { hits: [a], poison: n }
     case 'HI_EN':
+      if (rev) return { block: a + Math.min(b, h), active: h > 0 }
       return { block: a + (both ? Math.min(b, h) : 0), active: both }
     case 'HI_SC':
+      if (rev) return { hits: [a + Math.min(b, h)], poison: p.heat ? c : 0, active: !!p.heat }
       return { hits: [a + Math.min(b, h)], poison: e?.burn ? c : 0, active: !!h }
     case 'HI_TE':
       return { all: [a], parts: p.parts ? 1 : 0, poison: p.parts ? b : 0 }
     case 'HI_AR':
       return { hits: [a], block: blue ? c : 0, poison: red ? b : 0, attackFirst: true }
     case 'HI_MU': {
-      const extra = third ? Math.min(b, Math.max(...(e?.timeline ?? [0]))) : 0
+      const extra = third ? Math.min(b, rev ? h : Math.max(...(e?.timeline ?? [0]))) : 0
       return { hits: extra ? [a, a, extra] : [a, a], active: !!extra }
     }
     case 'HI_PE':
+      if (rev) return { hits: [a + (studied093(s, 'PE') ? 6 : 0)], block: poison ? c : 0, attackFirst: true }
       return {
         hits: [a + p.momentum * b],
         spendMomentum: p.momentum,
@@ -273,6 +278,8 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
     case 'HO_MU':
       return { hits: hits(a, third && l ? 5 : 3), lunch: third && l ? 1 : 0 }
     case 'HO_PE':
+      if (rev)
+        return { hits: [a], lunch: l ? 1 : 0, block: l ? 5 : 0, nextStrike093: l ? 4 : 0, attackFirst: true }
       return {
         hits: [a],
         lunch: l ? 1 : 0,
@@ -314,6 +321,7 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
     case 'ET_MU':
       return { block: a, stop: turn === 2 }
     case 'ET_PE':
+      if (rev) return t && studied093(s, 'PE') ? { hits: [a, a], trust: 1, draw: 1 } : { hits: [a] }
       return t && p.momentum ? { hits: [a, a], spendMomentum: 1, trust: 1, draw: 1 } : { hits: [a] }
     case 'SO_KO':
       return r && draft ? { hits: [a + Math.min(b, draft.value)], trade: 1 } : { hits: [a] }
@@ -347,6 +355,8 @@ export function action07(s: CombatState, card: Card, e?: Enemy): Action07 {
     case 'SO_MU':
       return { hits: hits(a, r ? 3 : 2), trade: r ? 1 : 0, issue: r && third ? 1 : 0 }
     case 'SO_PE':
+      if (rev)
+        return { hits: [a], trade: r && many ? 1 : 0, others: r && many ? b : 0, nextStrike093: many ? 0 : 4 }
       return {
         hits: [a],
         trade: r && many ? 1 : 0,

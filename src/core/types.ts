@@ -356,6 +356,7 @@ export type Resource = Exclude<keyof Student, 'counter' | 'reserve' | Device>
 export interface Enemy {
   subject?: Subject07
   poison?: number
+  decline093?: { extra?: string; hold?: number; annals?: number[]; locker?: boolean }
   timeline?: [number, number]
   sheets?: number
   echo?: boolean
@@ -473,6 +474,7 @@ export interface CombatState {
   festival?: FestivalState
 }
 export interface Strike {
+  decline093?: 'natural' | 'repeat' | 'relic'
   relicId?: string
   mode?: Mode
   direct?: boolean
@@ -521,7 +523,7 @@ export type CombatEvent = {
       targetUid?: string
       waive?: boolean
     }
-  | { type: 'ADVANCED'; effect: string; amount?: number }
+  | { type: 'ADVANCED'; effect: string; amount?: number; before093?: number }
   | { type: 'RESOURCE_CHANGED'; resource: Resource; before: number | boolean; after: number | boolean }
   | { type: 'NOTE_CHANGED'; before: number; after: number; cycle: number }
   | { type: 'TRIGGERED'; cause: Cause; cycle?: number }
@@ -540,7 +542,7 @@ export type CombatEvent = {
   | { type: 'SPLIT'; pieces: Enemy[]; overkill: number }
   | { type: 'DUST'; status: 'pending' | 'cancelled' | 'applied' }
   | { type: 'RED_LINE'; uid: string; active: boolean }
-  | { type: 'BLOCK_GAINED'; amount: number; before: number; after: number }
+  | { type: 'BLOCK_GAINED'; immediate093?: true; amount: number; before: number; after: number }
   | ({ type: 'DAMAGE' } & Strike)
   | { type: 'DODGED'; hit: number; move?: Move }
   | { type: 'DRAW'; uid: string }

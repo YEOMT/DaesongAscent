@@ -1,3 +1,4 @@
+import { starters093 } from './unlock08'
 import { fusionByPair07, pairId07 } from '../content/catalog07'
 import { fusionByPair, pairId06 } from '../content/catalog06'
 import type { EncounterId, RunCard } from '../core'
@@ -77,7 +78,9 @@ const roster = (s: FestivalRun): readonly Subject07[] =>
   is08(s) ? s.candidates.filter((k) => s.unlock08.subjects.includes(k)) : is07(s) ? subjects07 : subjects06
 const starterIds = (s: FestivalRun, k: Subject07) =>
   is08(s)
-    ? (s.ruleset === 'run-0.9.2' ? starters092 : starters08)(k).filter((id) => s.unlockedCardIds.includes(id))
+    ? (s.ruleset === 'run-0.9.3' ? starters093 : s.ruleset === 'run-0.9.2' ? starters092 : starters08)(
+        k,
+      ).filter((id) => s.unlockedCardIds.includes(id))
     : is07(s)
       ? starterOptions07(k)
       : starterOptions06(k as Subject06)

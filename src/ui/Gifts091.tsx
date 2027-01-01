@@ -3,6 +3,7 @@ import { useState, useEffect, useEffectEvent } from 'react'
 import type { RunCard, CombatState, Command } from '../core'
 import { relics091 } from '../content/relics091'
 import { row09, regular09 } from '../content/cards09'
+import { regular093 } from '../content/cards093'
 import { regular092 } from '../content/cards092'
 import { price09, hpCost09 } from '../core/lesson09'
 import { giftOptions091, validUse091, newNames091 } from '../core/gifts091'
@@ -33,7 +34,8 @@ export function useGiftBack091(active: boolean, cancel: () => void) {
     }
   }, [active])
 }
-const regular = (ruleset?: string) => (ruleset === 'run-0.9.2' ? regular092 : regular09)
+const regular = (ruleset?: string) =>
+  ruleset === 'run-0.9.3' ? regular093 : ruleset === 'run-0.9.2' ? regular092 : regular09
 function flipped(c: RunCard, ruleset?: string) {
   const base = regular(ruleset)(c.id).cost
   return Math.max(0, 3 - base - (base - regular(ruleset)(c.id, c.upgrade).cost))
@@ -49,7 +51,9 @@ export function deckInfo091(id: string, deck: RunCard[], old: string[] = [], cas
     case 'B08':
       return deck.length + '장 → ' + (deck.length - 2) + '장'
     case 'B13': {
-      const delta = original.map((c) => flipped(c, ruleset) - regular(ruleset)(c.id, c.upgrade).cost)
+      const delta = original
+        .filter((c) => !regular(ruleset)(c.id).variableCost)
+        .map((c) => flipped(c, ruleset) - regular(ruleset)(c.id, c.upgrade).cost)
       const down = delta.filter((n) => n < 0).length
       return '비용 감소 ' + down + '장 · 증가 ' + delta.filter((n) => n > 0).length + '장'
     }
@@ -89,6 +93,11 @@ const details091: Record<string, string> = {
   B22: '이미 손에 있으면 할인만 받아요. 소멸한 카드는 되찾지 못해요.',
   B23: '여러 턴을 참아도 한 번만 더해요.',
   B24: '전설은 한 장까지만 골라요. 인턴이 예약한 카드는 따로 받아요.',
+}
+const special093: Record<string, string> = {
+  B07: '버저비터도 첫 손에 넣을 수 있어요. X 비용은 할인되지 않아요.',
+  B15: '점층법은 첫 타만 재생해요. 다른 소멸 카드와 전설·광역은 제외해요.',
+  B20: '버저비터도 보관할 수 있어요. X 비용은 할인되지 않아요.',
 }
 const instructions: Record<string, string> = {
   B07: '첫 손에 넣을 카드',
@@ -185,6 +194,7 @@ export function ExamGifts091({ s, send }: { s: Run091; send: (a: RunAction) => v
           title={instructions[pick] + ' · ' + uids.length + '/' + giftCount091(s, pick)}
           close={() => select(undefined)}
         >
+          {s.ruleset === 'run-0.9.3' && special093[pick] && <p>{special093[pick]}</p>}
           {pick === 'B22' && s.floor === 20 && <p>21층에서 받은 첫 카드와 짝을 이룹니다.</p>}
           <CardPick091
             ruleset={s.ruleset}
@@ -218,11 +228,15 @@ export function ExamGifts091({ s, send }: { s: Run091; send: (a: RunAction) => v
             </strong>
             <p>{relics091[info].effect}</p>
             <p className="tradeoff091">{relics091[info].cost}</p>
-            <p>{details091[info]}</p>
+            <p>
+              {s.ruleset === 'run-0.9.3'
+                ? (special093[info] ?? details091[info]?.replace('독', '쇠퇴'))
+                : details091[info]}
+            </p>
             {info === 'B13' && (
               <ul>
                 {s.deck
-                  .filter((c) => row09[c.id] && !c.temporary)
+                  .filter((c) => row09[c.id] && !c.temporary && !regular(s.ruleset)(c.id).variableCost)
                   .map((c) => {
                     const cost = regular(s.ruleset)(c.id, c.upgrade).cost
                     return (

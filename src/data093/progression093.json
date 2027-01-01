@@ -1,0 +1,441 @@
+{
+  "base": "0972f449d0721034f48c2f20146c821ebb0f451f",
+  "version": "0.9.3",
+  "freeSubjects": [
+    "KO",
+    "EN",
+    "MA",
+    "SO",
+    "SC"
+  ],
+  "mapChoices": 3,
+  "starterDeck": {
+    "BA01": 3,
+    "BA02": 3,
+    "BA03": 1
+  },
+  "enroll": {
+    "1": 1,
+    "21": 1,
+    "41": 1,
+    "61": 2
+  },
+  "majorFloor": 81,
+  "teacher": [
+    20,
+    40,
+    60,
+    80
+  ],
+  "lastFloor": 100,
+  "firstPairs": {
+    "SC04": "SC02",
+    "SC05": "SC10",
+    "SC11": "SC14",
+    "SO01": "SO04",
+    "SO02": "SO05",
+    "SO03": "SO06",
+    "PE05": "PE04",
+    "PE06": "PE10",
+    "PE11": "PE14",
+    "HI01": "HI04",
+    "HI02": "HI05",
+    "HI03": "HI06",
+    "KO01": "KO04",
+    "KO02": "KO05",
+    "KO03": "KO06",
+    "EN04": "EN11",
+    "EN05": "EN10",
+    "EN06": "EN12",
+    "MA01": "MA04",
+    "MA02": "MA05",
+    "MA03": "MA06"
+  },
+  "nodes": {
+    "SO": [
+      null,
+      0
+    ],
+    "PE": [
+      "SO.common",
+      7
+    ],
+    "HO": [
+      "SO.advanced",
+      14
+    ],
+    "SO.relic": [
+      "SO.common",
+      7
+    ],
+    "PE.common": [
+      "PE",
+      3
+    ],
+    "PE.advanced": [
+      "PE.common",
+      6
+    ],
+    "PE.rare": [
+      "PE.advanced",
+      10
+    ],
+    "PE.legendary": [
+      "PE.rare",
+      18
+    ],
+    "HI": [
+      "SC.advanced",
+      16
+    ],
+    "HI.common": [
+      "HI",
+      3
+    ],
+    "HI.advanced": [
+      "HI.common",
+      6
+    ],
+    "HI.rare": [
+      "HI.advanced",
+      10
+    ],
+    "HI.legendary": [
+      "HI.rare",
+      18
+    ],
+    "KO": [
+      null,
+      0
+    ],
+    "KO.common": [
+      "KO",
+      3
+    ],
+    "KO.advanced": [
+      "KO.common",
+      6
+    ],
+    "KO.rare": [
+      "KO.advanced",
+      10
+    ],
+    "KO.legendary": [
+      "KO.rare",
+      18
+    ],
+    "EN": [
+      null,
+      0
+    ],
+    "EN.common": [
+      "EN",
+      3
+    ],
+    "EN.advanced": [
+      "EN.common",
+      6
+    ],
+    "EN.rare": [
+      "EN.advanced",
+      10
+    ],
+    "EN.legendary": [
+      "EN.rare",
+      18
+    ],
+    "MA": [
+      null,
+      0
+    ],
+    "MA.common": [
+      "MA",
+      3
+    ],
+    "MA.advanced": [
+      "MA.common",
+      6
+    ],
+    "MA.rare": [
+      "MA.advanced",
+      10
+    ],
+    "MA.legendary": [
+      "MA.rare",
+      18
+    ]
+  },
+  "pool": {
+    "SO": {
+      "base": [
+        "SO01",
+        "SO02",
+        "SO03",
+        "SO04",
+        "SO05",
+        "SO06"
+      ],
+      "일반": [
+        "SO07",
+        "SO15"
+      ],
+      "고급": [
+        "SO08",
+        "SO09",
+        "SO10",
+        "SO11",
+        "SO16",
+        "SO17"
+      ],
+      "희귀": [
+        "SO12",
+        "SO13",
+        "SO18"
+      ],
+      "전설": [
+        "SO14",
+        "SO19",
+        "SO20"
+      ]
+    },
+    "SC": {
+      "base": [
+        "SC02",
+        "SC04",
+        "SC05",
+        "SC10",
+        "SC11",
+        "SC14"
+      ],
+      "일반": [
+        "SC03",
+        "SC06",
+        "SC09"
+      ],
+      "고급": [
+        "SC07",
+        "SC08",
+        "SC15",
+        "SC17",
+        "SC18"
+      ],
+      "희귀": [
+        "SC01",
+        "SC13",
+        "SC16",
+        "SC19"
+      ],
+      "전설": [
+        "SC12",
+        "SC20"
+      ]
+    },
+    "PE": {
+      "base": [
+        "PE05",
+        "PE06",
+        "PE11",
+        "PE04",
+        "PE10",
+        "PE14"
+      ],
+      "일반": [
+        "PE01",
+        "PE07",
+        "PE09",
+        "PE16"
+      ],
+      "고급": [
+        "PE03",
+        "PE12",
+        "PE13",
+        "PE15"
+      ],
+      "희귀": [
+        "PE02",
+        "PE17",
+        "PE18",
+        "PE19"
+      ],
+      "전설": [
+        "PE08",
+        "PE20"
+      ]
+    },
+    "HI": {
+      "base": [
+        "HI01",
+        "HI02",
+        "HI03",
+        "HI04",
+        "HI05",
+        "HI06"
+      ],
+      "일반": [
+        "HI07",
+        "HI15"
+      ],
+      "고급": [
+        "HI08",
+        "HI09",
+        "HI10",
+        "HI11",
+        "HI16",
+        "HI17"
+      ],
+      "희귀": [
+        "HI12",
+        "HI13",
+        "HI18",
+        "HI19"
+      ],
+      "전설": [
+        "HI14",
+        "HI20"
+      ]
+    },
+    "KO": {
+      "base": [
+        "KO01",
+        "KO02",
+        "KO03",
+        "KO04",
+        "KO05",
+        "KO06"
+      ],
+      "일반": [
+        "KO07",
+        "KO11",
+        "KO15"
+      ],
+      "고급": [
+        "KO08",
+        "KO09",
+        "KO10",
+        "KO16",
+        "KO17"
+      ],
+      "희귀": [
+        "KO12",
+        "KO13",
+        "KO18",
+        "KO19"
+      ],
+      "전설": [
+        "KO14",
+        "KO20"
+      ]
+    },
+    "EN": {
+      "base": [
+        "EN06",
+        "EN05",
+        "EN04",
+        "EN12",
+        "EN10",
+        "EN11"
+      ],
+      "일반": [
+        "EN01",
+        "EN09",
+        "EN13",
+        "EN15"
+      ],
+      "고급": [
+        "EN07",
+        "EN14",
+        "EN16",
+        "EN17"
+      ],
+      "희귀": [
+        "EN02",
+        "EN08",
+        "EN18",
+        "EN19"
+      ],
+      "전설": [
+        "EN03",
+        "EN20"
+      ]
+    },
+    "MA": {
+      "base": [
+        "MA01",
+        "MA02",
+        "MA03",
+        "MA04",
+        "MA05",
+        "MA06"
+      ],
+      "일반": [
+        "MA07",
+        "MA15"
+      ],
+      "고급": [
+        "MA08",
+        "MA09",
+        "MA10",
+        "MA11",
+        "MA16",
+        "MA17"
+      ],
+      "희귀": [
+        "MA12",
+        "MA13",
+        "MA18",
+        "MA19"
+      ],
+      "전설": [
+        "MA14",
+        "MA20"
+      ]
+    }
+  },
+  "soRelic": [
+    "R46",
+    "R47",
+    "R48",
+    "R70",
+    "R77"
+  ],
+  "legacy": {
+    "PE": "preserve",
+    "HO": "if owned",
+    "SO_refundLP_once": 28,
+    "SO19": "legendary rolls only if legacy SO.rare or current SO.legendary"
+  },
+  "research": {
+    "cards": 309,
+    "activeRelics": 109,
+    "max": 418
+  },
+  "heatCap": 5,
+  "passiveCool": 1,
+  "tradeCap": 3,
+  "marketPrice": 3,
+  "exams": {
+    "floor": 20,
+    "submitFirst": 3,
+    "period": 4,
+    "successNextTurn": [
+      6
+    ],
+    "failNextTurn": [
+      20,
+      20,
+      20
+    ]
+  },
+  "risk093": {
+    "KO10": "고급",
+    "KO13": "희귀",
+    "MA13": "희귀",
+    "MA16": "고급",
+    "EN02": "희귀",
+    "EN07": "고급",
+    "HI12": "희귀",
+    "HI16": "고급",
+    "PE03": "고급",
+    "PE19": "희귀"
+  }
+}

@@ -354,7 +354,10 @@ export function Campus05({ s, send, expose }: Actions05) {
                     Math.min(
                       80 - s.hp,
                       nurse
-                        ? (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2') && s.relics.includes('B05')
+                        ? (s.ruleset === 'run-0.9.1' ||
+                            s.ruleset === 'run-0.9.2' ||
+                            s.ruleset === 'run-0.9.3') &&
+                          s.relics.includes('B05')
                           ? 6
                           : 12
                         : 8,

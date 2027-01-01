@@ -4,6 +4,7 @@ export { majorOptions, bellPair } from './major07'
 export { eligible09, isTrial09 } from './eligibility09'
 export {
   start092,
+  start093,
   start091,
   start09,
   start08,

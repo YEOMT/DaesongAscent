@@ -40,7 +40,7 @@ function ResultMark({ ok }: { ok?: boolean }) {
 
 // Reserve the same track on every turn of the first exam. Only the contents change.
 export function ExamStrip08({ s, aimUid }: { s: CombatState; aimUid?: string }) {
-  if (s.exam09) return <ExamStrip09 exam={s.exam09} turn={s.turn} />
+  if (s.exam09) return <ExamStrip09 current={s.ruleset === 'run-0.9.3'} exam={s.exam09} turn={s.turn} />
   if (s.ruleset !== runRuleset08 || s.config.encounter !== 'EXAM' || s.runConfig?.period !== 20) return null
   const e = s.enemies[0]
   const numbers = examNumbers08(s)

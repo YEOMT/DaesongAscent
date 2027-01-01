@@ -1,3 +1,4 @@
+import revision from '../../data093/exams093.json'
 import { passed09, type Exam09 } from '../../core/exam09'
 import updates from '../../data092/exams092.json'
 import exams from '../../data09/exams.json'
@@ -19,7 +20,7 @@ const icons = {
   ET: 'et07',
 }
 
-function progress(q: Exam09) {
+function progress(q: Exam09, current?: boolean) {
   const v = (k: keyof Exam09['facts']) => q.facts[k] ?? 0
   switch (q.code) {
     case 'KO':
@@ -41,9 +42,9 @@ function progress(q: Exam09) {
         )
       return '지불 ' + v('paidLife') + (v('spentHeat') ? '/2' : '/4') + ' · 열 사용 ' + v('spentHeat') + '/1'
     case 'HI':
-      return '자연 독 ' + v('poisonTurns') + '/2'
+      return (current ? '쇠퇴 ' : '자연 독 ') + v('poisonTurns') + '/2'
     case 'PE':
-      return '단발 ' + v('maxSportsHit') + '/12'
+      return (current ? '한 타 ' : '단발 ') + v('maxSportsHit') + '/12'
     case 'TE':
       return '장치 또는 가공품 ' + (v('deviceProc') + v('craftedUsed')) + '/1'
     case 'AR':
@@ -61,8 +62,29 @@ function progress(q: Exam09) {
   }
 }
 
-export function ExamStrip09({ exam: q, turn }: { exam: Exam09; turn: number }) {
+export function ExamStrip09({ exam: q, turn, current }: { current?: boolean; exam: Exam09; turn: number }) {
   const p = q.pending
+  const course = current && revision.find((e) => e.code === q.code)
+  if (course)
+    return (
+      <div className="exam-hint08 exam09" role="status" aria-atomic="true">
+        <div className="exam-row081" title={course.check}>
+          {' '}
+          <Glyph icon={icons[q.code]} />
+          {p ? (
+            <>
+              <b className="stamp093" data-ok={p.ok}>
+                {p.ok ? '통과' : '미달'}
+              </b>
+              <Glyph icon="attack" />
+              <b>{p.ok ? '6' : '20×3'}</b>
+            </>
+          ) : (
+            <b data-ok={passed09(q)}>{progress(q, true)}</b>
+          )}
+        </div>
+      </div>
+    )
   const date = turn % 4 === 3 ? '이번 턴 제출' : '제출까지 ' + (3 - (turn % 4)) + '턴'
   const title =
     q.science092 || q.society092 ? updates.find((row) => row.code === q.code)!.line : exams[q.code].line
@@ -77,7 +99,7 @@ export function ExamStrip09({ exam: q, turn }: { exam: Exam09; turn: number }) {
           <>
             {turn === 1 && <span className="quote09">{title}</span>}
             {turn > 4 && !q.backupSpent && q.threeBasics && <span className="quote09">보충 답안</span>}
-            <b data-ok={passed09(q)}>{progress(q)}</b>
+            <b data-ok={passed09(q)}>{progress(q, current)}</b>
             <span className="date09">{date}</span>
             <span className="warning09">미달 20×3</span>
           </>

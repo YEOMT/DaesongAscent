@@ -1,3 +1,4 @@
+import { canHistory093, historyCard093, endHistory093 } from './history093'
 import { ordinaryProc091 } from './ordinary091'
 import { basic09, row09 } from '../content/cards09'
 import { actorOrder06 } from './exam06'
@@ -45,6 +46,7 @@ export function canRespond09(s: CombatState, id: string, e?: Enemy, uid = '') {
     p = s.student,
     log = records(e),
     poison = e?.poison ?? 0
+  if (s.ruleset === 'run-0.9.3' && id.startsWith('HI')) return canHistory093(s, id, e)
   if (promises.has(id) && d.promise) return false
   if (d.trust < (trustCost[id] ?? 0)) return false
   switch (id) {
@@ -54,9 +56,11 @@ export function canRespond09(s: CombatState, id: string, e?: Enemy, uid = '') {
     case 'EN06':
       return p.block > 0
     case 'EN07':
-      return firstAttack(s) > p.block
+      return firstAttack(s) > (s.ruleset === 'run-0.9.3' ? 0 : p.block)
+    case 'EN11':
+      return s.ruleset !== 'run-0.9.3' || !l.bank.waiting093
     case 'EN12':
-      return l.lastBlock >= 2
+      return s.ruleset === 'run-0.9.3' || l.lastBlock >= 2
     case 'EN14':
       return transferable(s) > 0
     case 'EN18':
@@ -125,7 +129,11 @@ function historyCard(a: Actions09, id: string, target?: Enemy) {
     }
   }
   const erased = (amount = 0) => {
-    if ((s.ruleset !== 'run-0.9.1' && s.ruleset !== 'run-0.9.2') || s.phase === 'WON' || s.phase === 'LOST')
+    if (
+      (s.ruleset !== 'run-0.9.1' && s.ruleset !== 'run-0.9.2' && s.ruleset !== 'run-0.9.3') ||
+      s.phase === 'WON' ||
+      s.phase === 'LOST'
+    )
       return
     if (amount > 0 && s.hand.length < 9 && (s.draw.length || s.discard.length) && ordinaryProc091(a, 'R39'))
       a.draw(1)
@@ -223,6 +231,7 @@ function historyCard(a: Actions09, id: string, target?: Enemy) {
 // All replays bypass this function. Recording, decay and the exam therefore
 // see exactly one natural tick per enemy, including when HI20 is active.
 export function poison09(a: Actions09) {
+  if (a.s.ruleset === 'run-0.9.3') return endHistory093(a)
   const { s } = a,
     bank = s.lesson09!.bank
   for (const e of s.enemies) {
@@ -303,6 +312,7 @@ export function close09(a: Actions09) {
     if (id === 'ET07') a.nextDraw(-1)
     return
   }
+  if (s.ruleset === 'run-0.9.3' && s.enemies.some((e) => e.hp && e.poison)) l.turn.historyAtPromise093 = 1
   l.bank.kept = s.turn
   fact09(s, 'promiseTurns')
   a.trust(
@@ -337,8 +347,10 @@ export function respondCard09(a: Actions09, id: string, e?: Enemy) {
     l = s.lesson09!,
     t = l.turn,
     p = s.student,
-    block = p.block
-  if (id.startsWith('HI')) return historyCard(a, id, e)
+    block = p.block,
+    revised = s.ruleset === 'run-0.9.3',
+    up = s.cards[a.uid]?.upgrade || 0
+  if (id.startsWith('HI')) return s.ruleset === 'run-0.9.3' ? historyCard093(a, id, e) : historyCard(a, id, e)
   if (promises.has(id)) return pledge(a, id)
   if (trustCost[id]) {
     a.trust(-trustCost[id])
@@ -363,7 +375,7 @@ export function respondCard09(a: Actions09, id: string, e?: Enemy) {
             : Math.floor(block / 2)
       a.spendBlock(paid)
       a.hit(paid * (id === 'EN06' ? 1 : 2), e)
-      if (paid > 0 && (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2')) {
+      if (paid > 0 && (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3')) {
         const refund = ordinaryProc091(a, 'R07') ? 5 : 0
         if (refund) a.block(refund, false)
         if (paid >= 8 && ordinaryProc091(a, 'SP_EN')) a.delay(Math.min(8, paid - refund))
@@ -371,16 +383,22 @@ export function respondCard09(a: Actions09, id: string, e?: Enemy) {
       break
     }
     case 'EN05':
-      add('EN05' + e!.instanceId, 7)
+      add('EN05' + e!.instanceId, revised ? 8 + 3 * up : 7)
       break
     case 'EN07':
-      a.block(Math.min(9, firstAttack(s) - block))
+      a.block(revised ? Math.min(12 + 4 * up, firstAttack(s)) : Math.min(9, firstAttack(s) - block))
       break
     case 'EN09':
       a.block(7)
       break
     case 'EN12':
-      a.block(Math.min(8, Math.floor(l.lastBlock / 2)))
+      a.block((revised ? 4 + 2 * up : 0) + Math.min(8, Math.floor(l.lastBlock / 2)))
+      break
+    case 'EN11':
+      if (revised) {
+        l.bank.waiting093 = 10 + 4 * up
+        l.waitingUid093 = a.uid
+      } else add(id)
       break
     case 'EN14': {
       const carry = Math.min(t['up/EN14'] ? 7 : 5, transferable(s))
@@ -479,7 +497,7 @@ export function afterHit09(
   if (!e.hp || !s.student.hp || raw <= 0) return
   const counter = (id: string, n: number) => {
     if (!n || !e.hp) return
-    const uid = s.played.find((u) => s.cards[u]?.id === id)
+    const uid = (id === 'EN11' && s.lesson09?.waitingUid093) || s.played.find((u) => s.cards[u]?.id === id)
     a.auto(e, n, 'counter', uid)
     fact09(s, 'counter')
     if (t.EN19) {
@@ -490,6 +508,12 @@ export function afterHit09(
   if (dodged) {
     if (t.muted) counter('EN20', Math.min(30, raw * 2))
     delete t.muted
+    const l = s.lesson09!
+    if (l.bank.waiting093) {
+      counter('EN11', l.bank.waiting093)
+      delete l.bank.waiting093
+      delete l.waitingUid093
+    }
     if (t.EN11) counter('EN11', 10 * t.EN11)
     delete t.EN11
     return

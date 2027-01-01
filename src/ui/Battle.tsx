@@ -391,6 +391,7 @@ export function Battle(props: Props) {
         s.ruleset === runRuleset09 ||
         s.ruleset === 'run-0.9.1' ||
         s.ruleset === 'run-0.9.2' ||
+        s.ruleset === 'run-0.9.3' ||
         undefined
       }
       data-gifts={!!s.gifts091 || undefined}

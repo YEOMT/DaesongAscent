@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import pool from '../../data08/pool.json'
 import research from '../../data08/research.json'
 import { gifts091 } from '../../content/relics091'
-import { activeRelics092, relics092 } from '../../content/relics092'
+import { activeRelics092 } from '../../content/relics092'
+import { relics093 as relics092 } from '../../content/relics093'
+import update from '../../data093/progression093.json'
 import progression from '../../data092/progression092.json'
 import unlocks from '../../data091/unlocks091.json'
 import { capacity092, visible08, type Study08 } from '../../run/study08'
@@ -23,9 +25,10 @@ import {
   type StudyProps08,
 } from './StudyArt08'
 
-import { rules092 as rules } from '../../run/types'
+const rules = 'run-0.9.3'
 type Course = (typeof courses08)[number]
 const courseIds = (key: Course) => {
+  if (key in update.pool) return Object.values(update.pool[key as keyof typeof update.pool]).flat()
   if (key === 'SO' || key === 'SC') return Object.values(progression.pool[key]).flat()
   const s = pool.subjects[key]
   return [...s.base, ...s.common, ...s.advanced, ...s.rare, ...s.legendary]

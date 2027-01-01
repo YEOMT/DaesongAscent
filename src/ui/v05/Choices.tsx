@@ -1,3 +1,4 @@
+import { fusion093 } from '../../content/fusion093'
 import { hasGifts, relicListing } from '../v09/revision'
 import { is08 } from '../../run'
 import { useRef, useState, useEffect, useId, type ReactNode, type PointerEvent } from 'react'
@@ -409,7 +410,7 @@ export function Links05({
             onClick={() => change?.(id)}
           >
             <b>{cardUI[id].subject}</b>
-            {pairs07[id].link}
+            {s.ruleset === 'run-0.9.3' ? (fusion093[id]?.link ?? pairs07[id].link) : pairs07[id].link}
           </button>
         ))}
         {change && (

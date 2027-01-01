@@ -1,3 +1,4 @@
+import { relics093 } from '../content/relics093'
 import { tier092 } from './reward06'
 import { relics092 } from '../content/relics092'
 import { is091 } from './types'
@@ -106,7 +107,9 @@ function eligible(s: PageRun, id: EventId05, spending: boolean) {
         s.won >= 400 &&
         upgrades() &&
         availableCards05(s).some((id) =>
-          s.ruleset === 'run-0.9.2' ? tier092(s, id) === '전설' : legendary05(id),
+          s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3'
+            ? tier092(s, id) === '전설'
+            : legendary05(id),
         )
       )
     case 'E34':
@@ -241,7 +244,8 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
     expose(s, [key])
     items.push(
       is091(s)
-        ? (s.ruleset === 'run-0.9.2' ? relics092 : relics091)[key].name
+        ? (s.ruleset === 'run-0.9.3' ? relics093 : s.ruleset === 'run-0.9.2' ? relics092 : relics091)[key]
+            .name
         : (relics04.find((r) => r.id === key)?.name ?? relics07[key].name),
     )
   }
@@ -355,7 +359,9 @@ export function settleEvent(s: PageRun, r: Room05, targetUid?: string, award?: s
               s,
               'legendary',
               availableCards05(s).filter((id) =>
-                s.ruleset === 'run-0.9.2' ? tier092(s, id) === '전설' : legendary05(id),
+                s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3'
+                  ? tier092(s, id) === '전설'
+                  : legendary05(id),
               ),
               1,
             )[0],

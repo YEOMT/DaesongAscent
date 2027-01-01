@@ -1,5 +1,6 @@
 import { playSociety092, startSocietyTurn092, reserveDiscard092, societyCard092 } from './society092'
 import { basic09, paint09, row09, stronger09 } from '../content/cards09'
+import { takeBoost093 } from './history093'
 import { Ordinary091, ordinaryProc091 } from './ordinary091'
 import { fact09 } from './exam09'
 import { move, draw } from './setup'
@@ -59,7 +60,7 @@ export class LessonBattle {
         }
       },
     }
-    if (port.s.ruleset === 'run-0.9.1' || port.s.ruleset === 'run-0.9.2')
+    if (port.s.ruleset === 'run-0.9.1' || port.s.ruleset === 'run-0.9.2' || port.s.ruleset === 'run-0.9.3')
       this.ordinary = new Ordinary091(this.a)
   }
   get s() {
@@ -101,6 +102,7 @@ export class LessonBattle {
   }
   private discount(u: string, n = 1) {
     const s = this.s
+    if (s.ruleset === 'run-0.9.3' && s.cards[u].id === 'PE08') return
     s.cards = { ...s.cards, [u]: { ...s.cards[u], discount: (s.cards[u].discount || 0) + n } }
   }
   private pull(n: number) {
@@ -161,7 +163,13 @@ export class LessonBattle {
     this.ordinary.start(card.cost, card.kind === 'ATTACK')
   }
   fusionHit091(n: number, area: boolean) {
-    if (!this.ordinary || this.s.gifts091?.current?.replay) return n
+    if (!this.ordinary) return n
+    if (this.s.ruleset === 'run-0.9.3') {
+      n += this.k.strength093 || 0
+      if (this.t.fusionHit093) return n
+      this.t.fusionHit093 = 1
+      n += this.volley093(!area && !this.t.multi093) + takeBoost093(this.s)
+    } else if (this.s.gifts091?.current?.replay) return n
     return this.ordinary.firstHit(n, area)
   }
   fusionFinish091(card: Card, discount: number) {
@@ -217,7 +225,10 @@ export class LessonBattle {
     if (i < 0) return
     const r = this.l.stored.splice(i, 1)[0]
     if (this.s.hand.length < 9) {
-      this.recover(u, r.off)
+      if (r.kind === 'PE15') {
+        this.recover(u)
+        add(this.t, 'pass093/' + u, r.off)
+      } else this.recover(u, r.off)
       this.l.stash.push(u)
     } else move(this.s, this.a.events, 'exhaust', 'discard', this.s.exhaust.indexOf(u))
   }
@@ -260,17 +271,31 @@ export class LessonBattle {
   private split(n: number, count: number, plus: number) {
     return Array.from({ length: count }, (_, i) => Math.floor(n / count) + (i ? 0 : n % count) + plus)
   }
+  private volley093(single: boolean) {
+    return take(this.t, 'receive093') + (single ? take(this.t, 'toss093') : 0)
+  }
   private attack(amounts: number[], enemy?: Enemy, area = false) {
     const { l, s, t, id, record, a } = this,
       single = !area && amounts.length === 1
     if (!amounts.length) return 0
     let contacts = 0
+    const rev = s.ruleset === 'run-0.9.3'
+    const split093 = single && ((id.startsWith('MA') && t.MA08) || t.AR05 || t.MU16)
+    const attackBonus = rev ? take(t, 'bonus') : 0
+    const strength = (l.bank.strength093 || 0) * (id === 'PE14' ? 3 : 1) + attackBonus
+    const volley = rev ? this.volley093(single && !split093 && l.paint !== 'AR02' && id !== 'ET13') : 0
+    const firstOnly = volley + takeBoost093(s)
     const sports = !!(t.PE02 || t.PE05)
     const reaction = take(t, 'SC05')
-    let n = amounts[0] + reaction + take(t, 'KO09/' + this.uid) + take(t, 'bonus')
+    let n =
+      amounts[0] +
+      (split093 ? 0 : strength + firstOnly) +
+      reaction +
+      take(t, 'KO09/' + this.uid) +
+      take(t, 'bonus')
     // A shared AOE value must not spread a first-target relic across enemies.
     const bonus = !basic09(id) && !record.attack && this.ordinary ? this.ordinary.preBonus() : 0
-    let following = n - (l.science092 ? reaction : 0)
+    let following = n - firstOnly - (l.science092 ? reaction : 0)
     n += bonus
     if (id.startsWith('SC') && take(t, 'SC16')) {
       const scale = t['up/SC16'] ? 1.75 : 1.5
@@ -318,17 +343,35 @@ export class LessonBattle {
         if (!e.hp || !active(s)) break
         const firstHit = !i && !record.attack
         let damage =
-          area && (bonus || (l.science092 && reaction)) && !firstHit && !i
+          area && (bonus || firstOnly || (l.science092 && reaction)) && !firstHit && !i
             ? following
             : value + (spread && !other.length && (!i || dots) ? 2 : 0)
+        if (split093 || i) damage += strength + (!i ? firstOnly : 0)
         if (firstHit) {
           if (this.ordinary) damage = this.ordinary.firstHit(damage, area || id === 'ET13')
           record.attack = damage
           record.target = e.instanceId
         }
-        if (id.startsWith('PE') || (sports && basic09(id))) fact09(s, 'maxSportsHit', damage)
+        if (!rev && (id.startsWith('PE') || (sports && basic09(id)))) fact09(s, 'maxSportsHit', damage)
         const before = e.hp
+        const start = a.events.length
         a.direct(e, damage, i + 1)
+        if (
+          rev &&
+          physical09(s, this.uid) &&
+          (id.startsWith('PE') || (basic09(id) && (l.bank.strength093 || (!i && volley))))
+        ) {
+          const event = a.events
+            .slice(start)
+            .find((evt) => evt.type === 'DAMAGE' && evt.direct && evt.target === e.instanceId)
+          if (event?.type === 'DAMAGE') {
+            fact09(s, 'maxSportsHit', event.raw)
+            if (id.startsWith('PE') && event.raw >= 20 && ordinaryProc091(a, 'SP_PE')) {
+              a.nextEnergy(1)
+              a.nextDraw(1)
+            }
+          }
+        }
         if (!i) contacts++
         this.ordinary?.afterHit(
           e,
@@ -710,6 +753,93 @@ export class LessonBattle {
     }
     this.essay()
   }
+  private sports093(card: Card, up: number) {
+    const { s, l, a, t, k, p, id, target: e } = this
+    const pick = l.society092!.answers?.[0]
+    delete l.society092!.answers
+    switch (id) {
+      case 'PE01':
+        a.hit(Math.floor((p.maxHp * (20 + up * 5)) / 100))
+        break
+      case 'PE02':
+        a.hit(Math.floor((p.maxHp * (25 + up * 5)) / 100))
+        a.block(10)
+        break
+      case 'PE03':
+        a.block(7 + up * 3)
+        add(t, 'receive093', 3)
+        break
+      case 'PE04':
+        a.hit(20 + up * 5)
+        a.change('attackLocked', true)
+        break
+      case 'PE05':
+        add(t, 'toss093', 6 + up * 3)
+        break
+      case 'PE06':
+        this.strip(e!, 12)
+        a.hit(6 + up * 3)
+        break
+      case 'PE07':
+        a.block(5 + up * 3)
+        add(k, 'strength093')
+        break
+      case 'PE08':
+        a.hit(card.cost * (13 + up * 2))
+        break
+      case 'PE09':
+        a.hit(9 + up * 3)
+        break
+      case 'PE10':
+        a.hit(e!.block ? 8 : 14 + up * 4)
+        break
+      case 'PE11':
+        add(k, 'strength093', 2 + up)
+        break
+      case 'PE12':
+        t.dodge093 = Math.max(t.dodge093 || 0, 1 + up)
+        break
+      case 'PE13':
+        add(t, 'pass093/' + pick!, 1 + up)
+        break
+      case 'PE14':
+        a.hit(12 + up * 4)
+        break
+      case 'PE15':
+        this.store(pick!, 1 + up, 'PE15')
+        break
+      case 'PE16':
+        a.hit(17 + up * 4)
+        break
+      case 'PE17':
+        this.recover(pick!)
+        add(t, 'pass093/' + pick!, 1 + up)
+        break
+      case 'PE18': {
+        const start = a.events.length
+        a.hit(22 + up * 6)
+        if (!e!.hp && active(s)) {
+          const event = a.events
+            .slice(start)
+            .findLast((evt) => evt.type === 'DAMAGE' && evt.direct && evt.target === e!.instanceId)
+          const next = this.live[0]
+          if (next && event?.type === 'DAMAGE') {
+            const excess = event.raw - event.disrupted - event.blocked - event.damage - (event.reduced || 0)
+            if (excess > 0) a.auto(next, excess, 'machine', this.uid)
+          }
+        }
+        break
+      }
+      case 'PE19':
+        a.hit(18)
+        break
+      case 'PE20':
+        this.attack([p.hp * 2 <= p.maxHp ? 44 + 10 * up : 22], undefined, true)
+        break
+      default:
+        throw Error('Unknown sports card ' + id)
+    }
+  }
   play(c: PlayCommand, card: Card, base: number, extra: number, discount = 0) {
     const { s, l, a, t, k, p } = this,
       { uid } = c,
@@ -726,24 +856,29 @@ export class LessonBattle {
       prev = l.records.at(-1),
       first = !prev
     t.actualBeat = b
+    const xCost = s.ruleset === 'run-0.9.3' && id === 'PE08'
     const x = l.expression.at(-2)!,
       y = l.expression.at(-1)!,
       z =
         id === 'MA12' || (c.repeat091 && this.ordinary && ordinaryProc091(a, 'R32'))
           ? y
-          : base + (l.shifted[uid] || 0)
+          : xCost
+            ? card.cost
+            : base + (l.shifted[uid] || 0)
     const ba = basic09(id),
       subject = subject09(s, uid)
-    const saved = s.festival!.saved - (s.gifts091 ? discount : base - card.cost)
+    const revised = s.ruleset === 'run-0.9.3'
+    const saved = s.festival!.saved - (revised ? 0 : s.gifts091 ? discount : base - card.cost)
     const hp = hpCost09(s, id),
       heat = p.heat,
       m = p.momentum,
       comeback = p.hp * 2 <= p.maxHp || (p.lastLoss || 0) >= 8
-    const beforeBlock = s.festival!.gained
+    const beforeBlock = s.festival!.gained,
+      firstEvent = a.events.length
     const paidInstallation = !!device09[id] && (id === 'TE02' ? p.parts > 0 : parts09[id] > 0)
     const lunch = s.dawn!.lunch
     this.ordinary?.start(card.cost, card.kind === 'ATTACK')
-    if (extra) t.bonus = extra
+    if (extra && (s.ruleset !== 'run-0.9.3' || card.kind === 'ATTACK')) t.bonus = extra
     if (third && physical09(s, uid)) fact09(s, 'thirdBeatPlayed')
     if (physical09(s, uid) && l.stash.includes(uid)) fact09(s, 'storedUsed')
     if (row09[id]?.cost === 0 || (l.science092 && id === 'SC16')) t['up/' + id] = up
@@ -760,10 +895,13 @@ export class LessonBattle {
       }
     }
     if (parts09[id]) this.change('parts', -parts09[id])
-    if (momentum09[id]) this.change('momentum', -momentum09[id])
+    if (s.ruleset !== 'run-0.9.3' && momentum09[id]) this.change('momentum', -momentum09[id])
     if (!l.society092 && trade09[id]) a.credit(-trade09[id])
     if (subject === 'SC') delete t.SC17
-    if (subject === 'MA' && card.kind === 'ATTACK') delete t.MA12
+    if (subject === 'MA' && card.kind === 'ATTACK') {
+      delete t.MA12
+      delete t.exchange093
+    }
     if (ba) {
       delete t.MU04
       delete t.MU17
@@ -773,10 +911,10 @@ export class LessonBattle {
         fact09(s, 'trade')
       }
     }
-    if (third && original09(s, uid) && subject !== 'MU') delete t.MU19
-    if (subject && subject !== 'SO' && take(t, 'transfer')) fact09(s, 'trade')
-    delete t.nextOff
-    const free = t.ET14
+    if (!xCost && third && original09(s, uid) && subject !== 'MU') delete t.MU19
+    if (!xCost && subject && subject !== 'SO' && take(t, 'transfer')) fact09(s, 'trade')
+    if (!xCost) delete t.nextOff
+    const free = !xCost && t.ET14
     if (t.MU13) t.MU13--
     else l.beat = next(l.beat)
     const records = l.records.slice(-2)
@@ -801,7 +939,13 @@ export class LessonBattle {
     if (id === 'MA17') t.MA17 = y === 1 ? 2 : 1
     if (id === 'MU06') t.MU06 = Number(third)
     if (ba) this.playBasic(card)
-    else if (l.society092 && societyCard092(id))
+    else if (s.ruleset === 'run-0.9.3' && id.startsWith('PE')) this.sports093(card, up)
+    else if (revised && id === 'KO06') {
+      const u = l.society092!.answers![0]
+      delete l.society092!.answers
+      l.returned.push(u)
+      this.recover(u, 2 + up)
+    } else if (l.society092 && societyCard092(id))
       playSociety092(a, (u) => {
         this.discard(u)
         this.discarded091([u], false)
@@ -830,8 +974,9 @@ export class LessonBattle {
           this.attack(Array(Math.min(5, 2 + (t.extra || 0))).fill(2))
           break
         case 'KO05':
-          if (l.lastBlock) hit(6)
+          if (l.lastBlock) hit(6 + (revised ? 3 * up : 0))
           else a.block(3)
+          if (revised) draw(1)
           break
         case 'KO07':
           if (s.hand.length <= 2) a.block(7)
@@ -868,6 +1013,11 @@ export class LessonBattle {
           a.choose(id, [...s.hand], 2)
           break
         case 'KO14':
+          if (revised) {
+            t.writing093 = 1
+            draw(3 + up)
+            break
+          }
           draw(3)
           a.choose(id, [...s.hand], 0, 3)
           break
@@ -879,6 +1029,10 @@ export class LessonBattle {
           if (t.extra >= 3) draw(1)
           break
         case 'KO19':
+          if (revised) {
+            this.attack(Array.from({ length: Math.min(6 + up, 3 + (t.extra || 0)) }, (_, i) => i + 1))
+            break
+          }
           hit(10)
           draw(3)
           break
@@ -900,7 +1054,11 @@ export class LessonBattle {
           break
         }
         case 'MA06':
-          math(6 + Math.min(21, saved * 7), saved > 0)
+          math(6 + (revised ? 4 * up : 0) + Math.min(21, saved * 7), saved > 0)
+          break
+        case 'MA15':
+          l.expression.splice(-2, 2, y, x)
+          if (up) t.exchange093 = 1
           break
         case 'MA07':
           math(Math.abs(x - y) * 5, x !== y)
@@ -1281,7 +1439,14 @@ export class LessonBattle {
       add(t, 'port')
       fact09(s, 'trade')
     }
-    l.lastBlock = s.festival!.gained - beforeBlock
+    // Only the card's immediate guard is a source for KO05 and EN12.
+    l.lastBlock = revised
+      ? !physical09(s, uid)
+        ? 0
+        : a.events
+            .slice(firstEvent)
+            .reduce((sum, v) => sum + (v.type === 'BLOCK_GAINED' && v.immediate093 ? v.amount : 0), 0)
+      : s.festival!.gained - beforeBlock
     if (
       l.lastBlock &&
       !this.record.attack &&
@@ -1295,7 +1460,7 @@ export class LessonBattle {
     }
     this.prints()
     if (hidden && l.taped && !l.paint) l.paint = hidden
-    l.expression.push(z)
+    if (!revised || id !== 'MA15') l.expression.push(z)
     if (this.ordinary && active(s)) {
       if (s.dawn!.lunch < lunch) this.ordinary.emptyLunch(lunch - s.dawn!.lunch, id === 'HO10')
       this.ordinary.finish(
@@ -1329,6 +1494,11 @@ export class LessonBattle {
     const { a, t } = this
     const n = beforeHit09(a, e, i, total, raw)
     if (this.p.dodge) return n
+    if (t.incoming === 1 && t.dodge093) {
+      t.peDodge093 = take(t, 'dodge093')
+      a.change('dodge', 1)
+      return 0
+    }
     const amount = Math.min(
       raw,
       n +
@@ -1340,6 +1510,8 @@ export class LessonBattle {
   }
   after(e: Enemy, i: number, raw: number, blocked: number, dodged: boolean, damage: number) {
     if (!raw) return
+    const pe = take(this.t, 'peDodge093')
+    if (pe && dodged) this.k.fetch093 = pe
     if (take(this.t, 'peCheck') && !damage) this.change('momentum', 2)
     afterHit09(this.a, e, i, raw, blocked, dodged, damage)
   }

@@ -272,7 +272,7 @@ const summaries: Record<string, string[]> = {
 // Mark only typographic spans. The model never reads numbers back from them.
 export function ink09(text: string) {
   return text.replace(
-    /(?:피해|반격|방어|회복|회피|체력|정신력|신뢰|기세|부품|교역권|열|밑색|독|연표|박자|도시락)(?:을|를)?(?: [−+]?\d+(?:[~×]\d+)?)?|\d+장 뽑기|소멸|할인|턴 종료/g,
+    /(?:피해|반격|방어|회복|회피|체력|정신력|신뢰|기세|부품|교역권|열|밑색|쇠퇴|공격력|독|연표|박자|도시락)(?:을|를)?(?: [−+]?\d+(?:[~×]\d+)?)?|\d+장 뽑기|소멸|할인|턴 종료/g,
     (word) => {
       const tone = /^(피해|반격)/.test(word)
         ? 'hit'
@@ -282,7 +282,7 @@ export function ink09(text: string) {
             ? 'heal'
             : word.startsWith('체력')
               ? 'pay'
-              : word.startsWith('독')
+              : word.startsWith('독') || word.startsWith('쇠퇴')
                 ? 'debuff'
                 : /뽑기|할인|소멸|정신력/.test(word)
                   ? 'flow'

@@ -1,3 +1,5 @@
+import { catalog093, exhaust093 } from '../content/cards093'
+import { starters093 } from './unlock08'
 import { catalog092, exhaust092 } from '../content/cards092'
 import type { RunCard } from '../core'
 import builds from '../data091/bossBuilds.json'
@@ -7,7 +9,7 @@ import { is091, type RunState, type Run091, type Gift091, type RunCommand, type 
 import { candidates08, makePage08 } from './map08'
 import { starters08, starters092 } from './unlock08'
 import { validDeck09, hasAttack09, pool09 } from './eligibility09'
-import { capabilities091, face091, original091, replayable091 } from './eligibility091'
+import { revision091, capabilities091, face091, original091, replayable091 } from './eligibility091'
 import { majorOptions } from './major07'
 import { addCard } from './term'
 
@@ -80,8 +82,10 @@ function validPin(s: Run091, id: string, c: RunCard) {
   return (
     original091(c) &&
     (id !== 'B07' ||
-      (!(s.ruleset === 'run-0.9.2' ? exhaust092 : exhaust09)(c.id) &&
-        (s.ruleset === 'run-0.9.2' ? catalog092 : row09)[c.id].rarity !== '전설'))
+      (s.ruleset === 'run-0.9.3' && c.id === 'PE08') ||
+      (!(s.ruleset === 'run-0.9.3' ? exhaust093 : s.ruleset === 'run-0.9.2' ? exhaust092 : exhaust09)(c.id) &&
+        (s.ruleset === 'run-0.9.3' ? catalog093 : s.ruleset === 'run-0.9.2' ? catalog092 : row09)[c.id]
+          .rarity !== '전설'))
   )
 }
 function pinSet(s: Run091, id: string, cards: RunCard[]) {
@@ -89,11 +93,14 @@ function pinSet(s: Run091, id: string, cards: RunCard[]) {
   if (new Set(cards.map((c) => c.subject)).size !== cards.length) return false
   if (
     id === 'B24' &&
-    (cards.filter((c) => (s.ruleset === 'run-0.9.2' ? catalog092 : row09)[c.id].rarity === '전설').length >
-      1 ||
+    (cards.filter(
+      (c) =>
+        (s.ruleset === 'run-0.9.3' ? catalog093 : s.ruleset === 'run-0.9.2' ? catalog092 : row09)[c.id]
+          .rarity === '전설',
+    ).length > 1 ||
       (s.relics.includes('B23') &&
         cards.length === 3 &&
-        cards.every((c) => face091(c, s.ruleset === 'run-0.9.2').kind === 'ATTACK')))
+        cards.every((c) => face091(c, revision091(s)).kind === 'ATTACK')))
   )
     return false
   return true
@@ -107,14 +114,16 @@ function openMajor(s: Run091) {
 function canRemoveTwo(s: Run091, selected: RunCard[]) {
   if (!selected.every((c) => c.type === 'basic' && !c.temporary && !pinned(s, c.uid))) return false
   const deck = s.deck.filter((c) => !selected.includes(c))
-  return validDeck09(deck) && (s.floor !== 80 || openMajor({ ...s, deck }))
+  return validDeck09(deck, s.ruleset === 'run-0.9.3') && (s.floor !== 80 || openMajor({ ...s, deck }))
 }
 function validTargets(s: Run091, id: string, selected: RunCard[]) {
   if (id === 'B08') return canRemoveTwo(s, selected)
   if (id === 'B15')
     return selected.every(
       (c) =>
-        original091(c) && replayable091(c, s.ruleset === 'run-0.9.2') && capabilities091(s).live.includes(c),
+        original091(c) &&
+        ((s.ruleset === 'run-0.9.3' && c.id === 'KO19') || replayable091(c, revision091(s))) &&
+        capabilities091(s).live.includes(c),
     )
   return pinSet(s, id, selected)
 }
@@ -163,7 +172,9 @@ function eligibleGifts(s: Run091) {
   const partners =
     s.floor !== 20 ||
     nextCourses.every((k) =>
-      (s.ruleset === 'run-0.9.2' ? starters092 : starters08)(k).some((id) => s.unlockedCardIds.includes(id)),
+      (s.ruleset === 'run-0.9.3' ? starters093 : s.ruleset === 'run-0.9.2' ? starters092 : starters08)(
+        k,
+      ).some((id) => s.unlockedCardIds.includes(id)),
     )
   const pairable =
     s.floor === 20
@@ -196,17 +207,26 @@ function eligibleGifts(s: Run091) {
       case 'B09':
         return singles.length > 0
       case 'B10':
-        return live.some((c) => replayable091(c, s.ruleset === 'run-0.9.2') && canUse(3, c))
+        return live.some((c) => replayable091(c, revision091(s)) && canUse(3, c))
       case 'B11':
         return basics.length > 0
       case 'B12':
         return s.won >= 60 || future.some((n) => n.kind === 'battle')
       case 'B13':
         return (
-          subjects.filter((c) => (s.ruleset === 'run-0.9.2' ? catalog092 : row09)[c.id].cost >= 2).length >= 2
+          subjects.filter(
+            (c) =>
+              (s.ruleset === 'run-0.9.3' ? catalog093 : s.ruleset === 'run-0.9.2' ? catalog092 : row09)[c.id]
+                .cost >= 2,
+          ).length >= 2
         )
       case 'B14':
-        return subjects.some((c) => paid(c) > 0 && allNames.filter((x) => x === c.id).length === 1)
+        return subjects.some(
+          (c) =>
+            (s.ruleset !== 'run-0.9.3' || c.id !== 'PE08') &&
+            paid(c) > 0 &&
+            allNames.filter((x) => x === c.id).length === 1,
+        )
       case 'B16':
         return live.length >= 2 && price.length > 0
       case 'B17':
@@ -220,11 +240,13 @@ function eligibleGifts(s: Run091) {
         return [...pool].filter((id) => !names.includes(id) && !allNames.includes(id)).length >= 3
       }
       case 'B20':
-        return originals.some((c) => paid(c) > 0)
+        return originals.some((c) => price.includes(c) || (s.ruleset === 'run-0.9.3' && c.id === 'PE08'))
       case 'B21':
         return live.some(
           (c) =>
-            !(s.ruleset === 'run-0.9.2' ? exhaust092 : exhaust09)(c.id) &&
+            !(s.ruleset === 'run-0.9.3' ? exhaust093 : s.ruleset === 'run-0.9.2' ? exhaust092 : exhaust09)(
+              c.id,
+            ) &&
             !pinned(s, c.uid) &&
             !designation.some((k) => s.bindings091[k]?.includes(c.uid)) &&
             validDeck09AfterExhaust(s, c),
@@ -234,7 +256,7 @@ function eligibleGifts(s: Run091) {
       case 'B23':
         return (
           attacks.length > 0 &&
-          live.some((c) => face091(c, s.ruleset === 'run-0.9.2').kind !== 'ATTACK') &&
+          live.some((c) => face091(c, revision091(s)).kind !== 'ATTACK') &&
           !s.bindings091.B24?.every((uid) => attacks.some((c) => c.uid === uid))
         )
       default:
@@ -246,7 +268,7 @@ function validDeck09AfterExhaust(s: Run091, c: RunCard) {
   // The five-card minimum applies to permanent editing. Combat exhaustion
   // requires an attack source, even when the original list had only five cards.
   const remaining = s.deck.filter((x) => x !== c)
-  return hasAttack09(remaining)
+  return hasAttack09(remaining, s.ruleset === 'run-0.9.3')
 }
 export function createGift091(s: Run091): Gift091 {
   const key = JSON.stringify(['091/examGift/B', s.seat091, s.runId, s.seed, s.floor])

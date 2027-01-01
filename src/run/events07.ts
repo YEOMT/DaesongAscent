@@ -1,3 +1,4 @@
+import { relics093 } from '../content/relics093'
 import { relics092 } from '../content/relics092'
 import { is091 } from './types'
 import { relics091 } from '../content/relics091'
@@ -171,7 +172,9 @@ export function settle07(s: Run07, r: Room05, id: EventId07, uid?: string) {
           expose(s, [relic])
           items.push(
             (is091(s)
-              ? (s.ruleset === 'run-0.9.2' ? relics092 : relics091)[relic].name
+              ? (s.ruleset === 'run-0.9.3' ? relics093 : s.ruleset === 'run-0.9.2' ? relics092 : relics091)[
+                  relic
+                ].name
               : relics07[relic].name) + ' 획득',
           )
         } else s.won += 250

@@ -64,3 +64,10 @@
     justify-self: start;
   }
 }
+
+.exam09 .stamp093 {
+  border: 2px solid currentColor;
+  border-radius: 5px;
+  padding: 1px 5px;
+  transform: rotate(-5deg);
+}

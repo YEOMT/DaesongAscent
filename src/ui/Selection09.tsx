@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { enemyData, type CombatState, type Command } from '../core'
 import { face09 } from '../core/lesson09'
+import { row093 } from '../content/cards093'
 import { row092 } from '../content/cards092'
 import { Glyph } from './Glyph'
 import { row09 } from '../content/cards09'
@@ -56,10 +57,11 @@ export function Selection09({ s, submit }: { s: CombatState; submit: (c: Command
     <div className="choice09" role="dialog" aria-modal="true" aria-labelledby="ask09">
       <section>
         <h2 id="ask09">
-          {row09[id].name} {kind.endsWith('aim') && <small> · 작동 대상</small>}
+          {(s.ruleset === 'run-0.9.3' ? (row093[id] ?? row09[id]) : row09[id]).name}{' '}
+          {kind.endsWith('aim') && <small> · 작동 대상</small>}
           {actions[kind] && <small> · {actions[kind]}</small>}
         </h2>
-        <p>{row09[id].effect}</p>
+        <p>{(s.ruleset === 'run-0.9.3' ? (row093[id] ?? row09[id]) : row09[id]).effect}</p>
         <div>
           {candidates.map((u, i) => {
             const card = s.cards[u] && face09(s, u),
@@ -74,7 +76,7 @@ export function Selection09({ s, submit }: { s: CombatState; submit: (c: Command
                     (enemy ? enemyData(enemy.id, s.ruleset, s.config.encounter).name + ' · ' + enemy.hp : u))}
                 {card && (
                   <small>
-                    {card.cost} 정신력{s.cards[u].processed ? ' · 가공' : ''}
+                    {card.variableCost ?? card.cost} 정신력{s.cards[u].processed ? ' · 가공' : ''}
                     {s.hand.includes(u) ? ' · 손 ' + (s.hand.indexOf(u) + 1) : ''}
                   </small>
                 )}
@@ -94,6 +96,10 @@ export function Selection09({ s, submit }: { s: CombatState; submit: (c: Command
 }
 
 const steps092: Record<string, string> = {
+  PE13: '할인할 공격',
+  PE15: '보관할 공격',
+  PE17: '되찾을 공격',
+  KO06: '고쳐 쓸 카드',
   sell: '버릴 기본기',
   replace: '바꿀 기본기',
   chip: '한 장 할인 또는 장날',
@@ -133,7 +139,7 @@ function SocietyChoice({ s, submit }: { s: CombatState; submit: (c: Command) => 
       ? '국민투표'
       : kind === 'TRADE092'
         ? '교역권 ' + s.dawn!.trade + '장'
-        : row092[kind].name
+        : (s.ruleset === 'run-0.9.3' ? (row093[kind] ?? row092[kind]) : row092[kind]).name
   const up = play ? s.cards[play.uid]?.upgrade : 0
   useEffect(() => {
     const first = root.current?.querySelector<HTMLButtonElement>('button')
@@ -218,7 +224,7 @@ function SocietyChoice({ s, submit }: { s: CombatState; submit: (c: Command) => 
                     : action092[u]}
                 {card && (
                   <small>
-                    정신력 {card.cost}
+                    정신력 {card.variableCost ?? card.cost}
                     {s.cards[u].processed ? ' · 가공' : ''}
                   </small>
                 )}

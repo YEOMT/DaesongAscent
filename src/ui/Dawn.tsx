@@ -127,16 +127,28 @@ export function Question07({ s, e }: { s: CombatState; e: Enemy }) {
 export function Record07({ s, e }: { s: CombatState; e: Enemy }) {
   const d = s.dawn
   if (!d) return null
+  const current = s.ruleset === 'run-0.9.3'
   const [a, b] = e.timeline ?? [0, 0]
   const camera = e.id === 'gradCamera' && !d.soloSince && (s.turn - 1) % 3 === 0
   return (
     <>
-      {!!e.poison && (
+      {current && !!e.poison && (
+        <Marker
+          id="decline"
+          icon="hi07"
+          title={'쇠퇴 ' + e.poison + (e.decline093?.extra ? ' · 호외' : '')}
+          text="내 턴이 끝나면 적이 쇠퇴만큼 피해를 받고, 쇠퇴가 1 줄어듭니다."
+        >
+          쇠퇴 {e.poison}
+          {e.decline093?.extra && <Glyph icon="note" />}
+        </Marker>
+      )}
+      {!current && !!e.poison && (
         <Marker id="poison" icon="venom07" title={'독 ' + e.poison}>
           {e.poison}
         </Marker>
       )}
-      {!!(a || b) && (
+      {!current && !!(a || b) && (
         <Marker id="timeline" icon="date07" title={'연표 ' + a + ' · ' + b}>
           {a}·{b}
         </Marker>

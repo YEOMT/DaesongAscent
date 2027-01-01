@@ -62,6 +62,7 @@ export interface Lesson09 {
   vote?: string
   pending?: Selection09
   expression: number[]
+  waitingUid093?: string
   lastBlock: number
   records: Echo09[]
   previous: string[]
@@ -113,7 +114,10 @@ export const physical09 = (s: CombatState, uid: string) => !Object.hasOwn(s.less
 export const original09 = (s: CombatState, uid: string) => physical09(s, uid) && !!row09[s.cards[uid].id]
 export function face09(s: CombatState, uid: string) {
   const { id, upgrade } = s.cards[uid]
-  return effectiveCard(id, upgrade, undefined, s.ruleset)
+  const c = effectiveCard(id, upgrade, undefined, s.ruleset)
+  return s.ruleset === 'run-0.9.3' && id === 'KO05' && s.lesson09!.lastBlock > 0
+    ? { ...c, kind: 'ATTACK' as const, target: 'one' as const }
+    : c
 }
 export function price09(
   s: CombatState,
@@ -126,6 +130,10 @@ export function price09(
     ba = basic09(id),
     subject = id.slice(0, 2),
     atk = c.kind === 'ATTACK'
+  if (s.ruleset === 'run-0.9.3' && id === 'PE08') {
+    const x = s.student.energy
+    return { base: x, paid: x, due: x, discount: 0 }
+  }
   const base = l.fixed[uid] ?? l.copies[uid] ?? Math.max(0, c.cost - (l.bank['sanded/' + uid] || 0))
   const discounts =
     (ba
@@ -136,10 +144,11 @@ export function price09(
         Number(!!t.SO09)
       : 0) +
     (subject === 'SC' ? t.SC17 || 0 : 0) +
-    (subject === 'MA' && atk ? t.MA12 || 0 : 0) +
+    (subject === 'MA' && atk ? (t.MA12 || 0) + (t.exchange093 || 0) : 0) +
     (beat09(l) === 3 && subject !== 'MU' && original09(s, uid) ? t.MU19 || 0 : 0) +
     (ba || (original09(s, uid) && subject !== 'SO') ? t.transfer || 0 : 0) +
     (t.nextOff || 0) +
+    (t['pass093/' + uid] || 0) +
     (s.cards[uid].discount ?? 0) +
     (s.dawn?.nextDiscount ?? 0) +
     (s.dawn?.math ? 2 : 0)
@@ -164,7 +173,7 @@ export const hp09: Record<string, number> = {
   SC20: 6,
 }
 export function hpCost09(s: CombatState, id: string) {
-  return s.ruleset === 'run-0.9.2' && row092[id] ? row092[id].hpCost : hp09[id]
+  return (s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && row092[id] ? row092[id].hpCost : hp09[id]
 }
 export const heat09: Record<string, number> = { SC02: 1, SC07: 2, SC12: 3, SC17: 1, SC19: 2 }
 export const parts09: Record<string, number> = {
@@ -201,11 +210,40 @@ export const device09: Record<string, number> = {
 export const subject09 = (s: CombatState, u: string) =>
   original09(s, u) ? s.cards[u].id.slice(0, 2) : basic09(s.cards[u].id) ? 'BA' : ''
 export function picks09(s: CombatState, id: string, source: string) {
+  if (s.ruleset === 'run-0.9.3' && id === 'MA15') return undefined
   const l = s.lesson09!,
     hand = s.hand.filter((u) => u !== source),
     isBasic = (u: string) => basic09(s.cards[u].id),
     ba = hand.filter(isBasic),
     raw = ba.filter((u) => !l.marks[u] && physical09(s, u))
+  if (s.ruleset === 'run-0.9.3' && id.startsWith('PE')) {
+    const fixed = (u: string) => physical09(s, u) && s.cards[u].id !== 'PE08'
+    if (id === 'PE17')
+      return s.discard.filter((u) => {
+        const original = s.runConfig?.deck.find((card) => card.uid === u)
+        return (
+          fixed(u) &&
+          !s.cards[u].exhaust &&
+          !original?.temporary &&
+          !original?.copiedFrom &&
+          s.played.includes(u) &&
+          !!l.turn['attack093/' + u]
+        )
+      })
+    if (id === 'PE13' || id === 'PE15')
+      return hand.filter((u) => {
+        if (!fixed(u) || face09(s, u).kind !== 'ATTACK') return false
+        if (id === 'PE13') return price09(s, u).paid > 0
+        return (
+          price09(s, u).base > 0 &&
+          !s.cards[u].held &&
+          !l.stored.some((r) => r.uid === u) &&
+          !s.gifts091?.stored.includes(u) &&
+          !s.gifts091?.selected.B20?.includes(u)
+        )
+      })
+    return
+  }
   const other = (u: string) => original09(s, u) && !s.cards[u].id.startsWith('SO')
   const stack = [...s.discard, ...s.draw],
     prior = l.records
@@ -302,7 +340,7 @@ export function check09(s: CombatState, c: PlayCommand): ErrorCode | undefined {
     a = l.expression,
     b = beat09(l)
   if ('mode' in c || 'targetUid' in c || 'waive' in c) return 'CHOICE'
-  if (id === 'PE14' && !p.lastLoss && p.momentum) {
+  if (s.ruleset !== 'run-0.9.3' && id === 'PE14' && !p.lastLoss && p.momentum) {
     if (c.spend !== 1 && c.spend !== 0) return 'CHOICE'
   } else if ('spend' in c) return 'CHOICE'
   const card = face09(s, uid)
@@ -312,6 +350,10 @@ export function check09(s: CombatState, c: PlayCommand): ErrorCode | undefined {
   if (price09(s, uid).paid > p.energy) return 'ENERGY'
   if (p.attackLocked && (swap ? id === 'BA02' : card.kind === 'ATTACK' && !defense)) return 'CONDITION'
   if (p.hp <= (hpCost09(s, id) || 0)) return 'HP_COST'
+  if (s.ruleset === 'run-0.9.3' && id.startsWith('PE')) {
+    if (id === 'PE08' && !p.energy) return 'ENERGY'
+    return picks09(s, id, uid)?.length === 0 ? 'CONDITION' : undefined
+  }
   if (l.society092 && societyCard092(id)) {
     const next = selection092(s, c)
     return next && !next.candidates.length ? 'CONDITION' : undefined
@@ -325,13 +367,14 @@ export function check09(s: CombatState, c: PlayCommand): ErrorCode | undefined {
   )
     return 'CONDITION'
   const opts = picks09(s, id, uid)
+  if (s.ruleset === 'run-0.9.3' && id === 'MA15' && a.length < 2) return 'CONDITION'
   if (opts && opts.length < (id === 'MA15' ? 2 : 1)) return 'CONDITION'
   const last = l.records.at(-1)
   if (
     (['KO08', 'SO12'].includes(id) && s.played.length) ||
     (id === 'KO08' && !s.draw.length) ||
     (id === 'KO11' && (t.KO11 || s.hand.length < 2)) ||
-    (['KO17', 'KO19'].includes(id) && s.hand.length > 2) ||
+    ((id === 'KO17' || (id === 'KO19' && s.ruleset !== 'run-0.9.3')) && s.hand.length > 2) ||
     (id === 'KO18' && !t.extra) ||
     (['MA10', 'MA12', 'MA19'].includes(id) && !a.length) ||
     (['MA07', 'MA20'].includes(id) && a.length < 2) ||

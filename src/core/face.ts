@@ -1,3 +1,4 @@
+import { description093 } from '../content/cards093'
 import { description092 } from '../content/cards092'
 import {
   cards,
@@ -155,6 +156,8 @@ function formula(card: Card, s?: CombatState, spend?: number) {
 
 export function cardDetails(id: string, upgrade: 0 | 1 = 0, ruleset?: string) {
   const card = effectiveCard(id, upgrade, undefined, ruleset)
+  if (ruleset === 'run-0.9.3' && row09[id])
+    return { card, formula: card.text, upgradeText: description093(id, 1) }
   if (ruleset === 'run-0.9.2' && row09[id])
     return { card, formula: card.text, upgradeText: description092(id, 1) }
   if ((ruleset === 'run-0.9.0' || ruleset === 'run-0.9.1') && row09[id])

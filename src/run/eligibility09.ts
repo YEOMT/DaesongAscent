@@ -1,3 +1,20 @@
+import { effectiveCard } from '../content'
+import { catalog093, exhaust093, row093, regular093 } from '../content/cards093'
+import { risk093 } from '../data093/progression093.json'
+export const producer093 = new Set([
+  'HI01',
+  'HI02',
+  'HI03',
+  'HI07',
+  'HI09',
+  'HI10',
+  'HI11',
+  'HI15',
+  'HI16',
+  'HI18',
+])
+export const single093 = (id: string) =>
+  !['KO04', 'KO16', 'KO19', 'MA18', 'SC13', 'SC19', 'TE02', 'HI_MU', 'PE_MU'].includes(id)
 import { row092 } from '../content/cards092'
 import catalogue from '../data09/cards.json'
 import type { RunCard } from '../core'
@@ -25,7 +42,10 @@ const health: Record<string, number> = {
   SC20: 6,
 }
 const pairs = Object.values(catalogue).filter((c) => c.risk)
-export function riskPair09(k: Subject07) {
+export function riskPair09(k: Subject07, revised = false) {
+  const slots = Object.entries(risk093).filter(([id]) => id.startsWith(k))
+  if (revised && slots.length)
+    return { high: slots.find(([, r]) => r === '고급')![0], rare: slots.find(([, r]) => r === '희귀')![0] }
   const pick = (grade: string) => pairs.find((c) => c.id.startsWith(k) && c.risk === grade)!.id
   return { high: pick('고급'), rare: pick('희귀') }
 }
@@ -57,11 +77,11 @@ export function supply092(live: readonly RunCard[], warmer: boolean) {
   const high = repeat + once + Number(warmer && canStart)
   return Math.min(5, high + (experiment ? Math.max(0, Math.min(3, high) - 1) + repeat : 0))
 }
-function sources(deck: readonly RunCard[], hp: number, relics: string[], modern = false) {
+function sources(deck: readonly RunCard[], hp: number, relics: string[], modern = false, revised = false) {
   const live = deck.filter(
     (c) =>
       !c.temporary &&
-      (c.type === 'subject' || c.type === 'basic') &&
+      (c.type === 'subject' || c.type === 'basic' || (revised && c.type === 'fusion')) &&
       hp > ((modern ? row092[c.id]?.hpCost : undefined) ?? health[c.id] ?? 0),
   )
   const ids = new Set(live.map((c) => c.id))
@@ -69,12 +89,16 @@ function sources(deck: readonly RunCard[], hp: number, relics: string[], modern 
   const basic = live.filter((c) => c.type === 'basic').length
   const costs = live.map(
     (c) =>
+      (revised && c.type === 'fusion' ? effectiveCard(c.id, 0, undefined, 'run-0.9.3').cost : undefined) ??
+      (revised && catalog093[c.id] ? regular093(c.id, c.upgrade).cost : undefined) ??
       (modern && row092[c.id] ? (c.upgrade ? row092[c.id].upgradeCost : row092[c.id].cost) : undefined) ??
       cards[c.id]?.cost ??
       basicCosts[c.id],
   )
   const pen = has('BA01', 'BA03')
-  const poison = has('HI01', 'HI02', 'HI03', 'HI07', 'HI15', 'HI16')
+  const poison = revised
+    ? live.some((c) => producer093.has(c.id))
+    : has('HI01', 'HI02', 'HI03', 'HI07', 'HI15', 'HI16')
   const capacity = modern ? supply092(live, relics.includes('R10')) : 0
   const heat = modern
     ? capacity > 0
@@ -83,7 +107,8 @@ function sources(deck: readonly RunCard[], hp: number, relics: string[], modern 
     ? live.some((c) => row092[c.id]?.hpCost && minimumHeat092(c.id) <= capacity)
     : live.some((c) => health[c.id] && (!hasHeatCost(c.id) || heat))
   const momentum =
-    has('PE01', 'PE05', 'PE09', 'PE11', 'PE12') || (pen && has('PE10')) || relics.includes('R16')
+    !revised &&
+    (has('PE01', 'PE05', 'PE09', 'PE11', 'PE12') || (pen && has('PE10')) || relics.includes('R16'))
   const parts =
     has('TE16') ||
     (basic > 0 && has('TE01', 'TE11', 'TE17')) ||
@@ -99,7 +124,9 @@ function sources(deck: readonly RunCard[], hp: number, relics: string[], modern 
   const promise = has('ET01', 'ET03', 'ET07', 'ET08', 'ET11', 'ET15', 'ET20') || (basic > 0 && has('ET02'))
   const trust = promise || has('ET12')
   const direct =
-    has('BA02', 'KO02', 'KO05', 'KO07', 'MA10', 'EN07', 'EN09', 'ET12') || (momentum && has('PE07'))
+    (revised && has('EN12', 'PE03', 'PE07')) ||
+    has('BA02', 'KO02', 'KO05', 'KO07', 'MA10', 'EN07', 'EN09', 'ET12') ||
+    (momentum && has('PE07'))
   const guard = direct || has('EN04', 'EN05', 'EN15', 'EN17') || (parts && has('TE03', 'TE06'))
   const counter = (guard && has('EN01', 'EN10', 'EN13', 'EN16')) || has('EN20')
   const discard =
@@ -107,30 +134,51 @@ function sources(deck: readonly RunCard[], hp: number, relics: string[], modern 
     (basic > 0 &&
       has('TE01', 'TE11', 'TE17', 'AR19', 'MU06', 'HO08', 'SO01', 'SO06', modern ? 'SO15' : 'SO07'))
   const mathHit = has('MA01', 'MA02', 'MA05', 'MA06', 'MA11', 'MA13', 'MA14', 'MA16', 'MA19', 'MA20')
-  const single =
-    pen ||
-    mathHit ||
-    has(
-      'KO01',
-      'KO16',
-      'KO19',
-      'PE03',
-      'PE06',
-      'PE14',
-      'PE15',
-      'PE17',
-      'PE19',
-      'SC01',
-      'SC04',
-      'SC08',
-      'SC09',
-      'SC11',
-    )
-  const attack =
-    single ||
-    has('KO04', 'SC13', 'MA18') ||
-    (direct && has('EN03', 'EN06', 'EN18')) ||
-    (momentum && has('PE04', 'PE08', 'PE18', 'PE20'))
+  const directCards = revised
+    ? live.filter((c) => {
+        if (c.type === 'basic') return c.id !== 'BA02'
+        if (c.type === 'fusion')
+          return ['ATTACK', 'BY_MODE'].includes(effectiveCard(c.id, 0, undefined, 'run-0.9.3').kind)
+        if (c.id === 'KO05') return direct
+        if (c.id === 'HI14') return poison
+        if (c.subject === 'SC' && minimumHeat092(c.id) > capacity) return false
+        if (c.subject === 'EN' && !guard) return false
+        return regular093(c.id, c.upgrade).kind === 'ATTACK'
+      })
+    : []
+  const single = revised
+    ? directCards.some(
+        (c) =>
+          single093(c.id) &&
+          (c.type === 'basic' ||
+            c.id === 'KO05' ||
+            c.id === 'EN_PE' ||
+            effectiveCard(c.id, c.upgrade, undefined, 'run-0.9.3').target === 'one'),
+      )
+    : pen ||
+      mathHit ||
+      has(
+        'KO01',
+        'KO16',
+        'KO19',
+        'PE03',
+        'PE06',
+        'PE14',
+        'PE15',
+        'PE17',
+        'PE19',
+        'SC01',
+        'SC04',
+        'SC08',
+        'SC09',
+        'SC11',
+      )
+  const attack = revised
+    ? directCards.length > 0
+    : single ||
+      has('KO04', 'SC13', 'MA18') ||
+      (direct && has('EN03', 'EN06', 'EN18')) ||
+      (momentum && has('PE04', 'PE08', 'PE18', 'PE20'))
   const draw =
     has(
       'KO01',
@@ -144,7 +192,7 @@ function sources(deck: readonly RunCard[], hp: number, relics: string[], modern 
       'KO13',
       'KO14',
       'KO17',
-      'KO19',
+      ...(revised ? ['KO05', 'HI01'] : ['KO19']),
       'KO20',
       'TE16',
       'MU12',
@@ -164,6 +212,7 @@ function sources(deck: readonly RunCard[], hp: number, relics: string[], modern 
     : has('SO10', 'SO12', 'SO15') || (basic > 0 && has('SO01', 'SO05')) || (basic >= 2 && has('SO07'))
   return {
     live,
+    directCards,
     has,
     basic,
     costs,
@@ -222,7 +271,31 @@ function possible(s: Run09, id: string, d: Sources) {
     attack,
     draw,
   } = d
-  if (s.ruleset === 'run-0.9.2' && row092[id]) {
+  if (s.ruleset === 'run-0.9.3') {
+    if (id.startsWith('HI')) return producer093.has(id) || (poison && (id !== 'HI13' || s.floor < 99))
+    if (id.startsWith('PE')) {
+      switch (id) {
+        case 'PE03':
+          return attack
+        case 'PE05':
+          return single
+        case 'PE13':
+        case 'PE15':
+          return d.directCards.some((c) => costs[live.indexOf(c)] > 0)
+        case 'PE17':
+          return d.directCards.some((c) => !c.copiedFrom && !exhaust093(c.id) && c.id !== 'PE08')
+        default:
+          return true
+      }
+    }
+    if (id === 'EN11') return has('EN04', 'EN08', 'EN20', 'PE12')
+    if (id === 'EN19') return counter || (has('EN11') && has('EN04', 'EN08', 'PE12'))
+    if (id === 'MA15') return live.filter((c) => c.id !== 'MA15').length >= 2
+    if (id === 'MA17') return d.directCards.some((c) => costs[live.indexOf(c)] === 3)
+    if (id === 'KO06') return discard
+    if (row093[id]) return true
+  }
+  if ((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && row092[id]) {
     if (s.hp <= row092[id].hpCost || minimumHeat092(id) > d.capacity) return false
     const voters = has('SO03', 'SO17', 'SO20')
     switch (id) {
@@ -245,7 +318,11 @@ function possible(s: Run09, id: string, d: Sources) {
       case 'SO07':
         return basic >= 1 || live.some((c) => c.type === 'subject' && c.subject !== 'SO')
       case 'SO08':
-        return live.some((c) => !row092[c.id]?.exhaust && costs[live.indexOf(c)] > 0)
+        return live.some(
+          (c) =>
+            !(s.ruleset === 'run-0.9.3' ? exhaust093(c.id) : row092[c.id]?.exhaust) &&
+            costs[live.indexOf(c)] > 0,
+        )
       case 'SO09':
         return basic >= 2 && live.length >= 3
       case 'SO10':
@@ -444,21 +521,54 @@ function possible(s: Run09, id: string, d: Sources) {
 }
 
 export function availability(s: Run09, deck: RunCard[]) {
-  const d = sources(deck, s.hp, s.relics, s.ruleset === 'run-0.9.2')
-  if (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2') {
-    if (s.relics.includes('R62') && d.heat && d.live.some((c) => hasHeatCost(c.id) || c.id === 'SC14'))
+  const d = sources(
+    deck,
+    s.hp,
+    s.relics,
+    s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3',
+    s.ruleset === 'run-0.9.3',
+  )
+  if (
+    s.ruleset === 'run-0.9.3' &&
+    deck.some(
+      (c) =>
+        c.type === 'fusion' &&
+        !c.temporary &&
+        (c.id === 'HI_HO' ||
+          c.id === 'HI_MA' ||
+          (c.id === 'HI_SC' && d.heat) ||
+          (c.id === 'HI_TE' && d.parts) ||
+          (c.id === 'HI_AR' && d.has('AR01'))),
+    )
+  )
+    d.poison = true
+  if (s.ruleset === 'run-0.9.1' || s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') {
+    if (
+      s.relics.includes('R62') &&
+      d.heat &&
+      d.live.some(
+        (c) =>
+          (hasHeatCost(c.id) || c.id === 'SC14') &&
+          (s.ruleset !== 'run-0.9.3' || (minimumHeat092(c.id) <= d.capacity && (c.id !== 'SC14' || d.pen))),
+      )
+    )
       d.poison = true
     if (s.relics.includes('B16')) d.discard = true
   }
   const usable = d.singles.filter((c) => s.enrolled.includes(c.subject!) && possible(s, c.id, d))
   const courses = new Set(usable.map((c) => c.subject))
   const multiple = s.stage > 1 && courses.size >= 2
-  if (s.ruleset !== 'run-0.9.2' && multiple && d.has('SO08', 'SO05')) d.trade = true
+  if (s.ruleset !== 'run-0.9.2' && s.ruleset !== 'run-0.9.3' && multiple && d.has('SO08', 'SO05'))
+    d.trade = true
   const ready = (id: string) => {
     if (!Object.hasOwn(cards, id)) return false
     const k = id.slice(0, 2) as Subject07
     if (!s.enrolled.includes(k) || !s.unlock08.subjects.includes(k)) return false
-    if (mixed.has(id) && !(s.ruleset === 'run-0.9.2' && k === 'SO') && (!multiple || !courses.has(k)))
+    if (
+      mixed.has(id) &&
+      !((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && k === 'SO') &&
+      (!multiple || !courses.has(k))
+    )
       return false
     return possible(s, id, d)
   }
@@ -491,17 +601,21 @@ export function trialOffer09(s: Run09, id: string) {
     s.unlockedCardIds.includes(id)
   )
     return false
-  return Object.values(riskPair09(s.enrolled[0])).includes(id) && ready09(s, id)
+  return Object.values(riskPair09(s.enrolled[0], s.ruleset === 'run-0.9.3')).includes(id) && ready09(s, id)
 }
 
-export function validDeck09(deck: readonly RunCard[]) {
+export function validDeck09(deck: readonly RunCard[], revised = false) {
   return (
     deck.filter((c) => !c.temporary && (c.type === 'subject' || c.type === 'basic')).length >= 5 &&
-    hasAttack09(deck)
+    hasAttack09(deck, revised)
   )
 }
 
-export function hasAttack09(deck: readonly RunCard[]) {
+export function hasAttack09(deck: readonly RunCard[], revised = false) {
+  if (revised) {
+    const d = sources(deck, 80, [], true, true)
+    return d.attack || d.poison || d.has('TE02') || d.counter
+  }
   const d = sources(deck, 80, [])
   return (
     d.pen ||

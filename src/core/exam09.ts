@@ -1,4 +1,5 @@
 import { runRuleset09 } from '../content'
+import papers from '../data093/exams093.json'
 import exams from '../data09/exams.json'
 import type { CombatEvent, CombatState, Move, Subject07 } from './types'
 
@@ -28,6 +29,7 @@ type Fact09 =
   | 'basicSinceTrade'
 
 export interface Exam09 {
+  revised093?: boolean
   science092?: boolean
   society092?: boolean
   code: Subject07
@@ -55,7 +57,10 @@ export interface Exam09 {
 
 export function initExam09(s: CombatState) {
   if (
-    (s.ruleset !== runRuleset09 && s.ruleset !== 'run-0.9.1' && s.ruleset !== 'run-0.9.2') ||
+    (s.ruleset !== runRuleset09 &&
+      s.ruleset !== 'run-0.9.1' &&
+      s.ruleset !== 'run-0.9.2' &&
+      s.ruleset !== 'run-0.9.3') ||
     s.config.encounter !== 'EXAM' ||
     s.runConfig?.period !== 20
   )
@@ -64,8 +69,13 @@ export function initExam09(s: CombatState) {
   if (!e.subject || e.subject !== s.runConfig.subject || s.enemies.length !== 1)
     throw new RangeError('첫 수강과 시험 교사가 다릅니다.')
   s.exam09 = {
-    ...(s.ruleset === 'run-0.9.2' && e.subject === 'SO' ? { society092: true } : {}),
-    ...(s.ruleset === 'run-0.9.2' && e.subject === 'SC' ? { science092: true } : {}),
+    ...(s.ruleset === 'run-0.9.3' && papers.some((p) => p.code === e.subject) ? { revised093: true } : {}),
+    ...((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && e.subject === 'SO'
+      ? { society092: true }
+      : {}),
+    ...((s.ruleset === 'run-0.9.2' || s.ruleset === 'run-0.9.3') && e.subject === 'SC'
+      ? { science092: true }
+      : {}),
     code: e.subject,
     teacher: e.instanceId,
     facts: {},
@@ -127,7 +137,13 @@ export function collectExam09(s: CombatState, events: CombatEvent[], ending = fa
     }
     if (ending && event.type === 'DAMAGE') {
       if (event.target === 'student' && event.source === q.teacher) fact09(s, 'absorbed', event.blocked)
-      if (event.target === q.teacher && event.cause === 'poison' && event.damage > 0) fact09(s, 'poisonTurns')
+      if (
+        event.target === q.teacher &&
+        event.cause === 'poison' &&
+        (s.ruleset !== 'run-0.9.3' || event.decline093 === 'natural') &&
+        event.damage > 0
+      )
+        fact09(s, 'poisonTurns')
     }
   }
 }
@@ -220,7 +236,8 @@ export function examHits09(q: Exam09, turn: number) {
       throw new RangeError('시험 예약 공격 오류')
     return hits
   }
-  const hits = phase === 1 ? exams[q.code].t1 : exams[q.code].t2
+  const paper = q.revised093 ? papers.find((p) => p.code === q.code)! : exams[q.code]
+  const hits = phase === 1 ? paper.t1 : paper.t2
   return hits.with(0, hits[0] + Math.min(6, Math.floor((turn - 1) / 4) * 2))
 }
 

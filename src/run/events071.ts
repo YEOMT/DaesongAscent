@@ -1,3 +1,4 @@
+import { relics093 } from '../content/relics093'
 import { relics092 } from '../content/relics092'
 import { is091 } from './types'
 import { relics091 } from '../content/relics091'
@@ -235,7 +236,7 @@ function issueRelic(s: RunStory, r: Room05, id: string) {
   r.gain ??= {}
   r.gain.relic = id
   return is091(s)
-    ? (s.ruleset === 'run-0.9.2' ? relics092 : relics091)[id].name
+    ? (s.ruleset === 'run-0.9.3' ? relics093 : s.ruleset === 'run-0.9.2' ? relics092 : relics091)[id].name
     : (special.find((x) => x.id === id)?.displayName ?? relics07[id].name)
 }
 function receipt(s: RunStory, r: Room05, id: EventId071, step: string) {

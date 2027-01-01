@@ -1,3 +1,4 @@
+import { row093 } from '../content/cards093'
 import { row09 } from '../content/cards09'
 import { battleCard } from '../core/command'
 import { beat09, price09 } from '../core/lesson09'
@@ -117,6 +118,7 @@ export function gradeCues09(cuts: Cut[], before: CombatState, events: readonly C
   }
   for (const cut of cuts) {
     const { action, hits, id } = cut
+    if (before.ruleset === 'run-0.9.3' && row093[id]) continue
     if (action.type === 'CARD_PLAYED' && row09[id] && activated(before, cut)) {
       const hit = row09[id].rarity === '전설' ? hits.at(-1) : hits[0]
       cue(cut, id, hit)

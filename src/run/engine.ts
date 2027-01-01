@@ -14,6 +14,7 @@ import { appendDecision } from '../curriculum'
 import {
   initial091,
   initial092,
+  initial093,
   initial09,
   initial08,
   initial071,
@@ -42,6 +43,8 @@ import {
   rules08,
   rules091,
   rules092,
+  rules093,
+  type Run093,
   is092,
   type Run092,
   is091,
@@ -80,6 +83,7 @@ import {
 
 const firstDeck = ['BA01', 'BA01', 'BA01', 'BA02', 'BA02', 'BA02', 'BA03']
 
+export function createRun(seed: number, runId: string, ruleset: typeof rules093): Run093
 export function createRun(seed: number, runId: string, ruleset: typeof rules092): Run092
 export function createRun(seed: number, runId: string, ruleset: typeof rules091): Run091
 export function createRun(seed: number, runId: string, ruleset: typeof rules09): Run09
@@ -105,7 +109,8 @@ export function createRun(seed: number, runId: string, ruleset: RunRuleset = rul
     ruleset !== rules08 &&
     ruleset !== rules09 &&
     ruleset !== rules091 &&
-    ruleset !== rules092
+    ruleset !== rules092 &&
+    ruleset !== rules093
   )
     throw new Error('지원하지 않는 등반 규칙판입니다.')
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('등반 시드가 잘못됐습니다.')
@@ -136,6 +141,7 @@ export function createRun(seed: number, runId: string, ruleset: RunRuleset = rul
     result: null,
     stats: { battles: 0, turns: 0, damageTaken: 0, cardsPlayed: 0, maxHit: 0 },
   }
+  if (ruleset === rules093) return initial093(base, blankProfile('guest'), 'guest')
   if (ruleset === rules092) return initial092(base, blankProfile('guest'), 'guest')
   if (ruleset === rules091) return initial091(base, blankProfile('guest'), 'guest')
   if (ruleset === rules09) return initial09(base, blankProfile('guest'), 'guest')
@@ -166,6 +172,15 @@ export function start071(seed: number, runId: string, p: Profile, mode: RunMode 
 export function start08(seed: number, runId: string, p: Profile, mode: RunMode = 'regular') {
   return initial08(createRun(seed, runId), p, mode)
 }
+export function start093(
+  seed: number,
+  runId: string,
+  p: Profile,
+  mode: RunMode = 'regular',
+  seat091: 1 | 2 = 1,
+) {
+  return initial093(createRun(seed, runId), p, mode, p.study?.owned, seat091)
+}
 export function start092(
   seed: number,
   runId: string,
@@ -187,6 +202,7 @@ export function start091(
 export function start09(seed: number, runId: string, p: Profile, mode: RunMode = 'regular') {
   return initial09(createRun(seed, runId), p, mode)
 }
+export function samePractice(s: Run093, runId: string): Run093
 export function samePractice(s: Run092, runId: string): Run092
 export function samePractice(s: Run091, runId: string): Run091
 export function samePractice(s: Run09, runId: string): Run09
@@ -199,7 +215,7 @@ export function samePractice(s: Run05, runId: string): Run05
 export function samePractice(s: Run04 | PageRun, runId: string): Run04 | PageRun
 export function samePractice(s: Run04 | PageRun, runId: string) {
   if (is092(s))
-    return initial092(
+    return (s.ruleset === rules093 ? initial093 : initial092)(
       createRun(s.seed, runId),
       blankProfile(s.profileId),
       'practice',
@@ -322,7 +338,7 @@ function finishBattle(s: RunState, battle: CombatState) {
   if (is091(s)) s.won -= battle.spent091 ?? 0
   if (battle.phase === 'LOST') {
     if (
-      s.ruleset === 'run-0.9.2' &&
+      is092(s) &&
       s.events.some(
         (e) =>
           e.type === 'RESOURCE_CHANGED' && e.resource === 'hp' && e.source === 'overheat' && e.after === 0,

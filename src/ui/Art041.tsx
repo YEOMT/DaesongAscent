@@ -1,7 +1,11 @@
 import { relicArt091, relicCell091 } from './mintCassette/integration/relicArt091'
 import { useState } from 'react'
 import { isBuildRuleset, runRuleset04 } from '../core'
-import { current092, isRev09 } from './v09/revision'
+import { current093, current092, isRev09 } from './v09/revision'
+import art093 from '../data093/art093.json'
+const sources093 = new Map(
+  art093.map((row) => [row.id, { ...row, path: row.path.replace('src/ui/mintCassette/mint/', '') }]),
+)
 import art092 from '../data092/art092.json'
 
 const sources092 = new Map(
@@ -22,6 +26,7 @@ type PictureProps = {
   id: string
   art: string
   kind: 'card' | 'relic'
+  path?: string
   used?: boolean
   level?: number
   lazy?: boolean
@@ -29,9 +34,9 @@ type PictureProps = {
 
 // Keep the game ID distinct from the cosmetic file key. Asset failures can
 // never recurse through CardArt or RelicArt, which are clients of this component.
-function Picture({ id, art, kind, used, level, lazy }: PictureProps) {
+function Picture({ id, art, kind, used, level, lazy, path }: PictureProps) {
   const [failed, setFailed] = useState(false)
-  const relative = kind + 's/' + art + '.svg'
+  const relative = path ?? kind + 's/' + art + '.svg'
   let src: string | undefined
   try {
     src = mintURL(relative)
@@ -83,8 +88,9 @@ export function CardPicture({
 }) {
   const version = useRev09()
   // CardArt passes '' for the original battle lab. Omitted rulesets in the gallery use 0.4.
-  const current = current092(ruleset) || (ruleset === undefined && version === 'run-0.9.2')
-  const row = current ? sources092.get(id) : undefined
+  const rev = ruleset ?? (typeof version === 'string' ? version : undefined)
+  const row =
+    (current093(rev) ? sources093.get(id) : undefined) ?? (current092(rev) ? sources092.get(id) : undefined)
   if (row?.viewBox)
     return <Sheet kind="card" id={id} level={upgrade} cell={{ ...row, width: 1254, height: 1254 }} />
   // These are final source paths, never follow a second ID alias at the destination.
@@ -93,7 +99,7 @@ export function CardPicture({
     : (ruleset === undefined && version) || isRev09(ruleset)
       ? cardArt09(id, getDisplayHero())
       : cardKey(id, getDisplayHero(), !isBuildRuleset(ruleset ?? runRuleset04))
-  return <Picture key={art} kind="card" id={id} art={art} level={upgrade} lazy={lazy} />
+  return <Picture key={art} path={row?.path} kind="card" id={id} art={art} level={upgrade} lazy={lazy} />
 }
 function Sheet({
   id,
@@ -122,7 +128,8 @@ function Sheet({
   )
 }
 export function RelicPicture({ id, used = false, lazy }: { id: string; used?: boolean; lazy?: boolean }) {
-  const row = sources092.get(id)
+  const current = useRev09()
+  const row = (current === 'run-0.9.3' ? sources093.get(id) : undefined) ?? sources092.get(id)
   const cell = row?.viewBox ? { ...row, width: 1254, height: 1254 } : relicCell091(id)
   if (cell) return <Sheet kind="relic" id={id} used={used} cell={cell} />
   const art = row ? row.path.replace(/^relics\//, '').replace(/\.svg$/, '') : relicArt091(id)
