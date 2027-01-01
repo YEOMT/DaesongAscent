@@ -20,6 +20,7 @@ async function setup(page: Page) {
   )
   await page.reload()
   await tap(page, 'start')
+  await expect(page.getByTestId('end')).toBeEnabled()
 }
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
 test('U01 U02 I06 · 네 입력의 화산 명령과 중복 차단', { tag: '@smoke' }, async ({ page }) => {

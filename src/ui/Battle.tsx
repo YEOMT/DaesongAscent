@@ -263,7 +263,7 @@ export function Battle(props: Props) {
       else {
         const r = advance(props.record, command)
         if (!r.ok) return
-        props.save(r.record)
+        await props.save(r.record)
         step = { after: r.record.state, events: r.events }
       }
       if (!step) {

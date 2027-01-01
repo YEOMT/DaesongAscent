@@ -5,11 +5,15 @@ import { room } from '../scripts/late094'
 import routes from './fixtures/relicRecovery094.json'
 
 // Exercise the last map command with the real transaction writer in the browser.
-export function attendance094() {
-  const { seed, runId, fights } = routes.find((r) => r.id === 'B26')!
+export function attendance094(repeat = false) {
+  const { seed, runId, fights } = routes.find((r) => r.id === (repeat ? 'B27' : 'B26'))!
   const profile = {
     ...blankProfile('attendance'),
-    study: { ...blankStudy092(), owned: steps094.map((n) => n.id) },
+    study: {
+      ...blankStudy092(),
+      ...(repeat ? { firstExam094: [1 as const] } : {}),
+      owned: steps094.map((n) => n.id),
+    },
   }
   let run = start094(seed, runId, profile)
   while (run.phase !== 'MAP' || run.floor !== 19) {

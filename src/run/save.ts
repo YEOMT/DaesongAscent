@@ -1,3 +1,4 @@
+import { localKeys } from './storage'
 import { blankStudy08, blankStudy092 } from './study08'
 import {
   rulesA,
@@ -37,7 +38,7 @@ import {
 import { blankProfile } from './profile'
 import type { RunState } from './types'
 
-export const RUN_KEY = 'daesongAscent.run.v1'
+export const RUN_KEY = localKeys.legacyRun
 export type RunSlot = {
   state: RunState | null
   raw: string | null
@@ -75,6 +76,13 @@ function matches(x: unknown, expected: unknown): boolean {
 }
 
 export function replayRun(raw: string): RunState {
+  const steps = replaySteps(raw)
+  let result = steps.next()
+  while (!result.done) result = steps.next()
+  return result.value
+}
+// Long imports can yield to the cancel button without using a second reducer.
+export function* replaySteps(raw: string): Generator<void, RunState> {
   let data: unknown
   try {
     data = JSON.parse(raw)
@@ -177,6 +185,7 @@ export function replayRun(raw: string): RunState {
     const step = applyRun(s, command)
     if (!step.ok) throw new Error(`등반 명령 ${s.rev + 1}번을 재현할 수 없습니다. ${step.error}`)
     s = step.state
+    if (s.rev % 24 === 0) yield
   }
   if (!matches(data, JSON.parse(exportRun(s)))) throw new Error('등반 상태가 명령 재현 결과와 다릅니다.')
   return s
@@ -189,6 +198,9 @@ export function loadRun(): RunSlot {
   } catch {
     return { state: null, raw: null, unavailable: true, error: null }
   }
+  return decodeLegacy(raw)
+}
+export function decodeLegacy(raw: string | null): RunSlot {
   try {
     const state = raw === null ? null : replayRun(raw)
     if (state && isProfileRun(state)) throw Error('기기 프로필에서 새 규칙판을 열어 주세요.')
@@ -206,22 +218,24 @@ export function loadRun(): RunSlot {
 /** Call only on accepted input or an explicitly confirmed new run.
  * Compare the entire original value (including runId, rev and corrupt bytes)
  * inside the lock. null means another tab won and the UI must stop. */
-export async function commitRun(slot: RunSlot, next: RunState): Promise<RunSlot | null> {
+export function writeRun(slot: RunSlot, next: RunState): RunSlot | null {
   if (isProfileRun(next)) return null
   if (slot.state?.runId === next.runId && next.rev !== slot.state.rev + 1) return null
   const memory: RunSlot = { state: next, raw: slot.raw, error: null, unavailable: true }
   const raw = exportRun(next)
-  const write = (): RunSlot | null => {
-    try {
-      if (slot.unavailable && slot.raw === null) return memory
-      const current = localStorage.getItem(RUN_KEY)
-      if (current !== slot.raw) return null
-      localStorage.setItem(RUN_KEY, raw)
-      return { state: next, raw, error: null, unavailable: false }
-    } catch {
-      return memory
-    }
+
+  try {
+    if (slot.unavailable && slot.raw === null) return memory
+    const current = localStorage.getItem(RUN_KEY)
+    if (current !== slot.raw) return null
+    localStorage.setItem(RUN_KEY, raw)
+    return { state: next, raw, error: null, unavailable: false }
+  } catch {
+    return memory
   }
+}
+export async function commitRun(slot: RunSlot, next: RunState): Promise<RunSlot | null> {
+  const write = () => writeRun(slot, next)
   try {
     if (typeof navigator !== 'undefined' && navigator.locks)
       return await navigator.locks.request(RUN_KEY, { mode: 'exclusive' }, write)

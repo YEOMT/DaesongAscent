@@ -1,0 +1,127 @@
+.storage-retry {
+  color: var(--ink);
+  background: var(--paper);
+  margin: auto;
+  max-width: min(90vw, 420px);
+  padding: 24px;
+}
+dialog:has(.data-manager) {
+  max-height: 90dvh;
+  overflow: auto;
+  width: min(94vw, 450px);
+}
+dialog:has(.data-manager) > section {
+  padding: 0 clamp(14px, 4vw, 24px) 22px;
+}
+dialog:has(.data-manager) header {
+  gap: 8px;
+  margin-bottom: 10px;
+}
+dialog:has(.data-manager) h2 {
+  font-size: clamp(18px, 5vw, 22px);
+  line-height: 1.25;
+}
+.data-manager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.data-manager p {
+  margin: 4px 0 8px;
+}
+.data-entry,
+.data-manager button {
+  min-height: 44px;
+}
+.data-entry {
+  width: 100%;
+  justify-content: flex-start;
+}
+.data-entry svg:last-child {
+  margin-left: auto;
+}
+.data-manager .data-back {
+  justify-self: start;
+}
+.mint-game .data-manager button:disabled {
+  opacity: 0.56;
+  box-shadow: none;
+}
+.data-manager .data-divider {
+  border-top: 2px solid #d9d2bd;
+  margin-top: 6px;
+}
+.mint-game .data-manager .data-reset,
+.data-manager [role='alert'] {
+  color: #913d35;
+}
+.mint-game .data-manager button.data-delete {
+  background: #ae352e;
+  color: #fffaf0;
+}
+.data-manager .data-slots {
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.data-slots > div {
+  display: grid;
+  grid-template-columns: 4em auto;
+  align-items: center;
+  padding: 8px 12px;
+}
+.data-slots > div[aria-current='true'] {
+  background: #adedd8;
+  box-shadow: inset 5px 0 #2e7967;
+}
+.data-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.data-actions button {
+  flex: 1 0 auto;
+  padding-inline: 10px;
+}
+.data-manager table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+  text-align: center;
+}
+.data-manager td,
+.data-manager th {
+  padding: 8px 3px;
+  border-bottom: 1px solid #d9d2bd;
+}
+.data-manager thead {
+  background: #c9f4e6;
+}
+.data-time {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.data-manager .data-loss {
+  background: #ffe1cd;
+  color: #802e28;
+}
+@media (max-width: 420px) {
+  .data-actions button {
+    padding-inline: 7px;
+    font-size: 14px;
+  }
+  .data-manager[data-panel='import'] .data-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .data-manager[data-panel='import'] .data-actions button:nth-child(2) {
+    grid-area: 2/1/3/3;
+  }
+}
+@media (max-height: 410px) {
+  dialog:has(.data-manager) header {
+    padding: 6px 0;
+  }
+}

@@ -1,3 +1,4 @@
+import { Changed, checkGeneration, guardedWrite, localKeys, storageOffline } from '../run/storage'
 import { Rev09 } from '../ui/Rev09'
 import { Home08 } from '../ui/v08/Home08'
 import { Learning08, Research08 } from '../ui/v08/Study08'
@@ -56,10 +57,10 @@ import { Ascent05 } from '../ui/v05/Ascent05'
 import { Export, Icon, Modal, subjects } from '../ui/common'
 import '../ui/ascent.css'
 
-const key = 'daesongAscent.tutorial.v1'
+const key = localKeys.tutorial
 function practiced() {
   try {
-    return ['done', 'skipped'].includes(localStorage.getItem(key) ?? '')
+    return !storageOffline() && ['done', 'skipped'].includes(localStorage.getItem(key) ?? '')
   } catch {
     return false
   }
@@ -104,7 +105,9 @@ export function App() {
   const [busy, lockBook] = useState(false)
   const [invite, hideInvite] = useState(() => !!readChallenge(location.search))
   useEffect(watchHelpPointer, [])
-  const [stored, setStored] = useState(loadRecord)
+  const [stored, setStored] = useState(() =>
+    storageOffline() ? { record: null, raw: null, error: null, unavailable: true } : loadRecord(),
+  )
   const [slot, refresh] = useState<RunSlot>({ raw: null, state: null, error: null, unavailable: false })
   const [device, show] = useState<Device>()
   const disk = useRef<Device | undefined>(undefined)
@@ -124,7 +127,7 @@ export function App() {
   const [confirm, ask] = useState<BattleStart>()
   const [setup, setSetup] = useState<{ recoveredSeed?: number }>()
   const [issue, warn] = useState('')
-  const prefs = usePrefs()
+  const prefs = usePrefs(() => halt(true))
   const record = stored.record,
     run = slot.state
   const latest = useRef(slot),
@@ -134,11 +137,20 @@ export function App() {
   const inRun = view === 'run'
   const cards073 = useRunCards073(inRun && !rehearse && !stale ? run : null, session, prefs.prefs)
   useStoryInput(run, inRun)
-  function save(next: BattleRecord) {
-    setStored({ record: next, unavailable: !saveRecord(next), error: null, raw: null })
+  async function save(next: BattleRecord) {
+    const saved = await guardedWrite(() => saveRecord(next)).catch((error) => {
+      if (error instanceof Changed) halt(true)
+      return false
+    })
+    setStored({ record: next, unavailable: !saved, error: null, raw: null })
   }
-  function enter(config?: BattleStart) {
-    if (config) save(createRecord(beginBattle(config, record?.config.seed)))
+  async function enter(config?: BattleStart) {
+    if (pending.current || stale) return
+    if (config) {
+      pending.current = true
+      await save(createRecord(beginBattle(config, record?.config.seed)))
+      pending.current = false
+    }
     ask(undefined)
     setSession((n) => n + 1)
     go('lab')
@@ -165,26 +177,38 @@ export function App() {
   }
   useEffect(() => {
     let alive = true
-    void loadDevice(seat08()).then((d) => {
-      if (alive) install(d)
-    })
+    void loadDevice(seat08())
+      .then((d) => {
+        if (alive) install(d)
+      })
+      .catch(() => {
+        if (alive) halt(true)
+      })
     return () => {
       alive = false
     }
   }, [])
   useEffect(() => {
     let alive = true
-    function changed() {
+    function changed(replaced = false) {
+      if (replaced || settings) {
+        halt(true)
+        return
+      }
       if (!disk.current) return
       if (!sessionOnly && (inRun || setup !== undefined || gallery || pending.current)) halt(true)
       else
-        void loadDevice(disk.current?.seat).then((d) => {
-          if (!alive) return
-          if (sessionOnly) {
-            disk.current = d
-            show(d)
-          } else install(d)
-        })
+        void loadDevice(disk.current?.seat)
+          .then((d) => {
+            if (!alive) return
+            if (sessionOnly) {
+              disk.current = d
+              show(d)
+            } else install(d)
+          })
+          .catch(() => {
+            if (alive) halt(true)
+          })
     }
     function external(e: StorageEvent) {
       if (
@@ -195,20 +219,36 @@ export function App() {
         changed()
     }
     window.addEventListener('storage', external)
+    function check() {
+      if (!document.hidden)
+        void checkGeneration().catch((error) => {
+          if (alive && error instanceof Changed) halt(true)
+        })
+    }
+    window.addEventListener('focus', check)
+    window.addEventListener('pageshow', check)
+    document.addEventListener('visibilitychange', check)
     const stop = observeDevice(changed)
     return () => {
       alive = false
       stop()
+      window.removeEventListener('focus', check)
+      window.removeEventListener('pageshow', check)
+      document.removeEventListener('visibilitychange', check)
       window.removeEventListener('storage', external)
     }
-  }, [inRun, setup, gallery, sessionOnly])
+  }, [inRun, setup, gallery, sessionOnly, settings])
   useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => notify(''), 4200)
     return () => window.clearTimeout(timer)
   }, [notice])
   async function reload() {
-    const now = await loadDevice(disk.current?.seat)
+    const now = await loadDevice(disk.current?.seat).catch(() => null)
+    if (!now) {
+      location.reload()
+      return
+    }
     install(now)
     halt(false)
     setSetup(undefined)
@@ -234,7 +274,11 @@ export function App() {
       }
       disk.current = updated
       show(updated)
-    } catch {
+    } catch (error) {
+      if (error instanceof Changed) {
+        halt(true)
+        return
+      }
       warn('도감 읽음 표시를 저장하지 못했어요.')
     } finally {
       pending.current = false
@@ -253,6 +297,10 @@ export function App() {
         show(next)
       } else halt(true)
     } catch (e) {
+      if (e instanceof Changed) {
+        halt(true)
+        return
+      }
       warn(e instanceof Error ? e.message : '기록을 저장하지 못했습니다. 다시 시도하세요.')
     } finally {
       pending.current = false
@@ -340,7 +388,11 @@ export function App() {
           if (milestone.points) notify(subject + ' +' + milestone.points + ' · ' + detail)
         }
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof Changed) {
+        halt(true)
+        return
+      }
       setFailedSave(next)
     } finally {
       pending.current = false
@@ -383,7 +435,11 @@ export function App() {
   }
   async function retrySave(next: RunState) {
     if (disk.current?.unavailable) {
-      const fresh = await loadDevice(disk.current?.seat)
+      const fresh = await loadDevice(disk.current?.seat).catch(() => null)
+      if (!fresh) {
+        halt(true)
+        return
+      }
       if (fresh.unavailable) return
       install(fresh)
       setFailedSave(undefined)
@@ -506,7 +562,7 @@ export function App() {
     trained.current = true
     if (sessionOnly) return
     try {
-      localStorage.setItem(key, skip ? 'skipped' : 'done')
+      await guardedWrite(() => localStorage.setItem(key, skip ? 'skipped' : 'done'))
     } catch {
       /* Memory only. */
     }
@@ -517,7 +573,12 @@ export function App() {
       data-testid="settings"
       data-mint-button="standard"
       aria-label="설정"
-      onClick={() => configure(true)}
+      onClick={() => {
+        if (pending.current || failedSave || stale) return
+        // The committed device can be one step ahead of the battle animation.
+        if (disk.current) show(disk.current)
+        configure(true)
+      }}
     >
       <Icon name="settings" size={23} />
     </button>
@@ -864,8 +925,11 @@ export function App() {
             저장 불가 · 창을 닫으면 진행이 사라져요
           </div>
         )}
-        {settings && (
+        {settings && !failedSave && (
           <Settings
+            device={device}
+            stale={stale}
+            allowAbandon={!sessionOnly && view !== 'lab' && !invite && !busy}
             ruleset={inRun ? run?.ruleset : view === 'lab' ? record?.state.ruleset : runRuleset04}
             {...prefs}
             close={() => configure(false)}
@@ -892,7 +956,7 @@ export function App() {
             </div>
           </Modal>
         )}
-        {stale && (
+        {stale && !settings && (
           <Modal title="다른 탭에서 등반이 바뀌었습니다" close={reload}>
             <p data-testid="stale-run">다른 탭에서 진행한 기록이 있어요. 최신 기록을 불러온 뒤 이어가세요.</p>
             <button data-testid="reload-run" className="primary" onClick={reload}>

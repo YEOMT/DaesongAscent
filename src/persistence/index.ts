@@ -12,7 +12,8 @@ import {
   type ErrorCode,
 } from '../core'
 
-export const SAVE_KEY = 'daesongAscent.lab.v1'
+import { localKeys } from '../run/storage'
+export const SAVE_KEY = localKeys.legacyBattle
 
 type Stats = {
   damageTaken: number
