@@ -110,8 +110,14 @@ for (const [width, height] of [
       }
       const self = async (id: string) => {
         await position(id)
-        await hit(card(id))
-        await hit(card(id))
+        const item = card(id)
+        if (touch) {
+          await item.tap()
+          await item.tap()
+        } else {
+          // Two separate actionability checks can exceed the 300 ms mouse gesture window.
+          await item.dblclick()
+        }
         await idle()
         if (id !== 'PE17') await expect(card(id)).toHaveCount(0)
       }
