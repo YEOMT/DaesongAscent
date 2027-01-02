@@ -5,6 +5,7 @@ import graduation from '../../../data07/visual07.json' with { type: 'json' }
 import encounters from '../../../data06/encounters06.json' with { type: 'json' }
 import visual from '../../../data06/visual06.json' with { type: 'json' }
 import actorData from '../mint/actors.json' with { type: 'json' }
+import mobile from './mobile-actors.json' with { type: 'json' }
 import variants from './rework7-elites.json' with { type: 'json' }
 export type Hero = 'boy' | 'girl'
 export type ActorID = keyof typeof actorData
@@ -20,10 +21,15 @@ function elite(id: ActorID, encounter?: string) {
 export function isEliteVisual(id: ActorID, encounter?: string) {
   return !!elite(id, encounter)
 }
+// Select by encounter and rig together: other textbook/senior encounters keep their own sheets.
+export function wallSheet(id: ActorID, encounter?: string) {
+  if (id === 'textbook' && encounter === 'PRINT94') return mobile.PRINT94
+  if (id === 'senior' && encounter === 'ROPE94') return mobile.ROPE94
+}
 export function actorVisual(id: ActorID, encounter?: string) {
   const actor = actorData[id]
   if (!actor) throw new RangeError('Missing actor ' + id)
-  const variant = elite(id, encounter)
+  const variant = wallSheet(id, encounter) ?? elite(id, encounter)
   return variant ? { ...actor, ...variant } : actor
 }
 export function elitePose(pose: Pose) {
@@ -31,7 +37,7 @@ export function elitePose(pose: Pose) {
 }
 export function sheet(id: ActorID, pose: Pose = 'idle', encounter?: string) {
   const actor = actorVisual(id, encounter)
-  const key = isEliteVisual(id, encounter) ? elitePose(pose) : pose
+  const key = wallSheet(id, encounter) || isEliteVisual(id, encounter) ? elitePose(pose) : pose
   const frame = (actor.frames as Partial<Record<Pose, Rect>>)[key]
   if (!frame) throw new RangeError('Missing pose ' + id + '/' + pose)
   return { ...frame, size: actor.size, path: actor.sheet }

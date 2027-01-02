@@ -34,6 +34,8 @@ function Index094() {
     </main>
   )
 }
+const wall = view === 'PRINT94' || view === 'ROPE94' ? view : undefined
+const floor = wall === 'PRINT94' ? 24 : wall === 'ROPE94' ? 26 : 20
 function exam() {
   const subject = 'AR' as const
   const ids = ['AR01', 'BA01', 'BA03', 'AR04', 'AR11']
@@ -43,8 +45,8 @@ function exam() {
     ruleset: runRuleset094,
     subject,
     enrolled: [subject],
-    period: 20,
-    encounter: 'EXAM',
+    period: floor,
+    encounter: wall ?? 'EXAM',
     relics: [],
     deck: ids.map((id, i) => ({ id, uid: 'demo' + i, upgrade: 0 as const })),
   })
@@ -55,7 +57,7 @@ function Combat() {
   const options = usePrefs()
   const [run] = useState(() => start094(7, 'exam', profile))
   const [battle, setBattle] = useState(exam)
-  const current = { ...run, floor: 20, period: 20, rev: battle.rev, battle }
+  const current = { ...run, floor, period: floor, rev: battle.rev, battle }
   return (
     <HeroProvider {...options}>
       <Battle

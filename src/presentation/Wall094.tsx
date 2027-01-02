@@ -82,40 +82,6 @@ export function Wall094({ encounter, e }: { encounter: WallEncounter; e: Enemy }
             </g>
           </g>
         ))}
-      {encounter === 'PRINT94' && (
-        <g>
-          <path d="M79 128L88 35L188 30L177 119Z" />
-          <path d="M83 117L74 53L173 48L178 114Z" />
-          <path d="M95 70L157 66M99 81L147 78" strokeWidth="3" stroke={shade} />
-          <rect x="53" y="97" width="152" height="122" rx="13" fill={mint} />
-          <path d="M182 126H204V207Q202 217 193 217H182Z" fill={shade} />
-          <rect x="44" y="91" width="162" height="48" rx="11" />
-          <rect x="70" y="98" width="59" height="34" rx="6" fill={gold} />
-          <Eyes x={99} y={114} />
-          <circle cx="155" cy="113" r="7" fill={mint} />
-          <circle cx="181" cy="113" r="8" fill={coral} />
-          <rect x="69" y="152" width="97" height="45" rx="8" fill={navy} />
-          <g className="script094">
-            <path d="M86 160H152Q160 205 137 208H36Q82 197 86 160Z" />
-            <path d="M98 171H140M88 181H132M82 191H108" stroke={shade} strokeWidth="3" />
-          </g>
-        </g>
-      )}
-      {encounter === 'ROPE94' && (
-        <g>
-          <path
-            className="rope094"
-            d="M86 118C-20 243 218 273 187 122"
-            strokeWidth="6"
-            fill="none"
-            stroke={coral}
-          />
-          <path d="M88 113L72 136M174 112L194 132" strokeWidth="12" />
-          <path d="M88 113L72 136M174 112L194 132" strokeWidth="6" stroke={gold} />
-          <path d="M86 34Q121 45 166 31L166 42Q126 55 86 45Z" fill={coral} strokeWidth="3" />
-          <path d="M163 32L196 19L191 31L207 39L163 43Z" fill={coral} strokeWidth="3" />
-        </g>
-      )}
       {encounter === 'HOMEROOM94' && (
         <g>
           <path d="M72 147L61 224H75L94 145M159 145L181 224H197L182 147" fill="#c9926f" />

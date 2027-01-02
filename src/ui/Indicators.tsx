@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { name094 } from '../content/wall094'
 import { fusion093 } from '../content/fusion093'
 import { subjects } from './common'
@@ -173,9 +174,7 @@ function missingPrerequisite(s: CombatState, id: string): string {
 function CurrentEffects({ s }: { s: CombatState }) {
   const a = s.advanced
   if (!a) return null
-  const special = s.runConfig?.majorRelic
-  const base = s.runConfig?.relics ?? []
-  const relics = special ? [special, ...base.filter((id) => id !== special)] : base
+  const relics = s.runConfig?.relics ?? []
   const link = a.link
   const classic = !isBuildRuleset(s.ruleset)
   const relicHelp: Line = (classic ? relics : []).flatMap((id) => [
@@ -231,7 +230,7 @@ function CurrentEffects({ s }: { s: CombatState }) {
   if (a.directBonus) timing.push(part('hit', '이번 턴 직접 공격 +' + a.directBonus))
   if (s.turn === 1 && s.runConfig?.effects?.energy2)
     timing.push(part('flow', '다음 턴 정신력 −' + Math.abs(s.runConfig.effects.energy2)))
-  if (!link && !relics.length && !timing.length && !a.machine) return null
+  if (!link && !(classic && relics.length) && !timing.length && !a.machine) return null
   return (
     <div className="current-effects">
       {link && (
@@ -268,100 +267,6 @@ function CurrentEffects({ s }: { s: CombatState }) {
           </span>
         </button>
       )}
-      {!classic &&
-        relics.map((id) => {
-          const relic = relicView(id, s.ruleset),
-            g = s.gifts091
-          const cap = g
-            ? (({ B12: 2, B21: 3, B22: 1 } as Record<string, number>)[id] ?? relic.usesPerBattle)
-            : 1
-          const count = g?.counts[id] ?? 0
-          const used = g ? !!cap && count >= cap : a.usedRelics.includes(id)
-          const enabled = g && manual091.includes(id)
-          const marked = !!g?.selected[id]
-          const disabled =
-            enabled &&
-            !marked &&
-            (id === 'B12'
-              ? !validUse091(s, { kind: 'RELIC_USE', rev: s.rev, id, uids: [] })
-              : !giftOptions091(s, id).length)
-          const extra =
-            g && id === 'B25'
-              ? '충전 ' + (g.cassette094 ?? 1) + '/2'
-              : g && id === 'B12'
-                ? '잔액 ' + ((s.runConfig?.cash091 ?? 0) - (s.spent091 ?? 0)) + '원'
-                : g && id === 'B17'
-                  ? g.lastSubjects.map((k) => subjects[k]).join(' → ')
-                  : g
-                    ? deckInfo091(
-                        id,
-                        s.runConfig!.deck,
-                        s.runConfig!.bindings091?.B19,
-                        s.runConfig!.cash091,
-                        s.ruleset,
-                      )
-                    : ''
-          const detail = g ? extra : used || isAscentRuleset(s.ruleset) ? '' : missingPrerequisite(s, id)
-          const title = g
-            ? relic.displayName +
-              ' · ' +
-              (cap ? Math.max(0, cap - count) + '회 남음' : relicListing(s.ruleset)[id].limit) +
-              (marked ? ' · 예약됨' : '')
-            : relic.displayName +
-              ' · 전투당 1회 · ' +
-              (isAscentRuleset(s.ruleset)
-                ? used
-                  ? '발동함'
-                  : '발동 전'
-                : used
-                  ? '사용함'
-                  : detail
-                    ? '현재 조건 미충족'
-                    : '준비')
-          const text = authored(relic.effectText)
-          return (
-            <button
-              key={id + '-' + count}
-              type="button"
-              className="status"
-              aria-pressed={enabled ? marked : undefined}
-              aria-disabled={disabled || undefined}
-              data-relic={id}
-              data-special={special === id || undefined}
-              data-used={used}
-              data-relic-state={used ? 'used' : (g ? disabled : detail) ? 'unmet' : 'ready'}
-              aria-label={[title, speech(text), detail].filter(Boolean).join(' · ')}
-              {...help(id, { title, text, detail })}
-            >
-              <span data-surface="light">
-                <RelicPicture id={id} used={used} />
-                {g && id === 'B25' && (
-                  <b className="mixer091" aria-hidden>
-                    {g.cassette094 ? '●○' : '○○'}
-                  </b>
-                )}
-                {id === 'B17' && !!g?.lastSubjects.length && (
-                  <b className="mixer091" aria-hidden="true">
-                    {[...g.lastSubjects]
-                      .reverse()
-                      .map((k, i) =>
-                        i && (k === g.lastSubjects[1] || g.used.back) ? null : (
-                          <MintIcon key={i} name={`Subject.${k as Subject07}`} size={14} />
-                        ),
-                      )}
-                  </b>
-                )}
-                {g ? (
-                  <b className="uses091" aria-hidden="true">
-                    {cap ? '·'.repeat(Math.max(0, cap - count)) : ''}
-                  </b>
-                ) : (
-                  <i aria-hidden="true" />
-                )}
-              </span>
-            </button>
-          )
-        })}
       {classic && !!relics.length && (
         <button
           type="button"
@@ -1060,5 +965,152 @@ export function Beats({ s }: { s: CombatState }) {
         </svg>
       )}
     </button>
+  )
+}
+
+export function RelicRail({
+  s,
+  expanded = false,
+  open,
+}: {
+  s: CombatState
+  expanded?: boolean
+  open?: () => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [capacity, fit] = useState(0)
+  useLayoutEffect(() => {
+    const rail = ref.current
+    if (!rail || expanded) return
+    const measure = () => fit(Math.floor(rail.clientWidth / 44))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(rail)
+    return () => observer.disconnect()
+  }, [expanded])
+  const a = s.advanced
+  if (!a || !isBuildRuleset(s.ruleset)) return null
+  const special = s.runConfig?.majorRelic
+  const base = s.runConfig?.relics ?? []
+  const relics = special ? [special, ...base.filter((id) => id !== special)] : base
+
+  const visible = expanded || capacity >= relics.length ? relics.length : Math.max(0, capacity - 1)
+  return (
+    <div
+      ref={ref}
+      className={expanded ? 'relic-book' : 'current-effects relic-rail'}
+      data-count={relics.length}
+    >
+      {relics.slice(0, visible).map((id) => {
+        const relic = relicView(id, s.ruleset),
+          g = s.gifts091
+        const cap = g
+          ? (({ B12: 2, B21: 3, B22: 1 } as Record<string, number>)[id] ?? relic.usesPerBattle)
+          : 1
+        const count = g?.counts[id] ?? 0
+        const used = g ? !!cap && count >= cap : a.usedRelics.includes(id)
+        const enabled = g && manual091.includes(id)
+        const marked = !!g?.selected[id]
+        const disabled =
+          enabled &&
+          !marked &&
+          (id === 'B12'
+            ? !validUse091(s, { kind: 'RELIC_USE', rev: s.rev, id, uids: [] })
+            : !giftOptions091(s, id).length)
+        const extra =
+          g && id === 'B25'
+            ? '충전 ' + (g.cassette094 ?? 1) + '/2'
+            : g && id === 'B12'
+              ? '잔액 ' + ((s.runConfig?.cash091 ?? 0) - (s.spent091 ?? 0)) + '원'
+              : g && id === 'B17'
+                ? g.lastSubjects.map((k) => subjects[k]).join(' → ')
+                : g
+                  ? deckInfo091(
+                      id,
+                      s.runConfig!.deck,
+                      s.runConfig!.bindings091?.B19,
+                      s.runConfig!.cash091,
+                      s.ruleset,
+                    )
+                  : ''
+        const detail = g ? extra : used || isAscentRuleset(s.ruleset) ? '' : missingPrerequisite(s, id)
+        const title = g
+          ? relic.displayName +
+            ' · ' +
+            (cap ? Math.max(0, cap - count) + '회 남음' : relicListing(s.ruleset)[id].limit) +
+            (marked ? ' · 예약됨' : '')
+          : relic.displayName +
+            ' · 전투당 1회 · ' +
+            (isAscentRuleset(s.ruleset)
+              ? used
+                ? '발동함'
+                : '발동 전'
+              : used
+                ? '사용함'
+                : detail
+                  ? '현재 조건 미충족'
+                  : '준비')
+        const text = authored(relic.effectText)
+        return (
+          <button
+            key={id + '-' + count}
+            type="button"
+            className="status"
+            aria-pressed={enabled ? marked : undefined}
+            aria-disabled={disabled || undefined}
+            data-relic={id}
+            data-special={special === id || undefined}
+            data-used={used}
+            data-relic-state={used ? 'used' : (g ? disabled : detail) ? 'unmet' : 'ready'}
+            aria-label={[title, speech(text), detail].filter(Boolean).join(' · ')}
+            {...(expanded ? {} : help(id, { title, text, detail }))}
+          >
+            <span data-surface="light">
+              <RelicPicture id={id} used={used} />
+              {g && id === 'B25' && (
+                <b className="mixer091" aria-hidden>
+                  {g.cassette094 ? '●○' : '○○'}
+                </b>
+              )}
+              {id === 'B17' && !!g?.lastSubjects.length && (
+                <b className="mixer091" aria-hidden="true">
+                  {[...g.lastSubjects]
+                    .reverse()
+                    .map((k, i) =>
+                      i && (k === g.lastSubjects[1] || g.used.back) ? null : (
+                        <MintIcon key={i} name={`Subject.${k as Subject07}`} size={14} />
+                      ),
+                    )}
+                </b>
+              )}
+              {g ? (
+                <b className="uses091" aria-hidden="true">
+                  {cap ? '·'.repeat(Math.max(0, cap - count)) : ''}
+                </b>
+              ) : (
+                <i aria-hidden="true" />
+              )}
+            </span>
+            {expanded && (
+              <span className="relic-description">
+                <strong>{title}</strong>
+                <span>{speech(text)}</span>
+                {detail && <small>{detail}</small>}
+              </span>
+            )}
+          </button>
+        )
+      })}
+      {visible < relics.length && (
+        <button
+          type="button"
+          onClick={open}
+          data-testid="relic-list"
+          aria-label={'보유 유물 전체 ' + relics.length + '개'}
+        >
+          +{relics.length - visible}
+        </button>
+      )}
+    </div>
   )
 }

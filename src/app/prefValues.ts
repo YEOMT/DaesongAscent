@@ -23,6 +23,7 @@ export function readPrefs(input: unknown, strict: boolean): Partial<Prefs> {
       case 'sfxEnabled':
       case 'reduced':
       case 'shake':
+      case 'propsMotion':
       case 'haptics':
       case 'effectColors':
         valid = typeof value === 'boolean'

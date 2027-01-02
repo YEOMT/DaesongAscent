@@ -25,7 +25,6 @@ import {
   idle,
   paired,
   previewAim,
-  revealCard,
   resolveGesture,
   type Aim,
   type Tap,
@@ -37,19 +36,32 @@ import { createLift074, motionSpeed, type InputPrefs } from './v074/input074'
 type Down = Tap & {
   node: HTMLButtonElement
   pointer: number
-  left: number
+  // The captured node never changes. A lateral sweep can choose another physical card.
+  preview: string
   timer: number
-  mode: 'tap' | 'play' | 'scroll' | 'read'
+  mode: 'tap' | 'play' | 'scrub' | 'read'
 }
 const zone = (s: CombatState, d: Down, x: number, y: number) => {
   const el = document.elementFromPoint(x, y)
   // A fast release may be the first event beyond 10px. The actionable
   // attribute has not necessarily painted yet. Use legal UIDs from this rev.
   const uid = el?.closest<HTMLElement>('.hand button.card[data-uid]')?.dataset.uid
-  if (uid) return handTargets(s, d.uid).includes(uid) ? uid : ''
+  if (uid) return handTargets(s, d.preview).includes(uid) ? uid : ''
   if (y >= d.y) return ''
   if (el?.closest('button:not(.target),dialog,.intent,.resources,.chips,[role=tooltip]')) return ''
-  return el?.closest<HTMLElement>('[data-drop]')?.dataset.drop ?? ''
+  if (!el?.closest('.target[data-drop]')) return ''
+  let nearest = '',
+    distance = Infinity
+  for (const node of document.querySelectorAll<HTMLElement>('.target[data-drop]')) {
+    const r = node.getBoundingClientRect()
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue
+    const delta = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2)
+    if (delta < distance) {
+      nearest = node.dataset.drop!
+      distance = delta
+    }
+  }
+  return nearest
 }
 const point = (e: PE, uid: string, rev: number): Tap => ({
   x: e.clientX,
@@ -93,6 +105,7 @@ export function useAim(
     active = useRef<Down | undefined>(undefined),
     current = useRef(idle)
   // A preview on the first maths exam never acquires a target or arms a play.
+  const [peek, setPeek] = useState<string>()
   const [examHover, setExamHover] = useState<string>()
   const measuring =
     s.ruleset === runRuleset08 && s.runConfig?.period === 20 && s.enemies[0]?.intent === 'measure'
@@ -121,6 +134,7 @@ export function useAim(
     moveFocus.current = false
     release()
     set(idle)
+    setPeek(undefined)
     setExamHover(undefined)
     last.current = undefined
     clearTimeout(hintTimer.current)
@@ -186,7 +200,6 @@ export function useAim(
       page.current?.querySelector<HTMLElement>('.chips button:not(:disabled)') ??
       page.current?.querySelector<HTMLElement>('[data-actionable=true]')
     target?.focus({ preventScroll: true })
-    revealCard(target)
   }, [page, aim])
   function take(a: Aim, where: string, key = false) {
     last.current = undefined
@@ -251,11 +264,7 @@ export function useAim(
     reset()
     if (selected || !allowed(uid)) return
     set({ uid })
-    if (key) {
-      const el = page.current?.querySelector<HTMLElement>('[data-uid="' + uid + '"]')
-      revealCard(el)
-      moveFocus.current = true
-    }
+    if (key) moveFocus.current = true
   }
   function read(d: Down) {
     d.mode = 'read'
@@ -268,6 +277,7 @@ export function useAim(
     if (e.button !== 0 || !e.isPrimary || blocked() || active.current) return
     const node = e.currentTarget
     setExamHover(undefined)
+    setPeek(undefined)
     node.setPointerCapture(e.pointerId)
     if (node.dataset.actionable === 'true') over(uid)
     const d: Down = {
@@ -275,7 +285,7 @@ export function useAim(
       node,
       pointer: e.pointerId,
       mode: 'tap',
-      left: node.parentElement!.scrollLeft,
+      preview: uid,
       timer: 0,
     }
     active.current = d
@@ -292,16 +302,18 @@ export function useAim(
       if (!e.buttons && e.pointerType === 'mouse' && !blocked()) {
         if (node.dataset.actionable === 'true') over(node.dataset.uid!)
         previewCost(node)
+        setPeek(node.dataset.uid)
         lift.pose(node, 'over')
       }
       return
     }
     if (d.pointer !== e.pointerId || d.rev !== s.rev) return
+    const startDragging = d.mode !== 'play'
     const dx = e.clientX - d.x,
       dy = e.clientY - d.y,
       hand = d.node.parentElement!
     if (d.mode === 'tap') {
-      const next = handMotion(d.type, dx, dy, hand.scrollWidth - hand.clientWidth)
+      const next = handMotion(d.type, dx, dy)
       if (next === 'tap') return
       help?.close()
       clearTimeout(d.timer)
@@ -309,25 +321,57 @@ export function useAim(
       lift.clear()
       d.mode = next
       const targets = handTargets(s, current.current.uid)
-      if (next === 'scroll') {
-        set(targets.length ? { ...current.current, over: undefined } : idle)
-      } else {
-        // Pending discard/exchange taps and a hand target can never turn into
-        // playing that same card when the finger slips.
-        if (picking || s.advanced?.exchange || targets.includes(d.uid) || !allowed(d.uid)) {
-          if (current.current.over) set({ ...current.current, over: undefined })
-          d.mode = 'read'
-          return
-        }
-        const { uid, spend, mode, waive } = current.current
-        set(uid === d.uid ? { uid, spend, mode, waive } : { uid: d.uid })
+      if (
+        picking ||
+        s.advanced?.exchange ||
+        targets.includes(d.uid) ||
+        (next === 'scrub' && targets.length)
+      ) {
+        // Do not trade, pay for or discard a card during a sweep.
+        if (current.current.over) set({ ...current.current, over: undefined })
+        d.mode = 'read'
+        return
       }
     }
-    if (d.mode === 'scroll') hand.scrollLeft = d.left - dx
+    if (d.mode === 'scrub') {
+      const bounds = hand.getBoundingClientRect()
+      if (e.clientY >= bounds.top) {
+        if (e.clientY > bounds.bottom || e.clientX < bounds.left || e.clientX >= bounds.right) {
+          set(idle)
+          setPeek(undefined)
+          d.preview = ''
+          return
+        }
+        for (const card of hand.querySelectorAll<HTMLElement>('button.card[data-uid]')) {
+          const r = card.getBoundingClientRect()
+          if (e.clientX < r.left || e.clientX >= r.right) continue
+          d.preview = card.dataset.uid!
+          if (card.dataset.poor === 'true' || (practice && card.dataset.id !== practice)) {
+            set(idle)
+            setPeek(d.preview)
+          } else {
+            setPeek(undefined)
+            if (current.current.uid !== d.preview) set({ uid: d.preview })
+          }
+          break
+        }
+        return
+      }
+      d.mode = 'play'
+      setPeek(undefined)
+    }
+    if (d.mode === 'play' && startDragging) {
+      if (!d.preview || !allowed(d.preview)) {
+        d.mode = 'read'
+        return
+      }
+      const { uid, spend, mode, waive } = current.current
+      set(uid === d.preview ? { uid, spend, mode, waive } : { uid: d.preview })
+    }
     if (d.mode === 'play') {
       const dest = zone(s, d, e.clientX, e.clientY)
       if (dest !== current.current.over) set({ ...current.current, over: dest })
-      moveGhost({ uid: d.uid, x: e.clientX, y: e.clientY, from: d.x, top: d.y })
+      moveGhost({ uid: d.preview, x: e.clientX, y: e.clientY, from: d.x, top: d.y })
     }
   }
   function up(e: PE<HTMLButtonElement>) {
@@ -342,14 +386,14 @@ export function useAim(
     if (active.current !== d) return
     if (d.mode === 'tap' && d.type !== 'mouse' && e.timeStamp - d.at >= 1000) read(d)
     release()
-    if (d.mode === 'scroll' || d.mode === 'read') return
+    if (d.mode === 'scrub' || d.mode === 'read') return
     if (d.mode === 'play') {
       take(current.current, current.current.over ?? '')
       return
     }
     const t = point(e, d.uid, s.rev)
     if (current.current.uid === d.uid) {
-      if (paired(last.current, t)) take(current.current, 'auto')
+      if (d.type !== 'touch' && paired(last.current, t)) take(current.current, 'auto')
       else reset()
     } else {
       select(d.uid)
@@ -365,6 +409,7 @@ export function useAim(
       onPointerDown: (e: PE<HTMLButtonElement>) => down(e, uid),
       onPointerMove: move,
       onPointerLeave: (e: PE<HTMLButtonElement>) => {
+        if (e.pointerType === 'mouse') setPeek(undefined)
         if (measuring) setExamHover(undefined)
         lift.clear(e.currentTarget)
         if (e.pointerType !== 'touch' && current.current.over === uid) over('')
@@ -409,7 +454,6 @@ export function useAim(
       lift.clear()
       last.current = undefined
       const d = active.current
-      if (d?.mode === 'scroll') return
       if (d?.mode === 'play') reset()
       else if (d) release()
       const a = current.current
@@ -464,7 +508,6 @@ export function useAim(
         if (a.uid) {
           const source = page.current?.querySelector<HTMLElement>('.hand [data-uid="' + a.uid + '"]')
           source?.focus({ preventScroll: true })
-          revealCard(source)
         }
         preselect(undefined)
         toggleSwap(undefined)
@@ -498,10 +541,25 @@ export function useAim(
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
+  // The dialog closes in the same React commit. Re-enter the normal tap path
+  // only after unmount, checking both the revision and the exact physical UID.
+  const listChoice = useRef<Pick<Tap, 'uid' | 'rev'> | null>(null)
+  useLayoutEffect(() => {
+    const pick = listChoice.current
+    if (!pick) return
+    listChoice.current = null
+    if (s.rev === pick.rev && !blocked() && s.hand.includes(pick.uid)) {
+      if (current.current.uid !== pick.uid) select(pick.uid)
+    }
+  })
   const opts = aim.uid ? choices(s, aim.uid) : []
   const branches = branchChoices(s, aim)
   return {
     picking,
+    peekUid: peek ?? problem?.uid ?? (aim.uid || undefined),
+    fromList: (uid: string) => {
+      listChoice.current = { uid, rev: s.rev }
+    },
     discard,
     swap,
     chosen,

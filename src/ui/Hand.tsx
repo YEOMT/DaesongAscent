@@ -16,6 +16,7 @@ import {
   cardFace,
   battleCard,
   type CombatState,
+  type FaceEffect,
 } from '../core'
 import { authored, Effect, speech, tone } from './Effects'
 import { liveEffects } from './CardCopy'
@@ -23,11 +24,13 @@ import { CardArt } from './CardArt'
 import { Glyph, symbolText } from './Glyph'
 import type { Controls } from './useAim'
 import type { HandDraw073 } from './v073/draws'
-import { handTargets, resolveGesture, revealCard } from './gesture'
+import { handTargets, resolveGesture } from './gesture'
 
 import { Kind, kindLabel } from './Kind'
 import { tilt074 } from './v074/input074'
 import './v074/input074.css'
+import { handLayout } from './handLayout'
+import './mintHand.css'
 
 // Animate a change on the same physical card, never a draw or a rerender.
 function Value({ value }: { value: string }) {
@@ -62,61 +65,68 @@ function Value({ value }: { value: string }) {
     </b>
   )
 }
-// The tray can change width without a viewport resize (safe areas, split panes).
-// Read its grid cell, excluding both tool columns, and keep scroll ticks off the card render path.
-function useHandLane(count: number) {
+// Only the lane's border box and physical hand order affect card positions.
+function useHandLane(order: string) {
   const hand = useRef<HTMLDivElement>(null)
-  const track = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    const lane = hand.current!,
-      bar = track.current!
-    const position = () => {
-      const width = lane.clientWidth,
-        remaining = lane.scrollWidth - width
-      bar.hidden = remaining <= 1
-      if (bar.hidden) return
-      const left = Math.min(remaining, Math.max(0, lane.scrollLeft))
-      // End gutters are not hidden cards.
-      const inset = parseFloat(lane.style.getPropertyValue('--hand-inset'))
-      bar.dataset.before = String(left > inset + 1)
-      bar.dataset.after = String(remaining - left > inset + 1)
-      bar.style.setProperty('--start', (100 * left) / lane.scrollWidth + '%')
-      bar.style.setProperty('--size', (100 * width) / lane.scrollWidth + '%')
-    }
+    const lane = hand.current!
+    const cards = lane.querySelectorAll<HTMLElement>('button.card[data-uid]')
     const layout = () => {
-      const width = lane.clientWidth
-      const seats = width >= 897 ? 6 : width >= 582 ? 5 : 0
-      const gap = seats === 6 ? 9 : 8
-      const limit = seats ? Math.floor((width - gap * (seats - 1)) / seats) : width
-      lane.style.setProperty('--hand-limit', limit + 'px')
-      lane.style.setProperty('--hand-gap', gap + 'px')
-      lane.style.setProperty('--hand-inset', seats && count <= seats ? '0px' : '9px')
-      bar.style.left = lane.offsetLeft + width / 2 + 'px'
-      bar.style.top = lane.offsetTop + lane.offsetHeight - 6 + 'px'
-      const selected = document.activeElement
-      if (selected instanceof HTMLElement && lane.contains(selected)) revealCard(selected)
-      position()
+      const boxes = handLayout(lane.clientWidth, lane.clientHeight, cards.length)
+      boxes.forEach(({ w, h, left, top, hit, tilt }, i) => {
+        const node = cards[i]
+        node.dataset.edge = hit < w * 0.96 ? 'true' : 'false'
+        node.dataset.thin = hit < 48 ? 'true' : 'false'
+        node.dataset.low = h < 145 ? 'true' : 'false'
+        node.style.setProperty('--fan-w', w + 'px')
+        node.style.setProperty('--fan-h', h + 'px')
+        node.style.setProperty('--cell', hit + 'px')
+        node.style.setProperty('--tilt', tilt + 'deg')
+        node.style.left = left + 'px'
+        node.style.top = top + 'px'
+      })
     }
     layout()
-    // The layout changes inline padding. Don't feed that content-box change
-    // back into this observer when the tray crosses a seat breakpoint.
-    let frame = 0
-    const resize = new ResizeObserver(() => {
-      if (frame) return
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        layout()
-      })
-    })
+    const resize = new ResizeObserver(layout)
     resize.observe(lane, { box: 'border-box' })
-    lane.addEventListener('scroll', position)
-    return () => {
-      resize.disconnect()
-      cancelAnimationFrame(frame)
-      lane.removeEventListener('scroll', position)
-    }
-  }, [count])
-  return { hand, track }
+    return () => resize.disconnect()
+  }, [order])
+  return hand
+}
+
+const symbols = { ATTACK: 'attack', BLOCK: 'block', BY_MODE: 'choice', SKILL: 'skill' }
+function Edge({
+  kind,
+  effects,
+  enhanced,
+}: {
+  kind: keyof typeof symbols
+  effects?: readonly FaceEffect[]
+  enhanced: boolean
+}) {
+  const primary = effects?.find(
+    (e) =>
+      !e.muted &&
+      (kind === 'ATTACK'
+        ? e.hits074?.length || e.icon === 'blade' || e.icon === 'eruption'
+        : kind === 'BLOCK'
+          ? e.block074 || e.icon === 'guard'
+          : false),
+  )
+  const hits = primary?.hits074
+  const value =
+    hits && hits.length > 1 && hits.every((v) => v === hits[0]) ? hits[0] + '×' + hits.length : primary?.value
+  return (
+    <span
+      className="edge-amount"
+      aria-hidden="true"
+      data-tone={kind === 'ATTACK' ? 'hit' : kind === 'BLOCK' ? 'guard' : 'ink'}
+    >
+      <Glyph icon={symbols[kind]} />
+      {value && <b data-wide={value.length > 3}>{value}</b>}
+      {enhanced && <i>+</i>}
+    </span>
+  )
 }
 
 export function Hand({
@@ -138,16 +148,11 @@ export function Hand({
   const exchanging = !busy && !!s.advanced?.exchange
   const picking = !busy ? c.picking : undefined
   const [left, anchor] = useState(0)
-  const { hand, track } = useHandLane(s.hand.length)
+  const hand = useHandLane(s.hand.join('/'))
   useLayoutEffect(() => {
     if (hand.current) draw?.(hand.current, s)
   }, [draw, s])
   const floating = problem?.uid || aim.uid
-  useLayoutEffect(() => {
-    if (!busy && practice) {
-      revealCard(hand.current?.querySelector<HTMLElement>('[data-lit=true]'))
-    }
-  }, [practice, busy])
   useLayoutEffect(() => {
     const panel = hand.current!
     const el = panel.querySelector<HTMLElement>('[data-uid="' + floating + '"]')
@@ -157,9 +162,10 @@ export function Hand({
       anchor(Math.max(100, Math.min(innerWidth - 100, r.x + r.width / 2)))
     }
     align()
-    panel.addEventListener('scroll', align)
-    return () => panel.removeEventListener('scroll', align)
-  }, [floating])
+    const observer = new ResizeObserver(align)
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [floating, s.hand])
   const modern = isBuildRuleset(s.ruleset)
   const branch = !modern && aim.uid && s.cards[aim.uid].id === 'EN06' ? cardFace(s, aim.uid).effects : null
   const dragged =
@@ -196,6 +202,7 @@ export function Hand({
                 data-held={instance.held}
                 data-testid={'card-' + i}
                 data-uid={uid}
+                data-peek={c.peekUid === uid || undefined}
                 data-id={instance.id}
                 data-red-line={view.mark === 'redLine' || undefined}
                 data-bookmark={view.mark === 'lost' || undefined}
@@ -211,7 +218,10 @@ export function Hand({
               >
                 <span className="slide074">
                   <span className="lift074">
-                    <Card041 id={instance.id} size="hand" live={view} />
+                    <span className="fan-face">
+                      <Card041 id={instance.id} size="hand" live={view} />
+                      <Edge kind={view.kind} effects={view.amounts} enhanced={!!instance.upgrade} />
+                    </span>
                   </span>
                 </span>
               </button>
@@ -309,6 +319,7 @@ export function Hand({
               className="card"
               data-testid={'card-' + i}
               data-uid={uid}
+              data-peek={c.peekUid === uid || undefined}
               data-red-line={marked || undefined}
               data-bookmark={bookmarked || undefined}
               data-id={card.id}
@@ -346,114 +357,125 @@ export function Hand({
               aria-pressed={selected}
               disabled={busy}
             >
-              <span
-                className="face"
-                style={{ '--mint-frame': 'url("' + frameUrl(grade ?? '일반') + '")' } as CSSProperties}
-              >
-                <span className="mint-grade">
-                  {grade && <Badge name={'Grade.' + grade} />}
-                  {grade ?? '오염'}
-                </span>
-                <span className="art">
-                  <CardArt id={card.id} ruleset={s.ruleset} upgrade={s.cards[uid].upgrade} />
-                  {marked && (
-                    <span className="red-mark" aria-hidden="true">
-                      <Glyph icon="redLine" />
-                    </span>
-                  )}
-                  {bookmarked && (
-                    <span className="lost-page" aria-hidden="true">
-                      <Glyph icon="lost" />
-                    </span>
-                  )}
-                </span>
-                <Kind kind={kind} />
-                {triggered && (
-                  <span className="bonus-active" aria-hidden="true">
-                    <Glyph icon="chain" />
-                  </span>
-                )}
-                <span className="cost">{card.cost}</span>
-                <strong style={name.length >= 10 ? { fontSize: 'min(17px, 9.1cqw)' } : undefined}>
-                  {name}
-                </strong>
-                <span className="marks">
-                  {!!s.cards[uid].processed && (
-                    <span>
-                      <Glyph icon="process" />+{s.cards[uid].processed}
-                    </span>
-                  )}
-                  {s.cards[uid].held && <Glyph icon="hold" />}
-                  {['TE06', 'TE08', 'TE12'].includes(card.id) ? (
-                    <span className="effect-caption" data-tone="flow">
-                      소멸
-                    </span>
-                  ) : (
-                    s.cards[uid].exhaust && <Glyph icon="exhaust" />
-                  )}
-                  {locked && !exchanging && !targets.includes(uid) && <Glyph icon="lock" />}
-                </span>
-                <span className="effects" data-long={effects.reduce((a, b) => a + b.value.length, 0) > 4}>
-                  {blocked ? (
-                    <span className="requirement">{reason}</span>
-                  ) : scrapHint ? (
-                    <span className="scrap-result" data-tone={scrap!.damage ? 'hit' : 'guard'}>
-                      {scrapHint}
-                    </span>
-                  ) : process ? (
-                    <>
-                      <span data-tone={process.damage ? 'hit' : 'guard'} data-effect="processed">
-                        <Glyph icon={process.damage ? 'blade' : 'guard'} />
-                        {process.damage || process.block}
+              <span className="slide074">
+                <span className="lift074">
+                  <span className="fan-face">
+                    <span
+                      className="face"
+                      style={{ '--mint-frame': 'url("' + frameUrl(grade ?? '일반') + '")' } as CSSProperties}
+                    >
+                      <span className="mint-grade">
+                        {grade && <Badge name={'Grade.' + grade} />}
+                        {grade ?? '오염'}
                       </span>
-                      {actionId === 'TE05' && (
-                        <span data-tone="resource">
-                          <Glyph icon="parts" />
-                          {process.parts}
+                      <span className="art">
+                        <CardArt id={card.id} ruleset={s.ruleset} upgrade={s.cards[uid].upgrade} />
+                        {marked && (
+                          <span className="red-mark" aria-hidden="true">
+                            <Glyph icon="redLine" />
+                          </span>
+                        )}
+                        {bookmarked && (
+                          <span className="lost-page" aria-hidden="true">
+                            <Glyph icon="lost" />
+                          </span>
+                        )}
+                      </span>
+                      <Kind kind={kind} />
+                      {triggered && (
+                        <span className="bonus-active" aria-hidden="true">
+                          <Glyph icon="chain" />
                         </span>
                       )}
-                    </>
-                  ) : (
-                    effects.map(({ icon, value, muted, cost, damage, tone: color, spent }, index) => (
-                      <span
-                        key={icon + index}
-                        data-muted={muted}
-                        data-effect={icon}
-                        data-tone={
-                          muted
-                            ? 'quiet'
-                            : (color ??
-                              (icon === 'comeback' ? (card.id === 'PE06' ? 'guard' : 'hit') : tone(icon)))
-                        }
-                      >
-                        <Glyph icon={icon} empty={muted} />
-                        {cost !== undefined ? (
-                          <>
-                            <Effect kind={muted ? 'quiet' : 'guard'}>−{cost}</Effect>→{damage}
-                          </>
-                        ) : icon === 'finish' ? (
-                          '공격 종료'
-                        ) : muted && value === '+0' ? (
-                          '상한'
-                        ) : (
-                          <Value value={value} />
+                      <span className="cost">{card.cost}</span>
+                      <strong style={name.length >= 10 ? { fontSize: 'min(17px, 9.1cqw)' } : undefined}>
+                        {name}
+                      </strong>
+                      <span className="marks">
+                        {!!s.cards[uid].processed && (
+                          <span>
+                            <Glyph icon="process" />+{s.cards[uid].processed}
+                          </span>
                         )}
-                        {icon === 'release' && !!spent && (
-                          <Effect kind="guard">
-                            <Glyph icon="guard" />−{spent}
-                          </Effect>
+                        {s.cards[uid].held && <Glyph icon="hold" />}
+                        {['TE06', 'TE08', 'TE12'].includes(card.id) ? (
+                          <span className="effect-caption" data-tone="flow">
+                            소멸
+                          </span>
+                        ) : (
+                          s.cards[uid].exhaust && <Glyph icon="exhaust" />
+                        )}
+                        {locked && !exchanging && !targets.includes(uid) && <Glyph icon="lock" />}
+                      </span>
+                      <span
+                        className="effects"
+                        data-long={effects.reduce((a, b) => a + b.value.length, 0) > 4}
+                      >
+                        {blocked ? (
+                          <span className="requirement">{reason}</span>
+                        ) : scrapHint ? (
+                          <span className="scrap-result" data-tone={scrap!.damage ? 'hit' : 'guard'}>
+                            {scrapHint}
+                          </span>
+                        ) : process ? (
+                          <>
+                            <span data-tone={process.damage ? 'hit' : 'guard'} data-effect="processed">
+                              <Glyph icon={process.damage ? 'blade' : 'guard'} />
+                              {process.damage || process.block}
+                            </span>
+                            {actionId === 'TE05' && (
+                              <span data-tone="resource">
+                                <Glyph icon="parts" />
+                                {process.parts}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          effects.map(({ icon, value, muted, cost, damage, tone: color, spent }, index) => (
+                            <span
+                              key={icon + index}
+                              data-muted={muted}
+                              data-effect={icon}
+                              data-tone={
+                                muted
+                                  ? 'quiet'
+                                  : (color ??
+                                    (icon === 'comeback'
+                                      ? card.id === 'PE06'
+                                        ? 'guard'
+                                        : 'hit'
+                                      : tone(icon)))
+                              }
+                            >
+                              <Glyph icon={icon} empty={muted} />
+                              {cost !== undefined ? (
+                                <>
+                                  <Effect kind={muted ? 'quiet' : 'guard'}>−{cost}</Effect>→{damage}
+                                </>
+                              ) : icon === 'finish' ? (
+                                '공격 종료'
+                              ) : muted && value === '+0' ? (
+                                '상한'
+                              ) : (
+                                <Value value={value} />
+                              )}
+                              {icon === 'release' && !!spent && (
+                                <Effect kind="guard">
+                                  <Glyph icon="guard" />−{spent}
+                                </Effect>
+                              )}
+                            </span>
+                          ))
                         )}
                       </span>
-                    ))
-                  )}
+                    </span>
+                    <Edge kind={kind} effects={effects} enhanced={up} />
+                  </span>
                 </span>
               </span>
             </button>
           )
         })}
-      </div>
-      <div className="hand-track072" aria-hidden="true" ref={track} hidden>
-        <i />
       </div>
       {c.branches.length > 0 && (
         <div

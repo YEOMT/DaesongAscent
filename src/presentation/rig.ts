@@ -14,6 +14,8 @@ import type { ActorKind } from './Actor'
 import {
   atRest,
   sheet,
+  wallSheet,
+  elitePose,
   swing,
   type ActorID,
   type FrameState,
@@ -76,6 +78,7 @@ export function rig(svg: SVGSVGElement) {
   const host = svg.querySelector<SVGGElement>('[data-sprite]')!
   const id = host.dataset.sprite as ActorID
   const encounter = host.dataset.encounter
+  const wall = wallSheet(id, encounter)
   const elite = dawnRig(host, id, encounter, frame)
   const reworkedTeacher = id === 'technology' || id === 'music' || id === 'math'
   const motion = motion07(id),
@@ -112,7 +115,7 @@ export function rig(svg: SVGSVGElement) {
     anchors[key].setAttribute('cy', String(y))
   }
   function frame(pose: Pose): void {
-    pose = elite?.pose(pose) ?? pose
+    pose = wall ? elitePose(pose) : (elite?.pose(pose) ?? pose)
     if (host.dataset.frame !== pose) {
       if (viewport) {
         const { src, dst } = sheet(id, pose, encounter)
@@ -580,7 +583,9 @@ export function rig(svg: SVGSVGElement) {
       // Approach and return along the same line even as the senior lowers his arm.
       const a = (
         id === 'senior' && f.pose !== 'attack'
-          ? origin(...actors076.senior.attack.emit).matrixTransform(host.getScreenCTM()!)
+          ? origin(
+              ...(anchor076('senior', 'attack', encounter) ?? actors076.senior.attack).emit,
+            ).matrixTransform(host.getScreenCTM()!)
           : at('emit')
       ).matrixTransform(inverse)
       const b = reach.matrixTransform(inverse)
@@ -647,7 +652,7 @@ export function rig(svg: SVGSVGElement) {
       flashAge = realtime?.age ?? age
     if (impact && !reduced && flashAge >= 0 && flashAge < inkMs) {
       svg.dataset.ink = 'hurt'
-      art.style.filter = hitFlash(impact, flashAge / inkMs, !!realtime || final)
+      art.style.filter = hitFlash(impact, flashAge / inkMs, final)
     } else {
       delete svg.dataset.ink
       art.style.removeProperty('filter')

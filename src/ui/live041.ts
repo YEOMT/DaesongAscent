@@ -32,6 +32,7 @@ export { project074 } from './v074/projection074'
 
 type Face = ReturnType<typeof cardFace>
 export interface HandView041 {
+  amounts?: readonly FaceEffect[]
   rows: Line[]
   cost: number
   role: string
@@ -670,6 +671,7 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
       role: card.kind === 'BY_MODE' ? '선택' : labels[card.kind],
       target: terms.target[card.target],
       kind: card.kind,
+      amounts: face.effects,
       active: !reason && active,
       condition: typeof face.condition09 === 'boolean' ? face.condition09 : undefined,
       reason,
@@ -701,6 +703,7 @@ export function live041(s: CombatState, uid: string, aim: Aim): HandView041 {
     role,
     target,
     kind,
+    amounts: face.effects,
     active,
     reason: '',
     context: context ? displayCopy(context) : '',

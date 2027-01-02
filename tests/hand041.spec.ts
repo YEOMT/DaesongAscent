@@ -37,7 +37,11 @@ test('0.4.1 아홉 장 · 등급, 실물별 강화와 가공, 키보드와 드�
     const box = (await relic.boundingBox())!
     expect(box.width).toBeGreaterThanOrEqual(44)
     expect(box.height).toBeGreaterThanOrEqual(44)
-    expect(box.y).toBeGreaterThanOrEqual(header.y + header.height)
+    expect(box.y).toBeGreaterThanOrEqual(header.y)
+    expect(box.y + box.height).toBeLessThanOrEqual(header.y + header.height)
+    const room = (await page.locator('.room-label').boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(room.x + room.width)
+    expect(box.x + box.width).toBeLessThanOrEqual((await page.locator('.battle-tools').boundingBox())!.x)
     await expect(relic).toBeVisible()
   }
   const marks = page.locator('.hand .card041')
@@ -118,7 +122,11 @@ test.describe('0.4.1 좁은 손패', () => {
     await expect(first).toHaveAttribute('aria-pressed', 'false')
     await page.keyboard.press('Escape')
     const name = page.getByTestId('card-7').locator('.cname')
-    await name.scrollIntoViewIfNeeded()
+    await page.getByTestId('hand-list').tap()
+    await expect(page.getByTestId('hand-pick-7')).toContainText('듣기평가 음소거+')
+    await page.getByTestId('hand-pick-7').tap()
+    await expect(page.getByTestId('card-readout')).toContainText('듣기평가 음소거+')
+    await page.getByTestId('card-7').focus()
     await expect(name).toBeInViewport({ ratio: 0.99 })
     await expect(name).toHaveText('듣기평가 음소거+')
     expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)

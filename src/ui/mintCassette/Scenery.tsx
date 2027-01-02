@@ -1,9 +1,11 @@
-import { memo, useEffect, useId, useRef } from 'react'
+import { memo, useEffect, useId, useRef, useLayoutEffect, useState } from 'react'
+import { RoomProps } from './RoomProps'
+import { roomWindow } from './roomWindow'
 import type { Place } from './integration/mint'
 import { mintURL } from './integration/assets'
 
 // The image, clipped windows, clouds and hem share the plate's coordinates.
-function Sky({ z, place }: { z: number; place: Place }) {
+function Sky({ z, place, clearId }: { z: number; place: Place; clearId: string }) {
   const id = useId().replaceAll(':', '')
   const inside = place === 'indoor'
   const panes = [
@@ -67,9 +69,9 @@ function Sky({ z, place }: { z: number; place: Place }) {
 
   const clear = [
     'M392 172H852V291H392Z M1448 190H1745V285H1448Z',
-    'M383 171H859V295H383Z M1440 190H1760V289H1440Z',
-    'M360 209H790V284H360Z M1420 243H1680V316H1420Z',
-    'M390 215H721V308H390Z M1422 225H1632V303H1422Z',
+    'M383 171H859V295H383Z M1440 190H1790V289H1440Z',
+    'M360 209H790V284H360Z M1420 243H1710V316H1420Z',
+    'M390 215H721V308H390Z M1422 225H1670V319H1422Z',
     'M397 172H851V291H397Z M1452 189H1744V291H1452Z',
   ][z]
 
@@ -121,7 +123,11 @@ function Sky({ z, place }: { z: number; place: Place }) {
         </mask>
       </defs>
       <g clipPath={'url(#' + id + 'Window)'}>
-        {inside && <path fill={'url(#' + id + 'Tone)'} d={clear} />}
+        {inside && (
+          <g id={clearId} clipPath={'url(#' + id + 'Window)'}>
+            <path fill={'url(#' + id + 'Tone)'} d={clear} />
+          </g>
+        )}
         <g mask={'url(#' + id + 'Ends)'}>
           {rows.map(([x, y, k, h, t], i) => (
             <g
@@ -315,6 +321,30 @@ export const Scenery = memo(function Scenery({
   reduced: boolean
 }) {
   const scene = useRef<SVGSVGElement>(null)
+  const base = useId().replaceAll(':', '')
+  const [{ ratio, ground }, setFrame] = useState({ ratio: 0, ground: 0.882 })
+  useLayoutEffect(() => {
+    const node = scene.current!
+    if (!node.parentElement?.classList.contains('field')) return
+    const update = (w: number, h: number) => {
+      // Account for the camera's overscan above and below the field.
+      if (w > 0 && h > 0)
+        setFrame({ ratio: w / h, ground: 0.5 + (0.382 * node.parentElement!.clientHeight) / h })
+    }
+    update(node.clientWidth, node.clientHeight)
+    const watch = new ResizeObserver(
+      ([
+        {
+          contentRect: { width, height },
+        },
+      ]) => update(width, height),
+    )
+    watch.observe(node)
+    return () => watch.disconnect()
+  }, [])
+  const layout = ratio ? roomWindow(ratio, zone, place, ground) : undefined
+  const sections = layout?.slices ?? []
+  const first = sections[0]
   useEffect(() => {
     const node = scene.current!
     const media = matchMedia('(prefers-reduced-motion: reduce)')
@@ -338,47 +368,89 @@ export const Scenery = memo(function Scenery({
       ref={scene}
       data-place={place}
       data-mint-zone={zone}
-      viewBox="0 0 2001 786"
-      preserveAspectRatio="xMinYMax slice"
+      viewBox={layout?.viewBox.join(' ') ?? '0 0 2001 786'}
+      preserveAspectRatio={layout ? 'none' : 'xMinYMax slice'}
       aria-hidden="true"
       focusable="false"
     >
-      <image
-        className="mint-plate"
-        href={mintURL(path)}
-        width="2001"
-        height="786"
-        preserveAspectRatio="none"
-      />
-      {zone === 3 && place === 'indoor' && !reduced && (
-        <g data-festival-lights="" fill="#fff4b0">
-          {[
-            [369, 33, 10],
-            [532, 43, 14],
-            [694, 44, 14],
-            [856, 44, 14],
-            [1019, 45, 14],
-            [1188, 44, 14],
-            [1350, 44, 14],
-            [1512, 38, 13],
-            [1677, 33, 12],
-          ].map(([cx, cy, r], i) => (
-            <g key={cx}>
-              <circle cx={cx} cy={cy} r={r * 1.85} opacity=".15" />
-              <circle cx={cx} cy={cy} r={r} />
-              <animate
-                attributeName="opacity"
-                values=".12;.77;.12"
-                dur="5.8s"
-                begin={-(i % 5) * 1.1 + 's'}
-                repeatCount="indefinite"
-              />
+      <g transform={first ? 'scale(' + first.width / first.span + ' 1)' : undefined}>
+        <g id={base + 'plate'}>
+          <g id={base + 'still'}>
+            <image
+              id={base + 'image'}
+              className="mint-plate"
+              href={mintURL(path)}
+              width="2001"
+              height="786"
+              preserveAspectRatio="none"
+            />
+            {layout && layout.viewBox[1] + layout.viewBox[3] > 785 && (
+              <svg
+                x="0"
+                y="785"
+                height="100"
+                width="2001"
+                viewBox="0 751 2001 35"
+                preserveAspectRatio="none"
+                style={{ overflow: 'hidden' }}
+              >
+                <use href={'#' + base + 'image'} />
+              </svg>
+            )}
+          </g>
+          {zone === 3 && place === 'indoor' && !reduced && (
+            <g data-festival-lights="" fill="#fff4b0">
+              {[
+                [369, 33, 10],
+                [532, 43, 14],
+                [694, 44, 14],
+                [856, 44, 14],
+                [1019, 45, 14],
+                [1188, 44, 14],
+                [1350, 44, 14],
+                [1512, 38, 13],
+                [1677, 33, 12],
+              ].map(([cx, cy, r], i) => (
+                <g key={cx}>
+                  <circle cx={cx} cy={cy} r={r * 1.85} opacity=".15" />
+                  <circle cx={cx} cy={cy} r={r} />
+                  <animate
+                    attributeName="opacity"
+                    values=".12;.77;.12"
+                    dur="5.8s"
+                    begin={-(i % 5) * 1.1 + 's'}
+                    repeatCount="indefinite"
+                  />
+                </g>
+              ))}
             </g>
-          ))}
+          )}
+          <Sky z={zone} place={place} clearId={base + 'sky'} />
+          {curtain && !reduced && <Curtain zone={zone} />}
+          {ratio > 0 && place === 'indoor' && !reduced && <RoomProps zone={zone} image={base + 'image'} />}
         </g>
-      )}
-      <Sky z={zone} place={place} />
-      {curtain && !reduced && <Curtain zone={zone} />}
+      </g>
+      {sections.slice(1).map(({ x, left, width, span }, i) => (
+        <svg
+          key={i}
+          x={x - 1}
+          width={width + 1}
+          height="885"
+          y="0"
+          viewBox={[left - 1, 0, span + 1, 885].join(' ')}
+          preserveAspectRatio="none"
+          style={{ overflow: 'hidden' }}
+        >
+          {i < sections.length - 3 ? (
+            <>
+              <use href={'#' + base + 'still'} />
+              <use href={'#' + base + 'sky'} />
+            </>
+          ) : (
+            <use href={'#' + base + 'plate'} />
+          )}
+        </svg>
+      ))}
     </svg>
   )
 })

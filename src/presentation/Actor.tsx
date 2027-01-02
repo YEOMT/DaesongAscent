@@ -12,7 +12,7 @@ import { Faculty, Elite } from './Faculty'
 import { currentIntent, isAscentRuleset, plan, type CombatState, type EnemyId } from '../core'
 import { useHero } from '../ui/mintCassette/Hero'
 import { anchors } from '../ui/mintCassette/integration/draw'
-import { heroKey, sheet, type ActorID } from '../ui/mintCassette/integration/mint'
+import { heroKey, sheet, wallSheet, type ActorID } from '../ui/mintCassette/integration/mint'
 import { mintURL } from '../ui/mintCassette/integration/assets'
 
 export type ActorKind = 'student' | EnemyId
@@ -162,6 +162,7 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
   const linked = enemy?.intent === 'echo' && ready
   const fallen = enemy?.intent === 'fall'
   const base = sheet(actor, 'idle', encounter)
+  const replaced = wallSheet(actor, encounter)
   const radius = kind === 'piece' ? 40 : Math.min(84, base.dst[2] * 0.49)
   const points: Record<string, number[]> = {
     ...anchors(actor, encounter),
@@ -259,10 +260,10 @@ export function Actor({ id, kind, state }: { id: string; kind: ActorKind; state?
             </g>
           )}
           <g data-art="" clipPath={faculty ? 'url(#' + clip + ')' : undefined}>
-            {(!wall || wall === 'CAM94' || actor === 'senior') && (
+            {(!wall || replaced || wall === 'CAM94' || actor === 'senior') && (
               <Frame actor={actor} encounter={encounter} />
             )}
-            {wall && enemy && <Wall094 encounter={wall} e={enemy} />}
+            {wall && !replaced && enemy && <Wall094 encounter={wall} e={enemy} />}
           </g>
           <DawnFlash state={state} actor={actor} />
           {kind === 'student' && <Props girl={actor === 'girl'} />}

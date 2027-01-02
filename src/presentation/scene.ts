@@ -8,7 +8,8 @@ import { resolution, sparkTrail } from './v076/aftermath'
 import { prepare076 } from './v076/stage'
 import { gradeCues09, drawGrade09 } from './grade09'
 import { attackPace } from './attackPace'
-import { beat073, contacts073, style073, camera073, pulse073 } from './contact073'
+import { beat073, contacts073, style073, camera073, pulse073, movesRoom } from './contact073'
+import { respondProps } from '../ui/mintCassette/props'
 import { haptics073 } from './haptics073'
 import './impact073.css'
 import { activateRelic, stopRelics } from './relics'
@@ -23,6 +24,7 @@ import { storyboard, type Cue, type Cut } from './timeline'
 export interface MotionOptions {
   speed: 0 | 1 | 2
   shake: boolean
+  propsMotion?: boolean
   haptics?: boolean
   reduced: boolean
 }
@@ -77,6 +79,7 @@ export function scene(
       const style = groups[0]?.style ?? style073(c, actor)
       const contacts = groups.map((group) => ({
         ...group,
+        teacher: c.action.type === 'ENEMY_ACTED' && facultyD(actor),
         targets: group.targets.map((receiver) => {
           const next = groups.find(
             (g) => g.at > group.at && g.targets.some((t) => t.target === receiver.target),
@@ -109,6 +112,7 @@ export function scene(
   const launches = new Map<number, DOMPoint>()
   const paint = painter(stage)
   const room = stage.parentElement?.querySelector<SVGSVGElement>('.room')
+  let impulse: { start: number; x: number; loss: number; teacher: boolean } | undefined
   const page = stage.closest('.battle')
   function marker(selector: string, fallback: DOMPoint) {
     const r = page?.querySelector(selector)?.getBoundingClientRect()
@@ -211,8 +215,8 @@ export function scene(
   }
   function render(ms: number, options: MotionOptions, now = ms / (options.speed || 1)) {
     const { reduced } = options
+    const current = groups.findLast((g) => g.at <= ms)
     if (modern && !reduced) {
-      const current = groups.findLast((g) => g.at <= ms)
       if (current?.realtime)
         ms = watch.sample(
           current.at,
@@ -227,6 +231,7 @@ export function scene(
       const milliseconds = pulse073(groups, previous, ms, options)
       if (milliseconds) pulseDevice(milliseconds)
     }
+    const fresh = current && current.at > previous && ms - current.at <= 50 * options.speed
     previous = ms
     while (lastFrame + 1 < frames.length && frames[lastFrame + 1][0] <= ms) onFrame(frames[++lastFrame][1])
     while (nextRelic < activations.length && activations[nextRelic].at <= ms) {
@@ -238,6 +243,27 @@ export function scene(
       if (play) play(cue)
     }
     clear()
+    // Use the same wall-time origin as the flash and pulse. Only the first
+    // frame of a real contact may start a reaction, even on a held frame.
+    if (room) {
+      if (fresh && current && movesRoom(current, current.teacher, options)) {
+        const field = stage.getBoundingClientRect()
+        const x = actors[current.focusTarget].receiver().x
+        impulse = {
+          start: now,
+          x: clamp((x - field.left) / Math.max(1, field.width)),
+          loss: current.loss,
+          teacher: current.teacher,
+        }
+      }
+      if (impulse) {
+        const age = now - impulse.start
+        if (!options.speed || reduced || options.propsMotion === false || age < 0 || age > 822) {
+          impulse = undefined
+          respondProps(room)
+        } else respondProps(room, { ...impulse, age })
+      }
+    }
     if (warmBar && overheat092 !== undefined && ms >= overheat092 && ms < overheat092 + 180) {
       const pulse = reduced ? 0.75 : Math.sin((Math.PI * (ms - overheat092)) / 180)
       warmBar.style.outline = '2px solid rgba(229,89,46,' + pulse + ')'
@@ -272,9 +298,7 @@ export function scene(
     const inward = (hit: (typeof hits)[number]) =>
       modern && !reduced && hit.target === 'student' && hit.damage >= 15
     const fixedLabels = modern ? hits.map((hit) => actors[hit.target].label(hit.hit, inward(hit))) : []
-    const focus = group?.realtime
-      ? actors[group.strikes.reduce((a, b) => (a.damage >= b.damage ? a : b)).target].receiver()
-      : undefined
+    const focus = group?.realtime ? actors[group.focusTarget].receiver() : undefined
     const lens =
       stageBox && group?.realtime && options.shake && !reduced
         ? camera08(group.realtime, watch.age(group.at, now), stageBox.width, group.sign)
@@ -790,7 +814,7 @@ export function scene(
         } else if (cause === 'machine' || cause === 'scrap' || cause === 'relic') {
           const home =
             cause === 'relic'
-              ? center(`[data-relic="${action.relicId}"]`)
+              ? (center(`[data-relic="${action.relicId}"]`) ?? center('[data-testid=relic-list]'))
               : cause === 'machine'
                 ? center('[data-resource="machine"]')
                 : scrapOrigins.get(action.uid ?? '')
@@ -923,12 +947,10 @@ export function scene(
               pen || origin.centre,
               actor.foot(),
               phase,
-              !row.final
-                ? Math.min(2, feedback.level)
-                : isBoss
-                  ? Math.min(3, feedback.level)
-                  : feedback.level,
-              !!hit.hpAfter,
+              feedback.level,
+              Math.min(tier.chips, row.realtime?.chips ?? tier.chips),
+              row.final,
+              hit,
             )
           }
         } else if (feedback && row?.final && feedback.level >= 3)
@@ -983,6 +1005,7 @@ export function scene(
     render,
     dispose() {
       clear()
+      if (room && impulse) respondProps(room)
       Object.values(actors).forEach((actor) => actor.dispose())
       paint.remove()
     },

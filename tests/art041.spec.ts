@@ -75,7 +75,7 @@ function packagedImages(htmlFile: string) {
     relicSheets: 4,
     frames: 5,
     spots: 21,
-    actors: 33,
+    actors: 35,
     vfx: 24,
     rooms: 17,
   }
@@ -105,7 +105,7 @@ function packagedImages(htmlFile: string) {
             return !archived
           })
         : sourceFiles
-    if (dir === 'actors') expect(sourceFiles).toHaveLength(42)
+    if (dir === 'actors') expect(sourceFiles).toHaveLength(44)
     expect(files, dir).toHaveLength(count)
     return files.map((f) => {
       const name = join(dir, f)
@@ -120,13 +120,15 @@ function packagedImages(htmlFile: string) {
         )
       if (f === 'visitors071.png')
         expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1254, 1254])
+      if (f === 'copier.png' || f === 'jump-rope.png')
+        expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20), bytes[25]]).toEqual([2172, 724, 6])
       if (f === 'teachers06.png')
         expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1536, 1024])
       const size = dimensions[dir] ?? [bytes.readUInt32BE(16), bytes.readUInt32BE(20)]
       return { name, path, index, size }
     })
   })
-  expect(originals).toHaveLength(588)
+  expect(originals).toHaveLength(590)
   // All 53 routes (including the four cells of the new sheet) must point
   // straight to an original with the same bytes in both distributables.
   expect(drawings093).toHaveLength(76)
@@ -233,7 +235,7 @@ async function frame(surface: Locator, offline: boolean) {
   expect(info).toEqual([offline ? 'data:' : 'http:', 200, 280])
 }
 
-test('민트 카세트 · 웹·오프라인 원화 588개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
+test('민트 카세트 · 웹·오프라인 원화 590개', { tag: '@smoke' }, async ({ page, context }, testInfo) => {
   test.setTimeout(120_000)
   const checkpoint: Snapshot = JSON.parse(
     execFileSync(
@@ -267,7 +269,7 @@ test('민트 카세트 · 웹·오프라인 원화 588개', { tag: '@smoke' }, a
   await copyFile(join('dist', file), join(isolated, file))
   expect(await readdir(isolated)).toEqual([file])
   const registry = packagedImages(join(isolated, file))
-  expect(registry).toHaveLength(588 + 8)
+  expect(registry).toHaveLength(590 + 8)
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   for (const offline of [false, true]) {

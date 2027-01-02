@@ -176,7 +176,8 @@ function effects074() {
       const source = step.layout.visible.get(path.uid)
       const face = source?.button.querySelector<HTMLElement>('.card041[data-mint074]')
       if (!source || !face) continue
-      step.departures.push({ ...path, box: source.box, ghost: cloneFace(face) })
+      // The stable input cell may be much narrower than its illustrated face.
+      step.departures.push({ ...path, box: face.getBoundingClientRect(), ghost: cloneFace(face) })
       if (step.departures.length === 3) break
     }
   }

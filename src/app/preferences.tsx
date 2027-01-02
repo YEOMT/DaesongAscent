@@ -13,6 +13,7 @@ export type Prefs = AudioPrefs & {
   speed: 0 | 1 | 2
   reduced: boolean
   shake: boolean
+  propsMotion?: boolean
   haptics?: boolean
   effectColors?: boolean
   hero?: Hero
@@ -25,6 +26,7 @@ function read(): Prefs {
     hero: 'boy',
     effectColors: true,
     shake: true,
+    propsMotion: true,
     haptics: false,
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   }
@@ -122,6 +124,15 @@ export function Settings({
         />
       </label>
       <label className="toggle">
+        배경 소품 움직임
+        <input
+          type="checkbox"
+          checked={prefs.propsMotion !== false && !prefs.reduced}
+          disabled={prefs.reduced}
+          onChange={(e) => change({ ...prefs, propsMotion: e.target.checked })}
+        />
+      </label>
+      <label className="toggle">
         타격 진동{typeof navigator.vibrate !== 'function' && ' (기기 미지원)'}
         <input
           type="checkbox"
@@ -178,16 +189,16 @@ export function Settings({
         <summary>조작법 보기</summary>
         <h4>터치와 마우스</h4>
         <p>
-          카드를 끌거나 카드와 대상을 차례로 눌러요. 대상이 하나일 때는 빠르게 두 번 눌러 바로 써요. 빈 곳을
-          누르거나 카드를 천천히 다시 누르면 취소돼요.
+          카드를 끌거나 카드와 대상을 차례로 눌러요. 손패를 좌우로 훑거나 목록을 열어 고를 수도 있어요. 같은
+          카드를 다시 탭하거나 빈 곳에 놓으면 취소돼요.
         </p>
         <p>
           방어는 학생을, 전체 공격은 적 하나를 눌러요. 칩으로 소비량을 정해요. {cardName('EN06', ruleset)}는
           학생을 누르면 방어를 유지하고 적을 누르면 방어를 써서 공격해요.
         </p>
         <p>
-          손패 위에 1초 머물면 요약이 보여요. 길게 누른 뒤 다시 탭하거나 우클릭하면 상세가 열려요. 적의 행동과
-          상태는 아이콘을 누르거나 가리켜 확인해요.
+          손패 위에 1초 머물면 요약이 보여요. 마우스 오른쪽 클릭은 카드 상세를 열고, 더블클릭은 대상이 하나일
+          때 바로 사용해요. 적의 행동과 상태는 아이콘을 누르거나 가리켜 확인해요.
         </p>
         <h4>키보드</h4>
         <p>
