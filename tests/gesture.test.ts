@@ -1,3 +1,4 @@
+import { handLayout } from '../src/ui/handLayout'
 import { describe, it, expect } from 'vitest'
 import { createRunBattle, runRuleset071, validate } from '../src/core'
 import { handMotion, idle, paired, resolveGesture, toggleDiscard } from '../src/ui/gesture'
@@ -25,14 +26,37 @@ describe('I04 같은 실물의 두 up', () => {
 })
 
 describe('0.7.4 손패 입력', () => {
-  it('10px부터 한 번만 방향을 택하며 넘치는 터치만 가로로 이동한다', () => {
-    expect(handMotion('touch', -9, 0, 150)).toBe('tap')
-    expect(handMotion('touch', 6, 7.99, 150)).toBe('tap')
-    expect(handMotion('touch', -8, 6, 2)).toBe('scroll')
-    expect(handMotion('touch', 8, 6, 1)).toBe('play')
-    expect(handMotion('touch', 8, -8, 150)).toBe('play')
-    expect(handMotion('touch', 0, -10, 150)).toBe('play')
-    for (const type of ['mouse', 'pen']) expect(handMotion(type, 10, 0, 150)).toBe('play')
+  it('10px부터 손패를 가로로 훑고 세로로 조준한다', () => {
+    expect(handMotion('touch', -9, 0)).toBe('tap')
+    expect(handMotion('touch', 6, 7.99)).toBe('tap')
+    expect(handMotion('touch', -8, 6)).toBe('scrub')
+    expect(handMotion('touch', 8, 6)).toBe('scrub')
+    expect(handMotion('touch', 8, -8)).toBe('play')
+    expect(handMotion('touch', 0, -10)).toBe('play')
+    for (const type of ['mouse', 'pen']) expect(handMotion(type, 10, 0)).toBe('play')
+  })
+
+  it('한 장은 중앙, 겹친 그림은 여백 안, 모든 터치 칸은 서로 독립이다', () => {
+    for (const width of [279, 352, 396, 608, 920, 1330]) {
+      for (const height of [97, 134, 182, 278]) {
+        expect(handLayout(width, height, 0)).toEqual([])
+        for (const count of [1, 2, 5, 8, 10, 14]) {
+          const cells = handLayout(width, height, count)
+          expect(cells.length).toBe(count)
+          const last = cells[count - 1]
+          expect(last.left + last.w).toBeCloseTo(width - cells[0].left)
+          cells.forEach(({ left, top, w, h, hit, tilt }, i) => {
+            const lean = Math.abs(Math.sin((tilt * Math.PI) / 180))
+            expect(left - lean * h).toBeGreaterThan(0)
+            expect(left + w + lean * h).toBeLessThan(width)
+            expect(top - (lean * w) / 2).toBeGreaterThan(0)
+            expect(top + h + (lean * w) / 2).toBeLessThan(height)
+            expect(hit).toBeGreaterThan(0)
+            expect(left + hit).toBeLessThanOrEqual((cells[i + 1]?.left ?? width) + 0.001)
+          })
+        }
+      }
+    }
   })
 
   it('여러 적·버림 후보·지불 선택을 임의 확정하지 않고 실제 UID 또는 선지정을 사용한다', () => {
@@ -54,7 +78,8 @@ describe('0.7.4 손패 입력', () => {
     const attack = { uid: 'u0' }
     expect(s.enemies.length).toBeGreaterThan(1)
     expect(resolveGesture(s, attack, 'auto')).toEqual({ aim: attack })
-    expect(resolveGesture(s, attack, 'floor', 'e2').command).toMatchObject({ target: 'e2' })
+    expect(resolveGesture(s, attack, 'auto', 'e2').command).toMatchObject({ target: 'e2' })
+    expect(resolveGesture(s, attack, 'floor', 'e2')).toEqual({ aim: idle })
     expect(resolveGesture(s, attack, 'e1', 'e2').command).toMatchObject({ target: 'e1' })
     const recycle = { uid: 'u1' }
     expect(resolveGesture(s, recycle, 'auto')).toEqual({ aim: recycle })

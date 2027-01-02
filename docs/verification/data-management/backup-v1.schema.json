@@ -199,6 +199,9 @@
         "shake": {
           "type": "boolean"
         },
+        "propsMotion": {
+          "type": "boolean"
+        },
         "haptics": {
           "type": "boolean"
         },

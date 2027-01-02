@@ -350,7 +350,10 @@ describe('첫 번째 벽 · 확정 손패', () => {
     const s = play(room(['TE_SC', 'SC12'], 0, 7), 0)
     s.student.heat = 3
     const target = s.enemies[0].instanceId
-    const ask = resolveGesture(s, { uid: 'u1' }, 'floor')
+    // An empty drop cancels. A valid drop or PC quick activation still asks for the payment.
+    expect(resolveGesture(s, { uid: 'u1' }, 'floor')).toEqual({ aim: { uid: '' } })
+    const ask = resolveGesture(s, { uid: 'u1' }, 'auto')
+    expect(resolveGesture(s, { uid: 'u1' }, target)).toEqual(ask)
     expect(ask.aim.confirmed).toBe(target)
     const choice = resolveGesture(s, { ...ask.aim, waive: true }, target)
     expect(choice.command).not.toHaveProperty('target')

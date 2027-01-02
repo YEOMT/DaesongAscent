@@ -71,7 +71,9 @@ function sparkle(stage: HTMLElement, where: Element, id: string) {
 export function activateRelic(stage: HTMLElement, cue: RelicCue) {
   const page = stage.closest('.battle')
   if (!page || page.getAttribute('data-reduced') === 'true') return
-  const icon = stage.querySelector<HTMLElement>('[data-relic="' + cue.id + '"]>span')
+  const icon =
+    page.querySelector<HTMLElement>('.relic-rail [data-relic="' + cue.id + '"]>span') ??
+    page.querySelector<HTMLElement>('[data-testid=relic-list]')
   if (!icon) return
   if (cue.icon)
     icon.animate(
@@ -95,7 +97,8 @@ export function activateRelic(stage: HTMLElement, cue: RelicCue) {
 }
 
 export function stopRelics(stage: HTMLElement) {
-  for (const a of stage.getAnimations({ subtree: true })) if (a.id === animationId) a.cancel()
+  for (const a of (stage.closest('.battle') ?? stage).getAnimations({ subtree: true }))
+    if (a.id === animationId) a.cancel()
 }
 
 // Opening relics are settled in setup, before the first combat command.

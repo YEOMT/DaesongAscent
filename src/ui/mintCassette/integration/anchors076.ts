@@ -90,7 +90,22 @@ export type Actor076 = keyof typeof actors076
 export function has076(id: string): id is Actor076 {
   return Object.hasOwn(actors076, id)
 }
+// Left page tip and left rope handle, in the same 256-unit plane as the shared rigs.
+const mobileMarks: Record<'PRINT94' | 'ROPE94', Record<ReturnType<typeof elitePose>, Anchors>> = {
+  PRINT94: {
+    idle: { emit: [62, 206], hurt: [123, 172], guard: [70, 170] },
+    attack: { emit: [42, 179], hurt: [124, 169], guard: [84, 169] },
+    hurt: { emit: [55, 201], hurt: [124, 167], guard: [72, 167] },
+  },
+  ROPE94: {
+    idle: { emit: [72, 117], hurt: [126, 116], guard: [86, 120] },
+    attack: { emit: [62, 117], hurt: [127, 110], guard: [74, 114] },
+    hurt: { emit: [54, 136], hurt: [124, 116], guard: [73, 126] },
+  },
+}
 export function anchor076(id: ActorID, pose: Pose, encounter?: string): Anchors | undefined {
+  if ((encounter === 'ROPE94' && id === 'senior') || (encounter === 'PRINT94' && id === 'textbook'))
+    return mobileMarks[encounter][elitePose(pose)]
   if (id === 'technology' || id === 'music' || id === 'math') return marks[id][pose] as Anchors
   if (isEliteVisual(id, encounter)) {
     const bank = marks[id as keyof typeof marks]

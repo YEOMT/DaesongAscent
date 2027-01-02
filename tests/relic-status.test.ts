@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { applyCommand, createRunBattle, playOptions, runRuleset04, type CombatState } from '../src/core'
-import { Resources } from '../src/ui/Indicators'
+import { RelicRail, Resources } from '../src/ui/Indicators'
 
 test('응원북은 방어 직후 준비되고 공격 후 사용 표시가 조건보다 우선한다', () => {
   const config = {
@@ -22,7 +22,8 @@ test('응원북은 방어 직후 준비되고 공격 후 사용 표시가 조건
   const state = createRunBattle(config)
   function render(s: CombatState) {
     const snapshot = structuredClone(s)
-    const html = renderToStaticMarkup(createElement(Resources, { s }))
+    expect(renderToStaticMarkup(createElement(Resources, { s }))).not.toContain('data-relic=')
+    const html = renderToStaticMarkup(createElement(RelicRail, { s, expanded: true }))
     expect(s).toEqual(snapshot)
     return html
   }

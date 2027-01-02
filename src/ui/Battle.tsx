@@ -1,3 +1,6 @@
+import { flushSync } from 'react-dom'
+import { ReadCard, HandList } from './BattleReadout'
+import { RelicRail } from './Indicators'
 import { name094 } from '../content/wall094'
 import { RelicUse091, useGiftBack091 } from './Gifts091'
 import { manual091 } from '../core/gifts091'
@@ -41,7 +44,7 @@ import { advance, type BattleRecord } from '../persistence'
 import type { RunState } from '../run'
 import { Actor, animateBattle } from '../presentation'
 import { speedLabel, type SettingsProps } from '../app/preferences'
-import { Icon } from './common'
+import { Icon, Modal } from './common'
 import { Classroom } from './Classroom'
 import { Details, Result, type Detail } from './Details'
 import { cardName, colors041, relicName } from './catalog041'
@@ -51,7 +54,7 @@ import { useHandMotion074 } from './v074/handMotion074'
 import { Beats, Intent05, Intent, Resources, Meters, Vital, EnemyStatus, BlockHelp } from './Indicators'
 import { Glyph } from './Glyph'
 import { useAim } from './useAim'
-import { candidates, resolveGesture, revealCard, type Aim } from './gesture'
+import { candidates, resolveGesture, type Aim } from './gesture'
 
 type Step = { after: CombatState; events: readonly CombatEvent[]; finish?: () => void }
 type Props = SettingsProps & {
@@ -137,15 +140,7 @@ export function Battle(props: Props) {
   const [spoken, speak] = useState('')
   useHeroLock(busy)
   const hero = useHero()
-  const [compact] = useState(() =>
-    matchMedia('(max-width:720px), (max-aspect-ratio:4/5), (max-height:540px) and (orientation:landscape)'),
-  )
-  const [splitPiles, setSplitPiles] = useState(!compact.matches)
-  useEffect(() => {
-    const resize = () => setSplitPiles(!compact.matches)
-    compact.addEventListener('change', resize)
-    return () => compact.removeEventListener('change', resize)
-  }, [compact])
+  const [panel, setPanel] = useState<'hand' | 'relics'>()
   const [input, device] = useState('touch')
   const playback = useRef<ReturnType<typeof animateBattle> | null>(null)
   const stage = useRef<HTMLDivElement>(null),
@@ -180,6 +175,10 @@ export function Battle(props: Props) {
     prefs,
   )
   const { previewAim: aim, reset } = controls
+  function openHand() {
+    help.close()
+    setPanel('hand')
+  }
   function inspect(uid?: string) {
     // Detail locks input and clears selection. Keep the exact frame the player inspected.
     if (uid) {
@@ -376,7 +375,7 @@ export function Battle(props: Props) {
             ? '방패 · Enter'
             : input === 'mouse'
               ? '칼날 7. 방패를 더블클릭해 봐.'
-              : '칼날 7. 방패를 두 번 눌러 봐.'
+              : '방패를 고르고 학생을 눌러 봐.'
           : lesson === 'BA01'
             ? input === 'key'
               ? hero === 'girl'
@@ -390,7 +389,8 @@ export function Battle(props: Props) {
               : ''
   return (
     <main
-      className="battle"
+      className="battle mint-board"
+      data-count={s.enemies.length}
       data-tempo08={
         s.ruleset === runRuleset08 ||
         s.ruleset === runRuleset09 ||
@@ -425,13 +425,13 @@ export function Battle(props: Props) {
         if (!id || !manual091.includes(id) || b?.getAttribute('aria-disabled') === 'true') return
         e.stopPropagation()
         help.close()
+        if (panel === 'relics') flushSync(() => setPanel(undefined))
         if (id === 'B12' || s.gifts091.selected[id])
           void submit({ kind: 'RELIC_USE', rev: s.rev, id, uids: [] })
         else selectRelic(id)
       }}
       onPointerDown={(e) => device(e.pointerType)}
       onKeyDown={() => device('key')}
-      onFocusCapture={(e) => revealCard(e.target)}
       onClick={(e) => {
         if (!(e.target as Element).closest('button,dialog')) reset()
       }}
@@ -440,6 +440,12 @@ export function Battle(props: Props) {
         {spoken}
       </span>
       {help.layer}
+      {panel === 'hand' && <HandList s={s} c={controls} close={() => setPanel(undefined)} />}
+      {panel === 'relics' && (
+        <Modal title="보유 유물" close={() => setPanel(undefined)}>
+          <RelicRail s={s} expanded />
+        </Modal>
+      )}
       {relic && !busy && s.gifts091 && (
         <RelicUse091 key={relic} id={relic} s={s} submit={submit} close={() => selectRelic(undefined)} />
       )}
@@ -518,6 +524,13 @@ export function Battle(props: Props) {
                 <span>{roomLabel}</span>
               </strong>
             </div>
+            <RelicRail
+              s={s}
+              open={() => {
+                help.close()
+                setPanel('relics')
+              }}
+            />
             {!!s.draw.length &&
               s.festival?.exchange &&
               !s.played.length &&
@@ -535,7 +548,7 @@ export function Battle(props: Props) {
                   </button>
                 </div>
               )}
-            <div data-mint-panel="">
+            <div className="battle-tools" data-mint-panel="">
               {busy && (
                 <button
                   className="square"
@@ -722,7 +735,28 @@ export function Battle(props: Props) {
               </svg>
             )}
           </div>
+          <div className="health-band">
+            <button
+              type="button"
+              className="turn"
+              aria-label={s.turn + '턴 · 손패 ' + s.hand.length + '장 펼치기'}
+              data-testid="hand-list"
+              disabled={busy}
+              onClick={openHand}
+            >
+              {s.turn}턴
+            </button>
+          </div>
           <ExamStrip08 s={hintFrame} aimUid={busy || detail || ended ? undefined : examUid} />
+          <div className="battle-readout">
+            <div className="subject-row">
+              <Meters s={s} forecast={projection} />
+              <CourseStrip s={s}>
+                <Beats s={s} />
+              </CourseStrip>
+            </div>
+            {!busy && !pending && <ReadCard s={s} c={controls} inspect={inspect} />}
+          </div>
           <footer className="tray">
             <div className="left-tools">
               <div
@@ -732,7 +766,6 @@ export function Battle(props: Props) {
                 <strong>{p.energy}</strong>
                 <small>{loan ? '대여 +' + loan : '정신력'}</small>
               </div>
-              <Meters s={s} forecast={projection} />
               <button
                 data-testid="piles"
                 data-pile="discard"
@@ -749,9 +782,29 @@ export function Battle(props: Props) {
                 <span className="mobile-pile">/ {s.discard.length}</span>
               </button>
             </div>
-            <CourseStrip s={s}>
-              <Beats s={s} />
-            </CourseStrip>
+            <button
+              className="spread"
+              title="손패 펼치기"
+              aria-label={'손패 ' + s.hand.length + '장 펼치기'}
+              data-testid="hand-spread"
+              disabled={busy}
+              onClick={openHand}
+            >
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              >
+                <path d="m6 19-4-13 4-1m12 14 4-13-4-1M8 3h8v15H8zM6 21h12" />
+              </svg>
+              {s.hand.length}
+            </button>
             <Hand
               s={s}
               c={controls}
@@ -789,7 +842,6 @@ export function Battle(props: Props) {
               </div>
             )}
             <div className="right-tools">
-              <strong className="turn">{s.turn}턴</strong>
               <button
                 data-mint-button="primary"
                 data-testid="end"
@@ -805,21 +857,20 @@ export function Battle(props: Props) {
               >
                 턴 종료 <Icon name="next" />
               </button>
-              {splitPiles && (
-                <button
-                  type="button"
-                  className="discard-view"
-                  aria-label={'버린 카드 ' + s.discard.length + '장 보기'}
-                  disabled={busy}
-                  onClick={() => {
-                    reset()
-                    show('discard')
-                  }}
-                >
-                  <MintIcon name="Preview.discard" size={18} />
-                  버린 카드 {s.discard.length}
-                </button>
-              )}
+
+              <button
+                type="button"
+                className="discard-view"
+                aria-label={'버린 카드 ' + s.discard.length + '장 보기'}
+                disabled={busy}
+                onClick={() => {
+                  reset()
+                  show('discard')
+                }}
+              >
+                <MintIcon name="Preview.discard" size={18} />
+                <span>버린 카드</span> {s.discard.length}
+              </button>
             </div>
           </footer>
         </>

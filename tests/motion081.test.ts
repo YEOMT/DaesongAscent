@@ -108,7 +108,7 @@ test('no HP loss, no impulse. Preserve scripted exit and authored tilt', () => {
   recoil08(f, { ...r, tier: tier08(25) }, false, 0.3, true)
   expect(f.rotate).toBeCloseTo(5)
   expect(f.opacity).toBe(0.6)
-  expect(f.x).toBeCloseTo(164)
+  expect(f.x).toBeCloseTo(176)
 })
 test('the first cut of an interrupted combo cannot trigger the finisher', () => {
   const [first] = contacts073({ ...fixture(1), lastPart: false }, 'boy')

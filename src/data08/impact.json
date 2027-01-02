@@ -5,10 +5,10 @@
   "meleeBaseMs":{"windup":330,"dash":90,"contactIncludingStop":460,"return":180},
   "realTimeUnits":["stopMs","flashMs","decayMs","vibrationMs"],
   "tiers":[
-    {"minLoss":0,"stopMs":0,"flashMs":0,"push":0,"lift":0,"shake":0,"decayMs":0,"vibrationMs":[],"zoom":1},
-    {"minLoss":1,"stopMs":14,"flashMs":25,"push":10,"lift":2,"shake":0.6,"decayMs":60,"vibrationMs":[],"zoom":1},
-    {"minLoss":7,"stopMs":22,"flashMs":34,"push":24,"lift":5,"shake":1.4,"decayMs":85,"vibrationMs":[9],"zoom":1},
-    {"minLoss":15,"stopMs":48,"flashMs":47,"push":64,"lift":14,"shake":5,"decayMs":155,"vibrationMs":[22],"zoom":1},
-    {"minLoss":25,"stopMs":84,"flashMs":61,"push":124,"lift":33,"shake":13,"decayMs":265,"vibrationMs":[45,26,27],"zoom":1.061}
+    {"minLoss":0,"stopMs":0,"flashMs":0,"push":0,"lift":0,"shake":0,"chips":0,"decayMs":0,"vibrationMs":[],"zoom":1},
+    {"minLoss":1,"stopMs":14,"flashMs":25,"push":11,"lift":2,"shake":0.65,"chips":4,"decayMs":60,"vibrationMs":[],"zoom":1},
+    {"minLoss":7,"stopMs":22,"flashMs":34,"push":27,"lift":5,"shake":1.65,"chips":7,"decayMs":85,"vibrationMs":[9],"zoom":1},
+    {"minLoss":15,"stopMs":48,"flashMs":47,"push":72,"lift":14,"shake":5.7,"chips":14,"decayMs":155,"vibrationMs":[22],"zoom":1},
+    {"minLoss":25,"stopMs":84,"flashMs":61,"push":136,"lift":33,"shake":14.3,"chips":21,"decayMs":265,"vibrationMs":[45,26,27],"zoom":1.061}
   ]
 }

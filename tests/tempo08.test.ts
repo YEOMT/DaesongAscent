@@ -98,7 +98,7 @@ test('0 · 부분 방어 · 25 이상에서 실제 손실값으로 실시간 점
     }
   }
   expect(trial({ id: 'SC12', fixture: 'early' }).groups[0].realtime).toEqual(tier08(1))
-  expect(camera08(tier08(25), 0, 470, 1)).toMatchObject({ x: 6.5, zoom: 1.061 })
+  expect(camera08(tier08(25), 0, 470, 1)).toMatchObject({ x: 7.15, zoom: 1.061 })
   expect(camera08(tier08(25), 265, 940, 1)).toMatchObject({ x: 0, zoom: 1 })
 })
 test('신판 161개 선언, 18개 전설과 42개 융합을 같은 타점으로 재생한다', () => {

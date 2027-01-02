@@ -188,8 +188,19 @@ async function checkLayout(page: Page) {
     })
     document.querySelectorAll('button:not(:disabled),select,input').forEach((el) => {
       const r = rect(el)
-      if (r.width < 43.9 || r.height < 43.9) list.push('작은 버튼 ' + el.textContent)
-      if (el.matches('.card') && el.scrollHeight > el.clientHeight + 2)
+      if (el.matches('[data-testid=hand-spread]') && matchMedia('(orientation: landscape)').matches) {
+        if (r.width || r.height || !document.querySelector('[data-testid=hand-list]:enabled'))
+          list.push('가로 손패 펼치기 위치')
+        return
+      }
+      if (el.matches('.hand .card') && r.width < 43.9) {
+        const menu = document.querySelector('[data-testid=hand-list]:enabled')
+        if (r.width <= 0 || r.height < 43.9 || !menu || rect(menu).width < 43.9 || rect(menu).height < 43.9)
+          list.push('손패 목록으로 선택 불가 ' + el.textContent)
+      } else if (r.width < 43.9 || r.height < 43.9) list.push('작은 버튼 ' + el.textContent)
+      // Rotation extends past the fixed input cell. Measure overflow inside the printed face.
+      const face = el.querySelector('.fan-face') ?? el
+      if (el.matches('.card') && face.scrollHeight > face.clientHeight + 2)
         list.push('카드 넘침 ' + el.textContent)
     })
     return list

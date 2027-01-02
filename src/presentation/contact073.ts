@@ -33,6 +33,7 @@ type Options = {
   reduced: boolean
   speed: number
   haptics?: boolean
+  propsMotion?: boolean
   compact?: boolean
 }
 type Response = 'dodge' | 'partial' | 'absorbed' | 'guard' | 'hurt' | 'null'
@@ -102,7 +103,8 @@ export function contacts073(c: Cut, actor: string) {
   return rows.map(([at, batch], i) => {
     const last = i === rows.length - 1
     const final = last && (c.lastPart ?? Number.isFinite(c.shakeAt))
-    const hp = Math.max(0, ...batch.map(({ h }) => h.damage))
+    const peak = batch.reduce((a, b) => (a.h.damage >= b.h.damage ? a : b)).h
+    const hp = peak.damage
     const guarded = batch.some(({ response }) => response === 'guard')
     const localOnly = style === 'status' || style === 'special' || c.action.cause === 'resonance'
     // The strongest simultaneous loss controls one camera movement and
@@ -120,6 +122,7 @@ export function contacts073(c: Cut, actor: string) {
         ? {
             ...full,
             stopMs: Math.min(18, full.stopMs),
+            chips: Math.min(7, full.chips),
             shake: Math.min(2.2, full.shake * 0.46),
             zoom: 1 + (full.zoom - 1) * 0.2,
             decayMs: Math.min(76, full.decayMs),
@@ -178,6 +181,8 @@ export function contacts073(c: Cut, actor: string) {
       at,
       last,
       final,
+      loss: hp,
+      focusTarget: peak.target,
       targets,
       realtime,
       hold: modern ? 0 : hold,
@@ -189,6 +194,21 @@ export function contacts073(c: Cut, actor: string) {
   })
 }
 export type Group073 = ReturnType<typeof contacts073>[number]
+
+// A field reaction belongs to the contact, never to an individual target or
+// to an accumulated damage total. A guarded final beat cannot inherit a kick.
+export function movesRoom(group: Group073, teacher: boolean, options: Options) {
+  return (
+    !!options.speed &&
+    options.propsMotion !== false &&
+    !options.reduced &&
+    group.final &&
+    group.loss > 0 &&
+    (teacher || group.loss >= 15) &&
+    group.style !== 'status' &&
+    (group.style !== 'special' || !!group.realtime)
+  )
+}
 
 // Hold the initial kick for one paint so that a 60 Hz device does not
 // sample the zero crossing as its first frame. Two damped axes share one

@@ -102,12 +102,15 @@ export function painter(stage: HTMLElement) {
   let matrix: DOMMatrix
   let scale = 1
   let cheap = false
+  const fixedHud = !!stage.closest('.mint-board')
+  let height = 0
   const point = (screen: DOMPoint) => screen.matrixTransform(matrix)
   function start(light = false) {
     cheap = light
     cursor = 0
     matrix = overlay.getScreenCTM()!.inverse()
-    scale = Math.max(0.58, Math.min(1, stage.clientWidth / 750, stage.clientHeight / 300))
+    height = stage.clientHeight
+    scale = Math.max(0.58, Math.min(1, stage.clientWidth / 750, height / 300))
   }
   function finish() {
     while (pool.length > cursor) pool.pop()!.remove()
@@ -129,7 +132,13 @@ export function painter(stage: HTMLElement) {
     // A single accent on the existing number, with the same centre and edge clamp.
     const impulse = reduced ? 0 : punch * (0.26 + 0.74 * (1 - clamp(age / 113)) ** 2)
     const size = Math.max(small ? 15 : 21, (small ? 23 : 36) * scale) * (1 + impulse)
-    const targetY = Math.max(size, y + offset * scale - (reduced ? 0 : life * 29))
+    const rise = y + offset * scale - (reduced ? 0 : life * 29)
+    // Never float a loss value up through a teacher's intent or down into
+    // the HP strip. Short landscape fields still leave a shoulder lane.
+    const targetY =
+      fixedHud && tags['data-effect'] === 'damage'
+        ? Math.min(height - 5, Math.max(Math.max(44, height * 0.12) + size, rise))
+        : Math.max(size, rise)
     const pad = (value.length / 2 + 0.3) * size
     const el = shape('text', {
       x: Math.max(pad, Math.min(stage.clientWidth - pad, x)),
@@ -1524,8 +1533,38 @@ export function painter(stage: HTMLElement) {
           })
       }
     },
-    punch08(contact: DOMPoint, foot: DOMPoint, t: number, level: number, grounded: boolean) {
-      if (level >= 3 && grounded && t >= 0.73) {
+    punch08(
+      contact: DOMPoint,
+      foot: DOMPoint,
+      t: number,
+      level: number,
+      count: number,
+      final: boolean,
+      hit: Strike,
+    ) {
+      const dir = hit.target === 'student' ? -1 : 1
+      // Dust stays at floor level behind the moving foot, unlike the paper
+      // stars and chips radiating from the fixed point of contact.
+      if (final && hit.hpAfter && t > 0) {
+        const origin = point(foot)
+        for (let i = 0; i < [0, 1, 3, 5, 7][level]; i++) {
+          const u = clamp((t - 0.08 - i * 0.04) / 0.65)
+          if (u <= 0 || u >= 1) continue
+          const size = scale * (level + 3) * (1 - u * 0.75) * (i % 2 ? 0.72 : 1)
+          shape('ellipse', {
+            'data-dust08': level,
+            cx: origin.x - dir * scale * (5 + i * 4 + u * (20 + i * 5)),
+            cy: origin.y - scale * (3 + (6 + (i % 3) * 4) * Math.sin(Math.PI * u)),
+            rx: size * 1.3,
+            ry: size * 0.85,
+            opacity: 0.84 * (1 - u * u),
+            fill: '#fff0c7',
+            stroke: ink,
+            'stroke-width': scale,
+          })
+        }
+      }
+      if (final && level >= 3 && hit.hpAfter && t >= 0.73) {
         const { x, y } = point(foot),
           progress = (t - 0.73) / 0.27
         shape('ellipse', {
@@ -1540,11 +1579,11 @@ export function painter(stage: HTMLElement) {
           opacity: 1 - progress,
         })
       }
-      if (t > 0.57) return
+      if (t >= 0.92) return
       const { x, y } = point(contact),
-        p = t / 0.57
-      const count = [0, 3, 5, 11, 17][level]
-      const radius = scale * (18 + level * 7) * (1 + p * 0.96)
+        p = t / 0.92
+      const weight = (final ? 1 : 0.71) * (0.35 + 0.16 * level)
+      const radius = scale * weight * (18 + 93 * (1 - (1 - p) ** 2))
       if (p < 0.46)
         shape('ellipse', {
           'data-contact08': level,
@@ -1555,7 +1594,7 @@ export function painter(stage: HTMLElement) {
           fill: '#ffefc5',
           opacity: 1 - p / 0.46,
         })
-      if (level === 4)
+      if (level === 4 && final)
         for (const sign of [-1, 1])
           shape('path', {
             'data-line08': sign,
@@ -1576,22 +1615,28 @@ export function painter(stage: HTMLElement) {
             opacity: 1 - p,
           })
       for (let i = 0; i < count; i++) {
-        const theta = (i * Math.PI * 2) / count + 0.19,
-          rad = radius * (i % 2 ? 0.86 : 1.14)
+        const theta = (i * Math.PI * 2) / count + 0.19 * hit.hit,
+          rad = radius * (0.93 + Math.sin(23 * i + hit.hit) * 0.21)
+        const star = i % 5 === 0
         shape('path', {
           'data-chip08': level,
           transform:
             'translate(' +
-            (x + rad * Math.cos(theta)) +
+            (x + dir * (rad * Math.cos(theta) + scale * 22 * p)) +
             ' ' +
-            (y + rad * 0.72 * Math.sin(theta) + p * p * 13) +
+            (y + rad * 0.72 * Math.sin(theta) + scale * (52 * p * p - 30 * p)) +
             ') rotate(' +
-            ((theta * 180) / Math.PI + 31 * p) +
+            (star ? 0 : dir * ((theta * 180) / Math.PI + (i % 2 ? 98 : -54) * p)) +
             ') scale(' +
-            scale * (1 - p) * (level > 2 ? 1.25 : 0.83) +
+            scale * weight * (1 - 0.54 * p) * 1.56 +
             ')',
-          d: i % 2 ? 'M-6 -1L3 -3L6 1L-5 2Z' : 'M-5 -2L4 0L-4 2Z',
-          fill: i % 3 === 2 ? '#ff9076' : '#fff0c7',
+          opacity: clamp((1 - p) / 0.42),
+          d: star
+            ? 'M0 -7Q1 -1 5 0Q1 1 0 7Q-1 1 -5 0Q-1 -1 0 -7Z'
+            : i % 2
+              ? 'M-6 -1L3 -3L6 1L-5 2Z'
+              : 'M-5 -2L6 0L-4 2Z',
+          fill: star ? paper : i % 3 === 2 ? '#ff9076' : '#fff0c7',
           stroke: ink,
           'stroke-width': 1.3,
         })
